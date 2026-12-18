@@ -1,0 +1,30 @@
+{
+  "name": "learning-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "setup": "node scripts/setup-assets.mjs",
+    "db:schema": "node --env-file=.env.local scripts/schema.mjs",
+    "db:seed": "node --env-file=.env.local scripts/seed.mjs",
+    "postinstall": "node scripts/setup-assets.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0",
+    "bcryptjs": "^3.0.3",
+    "lucide-react": "^1.92.0",
+    "mysql2": "^3.27.0",
+    "next": "^16.5.2",
+    "nodemailer": "^10.6.7",
+    "pdfkit": "^0.21.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  }
+}

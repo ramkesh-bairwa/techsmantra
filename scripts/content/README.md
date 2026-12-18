@@ -1,0 +1,11 @@
+Course library used by `npm run db:seed`. All text is original.
+- `# key | Module title` starts a module, `## title` starts a lesson, `Q ` starts a question.
+- Question: `Q question | CORRECT | wrong | wrong | wrong | explanation | E/M/H`. The correct option comes first here; the seeder shuffles.
+- `courses.txt`: `= category | colour | icon | description | goal` (goal is a key from `lib/goals.js`), `+ subcategory`, then `title | type | level | price | negative | module keys | tagline` (start with * to feature it)
+- `topics.txt`: `= goal`, then `topic | icon | module keys | description`. Every module belongs to one topic.
+- `@ key` adds more questions to a module from an earlier file.
+- A course title ending in `(Hindi Medium)`, `(Hindi)` or `(in Hindi)` is saved with language Hindi and a Hindi description. `### ` makes a heading inside a lesson.
+- ` ```diagram Caption ` draws a figure on the page and in the PDF. Shapes are listed in `lib/diagram.js`.
+- `npm run db:seed -- --replace=course-slug` rebuilds one course from these files, if nobody has bought it yet. Use `--update=course-slug` to rewrite only the lesson text of a course that has students.
+- Add `--add-chapters` to `--update=course-slug` to also insert chapters that are new in `courses.txt`.
+- ` ```table ` (rows of `a | b`) and ` ```flow ` (`a > b > c`) blocks must be turned into drawings first: `node scripts/notes-diagrams.mjs scripts/content/<file>`.

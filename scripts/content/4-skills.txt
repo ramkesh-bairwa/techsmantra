@@ -1,0 +1,619 @@
+# design | Design principles and typography
+## Layout principles
+- **Hierarchy:** size, weight and colour show what to read first
+- **Contrast:** make different things clearly different
+- **Alignment:** everything lines up with something
+- **Proximity:** related items sit close together
+- **White space:** empty room helps the eye
+Squint at your design. The part you still see should be the most important one.
+## Colour
+Choose by job: one main colour, neutrals for text and background, one accent for action. A common split is 60-30-10.
+Body text needs a contrast ratio of at least **4.5:1**. About 1 in 12 men have some colour blindness, so never use colour alone to show meaning. Add a label or icon.
+Screens use RGB. Print uses CMYK.
+## Typography
+Use one or two typefaces. Keep lines at 45 to 75 characters and line height near 1.5 for body text. Use a size scale, such as 14, 16, 20, 28, 40.
+**Kerning** is the space between two letters, **tracking** across many letters, and **leading** between lines.
+Q The space between lines of text is called | leading | kerning | tracking | baseline | Kerning is between two letters. | E
+Q The minimum contrast ratio for body text is | 4.5:1 | 2:1 | 1:1 | 10:1 | The WCAG AA level. | M
+Q Placing related items close together uses | proximity | contrast | repetition | balance | The eye groups near things. | E
+
+# ux | UX design with Figma
+## Understand users
+Talk to five to eight users before drawing. Ask about what they did last time, not what they might do: "Tell me about the last time you booked a ticket."
+Write the problem in one line: *who* needs *what* because *why*. A journey map shows steps, feelings and problems.
+## Wireframe to prototype
+Draw several rough ideas first. In Figma use **auto layout** for spacing that adapts, **components** for repeated parts and **variables** for colours and spacing.
+Link frames to make a prototype. Design empty, loading, error and success states, not only the perfect screen.
+## Usability testing
+Give a task and stay quiet: "Find a course under ₹500 and buy it." Note where people stop or go wrong. Five users show most of the big problems.
+**Nielsen's heuristics** help you review alone: show status, use familiar words, allow undo, be consistent, prevent errors.
+Q A good interview question is | "Tell me about the last time you did this" | "Would you use this app?" | "Do you like this design?" | "Is blue a good colour?" | Past actions are more reliable than guesses. | M
+Q In Figma, repeated parts such as buttons should be | components | screenshots | groups | comments | Changing one updates all. | E
+Q In a usability test you should mostly | watch quietly | explain the design | defend your choices | help at once | You need to see real trouble. | E
+
+# video | Video editing and storytelling
+## Shoot for the edit
+Film a wide, a medium and a close shot of each moment. Hold each shot for 10 seconds. Clear sound matters more than a 4K picture, so use a small microphone near the speaker.
+Frame rates: 24 for a film look, 25 or 30 for general use, 50 or 60 for slow motion.
+## Cut with purpose
+Cut when there is new information. A **J-cut** brings the next sound in early; an **L-cut** lets sound continue over the next picture. Both feel smooth.
+Show the hook in the first 3 seconds. Then remove every shot that does not help the story.
+## Colour, sound and export
+**Correct** first (exposure, white balance), then **grade** for mood. Keep voice near −12 dB and music well below it. Use music you have the right to use.
+Export H.264 MP4, 1080p, at 16:9 for YouTube and 9:16 for Reels and Shorts. Add captions, since many people watch on mute.
+Q When sound from the next clip starts before its picture, it is | a J-cut | an L-cut | a jump cut | a fade | The sound leads the picture. | M
+Q The right shape for Reels and Shorts is | 9:16 | 16:9 | 4:3 | 21:9 | Phones are held upright. | E
+Q What comes first? | Colour correction | Colour grading | Export | Adding effects | Fix the picture, then style it. | E
+
+# photo | Photography basics
+## Exposure triangle
+- **Aperture** (f-number): f/1.8 is wide, with more light and a blurred background
+- **Shutter speed:** 1/1000 freezes sport, 1/10 blurs motion
+- **ISO:** higher is brighter, with more noise
+Changing one means adjusting another. For portraits start with f/2.8, 1/200, lowest ISO that works.
+## Light and composition
+Soft light comes from a large source: an open window or a cloudy sky. The hour after sunrise and before sunset is warm and low.
+Use the rule of thirds, leading lines and clean backgrounds. Take one step closer than feels natural.
+## Edit and deliver
+Shoot RAW if you can, as it keeps more detail. Order: crop, white balance, exposure, contrast, colour, sharpen.
+Keep 3 copies of client work on 2 kinds of storage, with 1 in another place. Give clients a small set of strong pictures. Ask permission before you publish people's faces.
+Q Which setting gives the most blurred background? | f/1.8 | f/8 | f/16 | f/22 | A small f-number is a wide opening. | E
+Q To freeze a running child, choose a shutter speed near | 1/1000 | 1/30 | 1/10 | 1 second | Faster speeds stop motion. | E
+Q Raising ISO makes a picture brighter and | adds noise | blurs the background | slows the shutter | reduces size | Keep it low when light allows. | M
+
+# seo | Search engine optimisation
+## How search works
+Search engines **crawl** pages, **index** them and **rank** results. If a page is blocked in robots.txt or marked noindex, nothing else will help it.
+Group keywords by intent: to learn, to compare, to buy. Open the results for your keyword: they show what kind of page Google expects.
+## On-page and content
+One page, one main topic. Write a clear title (about 60 characters), one H1, useful headings, descriptive links and alt text. Answer the question early.
+Google rewards helpful content with experience and trust. Copying or mass-producing thin pages does the reverse.
+## Technical SEO and links
+- Fast, stable pages: **LCP** under 2.5 s, **INP** under 200 ms, **CLS** under 0.1
+- HTTPS, a phone-friendly layout, sitemap, canonical tags and structured data
+Earn links with original data, tools or news. Buying links breaks Google's rules. Measure with Search Console: queries, clicks, position.
+Q Which tag tells search engines the preferred copy of a page? | canonical | alt | viewport | H1 | It handles duplicate pages. | M
+Q A good LCP is under | 2.5 seconds | 5 seconds | 10 seconds | 200 ms | It measures when main content appears. | M
+Q Before a page can rank it must be | crawled and indexed | shared on social media | older than a year | advertised | Ranking uses the index. | E
+
+# social | Social media and content marketing
+## Strategy before posting
+Write down the audience, the goal and one number to measure. Choose one or two platforms where your customers already are: Instagram for visual shops, LinkedIn for business services, YouTube for teaching.
+Set 3 to 4 **content pillars**, such as tips, customer stories, behind the scenes and offers.
+## Content people finish
+Open with the problem or the result. Use one idea per post. End with one clear action.
+Turn one long piece into many: a 10-minute video becomes 4 shorts, a carousel and an email. Plan a month at a time in a calendar.
+## Community and measurement
+Reply quickly and kindly. Answer complaints in public, then solve details in private.
+Likes are weak signals. Saves, shares, watch time, clicks and sales matter more. Paid partnerships must be **clearly labelled** under ASCI guidelines.
+Q Which is the strongest sign of useful content? | Saves and shares | Likes | Number of hashtags | Posting time | People keep what helps them. | M
+Q A paid influencer post in India must be | clearly labelled as paid | posted at night | free of links | at least 60 seconds long | ASCI guidelines ask for disclosure. | M
+Q Content pillars are | the main themes you post about | paid adverts | follower groups | page colours | They keep posting focused. | E
+
+# ads | Paid advertising and email
+## Google Ads
+Search ads appear when people look for something. **Ad rank** depends on your bid, ad quality and expected effect of the ad's details.
+Match types: exact, phrase and broad. Add **negative keywords** such as "free" or "jobs" to stop wasted clicks. Send each ad to a page that matches its promise.
+## Meta Ads
+Structure: campaign (goal) → ad set (audience, budget) → ad (creative). Let an ad set collect data for a few days before judging it. The picture and first line usually matter more than small targeting changes.
+**Retargeting** shows ads to people who already visited.
+## Numbers and email
+- **CTR** = clicks ÷ views. **CPA** = spend ÷ customers. **ROAS** = revenue ÷ spend
+Example: spend ₹10,000, get 40 buyers paying ₹700 each. Revenue ₹28,000, ROAS 2.8, CPA ₹250.
+Email only those who agreed. Send a welcome series, a cart reminder and useful news. Test one change at a time.
+Q Spend of ₹5,000 brings 25 customers. CPA is | ₹200 | ₹125 | ₹5 | ₹500 | 5000 ÷ 25. | E
+Q Negative keywords are used to | stop ads on unwanted searches | lower page speed | reach more people | write better titles | They cut wasted spend. | M
+Q Revenue ₹60,000 on spend ₹15,000 gives ROAS of | 4 | 0.25 | 3 | 45,000 | 60 ÷ 15. | E
+
+# gst | GST in practice
+## How GST works
+GST is charged on supply of goods and services at each stage, with credit for tax already paid. Within a state you charge **CGST + SGST**; between states, **IGST**.
+Registration is generally needed above ₹40 lakh turnover for goods and ₹20 lakh for services, with lower limits in some states. Some sellers must register at any turnover.
+## Input tax credit
+Example: you buy for ₹1,000 + ₹180 GST and sell for ₹1,500 + ₹270 GST. You pay 270 − 180 = **₹90**.
+Credit needs a valid tax invoice, goods received, and the supplier's filing. Section 17(5) blocks credit on some items, such as most personal use.
+## Invoices and returns
+An invoice needs GSTIN, number, date, HSN or SAC code, taxable value, rate and tax.
+- **GSTR-1:** outward supplies. **GSTR-3B:** summary and payment. **GSTR-9:** annual return
+Compare your books with GSTR-2B every month.
+> Rates, limits and dates change by notification. Confirm on gst.gov.in before you file.
+Q A sale from Delhi to Punjab attracts | IGST | CGST + SGST | only SGST | no GST | It is between states. | E
+Q Output GST is ₹500 and eligible input credit is ₹320. Tax payable is | ₹180 | ₹820 | ₹500 | ₹320 | Output less credit. | E
+Q Details of sales are reported in | GSTR-1 | GSTR-9 | GSTR-2B | ITR-1 | 2B is the credit statement. | M
+
+# tally | TallyPrime and bookkeeping
+## Company and ledgers
+Create a company with its name, state, financial year and GST details. Then make **ledgers** under the right **group**: HDFC Bank under Bank Accounts, Rent under Indirect Expenses, a customer under Sundry Debtors.
+The group decides where it appears in final reports, so a wrong group gives a wrong profit.
+## Vouchers
+- **F4** Contra: cash and bank transfers. **F5** Payment. **F6** Receipt
+- **F7** Journal: adjustments. **F8** Sales. **F9** Purchase
+Cash put into the bank is a contra entry. Depreciation is a journal entry.
+## Reports and closing
+Check the trial balance, bank reconciliation, stock summary, outstanding bills and GST reports each month.
+Before closing the year: pass depreciation and outstanding entries, match bank and party balances, and take a backup to another device. Test that the backup opens.
+Q Cash deposited in the bank is recorded as a | contra voucher | payment voucher | journal voucher | receipt voucher | Both sides are cash or bank. | E
+Q In TallyPrime, F8 opens a | sales voucher | purchase voucher | payment voucher | contra voucher | F9 is purchase. | M
+Q A customer who owes you money goes under | Sundry Debtors | Sundry Creditors | Indirect Income | Capital Account | Creditors are people you owe. | E
+
+# tax | Income tax basics
+## Income and residence
+Income falls under five heads: salary, house property, business or profession, capital gains and other sources.
+Tax depends on residential status and the chosen regime. The **new regime** is the default, with lower rates and few deductions. The **old regime** allows more deductions.
+> Slabs change with each Finance Act. The Income-tax Act, 2025 applies from 1 April 2026. Check incometax.gov.in for current rates.
+## Deductions, TDS and advance tax
+**TDS** is tax cut before you are paid. Match it with Form 26AS and the Annual Information Statement before filing.
+If tax left after TDS is ₹10,000 or more in a year, **advance tax** is generally due in four instalments.
+Example: to compare regimes, calculate total income, take off only what each regime allows, apply each set of slabs, and choose the lower tax.
+## Filing a return
+Collect salary certificate, bank interest, capital gains statements and the AIS. Choose the right form, fill, check, pay any balance and **verify** within 30 days. An unverified return is treated as not filed.
+Keep proof of income and deductions for several years.
+Q A return that is filed but not verified is treated as | not filed | accepted | refunded | under appeal | Verify within 30 days. | M
+Q Tax cut by an employer before paying salary is | TDS | GST | advance tax | cess | Tax deducted at source. | E
+Q How many heads of income are there? | Five | Three | Four | Seven | Salary to other sources. | E
+
+# stock | Stock market basics
+## How the market works
+A share is part ownership of a company. NSE and BSE are the main exchanges, SEBI is the regulator, and your shares sit in a **demat** account with NSDL or CDSL. Settlement is T+1.
+A **market** order trades at once at the available price; a **limit** order waits for your price.
+## Reading a company
+- **P/E** = price ÷ earnings per share. Compare only with similar companies
+- **ROE:** profit on shareholders' money. **Debt to equity:** how much is borrowed
+- Cash flow should support profit over the years
+Read the annual report: business, risks, auditor's notes and related-party deals.
+## Risk comes first
+SEBI studies have found that about 9 in 10 individual traders in equity futures and options lost money. Do not trade with borrowed or emergency money.
+Spread across companies, limit each position, and write your reason before buying. If someone promises fixed returns, walk away.
+> This course is for education. It is not investment advice.
+Q The regulator of India's securities market is | SEBI | RBI | NSE | IRDAI | NSE is an exchange. | E
+Q A share costs ₹200 and EPS is ₹10. P/E is | 20 | 2 | 2,000 | 190 | 200 ÷ 10. | E
+Q A limit order | trades only at your price or better | trades at any price | is free of risk | never expires | It may stay unfilled. | M
+
+# money | Personal finance
+## Budget and emergency fund
+Track one month of spending before making a plan. A simple start is **50-30-20**: needs, wants, savings. Move savings on salary day, not at month end.
+Keep 3 to 6 months of expenses in a savings account or liquid fund. Pay off credit card debt first; it can cost over 35% a year.
+## Insurance before investment
+**Term insurance** gives a large cover at low cost; take it if someone depends on your income. Get health cover of your own, even if your employer gives one.
+Do not mix insurance and investment. Compare the cover, the limits and the claim record.
+## Investing for goals
+Match the product to time: under 3 years, deposits or debt funds; over 7 years, equity can play a larger part. PPF has a 15-year term.
+An **SIP** of ₹5,000 a month for 20 years at an assumed 12% grows to about ₹50 lakh, from ₹12 lakh invested. Returns are never certain.
+**Rule of 72:** 72 ÷ rate = years to double. At 8%, 9 years.
+Q At 6% a year, money doubles in about | 12 years | 6 years | 72 years | 8 years | 72 ÷ 6. | E
+Q Which should usually be paid first? | Credit card debt | Home loan | Education loan | A new SIP | It has the highest interest. | E
+Q An emergency fund should be kept in | a savings account or liquid fund | one company's shares | property | a 15-year scheme | It must be quick to reach. | E
+
+# startup | Starting a business
+## Test the idea
+Find ten people with the problem and ask how they solve it today and what it costs them. A person who pays in advance is better proof than a hundred who say "nice idea".
+Build the smallest version that solves the main problem, then improve with real use.
+## Money and model
+**Contribution** = price − variable cost. **Break-even units** = fixed cost ÷ contribution.
+Example: price ₹500, variable cost ₹300, fixed cost ₹40,000 a month. Break-even = 40,000 ÷ 200 = 200 units.
+Watch cash, not only profit. Many profitable firms close because customers pay late.
+## Register and grow
+Forms: sole proprietorship (simple, full personal risk), LLP and private limited company (limited liability, more filing). **Udyam** registration is free for small firms.
+Get a current account, GST if it applies, and simple written agreements. Grow the channel that already brings customers before adding new ones.
+Q Price ₹200, variable cost ₹120, fixed cost ₹16,000. Break-even is | 200 units | 80 units | 133 units | 320 units | 16,000 ÷ 80. | M
+Q The strongest proof of demand is | an advance payment | a compliment | a social media like | a survey tick | People pay for real problems. | E
+Q Which form offers limited liability? | Private limited company | Sole proprietorship | Ordinary partnership | Freelancing | The owner's assets are separate. | E
+
+# pm | Project management and Agile
+## Plan the work
+Write the scope, then break it into tasks: a **work breakdown structure**. Estimate, link dependent tasks and find the **critical path**, the longest chain. A delay there delays the project.
+Scope, time and cost are linked. If one changes, another must move.
+## Scrum and Kanban
+**Scrum:** short sprints with planning, a 15-minute daily meeting, review and retrospective. Roles: Product Owner (what), Developers (how), Scrum Master (helps the process).
+**Kanban:** a board with limits on work in progress. It suits steady incoming work, such as support.
+## Risks and people
+List risks with chance, impact, owner and action. Review weekly. Tell people bad news early, with options.
+Use **RACI**: Responsible, Accountable (only one person), Consulted, Informed. A weekly update needs three lines: done, next, blocked.
+Q The longest chain of dependent tasks is the | critical path | backlog | sprint | milestone | It sets the shortest project time. | E
+Q In Scrum, who orders the product backlog? | Product Owner | Scrum Master | Tester | Client's manager | They decide what brings the most value. | M
+Q In RACI, how many people should be Accountable for a task? | One | Two | Everyone | None | Shared accountability is no accountability. | M
+
+# hr | Human resources
+## Hiring well
+Write what the person must **do** in the first six months, then find skills that match. Ask all candidates the same questions and score answers on the same scale. This reduces bias.
+Never ask about marriage, pregnancy, religion or caste.
+## Payroll and labour basics
+Salary has basic pay, allowances and deductions. **EPF:** employee and employer each generally give 12% of basic wages. **ESI** covers medical care below a wage limit. **Gratuity** rewards long service.
+India has four labour codes: wages, social security, industrial relations and working conditions. Check current central and state rules.
+## Performance and culture
+Goals should be few and clear. Give feedback soon and about actions: "The report came two days late and delayed the client", not "You are careless".
+Workplaces with 10 or more employees must have an **Internal Committee** under the POSH Act, 2013 to deal with sexual harassment complaints.
+Q Asking every candidate the same questions mainly | reduces bias | saves paper | lowers salary | shortens training | Answers can be compared fairly. | E
+Q An Internal Committee under the POSH Act is needed with at least | 10 employees | 5 employees | 50 employees | 100 employees | The employer must form it. | M
+Q Good feedback is | about a specific action | about personality | given once a year | always public | It can then be acted on. | E
+
+# sales | Sales and customer service
+## Find and understand
+Qualify a lead early: do they have the need, the budget, the authority and the time? Spend your hours where all four fit.
+Ask open questions and listen more than you speak: "What happens if this is not fixed?" People buy results, not features.
+## Offer and objections
+Link each feature to their need: "You said reports take two days. This makes them in ten minutes."
+For objections: **listen, ask, answer, check.** "Too expensive" may mean "I do not see the value yet". Never run down a competitor. Do not promise what your team cannot do.
+## Service that keeps customers
+With an upset customer: let them finish, say sorry for the trouble, repeat the problem, give a step and a time, then keep it.
+Record every contact in the CRM. Follow up after the sale. Keeping a customer normally costs less than finding a new one.
+Q "Too expensive" often means | the value is not clear yet | the customer is rude | the product is bad | the deal is over | Ask before you reply. | M
+Q First step with an angry customer | Listen without interrupting | Explain the policy | Offer a discount | Transfer the call | People calm down when heard. | E
+Q Which is an open question? | "How do you handle this today?" | "Do you want it?" | "Is the price fine?" | "Can I call tomorrow?" | It invites a full answer. | E
+
+# comm | Communication and public speaking
+## Clear messages
+Before you write or speak, answer: who is it for, what should they do, by when? Put the main point first and the reason after.
+Email: a useful subject, one request, a date. Replace "Kindly do the needful" with "Please send the signed form by Friday".
+## Listening and difficult talks
+Listen to understand, then repeat in your words: "So the delay is from the vendor, right?"
+For difficult talks use **situation, behaviour, effect, request**: "In yesterday's call, I was interrupted three times. I could not finish the update. Please let me finish next time."
+## Speaking to a group
+Build the talk around one message and three points. Open with a question, a fact or a short story. Practise aloud, standing, at least three times.
+Nervous energy is normal. Breathe out slowly, start with a line you know by heart, pause between points and look at one person at a time.
+Q In a work email, the main point should come | first | last | in the attachment | in the second email | Busy readers may stop early. | E
+Q Repeating what you heard in your own words | checks understanding | wastes time | shows doubt | ends the talk | It catches errors at once. | E
+Q The best way to practise a speech is | aloud and standing | silently in bed | by reading slides | not at all | It copies the real situation. | E
+
+# jobs | Resume, interview and workplace skills
+## A resume that gets read
+One page for up to about 8 years of experience. Put the strongest proof in the top third. Write results: "Cut billing errors by 30% with an Excel check", not "Responsible for billing".
+Use the job advert's real words where they are true, simple formatting and a PDF named with your name.
+## Interview answers
+Use **STAR**: situation, task, action, result. Prepare six stories: a success, a failure, a conflict, a deadline, leadership, learning.
+"Tell me about yourself" takes one minute: present, past, why this job. Ask two good questions at the end, such as "What would success look like in six months?"
+## First 90 days and time
+Plan tomorrow's three main tasks tonight. Do the hardest first. Keep messages to set times.
+The **Eisenhower matrix** sorts work: do urgent and important now, schedule what is important, hand over what is only urgent, drop the rest.
+Ask early when stuck. Share what you tried and what you need.
+Q In STAR, the R stands for | Result | Reason | Role | Review | End with what changed. | E
+Q Which resume line is stronger? | Reduced delivery time from 5 days to 3 | Responsible for deliveries | Hard-working person | Good at many things | It shows a measured result. | E
+Q Important but not urgent work should be | scheduled | done at midnight | dropped | given to anyone | Planning stops it becoming urgent. | M
+
+# spoken1 | Spoken English: everyday talk
+## Start talking
+Fluency grows from speaking, not from rules alone. Learn **whole phrases**: "Could you say that again, please?", "I am not sure, let me check."
+Try **shadowing**: play one sentence, repeat it at once with the same rhythm, 10 minutes a day. Record yourself once a week.
+### Why you understand but cannot speak
+Listening and reading build **passive** English. Speaking is a skill of the mouth, like playing a drum. You can know every rule and still be slow. The only cure is to speak a little every day, from the first day.
+### Ten phrases that keep any talk going
+- Really? Tell me more.
+- That sounds good.
+- What do you mean?
+- Let me think for a second.
+- I'm not sure, but I think ...
+- By the way, ...
+- How was your day?
+- It depends.
+- Same here.
+- It was nice talking to you.
+### How to shadow
+- **1.** Choose a clear clip of 30 seconds with subtitles
+- **2.** Listen to it once for the meaning
+- **3.** Play one sentence, pause, and copy the sound, the speed and the pauses
+- **4.** Speak together with the speaker
+- **5.** Record yourself and compare one thing only, such as the ending of words
+Use the same clip for three days. Ten clips used well are better than a hundred heard once.
+### Introduce yourself in four sentences
+*Hi, I'm Asha. I'm from Nashik, but I work in Pune. I'm a nurse in a children's hospital. In my free time I grow plants on my balcony.*
+A small personal detail at the end gives the other person something to ask about.
+### Keep it moving: answer and add
+**Question:** Do you like tea?
+- **Weak:** Yes.
+- **Strong:** Yes, I do, especially in the evening. How about you?
+The rule is: answer, add one detail, ask back.
+### Practice for today
+Speak for one minute on each: your room, your last meal, a person you like. Do not stop to correct yourself. Note the words you missed and look them up **afterwards**.
+## Common mistakes in Indian English
+- "I am having a car" → **I have a car**
+- "Myself Ravi" → **I am Ravi** or **My name is Ravi**
+- "He did not came" → **He did not come**
+- "Revert back" → **Reply**
+- "What is your good name?" → **What is your name?**
+After *did, can, will, should*, use the base form of the verb.
+### Why these mistakes happen
+We translate from our own language word by word. So learn the correct form as one piece and say it aloud ten times.
+### Verbs
+- "I am not knowing" → **I don't know**
+- "She is having fever" → **She has a fever**
+- "I have seen him yesterday" → **I saw him yesterday**
+- "I am working here since 2020" → **I have been working here since 2020**
+- "If I will get time" → **If I get time**
+- "He told that he is busy" → **He said that he was busy**, or **He told me that ...**
+### Questions
+- "Where you are going?" → **Where are you going?**
+- "Why he is late?" → **Why is he late?**
+- "You are coming, no?" → **You are coming, aren't you?**
+But inside another sentence the order goes back: *Do you know where **he is**?* Not "where is he".
+### Small words
+- "Discuss about the plan" → **Discuss the plan**
+- "Order for a pizza" → **Order a pizza**
+- "Married with" → **Married to**
+- "Good in maths" → **Good at maths**
+- "I went to home" → **I went home**
+### One or many
+*Furniture, luggage, advice, information, news, equipment* and *homework* have no plural. Say **a piece of advice**, **some information**. "One of my friend" → **One of my friends**.
+### Words used in another way outside India
+- "Out of station" → **out of town**
+- "Cousin brother" → **cousin**
+- "I passed out of college" → **I graduated**
+- "Do one thing" → **Here's what you can do**
+These are understood in India. Use the second form in an international call.
+### Practice: correct them
+- She don't has any informations. → She **doesn't have any information**.
+- Yesterday I have bought two furnitures. → Yesterday I **bought two pieces of furniture**.
+- I am agree with you. → **I agree** with you.
+> Fix one mistake per week. Ask a friend to raise a hand each time you make it. Ten corrections at the same time only make you silent.
+## Useful situations
+- **Shop:** "How much is this?" "Do you have a smaller size?"
+- **Phone:** "May I speak to Ms Rao?" "I will call back at five."
+- **Asking:** "Could you help me with this form?"
+- **Disagreeing:** "I see your point, but I think…"
+Say *could* and *would* for polite requests.
+### How to sound polite
+The longer form is usually softer:
+- Open the window. (order)
+- Can you open the window? (friendly)
+- Could you open the window, please? (polite)
+- Would you mind opening the window? (very polite). Here "**No**, not at all" means yes, I will do it
+### At the bank
+- **You:** Good morning. I'd like to open a savings account.
+- **Clerk:** Sure. Do you have your Aadhaar and PAN card?
+- **You:** Yes, here they are. How long will it take?
+- **Clerk:** About two working days.
+- **You:** Is there a minimum balance?
+### Making a complaint
+Say the fact, then the problem, then what you want:
+*I bought this kettle on Monday. It stopped working yesterday. I'd like a replacement, please. Here is the bill.*
+Stay calm. A clear request works better than "Your service is the worst."
+### Changing a plan
+- I'm afraid I can't come on Friday. Could we meet on Saturday instead?
+- Something has come up. Can I call you in an hour?
+### Saying no nicely
+- I'd love to, but I have an exam tomorrow.
+- Thanks for asking, but not this time.
+- I can't do it today. I can do it by Thursday.
+### Small talk with a new person
+Safe topics: food, films, the city, work, travel, sport. Avoid asking about salary, marriage, religion or weight.
+- Have you been here before?
+- How do you know Ravi?
+- What do you usually do on weekends?
+### Agreeing and disagreeing
+- Exactly. / That's true. / I think so too.
+- I see it a little differently. / Yes, but what about the cost?
+### Practice
+Play both roles of the bank talk aloud. Then change the place: a mobile shop, a doctor's desk, a hostel. The same five sentence types work everywhere: greet, say what you need, ask time, ask price, thank.
+Q Which sentence is correct? | He did not come yesterday. | He did not came yesterday. | He not came yesterday. | He does not came yesterday. | After "did" use the base verb. | E
+Q The best way to introduce yourself is | "I am Asha." | "Myself Asha." | "Me Asha." | "I am being Asha." | "Myself" is not used for introductions. | E
+Q Which is the most polite? | Could you send it today? | Send it today. | You must send it. | Why is it not sent? | "Could" softens a request. | E
+
+# spoken2 | Spoken English: confidence and sound
+## Sounds and stress
+English is spoken in beats. Stress the important words and say small words lightly: "I **want** to **go** to the **market**."
+Stress can change meaning: a **RE**cord (noun), to re**CORD** (verb).
+Practise pairs: *ship/sheep*, *vest/west*, *day/they*. Aim to be clear. You do not need a foreign accent.
+### The music of English
+In Hindi each syllable takes about the same time. In English the important words are long and strong, and the rest are squeezed between them.
+- Strong: nouns, main verbs, adjectives, adverbs, *not*
+- Weak: *a, the, to, of, and, can, was, for*
+"**Cats** **eat** **fish**" and "The **cats** have been **eat**ing the **fish**" take nearly the same time.
+### Stress changes the meaning
+*I didn't say he stole it.*
+- **I** didn't say it: somebody else did
+- I didn't **say** it: I only thought it
+- I didn't say **he** stole it: perhaps another person
+### Word stress rules that usually work
+- Nouns with two syllables: the first. **TA**ble, **DOC**tor, **WA**ter
+- Verbs with two syllables: often the second. be**GIN**, de**CIDE**
+- Words in *-tion, -sion, -ic*: the one before. infor**MA**tion, eco**NO**mic
+- **PHO**tograph, pho**TO**graphy, photo**GRA**phic
+### Sounds to practise
+- **v / w:** for *v*, the upper teeth touch the lower lip. For *w*, round the lips. *very well*
+- **th:** the tip of the tongue between the teeth. *think, three, this, mother*
+- **short / long:** *ship / sheep, full / fool, bit / beat*
+- **z:** *zoo, reason, easy*, not "joo"
+- **No extra vowel:** *school, station, film*, not "ischool" or "filam"
+### Endings matter
+*walk / walked* and *car / cars*: if you swallow the last sound, the listener loses the past or the plural. *-ed* is said as *t* in worked, *d* in called, and *id* only after t or d: wanted, needed.
+### Joining words
+*pick it up* sounds like "pi-ki-tup". *Not at all* sounds like "no-ta-tall". This is why films seem so quick. They are not speaking faster, they are joining.
+### Practice
+Read this aloud three times, slowly, then normally: *I've been **think**ing about the **job** in **Del**hi, and I've de**cid**ed to **take** it.* Record the third one and check: are the strong words longer?
+## Group discussion
+Enter with a point, not with volume: define the topic, add a fact or give an example. Build on others: "Adding to what Neha said…"
+Bring in quiet people. Close with a balanced summary. Examiners mark listening and manners as well as speech.
+### What the panel looks for
+Clear thoughts, listening, teamwork, calm behaviour and language, in about that order. They do not count the minutes you speak. Two or three good entries are enough.
+### Use the first two minutes
+Write three headings on your paper. If the topic is new, use **PEST**: political, economic, social, technological. Or think of people: students, parents, companies, government.
+### Ways to open
+- **Define:** "Let's first agree on what we mean by online education."
+- **Example:** "My cousin in a village studied for her exam on a phone. So for her ..."
+- **Question:** "Who benefits most from this, and who is left out?"
+Use a number only if you are sure of it. A wrong fact is remembered.
+### Entering politely
+- "Can I add something here?"
+- "Building on Neha's point, ..."
+- "I agree with the first part, but I see one problem."
+- "We've talked about cost. Can we also look at safety?"
+### When someone will not stop
+Wait for a breath, then say: "Sorry, let me just finish this one point" or "That's interesting. Let's hear what Arjun thinks." Never raise your voice.
+### A sample
+**Topic:** Should homework be banned?
+- **Open:** "Homework is meant for practice. The question is whether it does that today."
+- **For:** "Children without help at home fall behind."
+- **Other side:** "But maths needs practice. Without any, skills fade."
+- **Middle way:** "Perhaps twenty minutes a day, and nothing new."
+- **Close:** "We agreed that practice helps and that too much harms. Most of us support a limit and not a ban."
+### Summary rules
+Cover both sides, give credit, and add no new idea. If the group did not agree, say so.
+### Common mistakes
+- Looking only at the judges. Look at the group
+- "As she rightly said" before saying the opposite
+- Turning it into a fight between two people
+### Practice
+Take a topic each day: mobile phones in school, work from home, exams or projects. Speak one minute for and one minute against. Record it.
+## Work conversations
+- **Update:** "The design is ready. Testing ends on Thursday."
+- **Not understood:** "Could you explain the second point again?"
+- **Phone interview:** stand up, smile and keep notes near you
+If you forget a word, describe it. A pause is better than "actually, basically, like".
+### Giving an update in three lines
+**Done, next, problem:**
+*I finished the login page yesterday. Today I'm testing it. I need the server password from Amit to go on.*
+Anyone can understand this in ten seconds.
+### In a meeting
+- **Start:** "Shall we start? We have two things to decide today."
+- **Interrupt:** "Sorry to interrupt, but is this for March or April?"
+- **Check:** "So, if I understand correctly, you want the report by Monday."
+- **Disagree:** "I'm worried about the time. Could we drop one feature?"
+- **Close:** "So Neha sends the file, and I call the client. Is that right?"
+### Online calls
+- You're on mute. / Can you see my screen?
+- You broke up for a second. Could you repeat the last part?
+- Let me share my screen. / I have to drop off now.
+### Giving bad news
+Say it early, with a plan: *"The order will be two days late because a part has not arrived. I've found another supplier, and you'll have it by Thursday. I'm sorry for the trouble."*
+### Asking your manager
+- "Do you have five minutes? I'd like your advice on something."
+- "Which of these two should I do first?"
+- "How can I do this better next time?"
+### A phone interview
+- Put your CV, the job text and water on the table
+- Speak a little slower than usual. They cannot see your face
+- If you did not hear: "I'm sorry, the line dropped. Could you repeat that?"
+- At the end: "Thank you for your time. What are the next steps?"
+### Replace filler words
+In place of "actually, basically, like", simply **pause**. Two seconds feel long to you and natural to the listener. To break the habit, count your fillers in a one-minute recording and repeat until you have fewer than three.
+### A short work email
+```
+Subject: Report will be ready on Thursday
+
+Hi Meera,
+
+The sales report needs one more day because the Delhi data came late.
+I'll send it by 5 pm on Thursday.
+
+Please tell me if that is a problem.
+
+Thanks,
+Asha
+```
+The subject already gives the message, and the first line gives the reason.
+### Practice
+Write today's update in the form done, next, problem. Read it aloud in under twenty seconds. Do this every working day for two weeks.
+Q In "to record a song", the stress falls on | the second syllable | the first syllable | both equally | neither | The noun is REcord, the verb reCORD. | M
+Q The best way to enter a group discussion is | to add a useful point | to speak the loudest | to interrupt | to wait until the end | Content counts more than volume. | E
+Q If you forget a word while speaking, | describe its meaning | stop talking | switch topic | say "actually" many times | It keeps the talk going. | E
+
+# french | French for beginners
+## Sounds and greetings
+*Bonjour* (hello), *merci* (thank you), *s'il vous plaît* (please), *au revoir* (goodbye), *oui / non*.
+Final consonants are often silent: *Paris* sounds like "pa-ree". Use **vous** with strangers and elders, **tu** with friends.
+*Je m'appelle Asha.* My name is Asha.
+## Articles and être, avoir
+Every noun is masculine or feminine: *le livre* (the book), *la table*. *Un / une* mean a. Plural is *les, des*.
+- **être** (to be): je suis, tu es, il est, nous sommes, vous êtes, ils sont
+- **avoir** (to have): j'ai, tu as, il a, nous avons, vous avez, ils ont
+Age uses *avoir*: *J'ai vingt ans*, I am 20.
+## First sentences
+Regular -er verbs: *je parle, tu parles, il parle, nous parlons, vous parlez, ils parlent*.
+Negative: **ne … pas**: *Je ne parle pas anglais.*
+Questions: *Où est la gare?* Where is the station? *Combien ça coûte?* How much is it? *Je voudrais un café.* I would like a coffee.
+Q "Thank you" in French is | merci | bonjour | pardon | oui | Bonjour means hello. | E
+Q "I am 20 years old" is | J'ai vingt ans | Je suis vingt ans | Je vingt ans | J'ai vingt | Age uses avoir. | M
+Q Make "Je parle" negative. | Je ne parle pas | Je parle ne pas | Je pas parle | Ne je parle pas | ne … pas goes around the verb. | M
+
+# electric | Electrician basics
+## Safety and circuits
+**Switch off, lock, test, then touch.** Test the tester on a live point first. Wear rubber-soled shoes and stand on a dry surface.
+V = IR and P = VI. A 2,000 W geyser at 230 V draws about 8.7 A.
+Lights are wired in **parallel**, with the switch always in the **live** wire.
+## House wiring
+Indian colour codes: phase red, yellow or blue; neutral black; earth green or green-yellow. New work may follow updated codes, so check the standard.
+Typical copper sizes: 1.5 mm² for lights, 2.5 mm² for sockets, 4 mm² for AC and geyser. Cable length and load can need more.
+## Protection and fault finding
+- **MCB:** trips on overload and short circuit
+- **RCCB (30 mA):** trips on leakage and saves lives
+- **Earthing:** gives fault current a safe path
+Find faults in order: supply, MCB, switch, joint, appliance. An MCB that keeps tripping is giving a warning. Never fit a larger one to stop it.
+> Wiring work in India must be done under a licensed person. This course supports training and does not replace it.
+Q Which device protects people from leakage current? | RCCB | MCB | Fuse | Switch | 30 mA types protect against shock. | M
+Q The switch must be in the | live wire | neutral wire | earth wire | any wire | So the lamp is dead when off. | E
+Q A 1,150 W iron at 230 V draws | 5 A | 2 A | 10 A | 0.5 A | 1150 ÷ 230. | E
+
+# solar | Solar power systems
+## How a system works
+Panels make **DC**. An **inverter** changes it to AC. **On-grid** systems send extra power to the grid by net metering and stop during a power cut. **Off-grid** systems use batteries. **Hybrid** does both.
+## Sizing
+In much of India 1 kW of panels gives roughly **4 units a day**.
+Example: a home using 300 units a month needs 10 a day, so 10 ÷ 4 = 2.5 kW. Choose 3 kW. Allow about 10 m² of shade-free roof for each kW at most, less with new panels.
+In India panels face **south**, tilted near the latitude.
+## Installation and care
+Check roof strength, wind load, earthing and a lightning arrester. Panels give voltage whenever there is light, so treat DC cables as live in daytime.
+Clean every two weeks in dry months, early morning. One shaded panel can pull down a whole string. Compare monthly units to find faults early.
+Q In India, fixed panels should normally face | south | north | west | down | The sun is mostly to the south. | E
+Q A home needs 12 units a day at 4 units per kW. The system size is | 3 kW | 4 kW | 12 kW | 48 kW | 12 ÷ 4. | E
+Q A simple on-grid system in a power cut will | stop supplying | work as usual | double its output | charge batteries | This protects line workers. | M
+
+# mobile | Mobile phone repair
+## Tools and first checks
+Use an ESD mat, proper screwdrivers, plastic tools, a multimeter and a DC supply. Take a photo before opening and keep screws in order.
+Back up data with the owner's consent, and note the phone's condition in writing before you start.
+## Finding the fault
+Go from simple to hard: charger, cable, port dirt, battery, software, then board.
+- **Dead phone:** test on a DC supply. Zero current suggests a broken power path. High current before switching on suggests a short
+- **No touch after a new screen:** reseat the connector first
+## Battery, water and business
+Never bend or pierce a lithium battery. A **swollen** one must be replaced and sent for e-waste recycling.
+Water damage: switch off, do not charge, open, clean with 99% isopropyl alcohol and dry. Rice does not repair it.
+Check the IMEI and ownership. Changing an IMEI is a crime.
+Q A phone draws high current before the power button is pressed. This suggests | a short circuit | a dirty port | a software fault | a weak signal | Power is leaking somewhere. | M
+Q A swollen battery should be | replaced and recycled | pressed flat | charged slowly | put in the fridge | It can catch fire. | E
+Q After water damage you should NOT | charge the phone | switch it off | open and clean it | remove the battery supply | Current speeds up damage. | E
+
+# health | First aid and patient care
+## First minutes
+Check danger, response, breathing. In India call **112** or **108**.
+**CPR for adults:** centre of the chest, 5 to 6 cm deep, 100 to 120 a minute. If trained, 30 pushes then 2 breaths. Keep going until help comes.
+Choking adult: 5 back blows, then 5 abdominal thrusts, repeated.
+## Wounds, burns and fever
+- **Bleeding:** press firmly with a clean cloth
+- **Burn:** cool running water for 20 minutes. No ice, toothpaste or ghee
+- **Stroke:** face drooping, arm weakness, speech trouble: call at once
+- **Snakebite:** keep still, remove rings, go to hospital. Do not cut or suck
+## Patient care skills
+Wash hands before and after each contact. Normal adult ranges: pulse 60 to 100, breathing 12 to 20, temperature about 36.5 to 37.5 °C, oxygen 95% or more.
+Turn bed patients about every 2 hours to prevent sores. Write what you did and when.
+> This course does not replace certified hands-on training. In an emergency, call for help first.
+Q First aid for a burn is | cool running water for 20 minutes | ice | toothpaste | butter | Others can harm the skin. | E
+Q The CPR rate for adults is | 100 to 120 a minute | 60 to 80 a minute | 140 to 160 a minute | 30 a minute | Push hard and fast. | M
+Q Which is a sign of stroke? | One side of the face drooping | Itchy skin | Hunger | Sore foot | Time is critical. | E
+
+# agri | Modern farming
+## Soil first
+Get a soil test and a Soil Health Card. Take samples from 8 to 10 places in a zigzag, 15 cm deep, and mix them. Most crops like pH 6 to 7.5.
+**N** grows leaves, **P** helps roots and flowers, **K** gives strength. Add compost, and rotate cereals with pulses, which fix nitrogen.
+## Water and pests
+**Drip irrigation** takes water to the root and can save a large share of water over flooding. Water in the morning or evening.
+**Integrated pest management:** clean seed, resistant types, traps and helpful insects first, chemicals last. Follow the label dose and the waiting period before harvest, and wear protection.
+## Selling better
+Calculate cost per quintal before you choose a price. Compare mandi prices on **eNAM**. Grade and dry the produce. Join a Farmer Producer Organisation for better rates.
+Kisan Credit Card gives crop loans, and PMFBY insures crops. Your local Krishi Vigyan Kendra gives free advice.
+Q Which nutrient mainly helps leaf growth? | Nitrogen | Phosphorus | Potassium | Calcium | It makes crops green. | E
+Q Which crop adds nitrogen to soil? | Gram (a pulse) | Wheat | Rice | Maize | Root nodules fix nitrogen. | E
+Q In integrated pest management, chemicals are used | last | first | daily | never with care | Safer methods come first. | M
+
+# wellness | Yoga, nutrition and habits
+## Safe practice
+Practise on an empty stomach, breathe through the nose and stop at sharp pain. Begin with Tadasana, Vrikshasana, Bhujangasana and Balasana, and end with Shavasana.
+Surya Namaskar has 12 steps. People with high blood pressure, slip disc, recent surgery or pregnancy should ask a doctor first.
+## Eating well
+Half the plate vegetables and fruit, a quarter whole grains, a quarter protein such as dal, paneer, eggs or fish.
+Protein: about 0.8 g per kg of body weight a day for most healthy adults. WHO advises under **5 g of salt** a day. Cooking oil and sugar are easy to overuse.
+## Habits that last
+Tie a new habit to an old one: "After brushing, 5 minutes of stretching." Make it small enough for a bad day.
+Adults need 150 minutes of moderate activity a week and 7 or more hours of sleep. **Pranayama** such as Anulom Vilom can calm the mind. It supports medical care and does not replace it.
+Q WHO advises daily salt below | 5 g | 15 g | 10 g | 1 g | About one teaspoon. | E
+Q Yoga practice normally ends with | Shavasana | Bhujangasana | Tadasana | Vrikshasana | It is the rest pose. | E
+Q The best size for a new habit is | small enough for a bad day | as large as possible | one hour daily | different every day | Small habits survive. | E

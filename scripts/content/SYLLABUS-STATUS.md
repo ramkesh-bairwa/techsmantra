@@ -1,0 +1,79 @@
+# Class 9-12 notes: syllabus vs status (CBSE 2026-27, NCERT)
+
+Checked 2026-12-16. Target per chapter: Hindi AND English medium, 50-80 PDF pages (Class 9-10: 30+),
+theory in full paragraphs, diagrams, worked + real-life examples, exercises, MCQ/case study, test paper.
+
+Legend: DONE = full depth both languages · HI = Hindi only · STUB = started, far below depth · — = not made
+
+Rule for every session: before starting a chapter, put your session name next to it (WIP ...) and save,
+so two sessions never write the same chapter. File prefix `12-` and keys below are reserved for that plan.
+
+## Class 9 (new NCERT books, 2026-27) — owner: session "Study categories next level"
+| Subject (book) | Chapters | Status |
+|---|---|---|
+| Maths (Ganita Manjari Part 1) | 1 Orienting Yourself: Coordinates · 2 Linear Polynomials · 3 World of Numbers · 4 Algebraic Identities · 5 I'm Up and Down, and Round and Round · 6 Perimeter and Area · 7 Probability · 8 Sequences and Progressions | ch1 STUB (hi9m1), rest — |
+| Maths Part 2 | list not confirmed yet (released Sep 2026) | — |
+| Science (Exploration, 13) | 1 Exploration · 2 Cell · 3 Tissues · 4 Describing Motion · 5 Mixtures and Separation · 6 Forces and Motion · 7 Work, Energy, Simple Machines · 8 Inside the Atom · 9 Atomic Foundations of Matter · 10 Sound · 11 Reproduction · 12 Diversity and Classification · 13 Earth as a System | ch2 STUB (hi9s1), rest — |
+| SST (Understanding Society Part 1, 9) | Understanding Social Science · Shaping of Earth's Surface · Atmosphere and Climate · Early Humans · State and Society (to 1000 CE) · Democracy · Elections · Building Blocks in Economics · The Price Puzzle | ch2 STUB (hi9ss1), rest — |
+| SST Part 2 (7) | Oceans and Life · Life on Earth · Resistance and Resilience (1000-1700) · India and the World-I · Authority · From Ideas to Startups · Managing Your Finances | — |
+| Hindi (Ganga) | गद्य: दो बैलों की कथा, क्या लिखूँ?, संवादहीन, ऐसी भी बातें होती हैं, आखिरी चट्टान तक, रीढ़ की हड्डी, मैं और मेरा देश · काव्य: रैदास के पद, राम-लक्ष्मण-परशुराम संवाद, भारति जय विजयकरे, झाँसी की रानी, घर की याद + व्याकरण | grammar STUB (hi9h1), rest — |
+| English (Kaveri, 8 units) | How I Taught My Grandmother to Read · The Pot Maker · Winds of Change · Vitamin-M · World of Limitless Possibilities · Twin Melodies · Carrier of Words · Follow That Dream (+ poems) + grammar/writing | WIP "Study categories next level" (grammar: Tenses, hi9e1) |
+| Sanskrit (Sharada) | 11 lessons + grammar (संधि, समास, शब्द/धातु रूप) | grammar STUB (hi9sa1), rest — |
+| All English-medium versions | | — |
+
+## Class 10 (NCERT, unchanged books)
+| Subject | Chapters | Status |
+|---|---|---|
+| Science (13) | all | HI DONE (hi10s1-13); English deep — (old short sci10a/sci10b only) |
+| Maths (14) | Real Numbers · Polynomials · Linear Eq. Pair · Quadratic · AP · Triangles · Coordinate Geometry · Trigonometry · Applications of Trig · Circles · Areas Related to Circles · Surface Areas and Volumes · Statistics · Probability | ch1-3 DONE both (hi10m*, en10m*); ch4-14 — |
+| SST (22) | History 5 · Geography 7 · Political Science 5 · Economics 5 | HI all 22 on site, but SHORT (3-6 pages a chapter; hi10ss1-5, hi10sg1-7, hi10sp1-5, hi10se1-5), target 30+; English — |
+| Hindi A (Kshitij, Kritika) / Hindi B (Sparsh, Sanchayan) + grammar | | — |
+| English (First Flight, Footprints Without Feet) + grammar/writing | | WIP "Study categories next level" (grammar first, hi10e1) |
+| Sanskrit (Shemushi) | Grammar/writing 6 · Shemushi 10 | HI all 16 on site, SHORT (2-4 pages a chapter; hi10sa1-16) |
+
+## Class 11 (NCERT rationalised)
+| Subject | Chapters | Status |
+|---|---|---|
+| Physics (14) | Units and Measurement · Motion in a Straight Line · Motion in a Plane · Laws of Motion · Work Energy Power · Rotational Motion · Gravitation · Mech. Prop. of Solids · Mech. Prop. of Fluids · Thermal Properties · Thermodynamics · Kinetic Theory · Oscillations · Waves | HI DONE, all 14 on site: 714 pages (ch1-2 155, ch3-14 39-61 each, hi11p1-14); English — |
+| Chemistry (9) | Basic Concepts · Structure of Atom · Periodicity · Chemical Bonding · Thermodynamics · Equilibrium · Redox · Organic Basic Principles · Hydrocarbons | ch1 HI (59 pages, hi11c1), ch2 HI (30 pages, hi11c2), ch3 HI (32 pages, hi11c3); ch4-9 not started; English — |
+| Biology (19) | Living World · Biological Classification · Plant Kingdom · Animal Kingdom · Morphology · Anatomy · Structural Org. in Animals · Cell · Biomolecules · Cell Cycle · Photosynthesis · Respiration in Plants · Plant Growth · Breathing · Body Fluids · Excretion · Locomotion · Neural Control · Chemical Coordination | ch1 HI (hi11b1); rest — |
+| Maths (14) | Sets · Relations and Functions · Trigonometric Functions · Complex Numbers · Linear Inequalities · Permutations and Combinations · Binomial Theorem · Sequences and Series · Straight Lines · Conic Sections · 3D Geometry · Limits and Derivatives · Statistics · Probability | — |
+| Accountancy, Business Studies, Economics (Statistics + Indian Eco. Dev.) | | — |
+| English Core (Hornbill, Snapshots), Hindi Core (Aroh, Vitan) | | — |
+| History, Political Science, Geography, Computer Science, Physical Education | | — |
+
+## Class 12 (NCERT rationalised)
+| Subject | Chapters | Status |
+|---|---|---|
+| Physics (14) | Electric Charges and Fields · Potential and Capacitance · Current Electricity · Moving Charges and Magnetism · Magnetism and Matter · EMI · AC · EM Waves · Ray Optics · Wave Optics · Dual Nature · Atoms · Nuclei · Semiconductors | ch1-3 HI DONE (hi12p1-3, 60+35+35 pages); rest —; English — |
+| Chemistry (10) | Solutions · Electrochemistry · Kinetics · d- and f-Block · Coordination Compounds · Haloalkanes · Alcohols Phenols Ethers · Aldehydes Ketones Acids · Amines · Biomolecules | — (old short chem12) |
+| Biology (13) | Sexual Reproduction in Plants · Human Reproduction · Reproductive Health · Inheritance and Variation · Molecular Basis · Evolution · Health and Disease · Microbes · Biotech Principles · Biotech Applications · Organisms and Populations · Ecosystem · Biodiversity | ch1 STUB (hi12b1, 2 topics, not seeded); rest — (old short bio12) |
+| Maths (13) | Relations and Functions · Inverse Trig · Matrices · Determinants · Continuity and Differentiability · Application of Derivatives · Integrals · Application of Integrals · Differential Equations · Vectors · 3D Geometry · Linear Programming · Probability | — (old short calc) |
+| Accountancy (Partnership + Company accounts, Analysis, Cash Flow) | | — (old short acc) |
+| Business Studies (12) · Economics (Macro 6 + Indian Eco/Micro) | | — (old short bst, eco12) |
+| English Core (Flamingo, Vistas), Hindi Core (Aroh, Vitan) | | — |
+| History, Political Science, Geography, Computer Science, Physical Education | | — |
+
+## Order of work (this plan)
+1. Class 11-12 Science stream (PCMB), Hindi + English, chapter by chapter.
+2. Class 10 Maths 4-14 and SST, Hindi, English, Sanskrit.
+3. Class 9 (new books) all subjects.
+4. Commerce (Acc, BST, Eco), then English/Hindi core, then Humanities.
+
+## Work log
+- 2026-12-16 session "Class 9-12 NCERT SBSE notes": audit written; started Class 11 Maths ch1, Class 12 Physics/Chemistry/Biology/Maths ch1 (files 12-*.txt).
+- 2026-12-16: full subject and chapter list for Class 9-12 now lives in `lib/syllabus/class9.js` ... `class12.js` (both languages) and shows at /classes/9 to /classes/12. A chapter shows as ready only when the module title after "अध्याय N: " / "Chapter N: " is exactly the chapter name in those files.
+- 2026-12-16: Class 12 Physics ch1 Hindi finished and seeded (hi12p1). The two sessions that marked rows WIP are no longer running; their remaining WIP marks are stale.
+- 2026-12-16: Class 10 History ch1 Hindi finished (hi10ss1). Split proposed: Class 9-10 (files 13-*) by session "9th-10th ke sabhi subject notes"; Class 11-12 (files 12-*) by this session.
+- 2026-12-17: Class 11 Physics ch3-14 and Chemistry ch2-9, Hindi (files 13-hindi-class11-*.txt): WIP by session "9th-10th ke sabhi subject notes". Class 12, Class 11 Maths, Biology, Commerce, Arts and languages: the 12-* session.
+
+- 2026-12-17: User target for Class 11 Hindi: Physics 400+ pages in total, then Chemistry 500+ pages, at least 5 worked examples in every topic, Class 11 before Class 12. Files 13-hindi-class11-*.txt.- 2026-12-17: Class 11 Maths ch1 Sets, Hindi finished and seeded (hi11mt1, 38 pages, 12-hindi-class11-maths.txt). New target from the user: about 500 pages per PCMB subject and 4-5 worked examples in every topic.
+- 2026-12-17: PDF font now also has ∉ ⊆ ⊄ ⊃ ⊇ ℕ ℤ ℚ ℝ ℂ ∀ ∃ ⇒ ⇔ ≡ ∼ ≫ ≪ Φ ∮ ∬ ∇ ∧ ∨ ⌊⌋ ⌈⌉ (from STIX Two Math). Still missing: superscript letters such as ᵐ; write 2^m.
+- 2026-12-17: Class 11 Maths ch2 Relations and Functions, Hindi finished and seeded (hi11mt2, 33 pages, 12-hindi-class11-maths-02.txt). Class 11 Physics ch3-14 and Chemistry ch2 (Hindi) are on the site (other session). Font also has ψ Ψ ⅓ ⅔ now.
+- 2026-12-17: User asked for 3x theory in Class 11. Done and seeded, theory words before -> after (scripts/notes-theory.mjs): Maths ch1 4,067 -> 12,016 (52 pages), Maths ch2 2,947 -> about 9,000 (44 pages), Biology ch1 3,617 -> 10,343 (65 pages). Class 11 Physics and Chemistry not yet expanded by this session (files owned by the other session). New Class 11 chapters: aim for 9,000-12,000 theory words.
+- 2026-12-17: User asked for more than 2x theory in every Class 11 Physics and Chemistry topic. Done and seeded, theory words before -> after: Physics ch1-14 26,353 -> 74,273; Chemistry ch1-3 7,068 -> 18,154. Extra theory is in scripts/theory/*.txt, inserted with scripts/theory/insert.py (safe to rerun). Pure exercise/MCQ/test topics were left as they are. Chemistry ch3 added to the course.
+- 2026-12-17: Class 12 Physics and Chemistry, Hindi (hi12p1 expansion, then hi12p2 onward and hi12c1 onward; files 12-hindi-class12-physics*.txt, 12-hindi-class12-chemistry*.txt): WIP by session "Novel, motivational aur tech courses".
+
+- 2026-12-17: Class 12 Hindi seeded: Physics ch1 expanded (hi12p1, 60 pages, 13,163 theory words), Physics ch2 (hi12p2, 35 pages, 7,435), Chemistry ch1 (hi12c1, 31 pages, 5,585; new course "Class 12 Chemistry (Hindi Medium)"). Still to write: Physics ch3-14, Chemistry ch2-10 (same session).
+- 2026-12-18: User asked for Class 11 and 12 Maths in the same depth. Seeded: Class 11 ch3 (hi11mt3, 36 pages, about 7,880 theory words) and Class 12 ch1 (hi12mt1, 34 pages, 7,449; new course "Class 12 Maths (Hindi Medium)"). Still to write: Class 11 ch4-14, Class 12 ch2-13 (session "Novel, motivational aur tech courses").
+- 2026-12-18: Class 12 Physics ch3 Current Electricity, Hindi finished and seeded (hi12p3, 35 pages, 8,131 theory words, 12-hindi-class12-physics-03.txt). Next: Physics ch4.

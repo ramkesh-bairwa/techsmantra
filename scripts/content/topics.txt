@@ -1,0 +1,42 @@
+= study
+Maths | calculator | math10a math10b hi9m1 calc quant3 hi10m1 hi10m2 hi10m3 en10m1 en10m2 en10m3 hi11mt1 hi11mt2 hi11mt3 hi12mt1 | Algebra, geometry, calculus and mensuration, from school to entrance level.
+Physics | target | mech phys12 sci10a hi10s9 hi10s10 hi10s11 hi10s12 hi11p1 hi11p2 hi11p3 hi11p4 hi11p5 hi11p6 hi11p7 hi11p8 hi11p9 hi11p10 hi11p11 hi11p12 hi11p13 hi11p14 hi12p1 hi12p2 hi12p3 ras19 | Mechanics, electricity, light and modern physics.
+Chemistry | flask-conical | chem12 hi10s1 hi10s2 hi10s3 hi10s4 hi11c1 hi11c2 hi11c3 hi12c1 | Reactions, acids, metals, carbon and physical chemistry.
+Biology | heart-pulse | bio12 hi9s1 hi10s5 hi10s6 hi10s7 hi10s8 hi10s13 hi11b1 ras20 | Life processes, genetics, human body and environment.
+General Science | school | gsci found sci10b ras21 ras22 | Everyday science for school and competitive exams.
+Quantitative Aptitude | chart-no-axes-combined | quant1 quant2 di ras24 | Percentage, interest, speed and data interpretation.
+Reasoning | brain-circuit | reas1 reas2 ras23 | Series, coding, syllogism, seating and direction.
+English | book-open-check | eng1 eng2 hi9e1 spoken1 spoken2 engzero1 engzero2 engzero3 engstory1 engstory2 ras36 | Grammar, vocabulary, comprehension and speaking.
+Polity and Law | scale | polity legal ras14 ras15 ras33 ras34 hi10sp1 hi10sp2 hi10sp3 hi10sp4 hi10sp5 | Constitution, courts and legal reasoning.
+History and Geography | globe | history geography hi9ss1 hi10ss1 ras07 ras08 ras09 ras10 ras11 ras12 hi10ss2 hi10ss3 hi10ss4 hi10ss5 hi10sg1 hi10sg2 hi10sg3 hi10sg4 hi10sg5 hi10sg6 hi10sg7 | India and the world, past and present.
+Economics | chart-spline | economy eco12 ras17 hi10se1 hi10se2 hi10se3 hi10se4 hi10se5 | Indian economy with micro and macro basics.
+Hindi and Sanskrit | languages | hi9h1 hi9sa1 ras35 hi10sa1 hi10sa2 hi10sa3 hi10sa4 hi10sa5 hi10sa6 hi10sa7 hi10sa8 hi10sa9 hi10sa10 hi10sa11 hi10sa12 hi10sa13 hi10sa14 hi10sa15 hi10sa16 | Grammar, writing and textbook lessons in Hindi and Sanskrit.
+General Knowledge | scroll-text | gk ras25 | Static facts and a method for current affairs.
+Rajasthan Studies | landmark | ras02 ras03 ras04 ras05 ras06 ras13 ras16 ras18 | History, culture, geography, government and economy of Rajasthan.
+Society and Administration | users-round | ras26 ras27 ras28 ras29 ras30 ras31 ras32 | Sociology, management, accounting, ethics, public administration and world affairs.
+Teaching and Pedagogy | graduation-cap | cdp | How children learn, for teaching exams.
+Exam Strategy | file-check | sscplan bankplan railplan upscplan defplan policeplan teachplan entrance rasplan ras37 | Exam patterns, study plans and attempt order.
+= skills
+Web Development | globe | html css js jsadv react next node php wordpress | Pages, interfaces, APIs and websites.
+Programming | square-code | python java cpp oop git testing | Languages, clean code, version control and testing.
+Computer Science Core | brain-circuit | dsa1 dsa2 os network | Data structures, algorithms, operating systems and networks.
+Databases and SQL | database | sql sqladv | Queries, joins, indexes and transactions.
+App Development | smartphone | android flutter | Android and cross-platform apps.
+Cloud and Linux | cloud-cog | linux docker k8s cloud | Servers, containers and deployment.
+Security | shield-check | websec | Find and fix common web flaws.
+Data Analysis | chart-column | stats pandas bi | Statistics, Python and dashboards.
+AI and Machine Learning | bot | ml1 dl | Models, neural networks and generative AI.
+Design | pen-tool | design ux | Layout, type, colour and user experience.
+Photo and Video Skills | clapperboard | photo video | Shoot, edit and tell a story.
+Marketing | megaphone | seo social ads | Search, social media and paid campaigns.
+= life
+Computer and Excel | table-2 | compaware excel1 excel2 | Computer basics, spreadsheets and reports.
+Accounts and Tax | receipt-indian-rupee | acc tally gst tax | Bookkeeping, GST, TallyPrime and income tax.
+Banking and Money | piggy-bank | banking stock money | Banking, investing and personal finance.
+Business and Management | briefcase-business | bst hr sales startup pm | People, projects, sales and starting up.
+Career and Communication | file-user | comm jobs | Resume, interviews and public speaking.
+French | message-circle | french | Greetings, key verbs and first sentences.
+Electrical and Repair | plug-zap | electric solar mobile | Wiring, solar systems and phone repair.
+Farming | sprout | agri | Soil, water, pests and better prices.
+Health | heart-pulse | health wellness | First aid, nutrition and daily habits.
+Stories and Reading | book-open | kahani1 kahani2 kahani3 novel1 novel2 | Motivational stories and a novel in simple Hindi.

@@ -1,0 +1,473 @@
+# quant1 | Arithmetic: percentage, profit and ratio
+## Percentage as a multiplier
+A percentage is a fraction out of 100. The fastest exam method is to turn every change into a multiplier. An increase of 20% means ×1.2, and a decrease of 15% means ×0.85.
+Changes one after another multiply. They never add.
+- Up 20%, then down 20%: 1.2 × 0.8 = 0.96, so a **4% loss**
+- Learn these: 1/8 = 12.5%, 1/6 = 16.67%, 3/8 = 37.5%, 1/7 = 14.28%
+> If A is 25% more than B, then B is 20% less than A. The base changed from B to A.
+Example: a price rises 25%. To keep spending the same, use must fall by 25/125 = 20%.
+## Profit, loss and discount
+Profit and loss percent are always on **cost price** (CP). Discount percent is always on **marked price** (MP).
+- SP = CP × (1 + profit%) and SP = MP × (1 − discount%)
+- So MP ÷ CP = (1 + profit%) ÷ (1 − discount%)
+Example: a shopkeeper wants 20% profit after a 20% discount. MP/CP = 1.2/0.8 = 1.5, so goods are marked 50% above cost.
+> Two items sold at the same price, one at x% profit and one at x% loss, always give a loss of x²/100 percent.
+## Ratio, partnership and mixture
+Write ratios as parts. If A:B = 3:5 and the total is 640, one part is 640/8 = 80, so A = 240 and B = 400.
+To join A:B = 2:3 and B:C = 4:5, make B equal: 8:12:15.
+- **Partnership:** profit is shared in the ratio of money × time
+- **Alligation:** cheap quantity : dear quantity = (dear price − mean) : (mean − cheap price)
+Example: mix rice at ₹40 and ₹60 to get ₹45. Ratio = (60 − 45):(45 − 40) = 3:1.
+Q A price rises 10% and then falls 10%. What is the net change? | 1% decrease | No change | 1% increase | 2% decrease | 1.1 × 0.9 = 0.99, which is a 1% fall. | E
+Q An article costing ₹400 is marked at ₹600 and sold at 20% discount. What is the profit percent? | 20% | 25% | 30% | 10% | SP = 600 × 0.8 = 480. Profit 80 on 400 is 20%. | M
+Q A invests ₹5,000 for 12 months and B invests ₹6,000 for 5 months. Their profit ratio is | 2:1 | 5:6 | 1:2 | 6:5 | 60,000 : 30,000 = 2:1. | M
+Q Two shirts are sold at ₹990 each, one at 10% profit and one at 10% loss. The overall result is | 1% loss | No profit, no loss | 1% profit | 2% loss | Same selling price with x% gain and loss gives x²/100 = 1% loss. | H
+
+# quant2 | Arithmetic: interest, work and speed
+## Simple and compound interest
+Simple interest is the same every year: **SI = P × R × T ÷ 100**. Compound interest also earns on past interest: **A = P(1 + R/100)ⁿ**.
+For 2 years, CI − SI = P(R/100)². On ₹10,000 at 10%, that is ₹100.
+- Half-yearly compounding: halve the rate and double the periods
+- If money doubles in 5 years at compound interest, it becomes 4 times in 10 years
+> With simple interest, if money doubles in 8 years, interest equals P in 8 years, so the rate is 100/8 = 12.5%.
+## Time and work with the LCM method
+Take total work as the LCM of the days. If A needs 12 days and B needs 18, let work be 36 units. A does 3 units a day, B does 2. Together 5 units a day, so 36/5 = 7.2 days.
+- Pipes work the same way. An emptying pipe has **negative** units
+- Workers × days × hours is constant for the same work
+Example: 15 men finish in 20 days. 25 men need 15 × 20 ÷ 25 = 12 days.
+## Speed, trains and boats
+Distance = speed × time. To change km/h to m/s, multiply by 5/18.
+- **Average speed** for equal distances at x and y = 2xy/(x + y), not the simple average
+- **Train crossing a pole** covers its own length. Crossing a platform covers train + platform
+- **Opposite directions:** add speeds. **Same direction:** subtract
+- **Boats:** downstream = b + s, upstream = b − s
+Example: a 180 m train at 72 km/h (20 m/s) crosses a pole in 9 seconds.
+Q The difference between CI and SI on ₹5,000 for 2 years at 8% a year is | ₹32 | ₹40 | ₹64 | ₹16 | P(R/100)² = 5000 × 0.0064 = 32. | M
+Q A does a job in 10 days and B in 15 days. Together they need | 6 days | 12.5 days | 5 days | 8 days | LCM 30: 3 + 2 = 5 units a day, 30/5 = 6. | E
+Q A car covers equal distances at 40 km/h and 60 km/h. Its average speed is | 48 km/h | 50 km/h | 52 km/h | 45 km/h | 2 × 40 × 60 ÷ 100 = 48. | M
+Q A 150 m train at 54 km/h crosses a 300 m platform in | 30 s | 20 s | 10 s | 25 s | 54 km/h = 15 m/s and 450/15 = 30 s. | M
+
+# quant3 | Numbers, algebra and mensuration
+## Number system shortcuts
+- Divisible by 3 or 9: check the digit sum. By 4: last two digits. By 8: last three
+- By 11: the difference between alternate digit sums is 0 or a multiple of 11
+**Unit digits repeat in cycles of 4.** For 7 the cycle is 7, 9, 3, 1. For 7⁵⁴, 54 ÷ 4 leaves 2, so the unit digit is 9.
+HCF × LCM = product of two numbers. Bells ringing together need the LCM. The largest tile or tape that fits needs the HCF.
+## Algebra identities that save time
+- (a + b)² = a² + 2ab + b² and a² − b² = (a + b)(a − b)
+- If x + 1/x = k, then x² + 1/x² = **k² − 2** and x³ + 1/x³ = **k³ − 3k**
+- If a + b + c = 0, then a³ + b³ + c³ = 3abc
+Example: x + 1/x = 3 gives x² + 1/x² = 7 and x³ + 1/x³ = 18.
+> In the exam, put simple values such as a = 1, b = 2 into the options before doing long algebra.
+## Area and volume
+- Circle: area πr², circumference 2πr. Equilateral triangle: (√3/4)a²
+- Cylinder: volume πr²h, curved surface 2πrh
+- Cone: volume ⅓πr²h, slant l = √(r² + h²). Sphere: volume 4/3 πr³, surface 4πr²
+If every length becomes k times, area becomes **k²** times and volume **k³** times. So doubling the radius of a sphere makes its volume 8 times.
+Q The unit digit of 3⁴⁷ is | 7 | 3 | 9 | 1 | Cycle 3, 9, 7, 1. 47 leaves 3 on dividing by 4, so 7. | M
+Q If x + 1/x = 4, then x² + 1/x² equals | 14 | 16 | 18 | 12 | 4² − 2 = 14. | E
+Q The HCF of two numbers is 6 and LCM is 72. One number is 18. The other is | 24 | 36 | 12 | 30 | 6 × 72 ÷ 18 = 24. | E
+Q If the radius of a sphere becomes three times, its volume becomes | 27 times | 9 times | 3 times | 81 times | Volume changes by k³ = 27. | M
+
+# reas1 | Reasoning: series, coding and relations
+## Number and letter series
+Check in this order: differences, then differences of differences, then ratios, then squares or cubes, then two mixed series.
+- 2, 6, 12, 20, 30 → differences 4, 6, 8, 10 → next 42
+- 3, 8, 6, 14, 9, 20 → two series mixed: 3, 6, 9 and 8, 14, 20
+For letters, remember **EJOTY** for positions 5, 10, 15, 20, 25. The opposite of a letter is 27 minus its position, so A ↔ Z and M ↔ N.
+## Coding and decoding
+Write positions under the letters and compare. Common rules are a fixed shift, reverse order, opposite letters and position sums.
+Example: CAT → DBU is a shift of +1, so DOG → EPH.
+In sentence coding, find a word common to two sentences. The code common to both belongs to that word.
+> Test your rule on the **whole** word, not only the first letter.
+## Blood relations
+Draw a small tree. Use + for male, − for female, = for a married couple and a line down for children.
+Replace long phrases from the end: "my father's only daughter" said by a man is his sister. "The only son of my grandfather" is usually the speaker's father.
+> Never guess gender from a name. If the question does not say it, "cannot be determined" may be the answer.
+Q Find the next number: 5, 11, 23, 47, ? | 95 | 94 | 91 | 96 | Each term is double the last plus 1. | E
+Q If TABLE is coded as UBCMF, how is CHAIR coded? | DIBJS | DIBJR | BGZHQ | DJBIS | Each letter moves forward by 1. | E
+Q Pointing to a woman, Ravi says, "She is the daughter of my grandfather's only son." The woman is Ravi's | Sister | Mother | Aunt | Cousin | Grandfather's only son is Ravi's father, and his daughter is Ravi's sister. | M
+Q Which letter is opposite to G in the alphabet? | T | S | U | R | 27 − 7 = 20, which is T. | M
+
+# reas2 | Reasoning: syllogism, seating and direction
+## Syllogism with circles
+Draw circles for each statement. A conclusion follows only if it is true in **every** possible drawing.
+- All A are B: A sits inside B. You can say "some B are A" but not "all B are A"
+- No A is B: separate circles. Then "no B is A" also follows
+- Some A are B: circles overlap. "Some A are not B" does **not** follow
+> Either-or applies when two conclusions with the same terms cannot both be false, such as "some A are B" and "no A is B", and neither follows alone.
+## Seating arrangement
+Start with the clue that fixes a seat, not with the first clue you read. Draw the seats, place fixed people, then test linked clues.
+- Facing the centre: right is **anticlockwise**. Facing outward: right is clockwise
+- In a line facing north: right is east
+Keep two small drawings when a clue gives two cases, and cross one out when it breaks.
+## Direction and distance
+Mark north at the top. Right turns go clockwise: N → E → S → W.
+For shortest distance, add up the moves on each axis and use Pythagoras. Walking 3 km north and 4 km east leaves you 5 km from the start.
+**Shadows:** in the morning the sun is in the east, so shadows fall west. In the evening they fall east.
+> Know the triples 3-4-5, 5-12-13 and 8-15-17. Most answers use them.
+Q Statements: All pens are books. All books are bags. Which conclusion follows? | All pens are bags | All bags are pens | No pen is a bag | Some pens are not bags | Pens are inside books and books are inside bags. | E
+Q A man walks 5 km south, then 12 km east. How far is he from the start? | 13 km | 17 km | 7 km | 15 km | 5-12-13 triangle. | E
+Q Six people sit in a circle facing the centre. The person to your right is in which direction around the circle? | Anticlockwise | Clockwise | Opposite | It depends on the number of people | Facing inward, your right hand points anticlockwise. | M
+Q From "Some cats are dogs", which must be true? | Some dogs are cats | All cats are dogs | Some cats are not dogs | All dogs are cats | "Some" works both ways; the others may be false. | M
+
+# eng1 | English grammar for exams
+## Subject and verb agreement
+The verb agrees with the real subject, not the nearest noun: "The **list** of items **is** long."
+- With "either…or" and "neither…nor", match the nearer subject
+- Each, every, everyone and one of take a singular verb: "One of the boys **is** absent"
+- "The number of" is singular. "A number of" is plural
+- Words after "along with", "as well as" and "together with" do not change the verb
+## Tenses that examiners test
+- **Present perfect** links past and now: "I have lived here since 2015." Never use it with yesterday or last year
+- **Past perfect** marks the earlier of two past events: "The train had left before I arrived"
+- After "if" and "when" about the future, use the simple present: "If it **rains**, we will stay"
+Use **since** for a point in time and **for** for a length of time.
+## Prepositions and articles
+- Senior, junior, superior, inferior and prefer take **to**, not than
+- Discuss, enter, resemble and order (a thing) take **no** preposition: "We discussed the plan"
+- Use *an* before a vowel **sound**: an hour, an MLA, but a university and a European
+- Use *the* with superlatives, rivers, seas and things that are unique
+> In error spotting, read the sentence once for meaning, then check verb, preposition, article and pronoun in that order.
+Q Choose the correct sentence. | Neither the teacher nor the students were late. | Neither the teacher nor the students was late. | Neither the teacher nor the students is late. | Neither the teacher nor the students has been late. | The verb agrees with the nearer subject, "students". | M
+Q She is senior ___ me. | to | than | from | of | Senior and junior take "to". | E
+Q He has been working here ___ 2018. | since | for | from | by | "Since" marks a starting point. | E
+Q Find the correct sentence. | We discussed the matter. | We discussed about the matter. | We discussed on the matter. | We discussed over about the matter. | "Discuss" takes no preposition. | M
+
+# eng2 | Vocabulary and comprehension
+## Build words from roots
+One root unlocks many words. *Bene* = good (benefit, benevolent). *Mal* = bad (malice, malfunction). *Chron* = time (chronic, synchronise). *Loqu* = speak (eloquent, colloquial).
+Prefixes help with opposites: in-, im-, dis-, un-, mis-.
+> Learn 10 words a day in sentences, and revise them on day 2, day 7 and day 30.
+## Reading passages quickly
+Read the questions first, then the passage once at a steady pace. Mark names, dates and turning words such as *however*, *yet* and *therefore*. The main idea is often near a turning word.
+- Answer from the passage, not from your own knowledge
+- Reject options with extreme words (always, never, only) unless the passage says so
+- For tone, ask if the writer supports, opposes or simply explains
+## Cloze tests and sentence order
+In a cloze test, read the full passage before filling anything. Check grammar first, then meaning, then the usual word partner, as in "**make** a decision" and "**take** a risk".
+For jumbled sentences, find the opener: a full noun and no pronoun such as he, this or such. Then link pronouns to nouns, and cause to result.
+Q The opposite of "benevolent" is | Cruel | Generous | Calm | Famous | Benevolent means kind, from "bene" (good). | E
+Q Which word means "to make something less severe"? | Mitigate | Aggravate | Instigate | Fabricate | Mitigate means to reduce the harm or force of something. | M
+Q In a jumbled paragraph, the first sentence usually | introduces a full noun | begins with "therefore" | begins with a pronoun like "they" | gives the conclusion | An opener needs no earlier sentence to make sense. | M
+Q One word for "a person who can speak many languages" is | Polyglot | Linguaphobe | Orator | Bibliophile | Poly = many, glot = tongue. | M
+
+# polity | Indian polity
+## Constitution and its making
+The Constituent Assembly first met on 9 December 1946. Dr Rajendra Prasad was its President and Dr B. R. Ambedkar chaired the Drafting Committee. The Constitution was adopted on **26 November 1949** and came into force on **26 January 1950**.
+The Preamble calls India a Sovereign, Socialist, Secular, Democratic Republic. "Socialist", "Secular" and "Integrity" were added by the **42nd Amendment, 1976**.
+## Fundamental rights and duties
+Part III, Articles 12 to 35, gives six groups of rights: equality, freedom, against exploitation, religion, culture and education, and constitutional remedies.
+- Article 14 equality, 17 ends untouchability, 19 freedoms, 21 life and liberty, 21A education for ages 6 to 14
+- **Article 32** lets you go straight to the Supreme Court. Dr Ambedkar called it the heart and soul of the Constitution
+- The right to property was removed as a fundamental right by the 44th Amendment, 1978
+Fundamental Duties are in Article 51A.
+## Parliament, President and courts
+Parliament is the President, Lok Sabha and Rajya Sabha. The Rajya Sabha is permanent; one-third of members retire every two years. A **Money Bill** (Article 110) starts only in the Lok Sabha.
+The President is elected by elected MPs and elected MLAs. Emergency powers: Article 352 national, 356 state, 360 financial.
+The five writs are habeas corpus, mandamus, prohibition, certiorari and quo warranto.
+Q Which article did Dr Ambedkar call the heart and soul of the Constitution? | Article 32 | Article 14 | Article 21 | Article 19 | It gives the right to constitutional remedies. | E
+Q A Money Bill can be introduced | only in the Lok Sabha | only in the Rajya Sabha | in either House | only in a joint sitting | See Article 110. | M
+Q Which amendment added "Socialist" and "Secular" to the Preamble? | 42nd | 44th | 73rd | 86th | The 42nd Amendment, 1976. | M
+Q Which writ asks a public office holder to show by what authority they hold the post? | Quo warranto | Mandamus | Certiorari | Habeas corpus | Quo warranto means "by what authority". | H
+
+# history | Indian history
+## Ancient India
+The Indus Valley civilisation (about 2600–1900 BCE in its mature phase) is known for planned towns, drains and standard bricks. Lothal had a dockyard and Mohenjo-daro the Great Bath.
+- **Mauryas:** Chandragupta founded the empire; Ashoka turned to dhamma after the Kalinga war
+- **Guptas:** a high point for science and art. Aryabhata and Kalidasa belong to this age
+The Buddha was born at Lumbini, gained enlightenment at Bodh Gaya, first preached at Sarnath and died at Kushinagar.
+## Medieval India
+The Delhi Sultanate began in 1206 with Qutb-ud-din Aibak. Order of dynasties: Slave, Khalji, Tughlaq, Sayyid, Lodi.
+Babur won the **First Battle of Panipat in 1526** and began Mughal rule. Akbar used the mansabdari system, Shah Jahan built the Taj Mahal and Aurangzeb's reign saw the empire at its largest.
+Shivaji was crowned in 1674 at Raigad.
+## The freedom struggle
+- 1857 revolt; 1885 Congress founded; 1905 partition of Bengal and Swadeshi
+- 1919 Jallianwala Bagh; 1920–22 Non-Cooperation, called off after Chauri Chaura
+- **1930 Dandi March** and Civil Disobedience; 1942 **Quit India**; 1947 independence
+> Link each movement to its trigger and its end. Exams ask for the order of events more often than exact dates.
+Q Where did the Buddha give his first sermon? | Sarnath | Bodh Gaya | Lumbini | Kushinagar | Sarnath, near Varanasi. | E
+Q The Non-Cooperation Movement was withdrawn after | Chauri Chaura | Jallianwala Bagh | the Dandi March | the Simon Commission | The violence at Chauri Chaura took place in February 1922. | M
+Q The First Battle of Panipat (1526) was fought between Babur and | Ibrahim Lodi | Hemu | Rana Sanga | Sikandar Lodi | It ended the Lodi dynasty. | M
+Q Which is the correct order of Delhi Sultanate dynasties? | Slave, Khalji, Tughlaq, Sayyid, Lodi | Khalji, Slave, Tughlaq, Lodi, Sayyid | Slave, Tughlaq, Khalji, Sayyid, Lodi | Slave, Khalji, Sayyid, Tughlaq, Lodi | The Sultanate began in 1206 with the Slave dynasty. | H
+
+# geography | Geography of India and the world
+## Physical India
+The main units are the Himalayas, Northern Plains, Peninsular Plateau, Desert, Coastal Plains and Islands. The Himalayas have three ranges: Himadri, Himachal and Shiwalik.
+Peninsular rivers flowing **west** are the Narmada and Tapi, through rift valleys. The Godavari, Krishna and Kaveri flow east and form deltas.
+The Tropic of Cancer crosses 8 states: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram.
+## Climate and soil
+The south-west monsoon brings most of India's rain, June to September. Tamil Nadu gets much of its rain from the **north-east monsoon**, October to December.
+- **Alluvial:** northern plains, wheat and rice
+- **Black (regur):** Deccan, good for cotton, holds water
+- **Red:** colour from iron. **Laterite:** forms under heavy rain, suits cashew and tea with care
+## Earth and atmosphere
+Earth has a crust, mantle and core. Earthquakes are measured with a seismograph. P-waves travel through solids and liquids; **S-waves only through solids**.
+Weather happens in the troposphere. The ozone layer lies in the stratosphere.
+India's standard time is 82.5°E, which is 5 hours 30 minutes ahead of GMT, since Earth turns 15° in one hour.
+Q Which of these rivers flows west into the Arabian Sea? | Narmada | Godavari | Krishna | Mahanadi | The Narmada and Tapi flow west. | E
+Q Black soil is best known for growing | Cotton | Tea | Jute | Rubber | It holds moisture well. | E
+Q Through how many Indian states does the Tropic of Cancer pass? | 8 | 6 | 7 | 9 | Gujarat to Mizoram, eight states. | M
+Q S-waves cannot pass through | liquids | granite | the crust | solids | This is how we know the outer core is liquid. | M
+
+# economy | Indian economy
+## GDP, inflation and growth
+**GDP** is the value of final goods and services made within a country in a year. GNP adds net income from abroad. Real GDP removes price changes; nominal GDP does not.
+Inflation in India is tracked by CPI (retail) and WPI (wholesale). The RBI's target uses **CPI**: 4%, with a band of 2% either side.
+Agriculture employs a large share of workers, while **services** give the largest share of output.
+## RBI and monetary policy
+The Reserve Bank began in 1935 and was nationalised in 1949. A six-member Monetary Policy Committee sets the repo rate.
+- **Repo rate:** the rate at which RBI lends to banks for a short term
+- **CRR:** share of deposits kept as cash with RBI. **SLR:** share kept in cash, gold or approved securities
+To fight inflation, RBI raises the repo rate. Loans cost more, so spending slows.
+## Budget, taxes and deficits
+Article 112 covers the annual financial statement, which we call the Budget.
+- **Direct tax:** income tax, corporate tax. **Indirect tax:** GST, customs
+- **Fiscal deficit** = total spending − total receipts other than borrowing
+- **Revenue deficit** = revenue spending − revenue receipts
+GST started on **1 July 2017**. The GST Council is set up under Article 279A.
+Q To control inflation, the RBI usually | raises the repo rate | cuts the repo rate | cuts CRR | prints more currency | Costlier loans reduce demand. | E
+Q Which is a direct tax? | Income tax | GST | Customs duty | Excise duty | The person who pays it also bears it. | E
+Q RBI's inflation target is based on | CPI | WPI | GDP deflator | IIP | Flexible inflation targeting uses retail inflation. | M
+Q The GST Council is formed under which article? | 279A | 112 | 280 | 265 | Article 280 is the Finance Commission. | H
+
+# gsci | General science
+## Everyday physics
+- SI units: force newton, energy joule, power watt, pressure pascal, current ampere
+- **Newton's laws:** inertia, F = ma, equal and opposite reaction
+- Sound needs a medium, light does not. Sound is fastest in solids
+A concave mirror is used by dentists and in headlights. A convex mirror shows a wide view, so vehicles use it. Short sight (myopia) is corrected with a **concave** lens.
+## Everyday chemistry
+Acids turn blue litmus red and have pH below 7. Human blood is slightly alkaline, about 7.4.
+- Baking soda: sodium bicarbonate. Washing soda: sodium carbonate
+- Bleaching powder: calcium oxychloride. Plaster of Paris: calcium sulphate hemihydrate
+- **Alloys:** brass = copper + zinc, bronze = copper + tin, steel = iron + carbon
+## Human body and health
+The human body has 206 bones in adults. The **liver** is the largest internal organ and the skin is the largest organ.
+- Vitamin A lack: night blindness. C: scurvy. D: rickets. B1: beriberi
+- **Bacteria** cause TB, cholera and typhoid. **Viruses** cause flu, polio and dengue. A protozoan causes malaria
+Blood group O negative can be given to all. AB positive can receive from all.
+Q Myopia is corrected with a | concave lens | convex lens | cylindrical lens | bifocal lens | It spreads light before it enters the eye. | E
+Q Brass is an alloy of copper and | zinc | tin | nickel | iron | Copper and tin make bronze. | E
+Q Which disease is caused by a virus? | Dengue | Typhoid | Cholera | Tuberculosis | The others are bacterial. | M
+Q Lack of vitamin D causes | rickets | scurvy | beriberi | night blindness | It weakens bones. | E
+
+# gk | Static GK and current affairs method
+## Static facts that repeat
+- First woman President of India: Pratibha Patil. First woman Prime Minister: Indira Gandhi
+- Largest state by area: Rajasthan. Smallest: Goa
+- National animal: tiger. Aquatic animal: Ganga river dolphin. Tree: banyan
+- National anthem written by Rabindranath Tagore; *Vande Mataram* by Bankim Chandra Chatterjee
+Classical dances: Bharatanatyam (Tamil Nadu), Kathakali and Mohiniyattam (Kerala), Kuchipudi (Andhra Pradesh), Odissi (Odisha), Sattriya (Assam), Manipuri (Manipur), Kathak (north India).
+## A current affairs system
+Most exams ask about the last 6 to 12 months. Read one newspaper and one monthly summary. More sources only add repetition.
+Make one line per event: **who, what, where, why it matters**. Group by topic: appointments, awards, sports, schemes, summits, reports, science.
+> Link news to static facts. If a summit is in the news, learn the group's headquarters, members and founding year.
+## Organisations and headquarters
+- UN, New York. WHO, WTO and ILO, Geneva. UNESCO, Paris. IMF and World Bank, Washington DC
+- International Court of Justice, The Hague. FAO, Rome. Asian Development Bank, Manila
+- SAARC, Kathmandu. ASEAN, Jakarta
+- In India: ISRO, Bengaluru. RBI, Mumbai. BARC, Mumbai
+Q Sattriya is a classical dance of | Assam | Odisha | Kerala | Manipur | It grew in the sattras (monasteries) of Assam. | M
+Q The headquarters of UNESCO is in | Paris | Geneva | New York | Rome | WHO, WTO and ILO are in Geneva. | E
+Q Who was the first woman President of India? | Pratibha Patil | Sarojini Naidu | Indira Gandhi | Droupadi Murmu | She served from 2007 to 2012. | E
+Q The International Court of Justice is at | The Hague | Vienna | Geneva | Brussels | It is the UN's main court. | M
+
+# compaware | Computer awareness
+## Parts of a computer
+The CPU has an arithmetic logic unit, a control unit and registers. RAM is fast but loses data when power goes. ROM keeps it.
+Speed order: registers, cache, RAM, SSD, hard disk.
+- Input: keyboard, mouse, scanner. Output: monitor, printer, speaker
+- 8 bits = 1 byte. 1 KB = 1,024 bytes in memory, then MB, GB, TB
+## Software and shortcuts
+**System software** runs the machine (Windows, Linux). **Application software** does a user's job (Word, a browser).
+- Ctrl+C copy, Ctrl+X cut, Ctrl+V paste, Ctrl+Z undo, Ctrl+S save, Ctrl+P print, Ctrl+F find
+- Alt+F4 closes a window, F5 refreshes, F2 renames in File Explorer
+In Excel, a formula starts with =. A workbook holds worksheets, and a cell is a row and column meeting.
+## Internet and safety
+A URL is an address; DNS turns its name into an IP address. HTTPS encrypts what you send. LAN covers a building, WAN a wide area.
+- **Phishing:** fake messages that steal details. **Ransomware:** locks files for money
+- **Firewall:** filters network traffic
+> No bank ever asks for your OTP, PIN or CVV. That single rule stops most fraud.
+Q Which memory loses its data when power is switched off? | RAM | ROM | SSD | Hard disk | RAM is volatile. | E
+Q DNS is used to | turn domain names into IP addresses | encrypt files | send email | block viruses | It is the address book of the internet. | M
+Q Which is the fastest memory? | Registers | Cache | RAM | SSD | Registers are inside the CPU. | M
+Q A fake email that asks for your bank password is an example of | Phishing | Firewall | Cache | Debugging | It "fishes" for your details. | E
+
+# banking | Banking awareness
+## How banks work
+A bank takes deposits and gives loans. Its margin is the gap between the two rates.
+- **Savings account:** earns interest. **Current account:** for business, normally no interest
+- **Fixed deposit:** one sum for a fixed time. **Recurring deposit:** a fixed sum each month
+Deposits are insured by **DICGC** up to ₹5 lakh per person per bank. Banks must follow KYC rules to check identity.
+## Payments: UPI, IMPS, NEFT, RTGS
+- **UPI** and **IMPS:** instant, all day, run by NPCI
+- **NEFT:** settles in half-hourly batches, all day, every day. No minimum
+- **RTGS:** real time, for ₹2 lakh and above
+An IFSC code has 11 characters and the fifth is always 0. A MICR code has 9 digits. A cheque is valid for 3 months from its date.
+## Loans, NPAs and priority lending
+A loan becomes a **non-performing asset** when interest or principal is overdue for more than **90 days**. Recovery routes include Lok Adalats, Debt Recovery Tribunals, the SARFAESI Act, 2002 and the Insolvency and Bankruptcy Code, 2016.
+**Priority sector lending** sends credit to farming, small business, education, housing and weaker sections. Domestic commercial banks have a 40% target.
+Q A loan becomes an NPA when it is overdue for more than | 90 days | 30 days | 60 days | 180 days | The rule covers interest or principal. | E
+Q The minimum amount for RTGS is | ₹2 lakh | ₹1 lakh | ₹50,000 | There is no minimum | RTGS is for large payments. | M
+Q Deposits are insured by DICGC up to | ₹5 lakh | ₹1 lakh | ₹2 lakh | ₹10 lakh | Raised from ₹1 lakh in 2020. | M
+Q How many characters are there in an IFSC code? | 11 | 9 | 10 | 12 | MICR has 9 digits. | M
+
+# di | Data interpretation
+## Reading tables and charts
+Spend the first 30 seconds on the title, units and footnotes. Many wrong answers come from missing "in thousands" or "in %".
+- **Bar and line:** compare values and change
+- **Pie:** 100% = 360°, so 1% = 3.6°
+Percent change = (new − old) ÷ old × 100. Share = part ÷ total × 100.
+## Fast estimation
+Round before dividing. 4,812 ÷ 1,608 is near 4,800 ÷ 1,600 = 3.
+To compare fractions, cross-multiply: 7/12 and 11/19 → 133 and 132, so 7/12 is larger.
+> Look at the gap between options first. If options are far apart, estimate. If they are close, calculate fully.
+## Caselets and logic sets
+A caselet gives data in sentences. Turn it into a table before reading the questions. Use a Venn diagram for "both" and "neither".
+For two sets: total = A + B − both + neither.
+Example: of 100 people, 60 like tea, 50 like coffee and 10 like neither. Both = 60 + 50 − 90 = 20.
+Choose sets with the fewest open conditions first. Leave a set if you have no table after 3 minutes.
+Q In a pie chart, 25% is shown by an angle of | 90° | 25° | 100° | 72° | 25 × 3.6 = 90. | E
+Q Sales go from 240 to 300. The percent rise is | 25% | 20% | 60% | 30% | 60/240 = 25%. | E
+Q In a class of 50, 30 play cricket, 25 play football and 5 play neither. How many play both? | 10 | 5 | 15 | 20 | 30 + 25 − 45 = 10. | M
+Q A company's share is 72° of a pie chart with total 5,000 units. Its units are | 1,000 | 720 | 1,250 | 1,440 | 72/360 = 20% of 5,000. | M
+
+# sscplan | SSC exams: pattern and strategy
+## Know the exam pattern
+**CGL Tier 1** has 100 questions for 200 marks in 60 minutes: reasoning, general awareness, quantitative aptitude and English, 25 questions each. A wrong answer costs 0.50. Tier 2 decides your rank and adds computer knowledge and a data entry test.
+**CHSL Tier 1** follows the same 100-question design. **GD Constable** adds physical tests.
+> Patterns change. Read the current notice on ssc.gov.in before you plan.
+## A 90-day plan
+- **Days 1–45:** one maths topic and one reasoning topic daily, grammar rules, 40 minutes of GK
+- **Days 46–75:** a timed sectional test daily, and repair weak topics
+- **Days 76–90:** one full mock daily, with two hours of review for each
+Keep an error book with three columns: question, why I missed it, correct method. Read it every Sunday.
+## Attempt order in the hall
+Most toppers start with their quickest section, often general awareness, because it needs recall and not working. A sample split of 60 minutes: GK 8, English 12, reasoning 17, maths 20, review 3.
+With 0.50 lost for a wrong 2-mark answer, guessing helps only when you can rule out at least one option with confidence.
+Q How many questions are in SSC CGL Tier 1? | 100 | 200 | 80 | 120 | 100 questions carry 200 marks. | E
+Q In SSC CGL Tier 1, the penalty for a wrong answer is | 0.50 mark | 0.25 mark | 1 mark | No penalty | Each question is worth 2 marks. | M
+Q The most useful column in an error book is | why the question was missed | the question number | the date | the source | It shows the habit that must change. | E
+
+# bankplan | Bank exams: pattern and strategy
+## Know the exam pattern
+Clerk and PO exams run in stages: **prelims**, then **mains**, and for PO an interview. Prelims have 100 questions in 60 minutes on English, quantitative aptitude and reasoning, with a **separate timer for each section**. One-fourth of the marks are cut for a wrong answer.
+Prelims only qualify you. Final rank comes from mains (and the interview for PO).
+> Question counts differ between IBPS and SBI. Check the current notice.
+## Sectional timing
+You cannot carry time from one section to the next, so each needs its own order.
+- **Quant:** simplification and number series first, then quadratic comparison, then data interpretation
+- **Reasoning:** inequality, syllogism and coding first, then puzzles
+- **English:** error spotting and fillers, then cloze, then reading
+Give a puzzle 90 seconds. If no seat is fixed by then, move on.
+## Preparing for mains and interview
+Mains is harder, with data sets, computer ideas, banking awareness and current affairs for about 6 months. PO mains also has a descriptive paper: letter or essay.
+For the interview, prepare: why banking, your home district, your degree subject, and recent RBI decisions. Speak in short, honest answers. "I do not know, sir" is better than a guess.
+Q In bank prelims, saved time in one section | cannot be used in another section | moves to the next section | is added at the end | earns bonus marks | Each section has its own timer. | M
+Q Final selection for a PO depends on | mains and interview | prelims only | prelims and mains | interview only | Prelims marks only qualify. | M
+Q Which should you attempt first in reasoning? | Inequality and syllogism | The longest puzzle | Seating with many variables | Any question in order | Short, sure marks come first. | E
+
+# railplan | Railway exams: pattern and strategy
+## Know the exam pattern
+**RRB NTPC CBT 1** has 100 questions in 90 minutes: general awareness 40, mathematics 30, reasoning 30. One-third mark is cut for each wrong answer. CBT 2 decides merit, followed by skill or aptitude tests for some posts.
+**Group D** has 100 questions in 90 minutes across general science, mathematics, reasoning and general awareness, followed by a physical test.
+> Check the notice on your RRB's website for the current cycle.
+## Where the marks are
+General awareness is the biggest part of NTPC. General science, up to class 10 level, matters most in Group D. Both reward revision more than new study.
+Plan daily: 60 minutes of science or GK, 60 minutes of maths, 30 minutes of reasoning and 30 minutes of old papers.
+## Railway facts worth knowing
+- The first passenger train in India ran from **Bori Bunder to Thane on 16 April 1853**
+- Gauges: broad 1,676 mm, metre 1,000 mm, narrow 762 mm and 610 mm
+- The Railway Board is in New Delhi. Integral Coach Factory is in Chennai
+- The Darjeeling Himalayan Railway is a UNESCO World Heritage Site
+Q India's first passenger train ran between Bori Bunder and | Thane | Pune | Kalyan | Surat | On 16 April 1853. | E
+Q Broad gauge in India measures | 1,676 mm | 1,435 mm | 1,000 mm | 762 mm | 1,435 mm is standard gauge. | M
+Q In RRB NTPC CBT 1, which section has the most questions? | General awareness | Mathematics | Reasoning | English | It has 40 of the 100 questions. | M
+
+# upscplan | Civil services: pattern and strategy
+## Three stages
+**Prelims:** General Studies Paper 1 (100 questions, 200 marks) sets the cut-off. Paper 2, CSAT (80 questions, 200 marks), only needs 33%. One-third is cut for wrong answers.
+**Mains:** nine written papers. Two language papers qualify; seven count, for 1,750 marks.
+**Interview:** 275 marks. The final total is 2,025.
+## Reading plan
+Start with NCERT books for classes 6 to 12 in history, geography, polity, economy and science. Then read one standard book per subject, many times. Read one newspaper daily and link it to the syllabus.
+> Print the syllabus. If a news item does not fit any line of it, skip it.
+State services follow a similar shape, with extra weight on the state's own history, geography and economy.
+## Writing a mains answer
+Give the **introduction** in two lines: a definition, fact or context. In the **body**, answer each part of the question under a short heading, with examples, data and a diagram where it helps. End with a **balanced way forward**.
+A 10-mark answer is about 150 words in 7 minutes. A 15-mark answer is about 250 words in 11 minutes. Write one answer daily from the first month.
+Q CSAT in prelims is | qualifying, with 33% needed | counted for final merit | optional | 400 marks | Paper 1 alone decides the prelims cut-off. | M
+Q The final merit total in the civil services exam is | 2,025 | 1,750 | 2,000 | 2,425 | 1,750 for mains plus 275 for the interview. | H
+Q The best length for a 15-mark mains answer is about | 250 words | 100 words | 500 words | 750 words | It must fit in about 11 minutes. | M
+
+# defplan | Defence exams: pattern and strategy
+## NDA, CDS and AFCAT
+- **NDA:** Mathematics 300 marks and General Ability Test 600 marks, 2½ hours each
+- **CDS:** English, general knowledge and elementary mathematics, 100 marks each. OTA candidates skip maths
+- **AFCAT:** 100 questions for 300 marks in 2 hours. One mark is cut for each wrong answer
+All lead to the Services Selection Board (SSB) or Air Force Selection Board. Check age and education limits in the current notice.
+## Inside the SSB
+The process takes about five days.
+- **Screening:** reasoning tests and a picture story with group discussion
+- **Psychology:** TAT (stories), WAT (words), SRT (situations) and self-description
+- **Group tasks:** planning, obstacles, command task, lecture
+- **Interview and conference**
+They look for honesty, initiative, and care for the team. Memorised answers clash with each other across tests and are easy to spot.
+## Fitness from day one
+Start 4 to 6 months early: run three days a week, build to 2.4 km without stopping, and add push-ups, sit-ups and chin-ups on other days. Sleep 7 to 8 hours.
+> Get an early check of eyesight, teeth, ears, knees and flat feet. Some problems can be fixed if found in time. See a doctor before hard training.
+Q Which SSB test shows pictures and asks for a story? | TAT | WAT | SRT | OIR | Thematic Apperception Test. | M
+Q In the NDA written exam, the General Ability Test carries | 600 marks | 300 marks | 900 marks | 200 marks | Maths carries 300. | M
+Q In AFCAT, a wrong answer costs | 1 mark | 0.25 mark | 3 marks | Nothing | Each correct answer gives 3. | M
+
+# policeplan | Police exams: selection and basic law
+## Selection stages
+Most states use a written test, a physical standard test (height, chest), a physical efficiency test (running, jumps), document check and medical. The written part usually covers general knowledge, reasoning, maths and language.
+Standards differ by state, post and category. Always use your state board's notice.
+## The new criminal laws
+From **1 July 2024**, three laws replaced the old codes:
+- **Bharatiya Nyaya Sanhita (BNS)** replaced the Indian Penal Code
+- **Bharatiya Nagarik Suraksha Sanhita (BNSS)** replaced the CrPC
+- **Bharatiya Sakshya Adhiniyam (BSA)** replaced the Evidence Act
+An **FIR** records a cognizable offence. A Zero FIR can be filed at any police station, whatever the place of the offence.
+## Rights during arrest
+Under Article 22 and criminal procedure, an arrested person must be told the reason, can consult a lawyer, and must be brought before a magistrate **within 24 hours**, not counting travel time.
+A police officer can arrest without a warrant in cognizable offences. Good preparation links each rule to a reason: liberty is protected, so arrest needs justification.
+Q Which law replaced the Indian Penal Code? | Bharatiya Nyaya Sanhita | Bharatiya Sakshya Adhiniyam | Bharatiya Nagarik Suraksha Sanhita | Police Act | It took effect on 1 July 2024. | M
+Q An arrested person must be produced before a magistrate within | 24 hours | 12 hours | 48 hours | 7 days | Travel time is not counted. | E
+Q A Zero FIR can be filed | at any police station | only at the local station | only in court | only online | It is later sent to the right station. | M
+
+# teachplan | Teaching exams: pattern and strategy
+## CTET and state TETs
+**Paper 1** is for classes 1 to 5 and **Paper 2** for classes 6 to 8. Each has 150 questions in 150 minutes with no negative marking. The general qualifying mark is 60%.
+Paper 1 covers child development, two languages, mathematics and environmental studies. Paper 2 replaces the last two with maths and science, or social studies.
+> With no negative marking, never leave a question blank.
+## UGC NET in brief
+Paper 1 has 50 questions (100 marks) on teaching and research aptitude, common to all. Paper 2 has 100 questions (200 marks) on your subject. Both run together in 3 hours with no negative marking.
+Paper 1 topics: teaching aptitude, research, comprehension, communication, reasoning, data interpretation, ICT, environment and higher education.
+## Pedagogy questions made easy
+Choose the option that is **child-centred, inclusive and activity-based**. Reject options with punishment, labels, rote learning or one method for all.
+Errors are windows into a child's thinking, not failures. Assessment should help learning, not only grade it.
+Q CTET Paper 2 is for teachers of classes | 6 to 8 | 1 to 5 | 9 to 10 | 11 to 12 | Paper 1 covers classes 1 to 5. | E
+Q In CTET, a wrong answer costs | nothing | 0.25 mark | 1 mark | 0.33 mark | So attempt every question. | E
+Q A child makes an error in subtraction. The best response is to | find out how the child was thinking | mark it wrong and move on | give 50 similar sums | call the parents | Errors show the child's reasoning. | M
+
+# cdp | Child development and pedagogy
+## Piaget, Vygotsky and Kohlberg
+**Piaget:** children build knowledge in stages: sensorimotor (0–2), preoperational (2–7), concrete operational (7–11), formal operational (11+).
+**Vygotsky:** learning is social. The *zone of proximal development* is the gap between what a child does alone and with help. That help is **scaffolding**.
+**Kohlberg:** moral thinking has three levels: pre-conventional, conventional and post-conventional.
+## Learning and motivation
+- **Pavlov:** classical conditioning. **Skinner:** reinforcement shapes behaviour. **Thorndike:** trial and error
+- **Bandura:** we learn by watching others
+- **Gardner:** several kinds of intelligence, not one
+Intrinsic motivation comes from interest. Extrinsic comes from rewards. Heavy use of rewards can weaken interest.
+## Inclusive classrooms
+Every child learns in a regular classroom with support. Dyslexia affects reading, dysgraphia writing and dyscalculia maths. These do not mean low intelligence.
+The **Right to Education Act, 2009** gives free and compulsory education for ages 6 to 14.
+**Formative** assessment happens during learning. **Summative** comes at the end.
+Q The zone of proximal development was proposed by | Vygotsky | Piaget | Skinner | Kohlberg | It describes what a child can do with help. | E
+Q Logical thinking about real objects begins in Piaget's | concrete operational stage | sensorimotor stage | preoperational stage | formal operational stage | About ages 7 to 11. | M
+Q Dyscalculia is a difficulty with | mathematics | reading | handwriting | speech | Dyslexia concerns reading. | E
+Q A quick quiz during a lesson to adjust teaching is | formative assessment | summative assessment | a standardised test | an entrance test | It shapes the next step of teaching. | M

@@ -1,0 +1,10 @@
+// Pictures of the product itself, drawn in HTML so they stay sharp. Decorative: hidden from screen readers.
+import { ArrowLeft, Award, Check, Download } from 'lucide-react'
+export const Classroom = () => <div className="pv" aria-hidden="true"><div className="pv-win">
+  <header><ArrowLeft size={16} /><b>Python Programming</b><span className="pv-bar"><i style={{ width: '56%' }} /></span><span>56%</span><em><Download size={14} /> Notes PDF</em></header>
+  <div><aside><b>Python fundamentals</b>{['Types and control flow', 'Lists, dicts and sets', 'Functions, files and errors'].map(t => <span key={t}><i className="on"><Check size={10} strokeWidth={3} /></i>{t}</span>)}<b>Object-oriented programming</b>{[['Classes and objects', 1], ['Inheritance', 0, 1], ['Interfaces and SOLID']].map(([t, d, now]) => <span key={t} className={now ? 'now' : ''}><i className={d ? 'on' : ''}>{d ? <Check size={10} strokeWidth={3} /> : null}</i>{t}</span>)}</aside>
+    <article><small>Lesson 5 of 9</small><h3>Inheritance</h3><pre><u>class</u> Course:{'\n'}    <u>def</u> price(self):{'\n'}        <u>return</u> 499{'\n\n'}<u>class</u> TeamCourse(Course):{'\n'}    <u>def</u> price(self):{'\n'}        <u>return</u> 399</pre><p>A child class keeps what it needs and changes only what differs.</p></article></div></div>
+  <div className="pv-cert"><Award size={30} strokeWidth={1.5} /><div><b>Passed with 92%</b><span>Camera-monitored. Certificate ready.</span></div></div></div>
+const TEAM = [['Ananya', 'Data Analyst Course', 100, '88%'], ['Rohit', 'Data Analyst Course', 72, ''], ['Fatima', 'SQL and Database Design', 100, '94%'], ['Joseph', 'Advanced Excel', 45, ''], ['Simran', 'Power BI Dashboards', 18, '']]
+export const Team = () => <div className="pv team" aria-hidden="true"><div className="pv-win"><header><b>Team progress</b><span>5 learners</span></header>
+  <ul>{TEAM.map(([n, c, p, s]) => <li key={n}><b>{n}<small>{c}</small></b><span className="pv-bar"><i style={{ width: p + '%' }} /></span><span>{p}%</span><em className={s ? 'ok' : ''}>{s ? 'Passed, ' + s : 'In progress'}</em></li>)}</ul></div></div>

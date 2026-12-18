@@ -1,0 +1,179 @@
+= Programming and IT | #8fa3c4 | code | Job-ready technical skills, from first line of code to deployment. | skills
++ Web Development | globe | Front-end, back-end and full-stack.
+*Full-Stack Web Development | job-ready | Intermediate | 1499 | 0 | html css js jsadv react node sql git websec | Build complete web apps, from the page to the database.
+HTML and CSS from Zero | foundation | Beginner | 299 | 0 | html css | Make clean, responsive and accessible pages.
+JavaScript Complete Guide | full-course | Intermediate | 599 | 0 | js jsadv | Fundamentals, closures, promises and the event loop.
+*React and Next.js | job-ready | Intermediate | 899 | 0 | jsadv react next seo | Modern React, server components and search-friendly pages.
+Node.js Back-End Development | job-ready | Intermediate | 799 | 0 | jsadv node sql websec docker | Safe, well-designed APIs with a real database.
+PHP and Laravel Development | job-ready | Intermediate | 699 | 0 | php sql git websec | Modern PHP and the Laravel way of building.
+WordPress Website Building | certificate | Beginner | 399 | 0 | wordpress seo design | Build, secure and hand over client websites.
++ Programming Languages | square-code | Python, Java and C++.
+*Python Programming | full-course | Beginner | 499 | 0 | python oop git | A first language that is useful at work from week one.
+Java Programming | full-course | Intermediate | 599 | 0 | java oop dsa1 | Core Java, collections and streams.
+C and C++ Programming | full-course | Intermediate | 499 | 0 | cpp oop dsa1 | Memory, pointers and the standard library.
++ Coding Interviews | brain-circuit | Data structures, algorithms and core subjects.
+Data Structures and Algorithms | full-course | Advanced | 899 | 0 | dsa1 dsa2 | The patterns behind most coding interviews.
+Core CS Subjects for Placement | crash-course | Advanced | 699 | 0 | os network sql sqladv oop jobs | Operating systems, networks, databases and OOP in short notes.
++ Mobile App Development | smartphone | Android and cross-platform apps.
+Android Development with Kotlin | job-ready | Intermediate | 799 | 0 | android oop git ux | Compose screens, app structure and good permission habits.
+Flutter App Development | job-ready | Intermediate | 799 | 0 | flutter oop git ux | One codebase for Android and iOS.
++ Cloud and DevOps | cloud-cog | AWS, Docker, Kubernetes and Linux.
+*DevOps Engineer Path | job-ready | Advanced | 1299 | 0 | linux git docker k8s cloud network | From the Linux shell to automated releases.
+AWS Cloud Fundamentals | certificate | Beginner | 699 | 0 | cloud network linux | Core services, security and cost control.
+Docker and Kubernetes | certificate | Intermediate | 699 | 0 | docker k8s linux | Package apps, run them and update them safely.
+Linux Administration Basics | foundation | Beginner | 399 | 0 | linux network | Files, permissions, services and logs.
++ Cyber Security | shield-check | Web security and safe practice.
+Web Security and Ethical Hacking | certificate | Intermediate | 799 | 0 | websec network linux | Find and fix common flaws, legally and with permission.
+Cyber Safety for Everyone | foundation | Beginner | 199 | 0 | compaware banking | Protect your money, phone and accounts.
++ Databases and Testing | database | SQL and software quality.
+SQL and Database Design | certificate | Beginner | 499 | 0 | sql sqladv | Queries, joins, indexes and transactions.
+Software Testing and QA | job-ready | Beginner | 599 | 0 | testing sql git pm | Manual test design, bug reports and browser automation.
+= Design and Marketing | #e8467c | palette | Creative and growth skills for jobs and freelancing. | skills
++ Design | pen-tool | Graphic and UX design.
+*UI and UX Design with Figma | job-ready | Beginner | 799 | 0 | design ux css | Research, wireframes, prototypes and testing.
+Graphic Design Principles | foundation | Beginner | 349 | 0 | design photo | Layout, colour and type that make work look professional.
++ Photo and Video | clapperboard | Photography and video editing.
+Video Editing for Creators | certificate | Beginner | 499 | 0 | video photo social | Shoot, cut and publish videos people finish.
+Photography Basics | foundation | Beginner | 299 | 0 | photo design | Exposure, light and a simple edit workflow.
++ Digital Marketing | megaphone | SEO, social media and paid ads.
+*Digital Marketing Course | job-ready | Beginner | 899 | 0 | seo social ads design | Search, social, adverts and the numbers that matter.
+SEO Course | certificate | Intermediate | 499 | 0 | seo html wordpress | Intent, content and technical SEO.
+Google and Meta Ads | certificate | Intermediate | 499 | 0 | ads social | Set up, measure and improve paid campaigns.
+= Data and AI | #22b3a6 | chart-spline | Work with data, dashboards and machine learning. | skills
++ Data Analytics | chart-column | Excel, SQL, Python and dashboards.
+*Data Analyst Course | job-ready | Beginner | 1199 | 0 | excel1 excel2 sql stats pandas bi | Excel to Power BI, with the statistics to back your findings.
+Power BI Dashboards | certificate | Intermediate | 499 | 0 | bi excel2 | Data models, DAX and dashboards people use.
+Python for Data Analysis | certificate | Intermediate | 599 | 0 | python pandas stats | Clean, join and explain real data.
++ Machine Learning and AI | bot | Machine learning, deep learning and generative AI.
+*Machine Learning Foundations | full-course | Intermediate | 899 | 0 | python pandas stats ml1 | Train, test and judge models the right way.
+Deep Learning and Generative AI | full-course | Advanced | 999 | 0 | ml1 dl python | Neural networks, transformers and grounded answers.
+AI Tools for Everyday Work | crash-course | Beginner | 299 | 0 | dl comm | Write better prompts, check facts and protect private data.
++ Office and Excel | table-2 | Spreadsheets and computer basics.
+Advanced Excel | certificate | Intermediate | 399 | 0 | excel1 excel2 bi | Lookups, pivots and monthly reports in minutes.
+Basic Computer Course | foundation | Beginner | 249 | 0 | compaware excel1 comm | Computer, internet, Excel and email for office jobs.
+= School Learning | #f0a63a | school | Clear notes and tests for classes 6 to 12. | study
++ Classes 6 to 8 | pencil-ruler | Foundation in maths, science and English.
+Foundation Maths and Science | foundation | Beginner | 299 | 0 | found gsci | Strong basics before class 9, one small idea at a time.
+English Grammar for School | foundation | Beginner | 249 | 0 | eng1 eng2 spoken1 | Grammar, vocabulary and everyday speaking for school students.
++ Class 9 | book-open | Every Class 9 subject as a separate course, on the new NCERT books.
+Class 9 Science (Hindi Medium) | full-course | Intermediate | 499 | 0 | hi9s1 | कक्षा 9 विज्ञान (नई NCERT पुस्तक): गहरे नोट्स, चित्र, हल सहित प्रश्न और टेस्ट। अभी अध्याय 2 (कोशिका) उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
+Class 9 Maths (Hindi Medium) | full-course | Intermediate | 499 | 0 | hi9m1 | कक्षा 9 गणित (गणित मंजरी): चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
+Class 9 Social Science (Hindi Medium) | full-course | Intermediate | 499 | 0 | hi9ss1 | कक्षा 9 सामाजिक विज्ञान: भूगोल, इतिहास, राजनीति और अर्थशास्त्र सरल हिंदी में। अभी अध्याय 2 (पृथ्वी की सतह) उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
+Class 9 Hindi (Hindi Medium) | full-course | Intermediate | 399 | 0 | hi9h1 | कक्षा 9 हिंदी: व्याकरण, लेखन और पाठ, उदाहरण और अभ्यास के साथ। अभी व्याकरण का पहला अध्याय उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
+Class 9 Sanskrit (Hindi Medium) | full-course | Intermediate | 399 | 0 | hi9sa1 | कक्षा 9 संस्कृत: संधि, शब्दरूप, धातुरूप और व्याकरण हिंदी में समझाकर। अभी व्याकरण का पहला अध्याय उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
+Class 9 English (Hindi Medium) | full-course | Intermediate | 399 | 0 | hi9e1 | कक्षा 9 अंग्रेज़ी: grammar, writing और पाठ, हिंदी में समझाकर। अभी grammar का पहला अध्याय (Tenses) उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
++ Class 10 | book-open-check | Every Class 10 subject as a separate course, for the board exam.
+*Class 10 Maths | full-course | Intermediate | 499 | 0 | math10a math10b | Quadratics, trigonometry, geometry and statistics for the board exam.
+Class 10 Science | full-course | Intermediate | 499 | 0 | sci10a sci10b | Light, electricity, chemistry and life processes in plain language.
+*Class 10 Science (Hindi Medium) | full-course | Intermediate | 499 | 0 | hi10s1 hi10s2 hi10s3 hi10s4 hi10s5 hi10s6 hi10s7 hi10s8 hi10s9 hi10s10 hi10s11 hi10s12 hi10s13 | कक्षा 10 विज्ञान के सभी 13 अध्याय: गहरे नोट्स, हल सहित प्रश्न और टेस्ट, सरल हिंदी में।
+Class 10 Maths (Hindi Medium) | full-course | Intermediate | 499 | 0 | hi10m1 hi10m2 hi10m3 | कक्षा 10 गणित: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 से 3 उपलब्ध हैं, बाकी अध्याय जोड़े जा रहे हैं।
+Class 10 Social Science (Hindi Medium) | full-course | Intermediate | 499 | 0 | hi10ss1 hi10ss2 hi10ss3 hi10ss4 hi10ss5 hi10sg1 hi10sg2 hi10sg3 hi10sg4 hi10sg5 hi10sg6 hi10sg7 hi10sp1 hi10sp2 hi10sp3 hi10sp4 hi10sp5 hi10se1 hi10se2 hi10se3 hi10se4 hi10se5 | कक्षा 10 सामाजिक विज्ञान के सभी 22 अध्याय: इतिहास, भूगोल, राजनीति विज्ञान और अर्थशास्त्र, CBSE शैली के प्रश्नों के साथ।
+Class 10 Sanskrit (Hindi Medium) | full-course | Intermediate | 399 | 0 | hi10sa1 hi10sa2 hi10sa3 hi10sa4 hi10sa5 hi10sa6 hi10sa7 hi10sa8 hi10sa9 hi10sa10 hi10sa11 hi10sa12 hi10sa13 hi10sa14 hi10sa15 hi10sa16 | कक्षा 10 संस्कृत: व्याकरण, लेखन और शेमुषी के सभी 10 पाठ, अर्थ और प्रश्नोत्तर के साथ हिंदी में।
+Class 10 Maths (English Medium) | full-course | Intermediate | 499 | 0 | en10m1 en10m2 en10m3 | Detailed CBSE notes with diagrams, worked examples and model tests. Chapters 1 to 3 are ready, and the remaining chapters are being added.
+Class 10 Board Revision | crash-course | Intermediate | 399 | 0 | math10a math10b sci10a sci10b eng1 | Fast revision of maths, science and grammar before the board exam.
++ Class 11 and 12 Science | flask-conical | Physics, chemistry, maths and biology.
+Class 11 Physics (Hindi Medium) | full-course | Advanced | 599 | 0 | hi11p1 hi11p2 hi11p3 hi11p4 hi11p5 hi11p6 hi11p7 hi11p8 hi11p9 hi11p10 hi11p11 hi11p12 hi11p13 hi11p14 | कक्षा 11 भौतिकी के सभी 14 अध्याय: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न, सरल हिंदी में।
+Class 11 Chemistry (Hindi Medium) | full-course | Advanced | 599 | 0 | hi11c1 hi11c2 hi11c3 | कक्षा 11 रसायन विज्ञान: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 से 3 उपलब्ध हैं, बाकी अध्याय जोड़े जा रहे हैं।
+Class 11 Biology (Hindi Medium) | full-course | Advanced | 599 | 0 | hi11b1 | कक्षा 11 जीव विज्ञान: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
+Class 11 Maths (Hindi Medium) | full-course | Advanced | 599 | 0 | hi11mt1 hi11mt2 hi11mt3 | कक्षा 11 गणित: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 से 3 उपलब्ध हैं, बाकी अध्याय जोड़े जा रहे हैं।
+Class 12 Physics (Hindi Medium) | full-course | Advanced | 599 | 0 | hi12p1 hi12p2 hi12p3 | कक्षा 12 भौतिकी: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 से 3 उपलब्ध हैं, बाकी अध्याय जोड़े जा रहे हैं।
+Class 12 Chemistry (Hindi Medium) | full-course | Advanced | 599 | 0 | hi12c1 | कक्षा 12 रसायन विज्ञान: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
+Class 12 Maths (Hindi Medium) | full-course | Advanced | 599 | 0 | hi12mt1 | कक्षा 12 गणित: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
+Class 12 Physics | full-course | Advanced | 599 | 0 | mech phys12 | Mechanics, electricity, optics and modern physics.
+Class 12 Chemistry | full-course | Advanced | 599 | 0 | chem12 sci10b | Physical and organic chemistry, starting from a quick base.
+Class 12 Maths: Calculus | full-course | Advanced | 499 | 0 | calc quant3 | Limits, derivatives and integrals with worked examples.
+Class 12 Biology | full-course | Advanced | 599 | 0 | bio12 sci10b | Cells, genetics and human physiology, close to NCERT.
++ Class 11 and 12 Commerce | calculator | Accounts, business studies and economics.
+*Class 12 Accountancy | full-course | Intermediate | 599 | 0 | acc tally | From journal entries to final accounts, then into TallyPrime.
+Business Studies Class 12 | full-course | Intermediate | 399 | 0 | bst hr social | Management, motivation, marketing and people.
+Class 12 Economics | full-course | Intermediate | 499 | 0 | eco12 economy stats | Micro, macro and the statistics behind them.
+= Entrance Exams | #8577ee | target | Preparation for engineering, medical, management and law entrance tests. | study
++ Engineering Entrance | cog | JEE and GATE.
+*JEE Main Foundation | full-course | Advanced | 1299 | 0.25 | entrance mech phys12 chem12 calc math10a | Core physics, chemistry and maths with a three-round study plan.
+JEE Physics Intensive | crash-course | Advanced | 699 | 0.25 | entrance mech phys12 | Mechanics and electricity for high-weight questions.
+GATE Computer Science | full-course | Advanced | 1299 | 0.33 | dsa1 dsa2 os network sql cpp quant3 | Algorithms, operating systems, networks and databases.
++ Medical Entrance | stethoscope | NEET UG.
+*NEET Biology and Chemistry | full-course | Advanced | 1199 | 0.25 | entrance bio12 chem12 | The two subjects that carry three-quarters of NEET.
+NEET Physics Made Simple | crash-course | Intermediate | 699 | 0.25 | entrance mech phys12 sci10a | Physics for biology students, with the maths kept light.
++ MBA Entrance | chart-no-axes-combined | CAT, MAT and CMAT.
+CAT Preparation | full-course | Advanced | 1299 | 0.33 | entrance quant1 quant2 quant3 di reas2 eng2 | Quant, data interpretation and verbal ability with mock strategy.
+Aptitude for MAT and CMAT | exam-prep | Intermediate | 699 | 0.25 | quant1 quant2 di reas1 eng1 gk | Speed and accuracy for management tests.
++ Law Entrance | scale | CLAT and AILET.
+CLAT UG Preparation | full-course | Intermediate | 999 | 0.25 | entrance legal polity eng2 reas2 quant1 gk | Legal reasoning, English and current affairs through passages.
+= Languages and Career | #4a9cf0 | languages | Speak with confidence and get hired. | life
++ Spoken English | mic | Everyday and workplace English.
+*Spoken English Course | full-course | Beginner | 399 | 0 | spoken1 spoken2 eng1 | Whole phrases, common mistakes fixed and daily speaking practice.
+*Learn English from Zero (in Hindi) | foundation | Beginner | 299 | 0 | engzero1 engzero2 engzero3 engstory1 | पहले वाक्य से बातचीत और इंटरव्यू तक: हर नियम हिंदी में समझाया गया, आसान अंग्रेज़ी कहानियों के साथ।
+English Through Short Stories | foundation | Beginner | 199 | 0 | engstory1 engstory2 | Six easy stories with Hindi word meanings, grammar and speaking practice.
+English for Interviews and Work | certificate | Intermediate | 399 | 0 | spoken2 comm jobs | Speak clearly in interviews, calls and meetings.
++ Foreign Languages | message-circle | Start a new language.
+French for Beginners | foundation | Beginner | 299 | 0 | french | Greetings, key verbs and your first real sentences.
++ Career Skills | file-user | Resume, interview and communication.
+Resume and Interview Preparation | crash-course | Beginner | 249 | 0 | jobs comm | A resume with proof and answers with a clear shape.
+Communication and Public Speaking | certificate | Beginner | 349 | 0 | comm spoken2 | Clear messages, hard conversations and confident talks.
+Campus Placement Aptitude | exam-prep | Intermediate | 599 | 0.25 | quant1 quant2 di reas1 reas2 eng1 jobs | Aptitude tests, group discussion and interview rounds.
+= Business and Finance | #3fb37f | briefcase-business | Accounts, tax, investing and running a business. | life
++ Accounting and Tax | receipt-indian-rupee | GST, Tally and income tax.
+*GST and TallyPrime | job-ready | Beginner | 699 | 0 | acc tally gst | Keep books, raise correct invoices and file returns.
+Income Tax for Beginners | certificate | Beginner | 399 | 0 | tax money | Understand regimes, TDS and filing your own return.
+Accounts Executive Course | job-ready | Beginner | 899 | 0 | acc tally gst tax excel1 | Everything a junior accountant does in the first year.
++ Investing and Money | piggy-bank | Markets and personal finance.
+Stock Market Basics | foundation | Beginner | 399 | 0 | stock money | How markets work, how to read a company and why risk comes first.
+Personal Finance | foundation | Beginner | 249 | 0 | money tax banking | Budget, insure and invest for real goals.
++ Management and HR | users-round | People, projects and sales.
+Project Management and Agile | certificate | Intermediate | 599 | 0 | pm comm | Plan work, run sprints and report clearly.
+HR Management | certificate | Beginner | 499 | 0 | hr bst comm | Hiring, payroll basics and fair feedback.
+Sales and Customer Service | certificate | Beginner | 399 | 0 | sales comm | Ask better questions and keep customers longer.
++ Entrepreneurship | rocket | Start and grow a small business.
+Start Your Own Business | foundation | Beginner | 399 | 0 | startup gst sales social | Test an idea, work out break-even and find first customers.
+= Government Jobs | #c9a26a | landmark | Complete preparation for SSC, banking, railway, UPSC, defence, police and teaching exams. | study
++ RAS and Rajasthan Exams | landmark | Rajasthan state civil services (RPSC RAS), prelims and mains.
+*RAS Pre and Mains Complete Course (Hindi Medium) | full-course | Advanced | 1499 | 0.33 | rasplan ras02 ras03 ras04 ras05 ras06 ras07 ras08 ras09 ras10 ras11 ras12 ras13 ras14 ras15 ras16 ras17 ras18 ras19 ras20 ras21 ras22 ras23 ras24 ras25 ras26 ras27 ras28 ras29 ras30 ras31 ras32 ras33 ras34 ras35 ras36 ras37 | The full 2026 RPSC syllabus, subject by subject, with memory tricks, model answers and practice questions.
++ SSC Exams | file-check | CGL, CHSL, MTS and GD preparation with section-wise tests.
+*SSC CGL Complete Course | full-course | Intermediate | 999 | 0.25 | sscplan quant1 quant2 quant3 reas1 reas2 eng1 eng2 polity history gsci gk compaware | Every Tier 1 subject in one place, with the computer topics you need for Tier 2.
+SSC CHSL Complete Course | full-course | Beginner | 799 | 0.25 | sscplan quant1 quant2 reas1 reas2 eng1 eng2 gk gsci compaware | Clear 10+2 level selection with steady daily lessons and timed tests.
+SSC MTS and Havaldar Preparation | exam-prep | Beginner | 499 | 0.25 | quant1 reas1 eng1 gk gsci | Simple, focused lessons for the most common 10th-pass central job.
+SSC GD Constable Course | exam-prep | Beginner | 499 | 0.25 | sscplan quant1 reas1 gk gsci policeplan | Written exam subjects plus a clear view of the physical and legal basics.
++ Banking Exams | building-2 | IBPS, SBI and RRB clerk and officer exams.
+*IBPS PO Complete Course | full-course | Intermediate | 999 | 0.25 | bankplan quant1 quant2 di reas1 reas2 eng1 eng2 banking compaware | Prelims speed and mains depth, from sectional timing to banking awareness.
+SBI Clerk Preparation | exam-prep | Beginner | 699 | 0.25 | bankplan quant1 quant2 reas1 reas2 eng1 banking | Learn to finish each section inside its own timer.
+RRB Gramin Bank Officer and Assistant | exam-prep | Intermediate | 699 | 0.25 | bankplan quant1 di reas2 banking compaware economy | Reasoning, numbers and rural banking for regional bank posts.
+Banking and Financial Awareness | crash-course | Beginner | 299 | 0.25 | banking economy gk | The awareness section made clear: payments, RBI, loans and the economy.
++ Railway Exams | train-front | RRB NTPC, Group D, ALP and technician exams.
+*RRB NTPC Complete Course | full-course | Beginner | 799 | 0.33 | railplan quant1 quant2 quant3 reas1 reas2 history polity geography gsci gk | All three sections, with extra weight on general awareness.
+Railway Group D Preparation | exam-prep | Beginner | 499 | 0.33 | railplan quant1 reas1 gsci gk | Science, maths and reasoning at class 10 level for lakhs of posts.
+RRB ALP and Technician Course | exam-prep | Intermediate | 699 | 0.33 | railplan quant2 quant3 reas2 gsci electric | General subjects together with basic electrical knowledge.
++ UPSC and State PSC | scroll-text | Civil services foundation and state service exams.
+*UPSC Civil Services Foundation | full-course | Advanced | 1499 | 0.33 | upscplan polity history geography economy gsci gk eng2 | Build the base for prelims and learn to write mains answers.
+State PSC General Studies | full-course | Intermediate | 999 | 0.33 | upscplan polity history geography economy gk | Core general studies shared by most state service exams.
+Indian Polity Masterclass | crash-course | Intermediate | 399 | 0.33 | polity policeplan legal | Constitution, courts and the new criminal laws explained simply.
+Indian Economy for Competitive Exams | crash-course | Intermediate | 399 | 0.33 | economy eco12 banking | From GDP and the Budget to repo rate and fiscal deficit.
++ Defence Exams | shield | NDA, CDS, AFCAT and Agniveer preparation.
+NDA and NA Preparation | full-course | Intermediate | 899 | 0.33 | defplan quant3 math10a calc mech eng1 history geography | Maths and general ability, with a clear guide to the SSB.
+CDS Exam Course | full-course | Intermediate | 799 | 0.33 | defplan quant1 quant3 eng1 eng2 polity history geography | English, general knowledge and elementary maths for graduates.
+AFCAT Preparation | exam-prep | Intermediate | 699 | 0.33 | defplan quant1 reas1 reas2 eng2 gk | Air Force entry test subjects with speed practice.
+Agniveer General Duty Course | exam-prep | Beginner | 399 | 0.25 | defplan quant1 reas1 gsci gk | Written test subjects and a safe fitness plan.
++ Police and State Jobs | badge-check | Constable, sub-inspector and state-level posts.
+Police Constable Preparation | exam-prep | Beginner | 499 | 0.25 | policeplan quant1 reas1 gk polity | Written exam, selection stages and basic law for state police.
+Police Sub-Inspector Course | full-course | Intermediate | 799 | 0.25 | policeplan polity legal quant1 reas1 reas2 gk eng1 | Law, reasoning and general studies for SI posts.
+Patwari and Lekhpal Preparation | exam-prep | Beginner | 499 | 0.25 | quant1 reas1 agri gk compaware | Maths, village economy and computer basics for revenue posts.
++ Teaching Exams | graduation-cap | CTET, state TET and UGC NET.
+CTET Paper 1 (Classes 1 to 5) | exam-prep | Beginner | 599 | 0 | teachplan cdp found eng1 | Child development, pedagogy and primary maths with no-negative practice.
+CTET Paper 2 (Classes 6 to 8) | exam-prep | Intermediate | 599 | 0 | teachplan cdp found math10a sci10b eng1 | Pedagogy with upper primary maths and science.
+UGC NET Paper 1 | exam-prep | Advanced | 699 | 0 | teachplan cdp di reas2 compaware eng2 | Teaching aptitude, reasoning, data and ICT for the common paper.
+= Trades and Wellbeing | #93b540 | wrench | Hands-on trades, farming, health and daily wellbeing. | life
++ Electrical and Solar | plug-zap | House wiring and solar systems.
+Electrician Basics | foundation | Beginner | 399 | 0 | electric solar | Safe circuits, wiring sizes and finding faults in order.
+Solar Panel Installation | certificate | Intermediate | 499 | 0 | solar electric startup | Size, install and look after rooftop systems.
++ Repair Services | hammer | Mobile phone repair.
+Mobile Phone Repair | certificate | Beginner | 499 | 0 | mobile electric startup | Find faults in order and run an honest repair shop.
++ Agriculture | sprout | Better farming and better prices.
+Modern Farming | foundation | Beginner | 249 | 0 | agri startup | Soil, water, pests and selling for a better price.
++ Health and Wellness | heart-pulse | First aid, care and healthy habits.
+First Aid and Patient Care | certificate | Beginner | 349 | 0 | health wellness | What to do in the first minutes, and daily care skills.
+Yoga, Nutrition and Healthy Habits | foundation | Beginner | 249 | 0 | wellness | Safe practice, a balanced plate and habits that last.
+= Stories and Motivation | #d9728a | book-open | Motivational stories and novels to read at your own pace. | life
++ Motivational Stories | sprout | Short stories with a lesson and a small task for the day.
+*Motivational Stories (Hindi) | story-book | Beginner | 149 | 0 | kahani1 kahani2 kahani3 | मेहनत, आदत और रिश्तों की नौ मौलिक कहानियाँ, हर एक के साथ सीख और आज का अभ्यास।
++ Novels | book-open | Complete novels in chapters.
+Aakhiri Bus: A Novel (Hindi) | story-book | Beginner | 149 | 0 | novel1 novel2 | एक गाँव, उसकी आख़िरी बस और बाईस साल का राज़। दस अध्यायों का उपन्यास।

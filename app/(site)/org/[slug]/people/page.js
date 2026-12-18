@@ -1,0 +1,12 @@
+import { q } from '@/lib/db'
+import { orgPage } from '@/lib/orgpage'
+import { fmtDate, siteUrl } from '@/lib/site'
+import { ActionButton, ApiForm } from '@/components/client'
+import CopyButton from '@/components/CopyButton'
+export default async function People({ params }) {
+  const { org } = await orgPage(params), url = '/api/orgs/' + org.slug
+  const [people, invites] = await Promise.all([q('SELECT u.id,u.name,u.email,m.role,m.joined_at FROM org_members m JOIN users u ON u.id=m.user_id WHERE m.org_id=? ORDER BY m.role,u.name', [org.id]), q('SELECT * FROM org_invites WHERE org_id=? AND accepted_at IS NULL ORDER BY id DESC', [org.id])])
+  return <><section className="narrow"><h2>Invite people</h2><ApiForm url={url} extra={{ action: 'invite' }} submit="Create invites" done="Invites are ready. Copy each link below if email is not set up." reset><label className="field"><span>Email addresses</span><textarea name="emails" required placeholder={'asha@example.com\nravi@example.com'} /><small>One per line, or separated by commas. Up to 200.</small></label></ApiForm></section>
+    {invites.length > 0 && <section style={{ marginTop: 40 }}><h2>Waiting to join</h2><div className="scroll"><table><tbody>{invites.map(i => <tr key={i.id}><td>{i.email}</td><td className="muted">Link works until {fmtDate(i.expires_at)}</td><td className="act"><CopyButton text={`${siteUrl()}/invite/${i.token}`}>Copy invite link</CopyButton><ActionButton className="linkbtn danger" url={url} body={{ action: 'cancel_invite', id: i.id }}>Cancel</ActionButton></td></tr>)}</tbody></table></div></section>}
+    <section style={{ marginTop: 40 }}><h2>People</h2><div className="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Joined</th><th /></tr></thead><tbody>{people.map(p => <tr key={p.id}><td><strong>{p.name}</strong><br /><span className="small muted">{p.email}</span></td><td>{{ owner: 'Owner', manager: 'Manager', member: 'Learner' }[p.role]}</td><td>{fmtDate(p.joined_at)}</td><td className="act">{p.role !== 'owner' && <>{org.my_role === 'owner' && <ActionButton className="linkbtn" url={url} body={{ action: 'role', user: p.id, role: p.role === 'manager' ? 'member' : 'manager' }}>{p.role === 'manager' ? 'Make learner' : 'Make manager'}</ActionButton>}<ActionButton className="linkbtn danger" confirm={`Remove ${p.name} from ${org.name}?`} url={url} body={{ action: 'remove', user: p.id }}>Remove</ActionButton></>}</td></tr>)}</tbody></table></div></section></>
+}

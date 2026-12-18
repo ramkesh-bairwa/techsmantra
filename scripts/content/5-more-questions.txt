@@ -1,0 +1,196 @@
+@ wellness
+Q How many steps does Surya Namaskar have? | 12 | 8 | 10 | 108 | One round has 12 steps. | E
+Q On a balanced plate, vegetables and fruit should fill about | half | a quarter | one-tenth | three-quarters | Grains and protein take a quarter each. | E
+Q How much moderate activity do adults need in a week? | 150 minutes | 30 minutes | 600 minutes | 60 minutes | That is about 30 minutes on five days. | M
+Q When is the right time for yoga practice? | On an empty stomach | Just after a meal | Only at noon | During a fever | A full stomach makes poses uncomfortable. | E
+Q Which is a good source of protein? | Dal | Sugar | Cooking oil | White rice | Paneer, eggs and fish are others. | E
+Q You feel sharp pain in a pose. You should | stop | push harder | hold your breath | bounce | Sharp pain is a warning. | E
+Q A healthy adult of 60 kg needs about how much protein a day? | 48 g | 6 g | 150 g | 480 g | 0.8 × 60 = 48. | M
+@ french
+Q "Where is the station?" in French is | Où est la gare? | Combien ça coûte? | Comment ça va? | Qui est là? | Où means where. | M
+Q Complete: "Nous ___ indiens." | sommes | avons | êtes | sont | Nous sommes, from être. | M
+Q Complete: "Vous ___ un livre." | avez | êtes | avons | ont | Vous avez, from avoir. | M
+Q Which word do you use with a stranger? | vous | tu | je | il | Tu is for friends and family. | E
+Q "Goodbye" in French is | au revoir | s'il vous plaît | merci | bonjour | It means until we see again. | E
+Q The plural article for nouns in French is | les | le | la | un | It is the same for both genders. | E
+Q Complete: "Je ___ français." (speak) | parle | parles | parlons | parlez | Je takes the ending -e. | E
+@ dl
+Q ReLU is | an activation function | a dataset | a loss function | a type of GPU | It gives max(0, x). | M
+Q A learning rate that is too high makes the loss | jump around | fall smoothly | stay at zero | disappear | The steps overshoot the minimum. | M
+Q Before trusting a fact written by a language model, you should | check it in a reliable source | ask for a longer answer | raise the temperature | assume it is true | Models can be wrong and sound sure. | E
+Q Networks that slide filters over images are | CNNs | transformers | decision trees | k-means | Filters find edges, then shapes. | E
+@ comm
+Q Which subject line is best? | Please approve the June budget by Friday | Hi | Important!!! | Regarding the matter | It names the request and the date. | E
+Q "In yesterday's call, I was interrupted three times" describes | a behaviour | a personality | an insult | a solution | It states what happened, without labels. | M
+Q A good short talk is built around | one message and three points | ten messages | every fact you know | the slides | People remember little, so choose well. | E
+Q Replace "Kindly do the needful" with | a clear request and a date | "Do it ASAP" | "Revert back" | nothing | The reader should know what to do. | E
+@ ads
+Q CTR is | clicks divided by views | spend divided by clicks | revenue divided by spend | views divided by clicks | Click-through rate. | E
+Q Showing ads to people who visited your site earlier is | retargeting | broad match | organic reach | A/B testing | They already know you. | E
+Q 200 clicks from 10,000 views gives a CTR of | 2% | 20% | 0.2% | 50% | 200 ÷ 10,000. | M
+Q In Meta Ads, the audience and budget are usually set at | the ad set | the ad | the page | the pixel | The campaign holds the goal. | M
+@ social
+Q The opening of a short video should show | the problem or result | a long logo animation | the credits | a blank screen | People decide in seconds. | E
+Q A complaint posted in public should be | answered politely in public, then solved in private | deleted | ignored | argued with | Others see how you respond. | M
+Q A business selling services to companies would usually start with | LinkedIn | Snapchat | Pinterest | a gaming app | Its buyers are there. | E
+@ photo
+Q Which shutter speed is most likely to blur motion? | 1/10 | 1/500 | 1/1000 | 1/2000 | The shutter is open for longer. | E
+Q Soft light comes from | a large source such as a cloudy sky | a small bulb | direct noon sun | a phone flash | Large sources soften shadows. | M
+Q RAW files are useful because they | keep more picture detail | are smaller | need no editing | are always sharper | You can recover more in editing. | M
+Q A safe backup plan for client photos is | 3 copies, 2 kinds of storage, 1 elsewhere | one memory card | one laptop | social media | This is the 3-2-1 rule. | E
+@ stock
+Q Where are your shares held electronically? | In a demat account | In a current account | With SEBI | In a locker | NSDL and CDSL are the depositories. | E
+Q Settlement of shares in India is normally | T+1 | T+5 | T+10 | monthly | The next working day after the trade. | M
+Q Someone promises a fixed 5% return every month. You should | walk away and report it | invest a little | borrow to invest | bring friends | No one can promise market returns. | E
+Q Debt to equity shows | how much the company has borrowed | daily price change | dividend date | number of staff | High debt adds risk. | E
+@ money
+Q In the 50-30-20 plan, the 20 is for | savings | rent | travel | food | Needs 50, wants 30, savings 20. | E
+Q The lowest-cost way to get a large life cover is | term insurance | an endowment plan | a chit fund | a gold loan | It gives cover only, with no investment. | M
+Q The PPF term is | 15 years | 5 years | 3 years | 30 years | It can then be extended in blocks. | M
+@ tax
+Q Interest from a savings account falls under | other sources | salary | capital gains | house property | It is not earned from work or sale. | M
+Q Profit from selling shares is taxed under | capital gains | salary | house property | agricultural income | Shares are a capital asset for investors. | E
+Q Which statement shows tax already credited to you? | Form 26AS | Form 16 cover letter | GSTR-1 | Passbook | Match it before filing. | M
+Q Compared with the old regime, the new regime has | lower rates and few deductions | more deductions | no tax | higher rates only | Compare both before choosing. | E
+@ linux
+Q chmod 755 gives others | read and execute | write | all permissions | nothing | 5 = 4 + 1. | M
+Q Which command searches text inside files? | grep | cd | mkdir | chmod | It prints matching lines. | E
+Q Why is kill -9 a last choice? | The program cannot save or clean up | It is slow | It deletes the program | It restarts the computer | It stops the process at once. | M
+@ network
+Q Which layer does a router mainly work at? | Network | Physical | Data link | Application | Routers use IP addresses. | E
+Q A video call normally uses UDP because | speed matters more than resending | it is encrypted | it keeps strict order | it needs no IP | A late packet is useless in a call. | M
+Q Which is a private IP address? | 192.168.1.5 | 8.8.8.8 | 1.1.1.1 | 142.250.1.1 | 192.168.x.x is reserved for local use. | E
+@ pm
+Q Who runs the Scrum process and removes blocks? | Scrum Master | Product Owner | Sponsor | Customer | They help the team work well. | E
+Q Kanban controls work mainly by | limiting work in progress | fixed two-week sprints | longer meetings | daily reports | Finishing beats starting. | M
+Q A key supplier may be late. In the risk list you should write | chance, impact, owner and action | only the supplier's name | nothing until it happens | a complaint | A risk needs an owner and a plan. | E
+@ sql
+Q Which clause filters groups after GROUP BY? | HAVING | WHERE | ORDER BY | LIMIT | WHERE filters rows before grouping. | M
+Q A column that points to another table's primary key is a | foreign key | candidate key | unique index | view | It links the two tables. | E
+Q For a user with no orders, COUNT(o.id) after a LEFT JOIN gives | 0 | 1 | NULL | an error | COUNT of a column skips NULL. | H
+@ sqladv
+Q Which command shows how a query will run? | EXPLAIN | DESCRIBE ALL | COMMIT | ANALYSE ME | It shows which indexes are used. | E
+Q Which function never gives two rows the same number? | ROW_NUMBER | RANK | DENSE_RANK | COUNT | It numbers rows one by one. | M
+Q Indexes slow down | inserts and updates | reads by key | sorting on the index | logging in | Each change must update the index. | M
+@ bi
+Q To compare sales of 8 cities, use | a bar chart | a pie chart | a line chart | a scatter chart | Bars are easy to compare. | E
+Q A value calculated when a report is shown is a | measure | calculated column | dimension | relationship | Columns are stored for each row. | M
+Q Managers should see only their own region. Use | row-level security | a different colour | a hidden page | a smaller chart | It filters data by user. | M
+@ excel1
+Q Which shortcut turns a range into a Table? | Ctrl+T | Ctrl+B | Ctrl+F | Alt+F4 | Tables grow with new rows. | E
+Q TRIM is used to | remove extra spaces | cut decimals | delete rows | shorten formulas | It cleans imported text. | E
+@ excel2
+Q In INDEX and MATCH, MATCH returns | a position | a price | a sheet name | a colour | INDEX then reads the value there. | M
+Q Power Query is mainly used to | clean and load data again with one click | draw pictures | send email | lock files | It records your steps. | E
+@ html
+Q Which element is right for "Save changes"? | <button> | <a> | <div> | <span> | It performs an action. | E
+Q Each form input should have a | label | table | heading | colour | It names the field for everyone. | E
+Q Setting width and height on images helps to | stop the page jumping while loading | make images sharper | reduce file size | hide the image | Space is kept for the image. | M
+@ css
+Q Which unit follows the user's text size setting? | rem | px | cm | pt | It is based on the root font size. | M
+Q In Flexbox, space between items is best set with | gap | empty divs | br tags | z-index | It adds space only between items. | E
+Q Phone-first CSS adds larger layouts with | min-width media queries | max-height only | !important | tables | Start small and add. | M
+@ jobs
+Q The answer to "Tell me about yourself" should take about | one minute | ten minutes | five seconds | half an hour | Present, past, why this job. | E
+Q In STAR, most of the time should go to | your action | the weather | the company's history | your salary | They want to know what you did. | M
+Q On a resume, job-advert keywords should be used | only where they are true | all of them | never | in white text | You will be asked about them. | E
+@ agri
+Q A suitable soil pH for most crops is | 6 to 7.5 | 2 to 3 | 9 to 10 | 11 to 12 | Close to neutral. | E
+Q Which irrigation takes water straight to the roots? | Drip | Flood | Canal | Furrow | It wastes the least water. | E
+Q The online national market for farm produce is | eNAM | UPI | GeM | IRCTC | It lets farmers compare prices. | M
+@ startup
+Q Contribution per unit is | price minus variable cost | price plus fixed cost | profit minus tax | total sales | It pays the fixed cost first. | M
+Q Free registration for small firms in India is | Udyam | PAN | Aadhaar | FASTag | It is done online. | E
+Q A profitable business can still close because | it runs out of cash | it has customers | it has a bank account | it pays GST | Late payments cause this. | M
+@ health
+Q The emergency number that works across India is | 112 | 100 only | 911 | 1800 | 108 is also used for ambulances. | E
+Q For heavy bleeding, first | press firmly with a clean cloth | wash for 20 minutes | apply ghee | wait | Pressure slows the loss. | E
+Q Normal adult pulse at rest is | 60 to 100 a minute | 20 to 40 a minute | 120 to 160 a minute | 10 to 20 a minute | Trained athletes may be lower. | E
+Q After a snakebite you should | keep still and go to hospital | cut the wound | suck the venom | run for help | Movement spreads venom faster. | M
+@ electric
+Q Home sockets and lights are wired in | parallel | series | a ring of batteries | a star only | Each gets full voltage. | E
+Q An MCB trips again and again. You should | find the fault | fit a larger MCB | hold it up with tape | remove it | It is protecting the wire. | M
+Q The typical copper wire size for a geyser is | 4 mm² | 0.5 mm² | 1 mm² | 0.75 mm² | It carries a high current. | M
+@ design
+Q Print work normally uses | CMYK | RGB | HEX | HSL | Screens use RGB. | E
+Q A comfortable line length for reading is | 45 to 75 characters | 10 to 20 characters | 150 to 200 characters | any length | Long lines are hard to follow. | M
+Q In the 60-30-10 rule, the 10 is | the accent colour | the background | the text size | white space | Use it for action. | E
+@ js
+Q Which value is falsy? | "" | "0" | [] | {} | An empty string is falsy; empty arrays and objects are not. | M
+Q Which method returns only items that pass a test? | filter | map | forEach | push | map changes each item. | E
+@ jsadv
+Q Which runs several independent requests together? | Promise.all | await in a loop | setTimeout | JSON.parse | They start at the same time. | E
+Q Arrow functions take "this" from | where they are written | how they are called | the window always | the last argument | They have no own "this". | M
+@ dsa1
+Q Average lookup in a hash table is | O(1) | O(n) | O(log n) | O(n²) | It goes straight to a bucket. | E
+Q Inserting in the middle of an array takes | O(n) | O(1) | O(log n) | O(n²) | Later items must shift. | M
+Q Two pointers, slow and fast, are used to find | a loop in a linked list | the largest item | a duplicate file | a tree's height | They meet if there is a loop. | M
+@ dsa2
+Q Which sort is always O(n log n) and stable? | Merge sort | Quick sort | Bubble sort | Selection sort | It needs extra space. | M
+Q Dijkstra's algorithm needs | non-negative edge weights | a tree | sorted nodes | negative cycles | Use Bellman-Ford for negative edges. | M
+@ acc
+Q Cash received from a debtor: which account is credited? | The debtor | Cash | Sales | Capital | The debtor owes less now. | M
+Q Prepaid insurance is shown as | an asset | a liability | income | capital | The benefit is still to come. | E
+Q Gross profit equals net sales minus | cost of goods sold | all expenses | tax | salaries | Other expenses come later. | E
+@ tally
+Q Depreciation is entered through a | journal voucher | contra voucher | receipt voucher | sales voucher | No cash moves. | M
+Q Office rent belongs to the group | Indirect Expenses | Fixed Assets | Sundry Debtors | Direct Incomes | It is not part of making goods. | E
+@ sci10a
+Q One unit of electricity equals | 1 kWh | 1 W | 1 kW | 1 J | That is 3.6 million joules. | E
+Q A fuse works by | melting on high current | storing charge | raising voltage | cooling the wire | It breaks the circuit. | E
+@ sci10b
+Q Blood flowing twice through the heart in one circuit is | double circulation | single circulation | osmosis | transpiration | It keeps oxygen-rich blood apart. | M
+Q Rusting of iron needs | water and oxygen | only oxygen | only water | nitrogen | Paint keeps both away. | E
+@ mech
+Q A skater pulls in her arms and spins faster because | angular momentum is conserved | energy is lost | gravity falls | torque rises | Less inertia means more speed. | M
+Q The work done by a force at 90° to motion is | zero | maximum | negative | infinite | cos 90° = 0. | E
+@ phys12
+Q Lenz's law says the induced current | opposes the change in flux | supports the change | is always zero | flows only in DC | It follows from energy conservation. | M
+Q Fringe width in Young's experiment grows if | the screen moves farther | slits move apart | wavelength falls | light gets brighter | β = λD/d. | M
+@ chem12
+Q How many moles are in 9 g of water? | 0.5 | 1 | 2 | 9 | 9 ÷ 18. | E
+Q Tollens' reagent gives a silver mirror with | aldehydes | alkanes | alcohols | ethers | Aldehydes are oxidised easily. | M
+@ bio12
+Q Down syndrome is caused by an extra copy of chromosome | 21 | 18 | 13 | X | It is trisomy 21. | E
+Q Which organelle makes most of the cell's ATP? | Mitochondrion | Ribosome | Lysosome | Golgi body | By aerobic respiration. | E
+@ compaware
+Q Ctrl+Z is used to | undo | redo | save | print | Ctrl+Y redoes in many programs. | E
+Q One byte is | 8 bits | 4 bits | 16 bits | 1,024 bits | A bit is 0 or 1. | E
+@ banking
+Q UPI is run by | NPCI | RBI branches | SEBI | NABARD | NPCI also runs IMPS and RuPay. | E
+Q A current account is mainly for | businesses | children | fixed savings | pension | It allows many transactions. | E
+@ python
+Q What does {"a": 1}.get("b", 0) return? | 0 | None | 1 | An error | The default is returned. | E
+Q Which is a safe default for an optional list argument? | None | [] | {} | list | Mutable defaults are shared between calls. | M
+@ oop
+Q Which letter of SOLID says a class should have one reason to change? | S | O | L | D | Single responsibility. | E
+@ docker
+Q A read-only package of an app and its needs is | an image | a container | a volume | a port | A container is a running image. | E
+Q In Compose, a web service reaches the database by | the service name | a random IP | the Dockerfile | the image size | For example db:3306. | M
+@ k8s
+Q A steady address for a group of pods is given by a | service | probe | secret | namespace | Pods come and go; the service stays. | E
+@ cloud
+Q AWS permissions are managed by | IAM | S3 | RDS | EC2 | Give the least access needed. | E
+Q SaaS means the customer uses | finished software | bare servers | a runtime only | a data centre | Email services are an example. | E
+@ ux
+Q About how many users reveal most big usability problems? | Five | One | Fifty | Five hundred | Small tests, repeated, work well. | M
+@ video
+Q 1080p footage for slow motion is best shot at | 60 fps | 24 fps | 15 fps | 10 fps | Extra frames allow slowing down. | E
+@ seo
+Q Structured data helps search engines | understand page content | load images | hide prices | block robots | It can give richer results. | M
+Q Which number measures unexpected layout movement? | CLS | LCP | INP | CTR | Keep it under 0.1. | M
+@ solar
+Q Panels produce | DC | AC | steam | sound | An inverter changes it to AC. | E
+@ mobile
+Q Why take a photo before opening a phone? | To put parts back correctly | For advertising | To test the camera | It is required by law | It is a map for reassembly. | E
+@ wordpress
+Q Why keep backups in a different place? | A server failure could lose both copies | It is faster | It improves ranking | Plugins need it | One event should not destroy both. | E
+@ sales
+Q "People buy results, not features" means you should | link features to the customer's need | hide the features | lower the price | talk faster | Show what improves for them. | M
+Q After promising a callback at 4 pm, you should | call at 4 pm, even without full news | call next week | wait for them | send no message | Kept promises build trust. | E
+@ spoken1
+Q Which is correct? | I have a car. | I am having a car. | I having a car. | I has a car. | Have for ownership is not used with -ing. | E
+@ spoken2
+Q Which is a clear work update? | "The design is ready. Testing ends Thursday." | "Things are going on." | "Actually, basically, we are doing." | "You will know later." | It gives status and a date. | E
+@ pandas
+Q Which pandas method removes repeated rows? | drop_duplicates | dropna | groupby | merge | dropna removes missing values. | E

@@ -1,0 +1,1016 @@
+# hi9e1 | Grammar 1: Tenses (काल)
+## विषय 1: Tense क्या है और क्यों ज़रूरी है
+### 1. समय बताने का काम क्रिया करती है
+हम हर दिन बातें करते हैं: कल क्या हुआ, अभी क्या चल रहा है और कल क्या करेंगे। हिंदी में यह काम क्रिया के अंत से होता है: "मैं खेलता हूँ", "मैं खेल रहा था", "मैं खेलूँगा"। अंग्रेज़ी में भी यही काम क्रिया (verb) करती है, पर तरीका थोड़ा अलग है। वहाँ verb का रूप बदलता है (play, played) और उसके साथ कुछ सहायक शब्द आते हैं (is, was, will, has)।
+**Tense** शब्द लैटिन के "tempus" से आया है, जिसका अर्थ है **समय**। इसलिए आसान परिभाषा यह है: **verb का वह रूप जो काम का समय और उसकी स्थिति बताता है, Tense कहलाता है।**
+यहाँ दो बातें ध्यान देने लायक हैं। पहली, **समय** (time): काम पहले हुआ, अभी हो रहा है या आगे होगा। दूसरी, **स्थिति** (aspect): काम सामान्य रूप से होता है, चल रहा है, पूरा हो चुका है, या किसी समय से लगातार चल रहा है। तीन समय और चार स्थितियाँ मिलकर कुल **12 रूप** बनाते हैं। पूरा अध्याय इन्हीं 12 रूपों को समझने के बारे में है।
+### 2. तीन समय, चार स्थितियाँ
+```diagram सारणी 1: Tense के 12 रूप एक नज़र में
+size 211
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 110 32 स्थिति
+text 277 32 Present (वर्तमान)
+text 408 32 Past (भूत)
+text 550 32 Future (भविष्य)
+line 10 10 628 10
+text 110 66 Simple (सामान्य)
+text 277 66 I write.
+text 408 66 I wrote.
+text 550 66 I will write.
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 110 100 Continuous (अपूर्ण, चल रहा)
+text 277 100 I am writing.
+text 408 100 I was writing.
+text 550 100 I will be writing.
+line 10 78 628 78
+text 110 134 Perfect (पूर्ण)
+text 277 134 I have written.
+text 408 134 I had written.
+text 550 134 I will have written.
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,201 L10,201 Z
+text 110 168 Perfect Continuous (पूर्ण
+text 110 189 अपूर्ण)
+text 277 168 I have been
+text 277 189 writing.
+text 408 168 I had been
+text 408 189 writing.
+text 550 168 I will have been
+text 550 189 writing.
+line 10 146 628 146
+line 10 201 628 201
+line 10 10 10 201
+line 210 10 210 201
+line 344 10 344 201
+line 472 10 472 201
+line 628 10 628 201
+```
+इस सारणी को ध्यान से देखिए। हर पंक्ति में एक ही "स्थिति" है और हर स्तंभ में एक ही "समय"। जैसे Continuous वाली पूरी पंक्ति में **be + verb-ing** है; बस be का रूप समय के साथ बदलता है (am, was, will be)। Perfect वाली पूरी पंक्ति में **have + V3** है; have का रूप बदलता है (have, had, will have)। अगर आपने यह ढाँचा समझ लिया तो 12 रूप रटने नहीं पड़ेंगे, आप उन्हें खुद बना सकेंगे।
+### 3. Verb के पाँच रूप
+हर अंग्रेज़ी verb के पाँच रूप होते हैं। Tense बनाने के लिए इन्हें पहचानना सबसे पहली ज़रूरत है।
+```diagram सारणी 2: Verb के पाँच रूप
+size 224
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 50 32 रूप
+text 203 32 नाम
+text 369 32 write
+text 472 32 go
+text 574 32 play
+line 10 10 627 10
+text 50 66 V1
+text 203 66 मूल रूप (base)
+text 369 66 write
+text 472 66 go
+text 574 66 play
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 50 100 V2
+text 203 100 भूतकाल रूप (past)
+text 369 100 wrote
+text 472 100 went
+text 574 100 played
+line 10 78 627 78
+text 50 134 V3
+text 203 134 भूत कृदंत (past participle)
+text 369 134 written
+text 472 134 gone
+text 574 134 played
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 50 168 V4
+text 203 168 -ing रूप (present participle)
+text 369 168 writing
+text 472 168 going
+text 574 168 playing
+line 10 146 627 146
+text 50 202 V5
+text 203 202 -s/-es रूप
+text 369 202 writes
+text 472 202 goes
+text 574 202 plays
+line 10 180 627 180
+line 10 214 627 214
+line 10 10 10 214
+line 90 10 90 214
+line 315 10 315 214
+line 423 10 423 214
+line 520 10 520 214
+line 627 10 627 214
+```
+**Regular verbs** में V2 और V3 दोनों में -ed लगता है: play, played, played; walk, walked, walked। **Irregular verbs** का रूप अपने ढंग से बदलता है: go, went, gone; eat, ate, eaten; cut, cut, cut। Irregular verbs की सूची याद करनी पड़ती है, क्योंकि उनका कोई एक नियम नहीं है। अच्छी बात यह है कि रोज़ इस्तेमाल होने वाले लगभग 80 irregular verbs ही हैं।
+### 4. Irregular verbs को समूहों में याद करें
+अलग-अलग रटने के बजाय, एक जैसे बदलने वाले verbs को साथ याद करें। इससे याद रखना आसान होता है।
+```diagram सारणी 3: Irregular verbs के समूह
+size 363
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 58 32 समूह
+text 367 32 उदाहरण (V1, V2, V3)
+line 10 10 629 10
+text 58 66 तीनों एक जैसे
+text 367 66 cut cut cut, put put put, hit hit hit, cost cost cost, let let let, shut shut shut
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,133 L10,133 Z
+text 58 100 V2 और V3 एक
+text 58 121 जैसे
+text 367 100 buy bought bought, teach taught taught, bring brought brought, think thought
+text 367 121 thought, catch caught caught
+line 10 78 629 78
+text 58 155 -n या -en वाला
+text 58 176 V3
+text 367 155 write wrote written, eat ate eaten, give gave given, take took taken, speak spoke
+text 367 176 spoken
+line 10 133 629 133
+curve cream fill M10,188 L629,188 L629,243 L10,243 Z
+text 58 210 i, a, u का
+text 58 231 बदलना
+text 367 210 sing sang sung, drink drank drunk, begin began begun, swim swam swum, ring
+text 367 231 rang rung
+line 10 188 629 188
+text 58 265 V1 और V3 एक
+text 58 286 जैसे
+text 367 276 come came come, become became become, run ran run
+line 10 243 629 243
+curve cream fill M10,298 L629,298 L629,353 L10,353 Z
+text 58 320 -ew, -own
+text 58 341 वाले
+text 367 320 know knew known, grow grew grown, throw threw thrown, fly flew flown, draw
+text 367 341 drew drawn
+line 10 298 629 298
+line 10 353 629 353
+line 10 10 10 353
+line 105 10 105 353
+line 629 10 629 353
+```
+### 5. सहायक क्रियाएँ (Helping verbs)
+Tense बनाने में मुख्य verb के साथ कुछ सहायक क्रियाएँ आती हैं। इन्हें **auxiliary verbs** कहते हैं।
+- **be के रूप:** am, is, are, was, were, be, been, being
+- **have के रूप:** have, has, had
+- **do के रूप:** do, does, did
+- **will / shall:** भविष्य बताने के लिए
+सहायक क्रिया का काम है समय बताना, negative और question बनाना। "She plays" में सहायक क्रिया दिखती नहीं, पर negative बनाते समय वह सामने आ जाती है: "She **does** not play"। यही कारण है कि does आने पर plays फिर से play बन जाता है: समय बताने का काम अब does कर रहा है, इसलिए मुख्य verb को -s की ज़रूरत नहीं रही। यह बात समझ ली तो "She does not plays" जैसी आम गलती कभी नहीं होगी।
+### 6. Subject के अनुसार सहायक क्रिया
+अंग्रेज़ी में verb का रूप subject (कर्ता) के अनुसार बदलता है। इसे **subject-verb agreement** कहते हैं। Present में यह सबसे ज़्यादा दिखता है।
+```diagram सारणी 4: Subject और सहायक क्रिया
+size 177
+curve sky fill M10,10 L626,10 L626,44 L10,44 Z
+text 139 32 Subject
+text 313 32 be (present)
+text 394 32 be (past)
+text 482 32 have (present)
+text 580 32 do (present)
+line 10 10 626 10
+text 139 66 I
+text 313 66 am
+text 394 66 was
+text 482 66 have
+text 580 66 do
+line 10 44 626 44
+curve cream fill M10,78 L626,78 L626,112 L10,112 Z
+text 139 100 He, She, It, एकवचन नाम (Ravi, the dog)
+text 313 100 is
+text 394 100 was
+text 482 100 has
+text 580 100 does
+line 10 78 626 78
+text 139 134 We, You, They, बहुवचन नाम (boys, the
+text 139 155 dogs)
+text 313 145 are
+text 394 145 were
+text 482 145 have
+text 580 145 do
+line 10 112 626 112
+line 10 167 626 167
+line 10 10 10 167
+line 267 10 267 167
+line 358 10 358 167
+line 430 10 430 167
+line 534 10 534 167
+line 626 10 626 167
+```
+याद रखने का आसान तरीका: **He, She, It और कोई भी एक व्यक्ति या वस्तु** मिलकर एक समूह बनाते हैं, जिनके साथ is, has, does और verb पर -s लगता है। I अपने आप में खास है: present में am, पर past में was। You हमेशा बहुवचन की तरह चलता है, चाहे एक व्यक्ति के लिए हो: "You **are** my friend", "You **were** late"।
+### 7. वाक्य के तीन प्रकार
+हर Tense में तीन तरह के वाक्य बनते हैं।
+- **Affirmative (सकारात्मक):** She reads a book.
+- **Negative (नकारात्मक):** She does not read a book.
+- **Interrogative (प्रश्नवाचक):** Does she read a book?
+Negative में **not** हमेशा पहली सहायक क्रिया के बाद आता है: is not, has not, will not, had been ... में had not been। Question में **पहली सहायक क्रिया subject से पहले** चली जाती है: She is reading. → **Is** she reading? They have finished. → **Have** they finished? जहाँ सहायक क्रिया दिखती नहीं (Simple Present और Simple Past), वहाँ do, does या did लाना पड़ता है।
+Wh-question (what, where, why, when, how) में Wh-शब्द सबसे आगे और फिर ऊपर वाला ढाँचा: **Where** does she live? **Why** were you crying?
+### 8. Tense का दैनिक जीवन में महत्व
+सोचिए आप एक नौकरी के आवेदन में लिखते हैं "I work in a bank for five years"। पढ़ने वाला उलझ जाएगा कि आप अभी भी वहाँ काम कर रहे हैं या नहीं। सही वाक्य है "I **have worked** in a bank for five years" (अभी भी कर रहे हैं) या "I **worked** in a bank for five years" (पहले किया, अब नहीं)। एक छोटा-सा बदलाव पूरा अर्थ बदल देता है। इसीलिए अच्छे लेखन, बोलचाल और परीक्षा, तीनों में Tense की समझ ज़रूरी है।
+CBSE कक्षा 9 के 2026-27 पाठ्यक्रम में grammar के प्रश्न (gap filling, editing, omission, sentence transformation) काफी हद तक Tense पर ही टिके होते हैं। Writing section (letter, article, notice) में भी गलत Tense से अंक कटते हैं। इसलिए यह अध्याय पूरे अंग्रेज़ी पेपर की नींव है।
+### 9. हिंदी से अंग्रेज़ी: पहचान के संकेत
+हिंदी वाक्य के अंत को देखकर Tense पहचाना जा सकता है। यह तरीका शुरुआत में बहुत मदद करता है।
+```diagram सारणी 5: हिंदी वाक्य का अंत और Tense
+size 546
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 80 32 हिंदी का अंत
+text 226 32 Tense
+text 466 32 उदाहरण
+line 10 10 628 10
+text 80 66 ता है, ती है, ते हैं
+text 226 66 Simple Present
+text 466 66 वह पढ़ता है। He reads.
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 80 100 रहा है, रही है, रहे हैं
+text 226 100 Present Continuous
+text 466 100 वह पढ़ रहा है। He is reading.
+line 10 78 628 78
+text 80 134 चुका है, लिया है, आ है
+text 80 155 (गया है)
+text 226 145 Present Perfect
+text 466 145 वह पढ़ चुका है। He has read.
+line 10 112 628 112
+curve cream fill M10,167 L628,167 L628,222 L10,222 Z
+text 80 189 से ... रहा है (समय के
+text 80 210 साथ)
+text 226 189 Present Perfect
+text 226 210 Continuous
+text 466 189 वह दो घंटे से पढ़ रहा है। He has been reading for two
+text 466 210 hours.
+line 10 167 628 167
+text 80 244 आ, ई, ए (गया, खाया)
+text 226 244 Simple Past
+text 466 244 उसने पढ़ा। He read.
+line 10 222 628 222
+curve cream fill M10,256 L628,256 L628,290 L10,290 Z
+text 80 278 रहा था, रही थी
+text 226 278 Past Continuous
+text 466 278 वह पढ़ रहा था। He was reading.
+line 10 256 628 256
+text 80 312 चुका था, लिया था
+text 226 312 Past Perfect
+text 466 312 वह पढ़ चुका था। He had read.
+line 10 290 628 290
+curve cream fill M10,324 L628,324 L628,379 L10,379 Z
+text 80 357 से ... रहा था
+text 226 346 Past Perfect
+text 226 367 Continuous
+text 466 346 वह सुबह से पढ़ रहा था। He had been reading since
+text 466 367 morning.
+line 10 324 628 324
+text 80 401 गा, गी, गे
+text 226 401 Simple Future
+text 466 401 वह पढ़ेगा। He will read.
+line 10 379 628 379
+curve cream fill M10,413 L628,413 L628,447 L10,447 Z
+text 80 435 रहा होगा
+text 226 435 Future Continuous
+text 466 435 वह पढ़ रहा होगा। He will be reading.
+line 10 413 628 413
+text 80 469 चुका होगा
+text 226 469 Future Perfect
+text 466 469 वह पढ़ चुका होगा। He will have read.
+line 10 447 628 447
+curve cream fill M10,481 L628,481 L628,536 L10,536 Z
+text 80 514 से ... रहा होगा
+text 226 503 Future Perfect
+text 226 524 Continuous
+text 466 503 वह दो घंटे से पढ़ रहा होगा। He will have been reading
+text 466 524 for two hours.
+line 10 481 628 481
+line 10 536 628 536
+line 10 10 10 536
+line 149 10 149 536
+line 303 10 303 536
+line 628 10 628 536
+```
+**सावधानी:** यह सारणी शुरुआत के लिए है, अंतिम नियम नहीं। अंग्रेज़ी और हिंदी हर जगह एक जैसी नहीं चलतीं। जैसे हिंदी में "मैं कल से बीमार हूँ" (वर्तमान) पर अंग्रेज़ी में "I have been ill since yesterday" (Present Perfect)। आगे के विषयों में हम ऐसे सभी अंतर देखेंगे।
+### 10. याद रखने योग्य बातें
+- Tense = समय (present, past, future) + स्थिति (simple, continuous, perfect, perfect continuous)।
+- Continuous की पहचान: be + V4 (-ing)। Perfect की पहचान: have + V3।
+- He, She, It और एकवचन subject के साथ: is, has, does, और Simple Present में verb + s।
+- do, does, did आने पर मुख्य verb हमेशा V1 में।
+- Negative में not पहली सहायक क्रिया के बाद; question में पहली सहायक क्रिया subject से पहले।
+## विषय 2: Present Tense के चार रूप
+### 1. Simple Present: ढाँचा
+**ढाँचा:** Subject + V1 / V5 (+ object)
+- I, We, You, They और बहुवचन के साथ **V1**: I **walk** to school. They **live** in Patna.
+- He, She, It और एकवचन के साथ **V5 (-s/-es)**: She **walks** to school. My uncle **lives** in Patna.
+**Negative:** Subject + do/does + not + V1. She **does not walk**. They **do not live** here.
+**Question:** Do/Does + subject + V1? **Does** she **walk** to school? **Do** they **live** here?
+### 2. -s और -es लगाने के नियम
+Verb के अंत के अक्षर के अनुसार -s, -es या -ies लगता है। ये नियम spelling से जुड़े हैं और editing वाले प्रश्नों में अक्सर पूछे जाते हैं।
+```diagram सारणी 6: V5 बनाने के नियम
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 88 32 verb का अंत
+text 221 32 क्या लगेगा
+text 453 32 उदाहरण
+line 10 10 628 10
+text 88 66 सामान्य
+text 221 66 -s
+text 453 66 play plays, read reads, eat eats
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 88 100 -s, -ss, -sh, -ch, -x, -z
+text 221 100 -es
+text 453 100 pass passes, wash washes, watch watches, fix fixes
+line 10 78 628 78
+text 88 134 व्यंजन + o
+text 221 134 -es
+text 453 134 go goes, do does
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 88 168 व्यंजन + y
+text 221 168 y हटाकर -ies
+text 453 168 cry cries, study studies, fly flies
+line 10 146 628 146
+text 88 202 स्वर + y
+text 221 202 -s
+text 453 202 play plays, say says, enjoy enjoys
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 88 236 have
+text 221 236 has
+text 453 236 She has a cat.
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 165 10 165 248
+line 277 10 277 248
+line 628 10 628 248
+```
+-es क्यों लगता है? क्योंकि "wash" के बाद सीधा "s" बोलना कठिन है। बीच में एक स्वर ध्वनि (iz) आने से उच्चारण आसान हो जाता है: wash-iz। यानी यह नियम बोलने की सुविधा से बना है, मनमाना नहीं।
+### 3. Simple Present: कब प्रयोग करें
+Simple Present का नाम "present" है, पर यह केवल "अभी" के लिए नहीं है। इसका असली काम है **वह बात जो हमेशा या बार-बार होती है**। इसके मुख्य प्रयोग ये हैं:
+1. **आदत और दिनचर्या:** I get up at six. She drinks milk every night.
+2. **सार्वभौमिक सत्य (universal truth):** The sun rises in the east. Water boils at 100 °C. The earth moves round the sun.
+3. **स्थायी स्थिति:** My father works in a hospital. Delhi is the capital of India.
+4. **समय-सारणी वाली भविष्य की घटनाएँ:** The train leaves at 7:30 tomorrow. The exam starts on Monday.
+5. **कहानी, खेल-कमेंटरी और शीर्षक:** Kohli hits the ball and runs. (कमेंटरी) Earthquake hits Nepal. (अख़बार का शीर्षक)
+6. **when, if, before, after, till वाले उपवाक्य में भविष्य के लिए:** I will call you when I **reach** home. (when I will reach नहीं)
+7. **कुछ verbs जो continuous में नहीं आते:** I know him. She likes mangoes.
+### 4. Simple Present के संकेत शब्द
+कुछ शब्द देखते ही Simple Present का अनुमान लगता है। इन्हें **frequency adverbs** कहते हैं, क्योंकि ये बताते हैं कि काम कितनी बार होता है।
+```diagram सारणी 7: Frequency adverbs
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 171 32 शब्द
+text 412 32 अर्थ
+text 561 32 कितनी बार
+line 10 10 629 10
+text 171 66 always
+text 412 66 हमेशा
+text 561 66 100%
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 171 100 usually
+text 412 100 आमतौर पर
+text 561 100 लगभग 90%
+line 10 78 629 78
+text 171 134 often
+text 412 134 अक्सर
+text 561 134 लगभग 70%
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 171 168 sometimes
+text 412 168 कभी-कभी
+text 561 168 लगभग 50%
+line 10 146 629 146
+text 171 202 seldom, rarely
+text 412 202 शायद ही कभी
+text 561 202 लगभग 10%
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 171 236 never
+text 412 236 कभी नहीं
+text 561 236 0%
+line 10 214 629 214
+text 171 270 every day, every week, daily, once a week
+text 412 270 हर दिन, हर सप्ताह
+text 561 270 नियमित
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 331 10 331 282
+line 492 10 492 282
+line 629 10 629 282
+```
+**स्थान का नियम:** frequency adverb मुख्य verb से पहले, पर be (am, is, are) के बाद आता है। She **always** comes late. पर She is **always** late. सहायक क्रिया हो तो उसके बाद: I have **never** seen a tiger.
+### 5. Present Continuous: ढाँचा और प्रयोग
+**ढाँचा:** Subject + am/is/are + V4 (-ing)
+- I **am reading**. She **is cooking**. They **are playing**.
+**Negative:** She is not cooking. **Question:** Is she cooking?
+**प्रयोग:**
+1. **बोलते समय चल रहा काम:** Look! The baby is sleeping. Please be quiet; father is talking on the phone.
+2. **इन दिनों चल रहा अस्थायी काम:** I am reading a novel these days. (इस पल नहीं, पर इन दिनों) My brother is staying with us this week.
+3. **पहले से तय भविष्य की योजना:** We are going to Shimla next Sunday. (टिकट हो चुकी, योजना पक्की)
+4. **बदलती स्थिति:** The weather is getting colder. Prices are rising.
+5. **always के साथ शिकायत:** He is always losing his pen! (बार-बार होने से परेशानी)
+संकेत शब्द: now, at the moment, at present, these days, look!, listen!, currently।
+### 6. -ing लगाने के spelling नियम
+```diagram सारणी 8: V4 बनाने के नियम
+size 313
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 144 32 नियम
+text 454 32 उदाहरण
+line 10 10 629 10
+text 144 66 सामान्य: -ing जोड़ें
+text 454 66 read reading, play playing, go going
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 144 100 अंत का मूक e हटाएँ
+text 454 100 write writing, come coming, make making
+line 10 78 629 78
+text 144 134 ee वाला e नहीं हटता
+text 454 134 see seeing, agree agreeing
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 144 168 ie को y करें
+text 454 168 die dying, lie lying, tie tying
+line 10 146 629 146
+text 144 213 एक स्वर + एक व्यंजन (छोटा शब्द) में व्यंजन दोहरा
+text 454 202 run running, sit sitting, swim swimming, stop
+text 454 223 stopping
+line 10 180 629 180
+curve cream fill M10,235 L629,235 L629,269 L10,269 Z
+text 144 257 अंत में w, x, y हो तो दोहरा नहीं
+text 454 257 snow snowing, fix fixing, play playing
+line 10 235 629 235
+text 144 291 दो अक्षर वाले शब्द में ज़ोर अंत पर हो तो दोहरा
+text 454 291 begin beginning, admit admitting
+line 10 269 629 269
+line 10 303 629 303
+line 10 10 10 303
+line 278 10 278 303
+line 629 10 629 303
+```
+व्यंजन क्यों दोहराया जाता है? "hoping" (आशा करना) और "hopping" (उछलना) में फ़र्क देखिए। अगर p दोहराया न जाए तो hop का -ing रूप "hoping" बनकर hope से उलझ जाएगा। दोहरा व्यंजन बताता है कि उससे पहले का स्वर छोटा (short) है।
+### 7. State verbs: जो -ing नहीं लेते
+कुछ verbs कोई काम नहीं, बल्कि **स्थिति, भावना, ज्ञान या अधिकार** बताते हैं। स्थिति "चलती" नहीं, बस होती है। इसलिए ये सामान्य रूप से continuous में नहीं आते।
+```diagram सारणी 9: State verbs
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 83 32 प्रकार
+text 392 32 verbs
+line 10 10 629 10
+text 83 66 जानना और सोचना
+text 392 66 know, believe, understand, remember, forget, mean, suppose, realise
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 83 100 पसंद और भावना
+text 392 100 like, love, hate, want, wish, prefer, need
+line 10 78 629 78
+text 83 134 इंद्रियाँ
+text 392 134 see, hear, smell, taste (जब अपने आप हो)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 83 168 अधिकार
+text 392 168 have (रखना), own, belong, possess
+line 10 146 629 146
+text 83 202 होना और लगना
+text 392 202 be, seem, appear, contain, consist, cost
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 155 10 155 214
+line 629 10 629 214
+```
+- गलत: I am knowing the answer. सही: I **know** the answer.
+- गलत: She is having a car. सही: She **has** a car.
+- गलत: This box is containing books. सही: This box **contains** books.
+**अपवाद:** जब यही verbs किसी काम के अर्थ में आएँ तो continuous ठीक है। "We **are having** lunch" (खाना खा रहे हैं, काम)। "I **am thinking** about the trip" (सोच-विचार कर रहे हैं, काम)। पर "I **think** you are right" (राय, स्थिति)। "She **is tasting** the soup" (चख रही है, काम), पर "The soup **tastes** good" (स्वाद है, स्थिति)।
+### 8. Present Perfect: ढाँचा
+**ढाँचा:** Subject + has/have + V3
+- I **have finished** my work. She **has gone** to market. They **have seen** this film.
+**Negative:** She has not gone. (hasn't) **Question:** Has she gone?
+Present Perfect का नाम उलझाता है: काम भूतकाल में हुआ, फिर इसे "present" क्यों कहते हैं? क्योंकि वक्ता का ध्यान **अभी के परिणाम** पर है। "I have lost my key" का मतलब है चाबी खो गई **और अभी भी नहीं मिली**, इसलिए अभी घर नहीं खुल सकता। "I lost my key yesterday" केवल बीती घटना बताता है; हो सकता है बाद में मिल भी गई हो।
+### 9. Present Perfect: कब प्रयोग करें
+1. **हाल ही में पूरा हुआ काम जिसका असर अभी है:** I have just eaten, so I am not hungry. The guests have arrived.
+2. **जीवन का अनुभव (समय बताए बिना):** I have visited Agra twice. Have you ever seen snow? She has never flown in a plane.
+3. **भूत से अभी तक चल रही स्थिति (for/since के साथ):** We have lived here for ten years. I have known him since 2020.
+4. **अभी तक पूरा न हुआ समय (today, this week, this year):** I have drunk three cups of tea today. (दिन अभी खत्म नहीं हुआ)
+5. **already, yet, just के साथ:** The film has already started. Has the bus come yet? I haven't done my homework yet.
+### 10. Present Perfect की सबसे आम गलती
+**Present Perfect के साथ बीता हुआ निश्चित समय नहीं आता।** yesterday, last week, in 2019, two days ago, when I was a child जैसे शब्द समय को बीते हुए समय में बंद कर देते हैं। तब वर्तमान से संबंध टूट जाता है और Simple Past ही आता है।
+- गलत: I have seen him yesterday. सही: I **saw** him yesterday.
+- गलत: She has come two days ago. सही: She **came** two days ago.
+- सही: I **have seen** him. (कब, यह बताया नहीं: ठीक)
+- सही: I **have seen** him today. (today अभी खत्म नहीं हुआ: ठीक)
+**been और gone का अंतर:** "He has **gone** to Delhi" = वह दिल्ली गया है और अभी वहीं है। "He has **been** to Delhi" = वह दिल्ली जा चुका है (कभी), अब लौट आया है। यह अंतर MCQ में बार-बार पूछा जाता है।
+### 11. Since और For
+Perfect और Perfect Continuous में समय बताने के लिए since या for आता है। इनका अंतर बहुत आसान है।
+```diagram सारणी 10: Since और For
+size 164
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 36 32 शब्द
+text 140 32 किसके साथ
+text 424 32 उदाहरण
+line 10 10 628 10
+text 36 77 since
+text 140 66 समय का आरंभ-बिंदु (कब
+text 140 87 से)
+text 424 66 since Monday, since 2015, since morning, since 5 o'clock, since
+text 424 87 my childhood
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 36 132 for
+text 140 121 समय की अवधि (कितने
+text 140 142 समय से)
+text 424 132 for two hours, for three days, for ten years, for a long time
+line 10 99 628 99
+line 10 154 628 154
+line 10 10 10 154
+line 61 10 61 154
+line 219 10 219 154
+line 628 10 628 154
+```
+सरल परीक्षण: अगर समय के आगे "से" लगाकर "कब से?" का उत्तर बने तो since, और "कितने समय से?" का उत्तर बने तो for। "सोमवार से" (कब से? since Monday), "दो घंटे से" (कितनी देर से? for two hours)।
+### 12. Present Perfect Continuous
+**ढाँचा:** Subject + has/have + been + V4
+- She **has been waiting** for an hour. They **have been playing** since morning.
+**Negative:** She has not been waiting. **Question:** Has she been waiting?
+**प्रयोग:**
+1. **भूत में शुरू हुआ और अभी तक चल रहा काम (since/for के साथ):** It has been raining since morning. I have been learning English for two years.
+2. **हाल ही में रुका काम, जिसका असर दिख रहा है:** Why are your eyes red? I have been crying. (रोना अभी रुका, असर बाकी) The ground is wet; it has been raining.
+**Present Perfect से अंतर:** Present Perfect **परिणाम** पर ज़ोर देता है, Perfect Continuous **काम की अवधि** पर। "I have written five letters" (परिणाम: पाँच पत्र पूरे)। "I have been writing letters all morning" (सुबह भर लिखता रहा, कितने पूरे हुए इस पर ध्यान नहीं)। जब संख्या या मात्रा बताई जाए तो Present Perfect ही आता है।
+### 13. Present Tense: एक दृश्य में चारों रूप
+मान लीजिए रीना पिछले तीन साल से गिटार सीख रही है। चारों रूप एक ही कहानी में देखिए:
+- Reena **plays** the guitar. (आदत, कौशल: Simple Present)
+- Look! Reena **is playing** the guitar on the stage. (अभी: Present Continuous)
+- She **has played** in five competitions. (अनुभव, संख्या: Present Perfect)
+- She **has been playing** the guitar for three years. (अवधि, अभी भी जारी: Present Perfect Continuous)
+### 14. हल सहित उदाहरण
+**प्रश्न 1:** कोष्ठक में दिए verb का सही रूप भरिए: My grandmother _____ (go) for a walk every morning.
+**हल:** every morning आदत बताता है, इसलिए Simple Present। subject एकवचन है, इसलिए **goes**। (go व्यंजन + o पर खत्म, -es)
+**प्रश्न 2:** Listen! Someone _____ (knock) at the door.
+**हल:** Listen! बताता है कि काम अभी हो रहा है। Present Continuous: **is knocking**।
+**प्रश्न 3:** I _____ (not see) Rahul since last Diwali.
+**हल:** since से पता चलता है कि भूत से अभी तक की स्थिति है, और see एक state verb की तरह है। Present Perfect: **have not seen**।
+**प्रश्न 4:** The children _____ (play) in the park for two hours. They look tired.
+**हल:** for two hours अवधि, और "look tired" अभी का असर। Present Perfect Continuous: **have been playing**।
+**प्रश्न 5:** गलती सुधारिए: She is knowing three languages.
+**हल:** know एक state verb है, continuous में नहीं आता। सही: She **knows** three languages.
+**प्रश्न 6:** गलती सुधारिए: I have finished the project last week.
+**हल:** last week निश्चित बीता हुआ समय है, Present Perfect के साथ नहीं आता। सही: I **finished** the project last week.
+### 15. सारांश
+- Simple Present: आदत, सत्य, समय-सारणी। He/She/It के साथ V5, negative/question में does + V1।
+- Present Continuous: अभी या इन दिनों चल रहा काम, तय योजना। State verbs के साथ नहीं।
+- Present Perfect: परिणाम अभी, अनुभव, already/yet/just, since/for। बीते निश्चित समय के साथ कभी नहीं।
+- Present Perfect Continuous: since/for के साथ अवधि पर ज़ोर, या हाल का रुका काम जिसका असर दिख रहा हो।
+## विषय 3: Past Tense के चार रूप
+### 1. Simple Past: ढाँचा
+**ढाँचा:** Subject + V2 (+ object)
+- I **played** cricket yesterday. She **wrote** a letter. They **went** to Jaipur last year.
+Simple Past में सभी subjects के साथ verb का एक ही रूप आता है। He played, I played, they played। यहाँ -s वाली झंझट नहीं है, जो इसे Simple Present से आसान बनाता है।
+**Negative:** Subject + did + not + V1. She **did not write** a letter. (didn't)
+**Question:** Did + subject + V1? **Did** she **write** a letter?
+**ध्यान दें:** did अपने आप में past है। इसलिए did के साथ verb फिर से V1 बन जाता है। गलत: Did she wrote? सही: Did she write? गलत: He didn't went. सही: He didn't go। यह वही नियम है जो does के साथ था: समय बताने का काम एक ही शब्द करता है, दो बार नहीं।
+### 2. -ed लगाने के spelling नियम
+```diagram सारणी 11: Regular verb का V2
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 146 32 नियम
+text 455 32 उदाहरण
+line 10 10 629 10
+text 146 66 सामान्य: -ed
+text 455 66 walk walked, open opened, help helped
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 146 100 अंत में e हो तो केवल -d
+text 455 100 live lived, love loved, dance danced
+line 10 78 629 78
+text 146 134 व्यंजन + y: y हटाकर -ied
+text 455 134 study studied, cry cried, carry carried
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 146 168 स्वर + y: केवल -ed
+text 455 168 play played, enjoy enjoyed, stay stayed
+line 10 146 629 146
+text 146 202 एक स्वर + एक व्यंजन (छोटा शब्द): व्यंजन दोहरा
+text 455 202 stop stopped, plan planned, drop dropped
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 146 236 दो अक्षर, ज़ोर अंत पर: व्यंजन दोहरा
+text 455 236 prefer preferred, admit admitted, permit permitted
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 281 10 281 248
+line 629 10 629 248
+```
+**-ed का उच्चारण:** लिखावट एक है, पर उच्चारण तीन तरह का है। t या d पर खत्म होने वाले verbs में "इड" (wanted, needed), p, k, s, sh, ch जैसी कठोर ध्वनियों के बाद "ट" (walked = वॉक्ट, stopped = स्टॉप्ट), और बाकी में "ड" (played = प्लेड, lived = लिव्ड)।
+### 3. Simple Past: कब प्रयोग करें
+1. **बीते निश्चित समय में पूरा हुआ काम:** I met her yesterday. Gandhiji was born in 1869. We shifted to Lucknow two years ago.
+2. **भूतकाल में एक के बाद एक हुई घटनाएँ (कहानी):** He opened the door, switched on the light and sat down.
+3. **भूतकाल की आदत:** When I was a child, I played in the mud every evening.
+4. **बीते समय की स्थिति:** She was very shy in Class 5. (अब शायद नहीं)
+संकेत शब्द: yesterday, last night, last week, last year, ago, in 2010, the other day, once, when I was young।
+### 4. Used to: भूतकाल की आदत
+"Used to + V1" भूतकाल की उस आदत या स्थिति को बताता है जो **अब नहीं है**।
+- I **used to** live in a village. (अब नहीं रहता)
+- She **used to** play the sitar, but she doesn't any more.
+- There **used to** be a big pond here. (अब नहीं है)
+Negative और question में did आता है और used का d हट जाता है: I **didn't use to** like vegetables. **Did** you **use to** walk to school?
+**अंतर समझें:** "I used to swim" (पहले आदत थी, अब नहीं) और "I am used to swimming" (मैं तैरने का अभ्यस्त हूँ, अब भी)। दूसरे वाक्य में used एक विशेषण की तरह है और उसके बाद V4 (-ing) आता है।
+### 5. Past Continuous: ढाँचा और प्रयोग
+**ढाँचा:** Subject + was/were + V4
+- I/He/She/It **was** reading. We/You/They **were** reading.
+**Negative:** She was not reading. (wasn't) **Question:** Was she reading?
+**प्रयोग:**
+1. **भूत के किसी निश्चित पल में चल रहा काम:** At 8 o'clock last night, I was watching TV. This time last year, we were living in Pune.
+2. **चल रहे काम के बीच कोई छोटी घटना होना:** I **was having** a bath when the phone **rang**. लंबा चल रहा काम (bath) Past Continuous में, बीच में आई छोटी घटना (rang) Simple Past में।
+3. **दो काम साथ-साथ चल रहे थे:** While mother was cooking, father was reading the newspaper.
+4. **कहानी की पृष्ठभूमि:** It was a cold night. The wind was blowing and the dogs were barking.
+### 6. When और While का खेल
+Past Continuous और Simple Past साथ आते हैं तो when और while का प्रयोग समझना ज़रूरी है।
+```diagram चित्र 1: लंबा काम और बीच में घटना
+size 86
+curve pale fill M10,10 L194,10 L194,76 L10,76 Z
+curve M10,10 L194,10 L194,76 L10,76 Z
+text 102 38 I was walking home (लंबा
+text 102 59 काम)
+curve cream fill M228,10 L412,10 L412,76 L228,76 Z
+curve M228,10 L412,10 L412,76 L228,76 Z
+text 320 38 it started to rain (छोटी घटना,
+text 320 59 बीच में)
+line 197 43 225 43 thick arrow
+curve mint fill M446,10 L630,10 L630,76 L446,76 Z
+curve M446,10 L630,10 L630,76 L446,76 Z
+text 538 48 I ran to a shop (अगली घटना)
+line 415 43 443 43 thick arrow
+```
+- **while** आम तौर पर लंबे काम (continuous) के साथ: **While** I was walking home, it started to rain.
+- **when** आम तौर पर छोटी घटना (simple past) के साथ: I was walking home **when** it started to rain.
+- दोनों काम छोटे और एक के बाद एक हों तो दोनों Simple Past: **When** the bell rang, the students left the class. (पहले घंटी, फिर निकले)
+अर्थ पर ध्यान दीजिए: "When I arrived, she **was cooking**" (मेरे पहुँचने से पहले खाना बनना शुरू हो चुका था)। "When I arrived, she **cooked**" (मेरे पहुँचने के बाद उसने खाना बनाना शुरू किया)। एक Tense बदलने से घटनाओं का क्रम बदल गया।
+### 7. Past Perfect: ढाँचा
+**ढाँचा:** Subject + had + V3 (सभी subjects के साथ had)
+- The train **had left** before we reached the station.
+**Negative:** had not left (hadn't) **Question:** Had the train left?
+### 8. Past Perfect: कब प्रयोग करें
+Past Perfect को **"past का past"** कहते हैं। जब भूतकाल की दो घटनाएँ हों और यह बताना हो कि कौन-सी पहले हुई, तो **पहले हुई घटना Past Perfect** में और बाद वाली Simple Past में आती है।
+```diagram सारणी 12: दो बीती घटनाएँ, कौन पहले
+size 274
+curve sky fill M10,10 L629,10 L629,65 L10,65 Z
+text 95 43 पहली घटना (Past Perfect)
+text 249 32 दूसरी घटना (Simple
+text 249 53 Past)
+text 474 43 पूरा वाक्य
+line 10 10 629 10
+text 95 87 patient had died
+text 249 87 doctor came
+text 474 87 The patient had died before the doctor came.
+line 10 65 629 65
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 95 121 I had finished my
+text 95 142 homework
+text 249 132 I went out to play
+text 474 121 After I had finished my homework, I went out
+text 474 142 to play.
+line 10 99 629 99
+text 95 176 she had never seen the
+text 95 197 sea
+text 249 187 she visited Goa
+text 474 176 She had never seen the sea before she visited
+text 474 197 Goa.
+line 10 154 629 154
+curve cream fill M10,209 L629,209 L629,264 L10,264 Z
+text 95 242 the film had started
+text 249 242 we entered the hall
+text 474 231 When we entered the hall, the film had already
+text 474 252 started.
+line 10 209 629 209
+line 10 264 629 264
+line 10 10 10 264
+line 179 10 179 264
+line 319 10 319 264
+line 629 10 629 264
+```
+**कब ज़रूरी नहीं:** जब before या after से क्रम पहले ही साफ़ हो, तो कई बार दोनों Simple Past भी चल जाते हैं: "He left after he ate"। पर परीक्षा में पहले वाली घटना के लिए Past Perfect लिखना सुरक्षित है।
+**ध्यान दें:** अगर केवल एक बीती घटना है तो Past Perfect का कोई काम नहीं। गलत: I had gone to Delhi last year. सही: I **went** to Delhi last year। Past Perfect को हमेशा किसी दूसरी बीती घटना या समय का सहारा चाहिए।
+### 9. Past Perfect Continuous
+**ढाँचा:** Subject + had + been + V4
+- She **had been waiting** for an hour when the bus finally came.
+- They **had been playing** since morning, so they were very tired.
+**प्रयोग:** भूत के किसी पल से पहले शुरू होकर उस पल तक लगातार चलते रहे काम के लिए, ज़्यादातर since या for के साथ। यह Present Perfect Continuous का "पीछे खिसका हुआ" रूप है: वहाँ "अभी तक", यहाँ "उस बीते पल तक"।
+- Now: I **have been studying** for three hours. (अभी तक)
+- Then: I **had been studying** for three hours when my friend called. (फ़ोन आने तक)
+### 10. एक कहानी में चारों Past रूप
+नीचे की छोटी कहानी पढ़िए और हर Tense का कारण समझिए।
+> Last Sunday, Aman **woke up** late. (Simple Past: बीती घटना) The sun **was shining** and the birds **were singing**. (Past Continuous: पृष्ठभूमि) He **looked** at the clock and **jumped** out of bed. (Simple Past: एक के बाद एक घटनाएँ) His friends **had** already **left** for the match. (Past Perfect: उसके उठने से पहले हो चुका) They **had been waiting** for him for half an hour before they left. (Past Perfect Continuous: जाने से पहले तक की अवधि)
+### 11. हल सहित उदाहरण
+**प्रश्न 1:** Columbus _____ (discover) America in 1492.
+**हल:** 1492 बीता हुआ निश्चित समय है। Simple Past: **discovered**।
+**प्रश्न 2:** We _____ (have) dinner when the lights went out.
+**हल:** चल रहे काम (dinner) के बीच घटना (lights went out)। Past Continuous: **were having**।
+**प्रश्न 3:** By the time the fire brigade arrived, the house _____ (burn) down.
+**हल:** by the time = उससे पहले। घर पहले जल चुका था, फ़ायर ब्रिगेड बाद में आई। Past Perfect: **had burnt**।
+**प्रश्न 4:** Did you _____ (saw / see) the eclipse?
+**हल:** did के साथ V1: **see**।
+**प्रश्न 5:** गलती सुधारिए: When I reached the station, the train already left.
+**हल:** ट्रेन पहले जा चुकी थी, इसलिए Past Perfect: the train **had** already **left**।
+**प्रश्न 6:** हिंदी से अंग्रेज़ी: वह दो घंटे से सो रही थी जब मैं पहुँचा।
+**हल:** "से ... रही थी" और दूसरी बीती घटना: She **had been sleeping** for two hours when I **reached**।
+### 12. सारांश
+- Simple Past: V2, बीते निश्चित समय के साथ; negative/question में did + V1।
+- used to + V1: भूत की आदत जो अब नहीं।
+- Past Continuous: was/were + V4, बीते पल में चलता काम, बीच में आई घटना के साथ।
+- Past Perfect: had + V3, दो बीती घटनाओं में पहले वाली।
+- Past Perfect Continuous: had been + V4, बीते पल तक की अवधि।
+## विषय 4: Future Tense और भविष्य बताने के दूसरे तरीके
+### 1. Simple Future: ढाँचा
+**ढाँचा:** Subject + will/shall + V1
+- I **will help** you. She **will come** tomorrow. They **will win** the match.
+**Negative:** will not (won't) **Question:** Will she come?
+**Shall और will:** पुराने व्याकरण में I और we के साथ shall और बाकी के साथ will का नियम था। आज की अंग्रेज़ी में सभी subjects के साथ **will** सामान्य है। Shall अब मुख्यतः I/we के साथ **सुझाव या अनुमति** के प्रश्न में आता है: **Shall** I open the window? **Shall** we go for a walk?
+### 2. Simple Future: कब प्रयोग करें
+1. **भविष्य का अनुमान या विश्वास:** I think it will rain tonight. India will win the series.
+2. **बोलते समय लिया गया निर्णय:** "The phone is ringing." "I'll get it." (अभी तय किया)
+3. **वादा, प्रस्ताव, धमकी:** I will always help you. (वादा) I'll carry your bag. (प्रस्ताव) Stop or I'll call the police. (धमकी)
+4. **भविष्य का तथ्य:** Next year I will be fifteen.
+संकेत शब्द: tomorrow, next week, next year, soon, in future, in 2030, I think, probably।
+### 3. Be going to: पहले से तय इरादा
+"am/is/are + going to + V1" भी भविष्य बताता है, पर इसका स्वाद अलग है।
+1. **पहले से बना इरादा या योजना:** I am going to buy a cycle. (पहले ही सोच लिया है)
+2. **अभी के प्रमाण से निश्चित भविष्य:** Look at those black clouds! It **is going to** rain. She is going to faint; hold her!
+```diagram सारणी 13: Will और Going to
+size 211
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 57 32 स्थिति
+text 210 32 will
+text 473 32 going to
+line 10 10 629 10
+text 57 66 निर्णय कब हुआ
+text 210 66 बोलते समय
+text 473 66 पहले से
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 57 100 आधार
+text 210 100 राय, अनुमान
+text 473 100 सामने दिख रहा प्रमाण
+line 10 78 629 78
+text 57 134 उदाहरण
+text 210 134 I think it will rain.
+text 473 134 Look at the clouds! It is going to rain.
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,201 L10,201 Z
+text 57 179 उदाहरण
+text 210 168 "We have no milk." "I'll buy
+text 210 189 some."
+text 473 168 I'm going to buy milk on my way home. (पहले से
+text 473 189 तय)
+line 10 146 629 146
+line 10 201 629 201
+line 10 10 10 201
+line 103 10 103 201
+line 317 10 317 201
+line 629 10 629 201
+```
+### 4. भविष्य के लिए Present Tense
+अंग्रेज़ी में भविष्य बताने के लिए केवल will ही नहीं है। चार और तरीके बहुत आम हैं।
+- **Present Continuous (पक्की व्यक्तिगत योजना):** I am meeting the principal at 10 tomorrow.
+- **Simple Present (समय-सारणी):** The flight lands at 6:15 a.m.
+- **be about to + V1 (तुरंत होने वाला):** Hurry! The bus is about to leave.
+- **be to + V1 (आधिकारिक तय कार्यक्रम):** The Prime Minister is to visit the flood area tomorrow.
+### 5. When, if, before वाले उपवाक्य: will नहीं
+यह नियम परीक्षा में बहुत पूछा जाता है। **when, if, as soon as, before, after, until, unless** से शुरू होने वाले समय या शर्त के उपवाक्य में भविष्य का अर्थ होने पर भी **will नहीं**, बल्कि Simple Present आता है। will केवल मुख्य उपवाक्य में आता है।
+- गलत: I will call you when I will reach. सही: I will call you when I **reach**.
+- गलत: If it will rain, we will stay at home. सही: If it **rains**, we will stay at home.
+- सही: Wait here until I **come** back.
+- सही: She will go out after she **has finished** her work. (पूरा होना दिखाने के लिए Present Perfect)
+यह नियम क्यों? क्योंकि मुख्य उपवाक्य का will पहले ही भविष्य बता देता है। अंग्रेज़ी में भविष्य का संकेत दो बार नहीं दिया जाता। यही वह नियम है जो **Conditional Type 1** का आधार है (If + Simple Present, ... will + V1), जो कक्षा 9 के पाठ्यक्रम में अलग से भी है।
+### 6. Future Continuous
+**ढाँचा:** Subject + will be + V4
+- This time tomorrow, I **will be travelling** to Manali.
+- Don't phone at 9; we **will be having** dinner.
+**प्रयोग:** भविष्य के किसी निश्चित पल पर चल रहा काम। विनम्र पूछताछ के लिए भी: "**Will** you **be using** the computer this evening?" (क्या आप इस्तेमाल करेंगे? यानी क्या मैं ले सकता हूँ, बिना दबाव डाले)।
+### 7. Future Perfect
+**ढाँचा:** Subject + will have + V3
+- By next March, I **will have completed** Class 9.
+- The guests **will have left** by the time we get there.
+**प्रयोग:** भविष्य के किसी समय **तक** पूरा हो चुका काम। इसका सबसे बड़ा संकेत है **by** (by tomorrow, by 2030, by the time, by then)।
+### 8. Future Perfect Continuous
+**ढाँचा:** Subject + will have been + V4
+- By next June, my father **will have been working** in this school for twenty years.
+**प्रयोग:** भविष्य के किसी पल तक किसी काम की कुल अवधि। यह रूप बोलचाल में कम आता है, पर इसका ढाँचा याद रखें, क्योंकि यह 12 रूपों की सारणी पूरी करता है।
+### 9. भविष्य के सभी रूप एक रेखा पर
+```diagram चित्र 2: भविष्य की समय-रेखा (Now से आगे)
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 अभी (now)
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 48 will + V1: होगा
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 will be + V4: उस
+text 401 59 पल चल रहा होगा
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 will have + V3: उस
+text 564 59 पल तक हो चुका होगा
+line 468 43 496 43 thick arrow
+```
+### 10. हल सहित उदाहरण
+**प्रश्न 1:** "I've forgotten my pencil." "Don't worry, I _____ (lend) you mine."
+**हल:** बोलते समय लिया गया निर्णय/प्रस्ताव: **will lend** ('ll lend)।
+**प्रश्न 2:** Look at that boy on the wall! He _____ (fall).
+**हल:** सामने दिख रहा प्रमाण: **is going to fall**।
+**प्रश्न 3:** If you _____ (work) hard, you will pass.
+**हल:** if वाले उपवाक्य में Simple Present: **work**।
+**प्रश्न 4:** By the end of this month, they _____ (finish) the bridge.
+**हल:** by + भविष्य का समय, पूरा होना: **will have finished**।
+**प्रश्न 5:** At this time tomorrow, I _____ (write) my Science exam.
+**हल:** भविष्य के निश्चित पल पर चल रहा काम: **will be writing**।
+**प्रश्न 6:** गलती सुधारिए: As soon as the result will come, I will tell you.
+**हल:** as soon as वाले उपवाक्य में will नहीं: As soon as the result **comes**, I will tell you.
+### 11. सारांश
+- will + V1: अनुमान, अभी का निर्णय, वादा। shall: Shall I/we? में सुझाव।
+- going to: पहले का इरादा या सामने दिखता प्रमाण।
+- भविष्य के लिए Present Continuous (योजना) और Simple Present (समय-सारणी) भी।
+- when/if/until/as soon as वाले उपवाक्य में will नहीं, Simple Present।
+- will be + V4 (उस पल चल रहा), will have + V3 (by के साथ, तब तक पूरा)।
+## विषय 5: परीक्षा में Tense: प्रश्नों के प्रकार और अभ्यास
+### 1. CBSE में Tense कैसे पूछा जाता है
+कक्षा 9 के अंग्रेज़ी पेपर (2026-27) के grammar भाग में Tense अलग से कम, पर दूसरे प्रश्नों के अंदर ज़्यादा पूछा जाता है। मुख्य प्रकार ये हैं:
+1. **Gap filling:** अनुच्छेद में खाली जगह भरनी होती है, अक्सर कोष्ठक में verb दिया होता है।
+2. **Editing:** हर पंक्ति में एक गलती ढूँढकर सुधारनी होती है। बहुत सी गलतियाँ Tense या subject-verb agreement की होती हैं।
+3. **Omission:** पंक्ति से छूटा हुआ शब्द (अक्सर is, has, was, been, will) ढूँढकर सही जगह लिखना।
+4. **Sentence transformation और reported speech:** Tense बदलना पड़ता है (am → was, will → would)।
+5. **Writing section:** पत्र, लेख, नोटिस में सही Tense का प्रयोग। नोटिस में भविष्य (will be held), रिपोर्ट में Simple Past।
+### 2. Gap filling हल करने का तरीका
+1. पूरा अनुच्छेद एक बार पढ़िए और देखिए कहानी किस समय की है (आज, कल, आने वाला)।
+2. हर खाली जगह के आसपास **संकेत शब्द** खोजिए: yesterday, since, already, now, every day, by, when।
+3. subject एकवचन है या बहुवचन, यह देखिए।
+4. उत्तर लिखकर पूरा वाक्य मन में पढ़िए। जो अजीब लगे, दोबारा जाँचिए।
+**उदाहरण अनुच्छेद:** Rohan (a) _____ (live) in Kota. He (b) _____ (study) there for two years now. Last year he (c) _____ (win) a science quiz. Next month he (d) _____ (take) part in a national event.
+**हल:** (a) **lives** (स्थायी स्थिति, एकवचन) (b) **has been studying** (for two years now: अवधि, अभी जारी) (c) **won** (last year) (d) **will take** या **is taking** (next month)।
+### 3. Editing हल करने का तरीका
+Editing में पहले इन पाँच जगहों पर शक कीजिए, क्योंकि ज़्यादातर गलतियाँ यहीं छिपी होती हैं:
+- subject और verb का मेल (He go → goes, The boys was → were)
+- did/does/do के बाद V1 (did not came → come)
+- Present Perfect के साथ बीता समय (have gone yesterday → went)
+- will के बाद V1 (will goes → go)
+- when/if के बाद will (when he will come → comes)
+**उदाहरण:** नीचे हर पंक्ति में एक गलती है।
+```diagram सारणी 14: Editing का हल
+size 232
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 148 32 पंक्ति
+text 326 32 गलत
+text 397 32 सही
+text 528 32 कारण
+line 10 10 629 10
+text 148 77 Every morning my sister go to the gym.
+text 326 77 go
+text 397 77 goes
+text 528 66 एकवचन subject, Simple
+text 528 87 Present
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,133 L10,133 Z
+text 148 121 She has joined it two months ago.
+text 326 121 has joined
+text 397 121 joined
+text 528 121 ago के साथ Simple Past
+line 10 99 629 99
+text 148 155 Yesterday she did not went because of
+text 148 176 rain.
+text 326 166 went
+text 397 166 go
+text 528 166 did के बाद V1
+line 10 133 629 133
+curve cream fill M10,188 L629,188 L629,222 L10,222 Z
+text 148 210 She will goes again tomorrow.
+text 326 210 goes
+text 397 210 go
+text 528 210 will के बाद V1
+line 10 188 629 188
+line 10 222 629 222
+line 10 10 10 222
+line 285 10 285 222
+line 367 10 367 222
+line 426 10 426 222
+line 629 10 629 222
+```
+### 4. Omission हल करने का तरीका
+छूटा हुआ शब्द ज़्यादातर सहायक क्रिया, article या preposition होता है। Tense वाले omission में देखिए: कहीं -ing रूप बिना be के तो नहीं (She reading → She **is** reading), कहीं V3 बिना have के तो नहीं (I finished already → I **have** finished already), कहीं been छूटा तो नहीं (I have waiting → I have **been** waiting)।
+### 5. आम गलतियाँ: एक जगह
+```diagram सारणी 15: सबसे आम Tense गलतियाँ
+size 541
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 117 32 गलत
+text 342 32 सही
+text 544 32 नियम
+line 10 10 629 10
+text 117 66 He don't like tea.
+text 342 66 He doesn't like tea.
+text 544 66 He/She/It के साथ does
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 117 100 Does she knows you?
+text 342 100 Does she know you?
+text 544 100 does के बाद V1
+line 10 78 629 78
+text 117 145 I am knowing her.
+text 342 145 I know her.
+text 544 134 state verb continuous में
+text 544 155 नहीं
+line 10 112 629 112
+curve cream fill M10,167 L629,167 L629,222 L10,222 Z
+text 117 200 I have seen him yesterday.
+text 342 200 I saw him yesterday.
+text 544 189 बीता निश्चित समय: Simple
+text 544 210 Past
+line 10 167 629 167
+text 117 255 I am living here since 2018.
+text 342 255 I have been living here since 2018.
+text 544 244 since के साथ Perfect
+text 544 265 Continuous
+line 10 222 629 222
+curve cream fill M10,277 L629,277 L629,332 L10,332 Z
+text 117 310 She is going to school daily.
+text 342 310 She goes to school daily.
+text 544 299 daily: आदत, Simple
+text 544 320 Present
+line 10 277 629 277
+text 117 365 I will tell you when he will come.
+text 342 365 I will tell you when he comes.
+text 544 354 when वाले उपवाक्य में will
+text 544 375 नहीं
+line 10 332 629 332
+curve cream fill M10,387 L629,387 L629,442 L10,442 Z
+text 117 409 When I reached, the film
+text 117 430 already started.
+text 342 409 When I reached, the film had
+text 342 430 already started.
+text 544 409 पहली बीती घटना: Past
+text 544 430 Perfect
+line 10 387 629 387
+text 117 464 I didn't went there.
+text 342 464 I didn't go there.
+text 544 464 did के बाद V1
+line 10 442 629 442
+curve cream fill M10,476 L629,476 L629,531 L10,531 Z
+text 117 509 He has went home.
+text 342 509 He has gone home.
+text 544 498 have/has के बाद V3, V2
+text 544 519 नहीं
+line 10 476 629 476
+line 10 531 629 531
+line 10 10 10 531
+line 224 10 224 531
+line 459 10 459 531
+line 629 10 629 531
+```
+### 6. Tense का क्रम (sequence of tenses)
+जब एक वाक्य में दो उपवाक्य हों और मुख्य उपवाक्य **past** में हो, तो दूसरा उपवाक्य भी सामान्यतः past में जाता है।
+- He said that he **was** tired. (is नहीं)
+- I knew that she **would** come. (will नहीं)
+- She told me that she **had finished** her work.
+**अपवाद:** सार्वभौमिक सत्य हमेशा present में रहता है: The teacher said that the earth **moves** round the sun।
+यह नियम **reported speech** की नींव है, जो कक्षा 9 के पाठ्यक्रम का अगला हिस्सा है। वहाँ direct speech को indirect में बदलते समय यही Tense बदलाव होता है (is → was, has → had, will → would)।
+### 7. Writing section में Tense
+- **नोटिस:** आने वाले कार्यक्रम के लिए Future या be + to: The school **will organise** a quiz on 5 July. Students **are to** report by 8 a.m.
+- **रिपोर्ट या घटना-वर्णन:** Simple Past: The function **began** with a prayer. The chief guest **gave** away the prizes.
+- **अनुच्छेद या लेख (सामान्य विचार):** Simple Present: Trees **give** us oxygen. Pollution **is** a serious problem.
+- **औपचारिक पत्र:** शिकायत के लिए Present Perfect बहुत उपयोगी: I **have been facing** this problem for a month. The street lights **have not worked** since Monday.
+### 8. अभ्यास 1: सही रूप भरिए (उत्तर नीचे)
+1. Water _____ (freeze) at 0 °C.
+2. Be quiet! The baby _____ (sleep).
+3. We _____ (know) each other for ten years.
+4. She _____ (lose) her purse last Monday.
+5. I _____ (read) when the lights went off.
+6. The patient _____ (die) before the doctor arrived.
+7. If it _____ (rain), the match will be cancelled.
+8. By 2030, India _____ (become) a much bigger economy.
+9. He usually _____ (not eat) junk food.
+10. _____ you ever _____ (be) to Kerala?
+**उत्तर:** 1. freezes 2. is sleeping 3. have known 4. lost 5. was reading 6. had died 7. rains 8. will have become 9. does not eat 10. Have, been
+### 9. अभ्यास 2: हिंदी से अंग्रेज़ी (उत्तर नीचे)
+1. मेरी माँ रोज़ सुबह योग करती हैं।
+2. बच्चे मैदान में फ़ुटबॉल खेल रहे हैं।
+3. मैंने अपना गृहकार्य पूरा कर लिया है।
+4. वह सुबह से पढ़ रही है।
+5. हम पिछले साल गोवा गए थे।
+6. जब मैं पहुँचा, वह सो रहा था।
+7. मेरे पहुँचने से पहले ट्रेन जा चुकी थी।
+8. मैं कल तुम्हें फ़ोन करूँगा।
+**उत्तर:** 1. My mother does yoga every morning. 2. The children are playing football in the ground. 3. I have completed my homework. 4. She has been studying since morning. 5. We went to Goa last year. 6. When I reached, he was sleeping. 7. The train had left before I reached. 8. I will call you tomorrow.
+### 10. अभ्यास 3: Editing (उत्तर नीचे)
+हर पंक्ति में एक गलती ढूँढिए और सुधारिए।
+1. My friend Kabir live near the river.
+2. He has been fishing there since five years.
+3. Yesterday he catches a big fish.
+4. He did not knew how to carry it home.
+5. His father come with a basket and helped him.
+**उत्तर:** 1. live → lives 2. since → for 3. catches → caught 4. knew → know 5. come → came
+### 11. अध्याय का अंतिम सार
+Tense को रटने के बजाय उसके **ढाँचे और कारण** समझिए। हर वाक्य से पहले दो प्रश्न पूछिए: (1) काम **कब** का है: अभी, पहले या आगे? (2) काम की **स्थिति** क्या है: सामान्य, चलता हुआ, पूरा हुआ या कुछ समय से चलता हुआ? इन दो उत्तरों से 12 में से सही रूप अपने आप मिल जाता है। फिर subject देखकर सहायक क्रिया चुनिए और संकेत शब्दों से जाँच कीजिए।
+Q "She _____ to school every day." सही विकल्प चुनिए। | goes | go | is going | has gone | every day आदत बताता है, और She एकवचन है, इसलिए Simple Present में goes। | E
+Q "Look! The children _____ in the rain." | are dancing | dance | danced | have danced | Look! बताता है कि काम अभी हो रहा है, इसलिए Present Continuous। | E
+Q "I _____ him since 2019." | have known | know | am knowing | knew | since के साथ भूत से अभी तक की स्थिति के लिए Present Perfect आता है; know state verb है, इसलिए continuous नहीं। | M
+Q "We _____ the Taj Mahal last year." | visited | have visited | visit | had visit | last year बीता हुआ निश्चित समय है, इसलिए Simple Past। | E
+Q "Did she _____ the letter?" | write | wrote | written | writes | did के बाद मुख्य verb हमेशा V1 में आता है। | E
+Q "When I reached the station, the train _____." | had already left | already left | has already left | leaves | दो बीती घटनाओं में पहले हुई घटना (ट्रेन का जाना) Past Perfect में आती है। | M
+Q "I will phone you when I _____ home." | reach | will reach | reached | am reaching | when वाले समय-उपवाक्य में भविष्य के लिए will नहीं, Simple Present आता है। | M
+Q "By next year, he _____ his degree." | will have completed | will complete | completes | has completed | by + भविष्य का समय बताता है कि काम तब तक पूरा हो चुका होगा, इसलिए Future Perfect। | H
+Q "He has _____ to Delhi; he is not at home now." | gone | been | went | go | has gone का अर्थ है वह गया है और अभी वहीं है; has been का अर्थ होता कि वह जाकर लौट आया। | H
+Q "It _____ since morning, so the roads are wet." | has been raining | is raining | rains | was rain | since morning के साथ अवधि और अभी का असर, इसलिए Present Perfect Continuous। | M
+Q "Look at those dark clouds! It _____ rain." | is going to | will | shall | is | सामने दिखते प्रमाण से भविष्य बताने के लिए be going to आता है। | M
+Q "I was having a bath when the doorbell _____." | rang | was ringing | rings | had rung | चल रहे लंबे काम के बीच आई छोटी घटना Simple Past में आती है। | M

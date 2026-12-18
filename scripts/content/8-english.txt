@@ -1,0 +1,491 @@
+# engzero1 | नींव: पहला सही वाक्य
+## वाक्य कैसे बनता है
+हिंदी में क्रिया अंत में आती है, अंग्रेज़ी में **बीच में**। यही सबसे बड़ा फ़र्क है।
+- हिंदी: मैं **चाय** पीता हूँ (कौन + क्या + काम)
+- English: I **drink** tea (कौन + काम + क्या)
+इस सूत्र को याद रखिए: **Who + does + what + where + when**
+- I eat breakfast at home at eight. (मैं आठ बजे घर पर नाश्ता करता हूँ।)
+- Ravi plays cricket in the park every Sunday. (रवि हर रविवार पार्क में क्रिकेट खेलता है।)
+### कौन: नाम की जगह आने वाले शब्द
+- **I** मैं, **you** तुम या आप, **we** हम, **they** वे
+- **he** वह (पुरुष), **she** वह (स्त्री), **it** वह (चीज़ या जानवर)
+अंग्रेज़ी में "आप" और "तुम" दोनों के लिए *you* है। आदर दिखाने के लिए *sir, ma'am, please* या *could you* बोलते हैं।
+### am, is, are: "हूँ, है, हैं"
+- I **am** a student. (मैं विद्यार्थी हूँ।)
+- She **is** at home. (वह घर पर है।)
+- They **are** tired. (वे थके हुए हैं।)
+बोलचाल में छोटा करते हैं: *I'm, she's, they're*।
+### नहीं और सवाल
+- नहीं: *not* जोड़िए। She is **not** at home.
+- सवाल: *is* को आगे लाइए। **Is** she at home?
+- जवाब: Yes, she is. / No, she isn't.
+### है और "मेरे पास है"
+यह गलती बहुत होती है:
+- यह मेरी कार है → This **is** my car
+- मेरे पास कार है → I **have** a car. "Near me is a car" गलत है
+- उसके पास कार है → She **has** a car
+### बोलकर अभ्यास
+पहले हिंदी पढ़िए, अंग्रेज़ी ढककर बोलिए, फिर मिलाइए।
+- हम दोस्त हैं। → We are friends.
+- मेरे पास दो भाई हैं। → I have two brothers.
+- क्या तुम तैयार हो? → Are you ready?
+- वह डॉक्टर नहीं है। → He is not a doctor.
+> आज का काम: अपने बारे में पाँच वाक्य ज़ोर से बोलिए। नाम, शहर, काम, परिवार और एक पसंद। जैसे: I am Asha. I am from Pune. I am a teacher. I have one sister. I like old songs.
+## रोज़ की बातें और सवाल पूछना
+जो काम आप रोज़ करते हैं, उसके लिए **Simple Present** है: I work, you work, they work.
+*He, she, it* के साथ क्रिया में **s** लगता है: she work**s**, he go**es**, it rain**s**.
+### नहीं बोलना: don't और doesn't
+- I **don't** eat meat. (मैं मांस नहीं खाता।)
+- He **doesn't** like coffee. (उसे कॉफ़ी पसंद नहीं।)
+ध्यान दीजिए: *doesn't* के बाद s हट जाता है। "He doesn't like**s**" गलत है, क्योंकि s पहले ही *does* में जा चुका है।
+### सवाल: do और does
+- **Do** you live here? (क्या आप यहाँ रहते हैं?)
+- **Does** she speak Hindi? (क्या वह हिंदी बोलती है?)
+हिंदी का "क्या" जब सिर्फ़ हाँ या ना पूछता है, तो *what* नहीं लगता। "What you live here?" गलत है।
+### सात सवाल वाले शब्द
+- **What** क्या: What do you do? (आप क्या काम करते हैं?)
+- **Where** कहाँ: Where do you live?
+- **When** कब: When does the bus leave?
+- **Why** क्यों: Why are you late?
+- **Who** कौन: Who is she?
+- **How** कैसे: How do I get there?
+- **Which** कौन-सा: Which colour do you want?
+साथ में: **How much** (कितना, पैसे या दूध) और **How many** (कितने, गिनने वाली चीज़)।
+### सूत्र
+सवाल वाला शब्द + do/does + कौन + काम: **Where + do + you + work?**
+### दो लोगों की बातचीत
+- **A:** Hi, I'm Neha. What's your name?
+- **B:** I'm Arjun. Nice to meet you.
+- **A:** Nice to meet you too. Where are you from?
+- **B:** I'm from Jaipur, but I live in Pune now. What do you do?
+- **A:** I work in a bank. And you?
+- **B:** I'm looking for a job.
+दोनों भाग बोलिए। फिर अपने नाम, शहर और काम के साथ दोबारा बोलिए।
+### अभ्यास: सही कीजिए
+- She don't know me. → She **doesn't** know me.
+- Where you live? → Where **do** you live?
+- He go to office daily. → He **goes** to **the** office every day.
+## छोटे शब्द: a, an, the और in, on, at
+### a या an?
+आवाज़ सुनिए, अक्षर मत देखिए।
+- **an** स्वर की आवाज़ से पहले: an apple, an egg, **an hour** (h नहीं बोला जाता)
+- **a** बाकी सब से पहले: a book, **a university** (आवाज़ "यू" से शुरू होती है)
+### a या the?
+- **a:** कोई एक, सुनने वाला नहीं जानता कि कौन-सा
+- **the:** वही वाला, दोनों जानते हैं
+*I saw **a** dog. **The** dog was hungry.* पहली बार "एक कुत्ता", दूसरी बार "वही कुत्ता"।
+बिना article के: लोगों के नाम, शहर, और आम बातें। *I like tea. She lives in Delhi.*
+### समय के लिए: at, on, in
+- **at** ठीक समय: at 5 o'clock, at night
+- **on** दिन और तारीख: on Monday, on 15 August
+- **in** लंबा समय: in March, in 2026, in the morning
+छोटे से बड़े की ओर चलिए: at (बिंदु) → on (दिन) → in (महीना, साल)।
+### जगह के लिए
+- **at** एक जगह: at the bus stop, at school
+- **on** सतह पर: on the table, on the wall
+- **in** अंदर: in the box, in Mumbai
+गाड़ी: **in** a car या taxi, पर **on** a bus, train या plane.
+### जहाँ हिंदी धोखा देती है
+- मैं उससे मिला → I met him. ("met **with** him" की ज़रूरत नहीं)
+- मुझसे शादी करो → Marry me. ("marry **with** me" गलत)
+- हमने इस पर चर्चा की → We discussed this. ("discussed **about**" गलत)
+- वह मुझ पर नाराज़ है → She is angry **with** me.
+- मैं संगीत सुनता हूँ → I listen **to** music.
+- मैं बस का इंतज़ार कर रहा हूँ → I am waiting **for** the bus.
+### अभ्यास
+खाली जगह भरिए, फिर उत्तर देखिए: *I have ___ interview ___ Monday ___ 10 o'clock ___ Delhi.*
+उत्तर: I have **an** interview **on** Monday **at** 10 o'clock **in** Delhi.
+> इन शब्दों को नियम से कम और पूरे वाक्यांश से ज़्यादा याद कीजिए। "listen to" को एक ही शब्द मानिए।
+Q "मेरे पास एक भाई है" का सही अनुवाद चुनिए। | I have a brother. | Near me is a brother. | I am a brother. | My brother has. | "मेरे पास है" के लिए have आता है। | E
+Q सही वाक्य कौन-सा है? | She doesn't like tea. | She doesn't likes tea. | She don't like tea. | She not like tea. | doesn't के बाद क्रिया का मूल रूप आता है। | E
+Q खाली जगह भरिए: I waited for ___ hour. | an | a | the a | on | hour में h नहीं बोला जाता, इसलिए स्वर की आवाज़ है। | M
+Q "क्या आप यहाँ रहते हैं?" का सही रूप क्या है? | Do you live here? | What you live here? | Are you live here? | You do live here? | हाँ या ना वाले सवाल में do आगे आता है। | E
+Q खाली जगह भरिए: The meeting is ___ Monday. | on | in | at | to | दिन और तारीख के साथ on आता है। | E
+Q कौन-सा वाक्य सही है? | We discussed the plan. | We discussed about the plan. | We discussed on the plan. | We did discussed the plan. | discuss के बाद about नहीं लगता। | M
+
+# engzero2 | काल: अभी, कल और आने वाला कल
+## अभी क्या हो रहा है
+"पीता हूँ" और "पी रहा हूँ" में जो फ़र्क है, वही *drink* और *am drinking* में है।
+- I **drink** tea every day. (रोज़ की आदत)
+- I **am drinking** tea now. (अभी)
+### सूत्र
+**am / is / are + क्रिया + ing**
+- She is cooking. / They are playing. / I am not sleeping. / Are you listening?
+### इन क्रियाओं में ing प्रायः नहीं लगता
+*know, like, want, need, understand, believe, have (पास होना)*
+- "I am knowing him" → **I know him**
+- "I am having two sisters" → **I have two sisters**
+- "I am not understanding" → **I don't understand**
+यह भारत में सबसे आम गलती है। कारण यह है कि हम "समझ रहा हूँ" का सीधा अनुवाद करते हैं।
+### आने वाले पक्के कार्यक्रम के लिए भी
+*I am meeting the doctor tomorrow.* (कल डॉक्टर से मिल रहा हूँ।) हिंदी में भी हम ऐसे ही बोलते हैं।
+### जगह और समय के शब्द
+- आदत: always, usually, often, sometimes, never, every day
+- अभी: now, right now, at the moment, today, this week
+*always* और *never* क्रिया से पहले आते हैं: I **always** lock the door. पर *am, is, are* के बाद: She is **never** late.
+### फ़ोन पर बातचीत
+- **A:** Hello, can you talk now?
+- **B:** Sorry, I'm driving. Can I call you back?
+- **A:** Sure. What time do you finish work?
+- **B:** I usually finish at six.
+### अभ्यास: अनुवाद कीजिए
+- बारिश हो रही है। → It is raining.
+- वह रोज़ सुबह दौड़ता है। → He runs every morning.
+- तुम क्या कर रहे हो? → What are you doing?
+- मुझे पानी चाहिए। → I need some water.
+> खेल: अगले पाँच मिनट, जो भी आप कर रहे हैं, उसे अंग्रेज़ी में बोलते जाइए। "I am opening the door. I am making tea. I am looking for sugar." सही होने की चिंता मत कीजिए।
+## बीता हुआ समय
+### हो चुका काम
+नियमित क्रिया में **ed**: work → worked, call → called, study → studied.
+कई रोज़ की क्रियाएँ बदल जाती हैं। इन बीस को पहले याद कीजिए:
+- go → went, come → came, see → saw, eat → ate, drink → drank
+- take → took, give → gave, get → got, make → made, do → did
+- say → said, tell → told, buy → bought, bring → brought, think → thought
+- know → knew, find → found, leave → left, meet → met, write → wrote
+### नहीं और सवाल: did
+**did** पूरा काम अकेले करता है, इसलिए क्रिया वापस मूल रूप में चली जाती है।
+- I **went** home. → I **didn't go** home. → **Did** you **go** home?
+- "I didn't **went**" और "Did you **saw**?" गलत हैं
+### था, थी, थे
+- I, he, she, it → **was**. You, we, they → **were**
+- I was at home yesterday. Where were you?
+### रहा था
+**was / were + ing:** *I was sleeping when you called.* (जब तुमने फ़ोन किया, मैं सो रहा था।) लंबा काम चल रहा था, बीच में छोटा काम हुआ।
+### did या have done?
+- समय बताया हो, तो Simple Past: I **saw** this film **last year**.
+- समय ज़रूरी न हो, असर अभी हो: I **have seen** this film. (देखी हुई है)
+- "I have seen him yesterday" गलत है, क्योंकि *yesterday* बीता हुआ तय समय है
+### से: for और since
+- मैं यहाँ पाँच साल **से** रह रहा हूँ → I **have lived** here **for** five years.
+- मैं यहाँ 2020 **से** रह रहा हूँ → I **have lived** here **since** 2020.
+**for** के साथ अवधि, **since** के साथ शुरुआत। "I am living here from five years" गलत है।
+### छोटी कहानी पढ़िए और सुनाइए
+*Yesterday I woke up late. I missed the bus, so I took an auto. The driver was very funny. He told me three jokes. When I reached the office, I was still laughing. My boss asked, "What happened?" I told him a joke, and he forgot that I was late!*
+(कल मैं देर से उठा। बस छूट गई, इसलिए ऑटो लिया। ड्राइवर बहुत मज़ेदार था। उसने तीन चुटकुले सुनाए। दफ़्तर पहुँचा तब भी हँस रहा था। बॉस ने पूछा, "क्या हुआ?" मैंने चुटकुला सुनाया और वे भूल गए कि मैं देर से आया था!)
+### अभ्यास
+कल का अपना दिन छह वाक्यों में बोलिए। शुरू कीजिए: Yesterday I woke up at ...
+## आने वाला समय और "सकना, चाहिए, पड़ना"
+### भविष्य बोलने के तीन तरीके
+- **will:** अभी-अभी तय किया, या वादा। The phone is ringing. I**'ll** get it.
+- **going to:** पहले से सोचा हुआ। I**'m going to** learn driving this summer.
+- **am / is / are + ing:** समय के साथ पक्का। I**'m leaving** at six.
+नहीं: *will not* या **won't**। I won't tell anyone.
+### मदद करने वाले शब्द
+इनके बाद क्रिया हमेशा मूल रूप में रहती है, न s, न ed, न to।
+- **can** सकता हूँ: I can swim.
+- **could** क्या आप (विनम्र), या सकता था: Could you help me?
+- **should** चाहिए (सलाह): You should see a doctor.
+- **must** ज़रूरी है: You must wear a helmet.
+- **may / might** शायद: It might rain.
+"She can **to** swim" और "He can swim**s**" गलत हैं।
+### पड़ता है, पड़ा, पड़ेगा: have to
+यह रोज़ काम आता है।
+- मुझे जाना है → I **have to** go.
+- उसे जल्दी उठना पड़ता है → She **has to** wake up early.
+- मुझे इंतज़ार करना पड़ा → I **had to** wait.
+- तुम्हें पैसे देने पड़ेंगे → You **will have to** pay.
+- आने की ज़रूरत नहीं → You **don't have to** come.
+ध्यान दीजिए: *don't have to* = ज़रूरत नहीं है। *mustn't* = मना है। दोनों अलग हैं।
+### अगर: if
+- If it rains, I **will** stay at home. (अगर बारिश हुई, तो मैं घर पर रहूँगा।)
+*if* वाले हिस्से में *will* नहीं लगता। "If it will rain" गलत है।
+- If I **had** money, I **would** travel. (काश पैसे होते: सिर्फ़ कल्पना)
+### बातचीत: योजना बनाना
+- **A:** What are you doing this weekend?
+- **B:** Nothing special. Why?
+- **A:** We're going to watch a film. Do you want to come?
+- **B:** I'd love to, but I have to finish some work. Can we go on Sunday?
+- **A:** Sunday is fine. I'll book the tickets.
+### अभ्यास: अनुवाद
+- क्या मैं अंदर आ सकता हूँ? → May I come in? / Can I come in?
+- तुम्हें आराम करना चाहिए। → You should rest.
+- मुझे कल जल्दी जाना पड़ेगा। → I will have to leave early tomorrow.
+- अगर तुम आओगे, तो मैं खाना बनाऊँगी। → If you come, I will cook.
+> आज का काम: अगले सप्ताह के तीन इरादे *I'm going to* से और तीन मजबूरियाँ *I have to* से बोलिए।
+Q "मुझे समझ नहीं आ रहा" के लिए सही वाक्य क्या है? | I don't understand. | I am not understanding. | I not understand. | I am not understand. | understand में प्रायः ing नहीं लगता। | E
+Q सही वाक्य चुनिए। | Did you see him? | Did you saw him? | Do you saw him? | Did you seen him? | did के बाद क्रिया का मूल रूप आता है। | E
+Q "मैं यहाँ पाँच साल से रह रहा हूँ" का सही रूप क्या है? | I have lived here for five years. | I am living here from five years. | I live here since five years. | I lived here since five years. | अवधि के साथ for और have lived आता है। | M
+Q खाली जगह भरिए: She ___ wake up early for her job. | has to | have to | having to | must to | she के साथ has to आता है। | E
+Q सही वाक्य चुनिए। | If it rains, I will stay home. | If it will rain, I will stay home. | If it will rains, I stay home. | If it rained, I will stay home. | if वाले हिस्से में will नहीं लगता। | M
+Q "You don't have to come" का अर्थ क्या है? | आने की ज़रूरत नहीं है | आना मना है | आना ज़रूरी है | तुम नहीं आए | मना करने के लिए mustn't आता है। | M
+
+# engzero3 | बोलना शुरू: रोज़ की स्थितियाँ
+## बाज़ार, रास्ता और डॉक्टर
+अकेले शब्द नहीं, **पूरे वाक्य** याद कीजिए। ज़रूरत के समय वही मुँह से निकलते हैं।
+### दुकान पर
+- यह कितने का है? → How much is this?
+- क्या इसमें दूसरा रंग है? → Do you have this in another colour?
+- क्या मैं इसे पहनकर देख सकता हूँ? → Can I try this on?
+- यह थोड़ा महँगा है। कुछ कम हो सकता है? → It's a bit expensive. Can you give me a discount?
+- मैं बस देख रहा हूँ → I'm just looking, thanks.
+- मैं यह लूँगा → I'll take this one.
+- क्या यह वापस हो सकता है? → Can I return this?
+### रास्ता पूछना और बताना
+- **A:** Excuse me, how do I get to the railway station?
+- **B:** Go straight and turn left at the signal. It's next to the post office.
+- **A:** How far is it?
+- **B:** About ten minutes on foot.
+शब्द: *go straight* सीधे जाइए, *turn right* दाएँ मुड़िए, *opposite* सामने, *next to* बगल में, *behind* पीछे, *across the road* सड़क के पार।
+### डॉक्टर के पास
+- मुझे दो दिन से बुखार है → I've had a fever for two days.
+- मेरे सिर में दर्द है → I have a headache. (stomach ache पेट दर्द, toothache दाँत दर्द)
+- मेरा गला खराब है → I have a sore throat.
+- मुझे चक्कर आ रहे हैं → I feel dizzy.
+- मुझे इस दवा से एलर्जी है → I'm allergic to this medicine.
+- दिन में कितनी बार लूँ? → How many times a day should I take it?
+### होटल और खाना
+- Could I see the menu, please?
+- I'd like one masala dosa and a coffee, please. ("Give me" से ज़्यादा विनम्र)
+- यह बिना मिर्च के मिल सकता है? → Can you make it less spicy?
+- बिल दे दीजिए → Could we have the bill, please?
+### अभ्यास: तीन बार बोलिए
+पहली बार देखकर, दूसरी बार सिर्फ़ हिंदी देखकर, तीसरी बार बिना देखे, दुकानदार और ग्राहक दोनों बनकर।
+> *please, excuse me, sorry* और *thank you* आपकी कमज़ोर अंग्रेज़ी को भी अच्छा बना देते हैं।
+## फ़ोन, दफ़्तर और इंटरव्यू
+### फ़ोन पर
+- मैं आशा बोल रही हूँ → This is Asha. या Asha speaking. ("I am Asha speaking" नहीं)
+- क्या मैं मिस्टर राव से बात कर सकती हूँ? → May I speak to Mr Rao, please?
+- थोड़ा रुकिए → Could you hold for a moment?
+- आवाज़ नहीं आ रही → I can't hear you clearly. The line is bad.
+- दोबारा बोलेंगे? → Sorry, could you say that again?
+- मैं बाद में फ़ोन करूँगा → I'll call you back.
+### दफ़्तर में
+- काम हो गया → It's done. या I've finished it.
+- मुझे थोड़ा और समय चाहिए → I need some more time.
+- कल तक भेज दूँगा → I'll send it **by** tomorrow. (*by* = तब तक, उससे पहले)
+- मुझे यह समझ नहीं आया → I didn't understand this part. Could you explain it?
+- मुझे कल छुट्टी चाहिए → I need to take the day off tomorrow.
+### भारतीय अंग्रेज़ी की आदतें
+- "Please do the needful" → Please **arrange this** (साफ़ लिखिए कि क्या करना है)
+- "Prepone the meeting" → **Move the meeting earlier** (prepone भारत में चलता है, बाहर कम समझा जाता है)
+- "I passed out in 2022" → I **graduated** in 2022 (*pass out* का अर्थ बेहोश होना भी है)
+- "Discuss about" → **Discuss**
+### इंटरव्यू: अपने बारे में बताइए
+इस ढाँचे में अपने शब्द भरिए:
+- **आज:** I'm Arjun. I have just completed my B.Com from Jaipur.
+- **पहले:** During college, I managed accounts for my uncle's shop for a year.
+- **क्यों:** I enjoy working with numbers, and I'm careful with details. That's why I applied for this role.
+तीस से चालीस सेकंड काफ़ी हैं। घर का पूरा इतिहास मत सुनाइए।
+### तीन और सवाल
+- *What is your strength?* I finish what I start. For example, ... (उदाहरण ज़रूर दीजिए)
+- *What is your weakness?* I used to be nervous while speaking English, so I practise for fifteen minutes every day.
+- *Do you have any questions?* Yes. What would my first month look like?
+### उत्तर न आए तो
+"I'm not sure about that, but I'd like to learn." चुप रहने या झूठ बोलने से यह बहुत अच्छा है।
+### अभ्यास
+मोबाइल में अपना परिचय रिकॉर्ड कीजिए। सुनिए, एक चीज़ सुधारिए, फिर रिकॉर्ड कीजिए। पाँच बार में फ़र्क साफ़ सुनाई देगा।
+## 30 दिन की योजना और झिझक हटाना
+### हम अटकते क्यों हैं
+हम पहले हिंदी में सोचते हैं, फिर हर शब्द का अनुवाद करते हैं, फिर व्याकरण जाँचते हैं। तब तक सामने वाला आगे बढ़ जाता है। इलाज तीन हैं:
+- **छोटे वाक्य।** एक विचार, एक वाक्य। "मैं कल बाज़ार गया था क्योंकि घर में सब्ज़ी नहीं थी" → I went to the market. We had no vegetables.
+- **तैयार वाक्यांश।** जैसे *I think..., Let me check..., It depends on...*
+- **गलती की अनुमति।** लोग आपकी बात सुनते हैं, आपका व्याकरण नहीं
+### सोचने का समय लेने वाले वाक्य
+- That's a good question. Let me think.
+- What I mean is...
+- How can I say this...
+शब्द भूल जाएँ तो समझाइए: *the thing we use to open a bottle*.
+### रोज़ के 30 मिनट
+- **10 मिनट सुनिए:** एक छोटा, आसान वीडियो। पहले अंग्रेज़ी सबटाइटल के साथ, फिर बिना
+- **10 मिनट दोहराइए:** एक वाक्य सुनिए, रोकिए, उसी लय में बोलिए। इसे **shadowing** कहते हैं
+- **5 मिनट बोलिए:** शीशे के सामने, दिन के बारे में
+- **5 मिनट लिखिए:** पाँच नए वाक्यांश, हर एक से अपना एक वाक्य
+### चार हफ़्ते
+- **हफ़्ता 1:** अपने बारे में, परिवार, रोज़ का काम (Simple Present)
+- **हफ़्ता 2:** कल क्या हुआ, बचपन की एक घटना (Simple Past)
+- **हफ़्ता 3:** योजनाएँ, सलाह, मजबूरी (going to, should, have to)
+- **हफ़्ता 4:** राय देना: I think..., I agree..., I don't agree because...
+हर रविवार दो मिनट रिकॉर्ड कीजिए। चौथे रविवार पहली रिकॉर्डिंग सुनिए।
+### आवाज़ें जो हमें मुश्किल लगती हैं
+- **v और w:** *vest* में ऊपर के दाँत नीचे के होंठ को छूते हैं। *west* में होंठ गोल होते हैं
+- **s और sh:** *see* और *she*
+- **स्कूल, स्टेशन:** आगे "इ" मत जोड़िए। *school*, "इस्कूल" नहीं
+- **छोटा और लंबा:** *ship* (जहाज़) और *sheep* (भेड़)
+### शब्द कैसे याद हों
+शब्द अकेला नहीं, वाक्य के साथ लिखिए। उसे 1 दिन, 3 दिन, 7 दिन और 21 दिन बाद दोहराइए। रोज़ पचास शब्द नहीं, **पाँच** जो आप आज इस्तेमाल करेंगे।
+### साथी न हो तो?
+फ़ोन की भाषा अंग्रेज़ी कर दीजिए, दुकान की सूची अंग्रेज़ी में बनाइए, अपने काम को बोलते हुए कीजिए। किसी सहपाठी के साथ रोज़ दस मिनट का फ़ोन तय कीजिए, नियम एक: सिर्फ़ अंग्रेज़ी, कोई हँसेगा नहीं।
+> उच्चारण साफ़ होना चाहिए, विदेशी नहीं। आपकी अंग्रेज़ी में भारत सुनाई दे, तो इसमें शर्म की कोई बात नहीं।
+Q दुकान पर कपड़ा पहनकर देखने के लिए क्या कहेंगे? | Can I try this on? | Can I wear and see? | Can I do trial of this? | Can I put this? | try on का अर्थ है पहनकर देखना। | E
+Q "मुझे दो दिन से बुखार है" का सही रूप क्या है? | I've had a fever for two days. | I am having fever from two days. | I have fever since two days. | Fever is coming me two days. | अवधि के साथ have had और for आता है। | M
+Q फ़ोन पर अपना परिचय कैसे देंगे? | This is Asha. | Myself Asha speaking. | I am Asha speaking. | Me is Asha. | फ़ोन पर This is ... कहा जाता है। | E
+Q "I'll send it by Friday" का अर्थ क्या है? | शुक्रवार तक भेज दूँगा | शुक्रवार के बाद भेजूँगा | हर शुक्रवार भेजूँगा | शुक्रवार को मत भेजना | by का अर्थ है उस समय तक या उससे पहले। | M
+Q बोलते समय शब्द भूल जाएँ तो सबसे अच्छा क्या है? | उसका अर्थ दूसरे शब्दों में समझाना | चुप हो जाना | विषय बदल देना | बात बंद कर देना | इससे बातचीत चलती रहती है। | E
+Q shadowing का अर्थ क्या है? | वाक्य सुनकर तुरंत उसी लय में दोहराना | छाया में बैठकर पढ़ना | केवल व्याकरण पढ़ना | शब्दों का अनुवाद लिखना | इससे लय और उच्चारण दोनों सुधरते हैं। | E
+
+# engstory1 | Easy stories: first steps
+## The Honest Auto Driver
+Read the story once without stopping. Do not look up any word. Then read it again with the word list.
+Salim drove an auto in Lucknow. One evening, he found a black bag on the back seat. He opened it. There was a laptop, some papers and a small photo of a girl.
+He thought, "Who was my last passenger?" He remembered a young woman. She got down near the hospital. She was in a hurry.
+Salim drove back to the hospital. It was raining, and he was hungry. He waited near the gate for an hour. Nobody came.
+Then he looked at the papers again. There was a phone number on one page. He called it.
+"Hello?" said a worried voice.
+"Madam, did you lose a bag?" asked Salim.
+The woman began to cry. "My whole year's work is in that laptop," she said. "I have an exam tomorrow."
+She came in fifteen minutes. She wanted to give him a thousand rupees. Salim shook his head. "Just pay me for the trip back," he said. "Sixty rupees."
+Two years later, a doctor stopped Salim's auto. "Do you remember me?" she asked. She was smiling. "I passed that exam."
+### Word list
+- **passenger:** यात्री. **in a hurry:** जल्दी में. **worried:** चिंतित
+- **got down:** उतरी. We often say **got off** a bus and **got out of** a car or an auto
+- **shook his head:** सिर हिलाकर मना किया
+### Look at the grammar
+The story is in the past: *found, opened, thought, remembered, waited, called*. Find five more past verbs. Some answers: *drove, came, wanted, stopped, passed*.
+Question form: **Did** you **lose** a bag? Not "Did you lost".
+### Talk about it
+- Why was the laptop important?
+- Why did Salim take only sixty rupees?
+- Tell the story in five sentences. Start: *One evening, Salim found ...*
+> Record your five sentences on your phone. Then check only one thing: are all the verbs in the past?
+## The Two-Minute Umbrella
+It was raining hard. Priya stood under a small shop roof with five other people. She had an umbrella, but she was waiting for her friend.
+An old man stood beside her. He looked at the bus stop across the road. He looked at his watch. Then he looked at the rain.
+"Are you waiting for the bus, uncle?" asked Priya.
+"Yes," he said. "But I can't get wet. I have just come out of hospital."
+The bus stop was only two minutes away. Priya opened her umbrella. "Let's go," she said.
+They walked slowly. He told her about his garden and his mango tree. At the bus stop he said, "Thank you. I will pass it on."
+Priya did not understand. The bus came, and he left.
+A month later, Priya was at the railway station. Her phone was dead, and she could not show her ticket. She was almost crying. A boy stood behind her in the line. "You can use my charger," he said. "Take your time."
+"Thank you so much!" said Priya. "How can I thank you?"
+The boy smiled. "You don't have to. Last month someone's grandfather paid for my bus ticket. He said a girl with an umbrella had helped him. He told me to pass it on."
+### Word list
+- **across the road:** सड़क के उस पार. **beside:** बगल में. **get wet:** भीगना
+- **pass it on:** आगे बढ़ाना, यानी किसी और की मदद करना
+- **my phone is dead:** फ़ोन की बैटरी ख़त्म है
+- **take your time:** आराम से कीजिए, जल्दी नहीं है
+### Useful sentences from the story
+- Are you waiting for the bus?
+- Let's go.
+- How can I thank you?
+- You don't have to.
+Say each one three times. Then use it in a small story of your own.
+### Grammar: was waiting
+*She **was waiting** for her friend.* The action was going on. *An old man **looked** at his watch.* The action was short and complete.
+### Talk about it
+- What does "pass it on" mean here?
+- When did a stranger last help you? Tell it in four sentences.
+## The Mango Tree Meeting
+In a small village there was a big mango tree. It was in the middle of the road plan. The new road had to go through that place.
+"Cut the tree," said the engineer. "It's the shortest way."
+"No," said the old people. "We sit there every evening."
+"We need the road," said the young people. "The ambulance can't come here."
+Everybody was right, and everybody was angry.
+Then a ten-year-old girl, Chutki, raised her hand. "Can I ask a question?" she said. "How wide is an ambulance?"
+The people laughed. But the engineer did not. "About two metres," he said.
+"And how wide is the road?"
+"Six metres."
+Chutki took a stick and drew a line on the ground. The line came to the tree, went around it, and became one again. "Three metres on this side," she said. "Three metres on that side. The tree can stand in the middle."
+Nobody spoke. The engineer looked at the drawing for a long time. He took out his notebook. "I have built roads for eleven years," he said slowly. "I never asked what the road was for. I only asked how to make it straight."
+Today the road goes around the mango tree. Drivers slow down there. In summer, some of them stop and eat a mango.
+### Word list
+- **in the middle of:** बीच में. **wide:** चौड़ा. **raise your hand:** हाथ उठाना
+- **go through:** बीच से होकर जाना. **go around:** घूमकर जाना
+- **slow down:** गति कम करना
+### Grammar: how + word
+*How wide? How long? How far? How old? How often?*
+- How far is your office? It's five kilometres away.
+- How often do you exercise? Three times a week.
+### Giving an opinion
+- I think we should keep the tree **because** people sit there.
+- I agree with the young people. An ambulance is important.
+- I see your point, **but** there may be another way.
+### Talk about it
+Choose one side: cut the tree, or save it. Speak for one minute. Then speak for the **other** side for one minute. This is excellent practice for group discussions.
+Q Why did Salim wait near the hospital? | To return the bag | To find new passengers | Because his auto broke down | To meet a doctor | He remembered that the woman got down there. | E
+Q Choose the correct question. | Did you lose a bag? | Did you lost a bag? | Do you lost a bag? | Are you lose a bag? | After "did" use the base verb. | E
+Q "I will pass it on" in the story means | I will help someone else | I will pass the exam | I will throw it away | I will go past the stop | The kindness moves to another person. | M
+Q "My phone is dead" means | the battery is finished | the phone is stolen | the phone is new | somebody died | It is a common informal phrase. | E
+Q Chutki's solution was to | build the road around both sides of the tree | cut the tree | stop the road | move the village | Three metres on each side was enough for an ambulance. | E
+Q Fill in: How ___ is your office from here? It's five kilometres. | far | long time | wide | often | "How far" asks about distance. | E
+
+# engstory2 | Easy stories: a little longer
+## The Last Page
+Aman loved reading, but he had a strange habit. He never read the last page of a book.
+"Why not?" asked his sister Rekha.
+"If I don't read it, the story doesn't end," he said.
+Aman's father was a writer. He wrote every night at the kitchen table. When Aman was sixteen, his father became very ill. A few weeks later, he died. His last book was on the table. Aman put it in a box. He did not open it for nine years.
+One day Rekha called him. "I'm moving house," she said. "I found the box. Please read it, Aman."
+He took the book home. He read all night. It was about a boy who was afraid of endings. Aman laughed, and sometimes he cried. At four in the morning he reached the last page. His hands were shaking. He wanted to close the book.
+But he turned the page.
+There was only one line on it, in his father's handwriting:
+*"If you are reading this, you are braver than you were. Now write the next page yourself."*
+Under the line, the page was empty.
+Aman sat for a long time. Outside, the birds were starting to sing. Then he took a pen.
+### Word list
+- **strange:** अजीब. **habit:** आदत. **ill:** बीमार
+- **move house:** घर बदलना. **handwriting:** लिखावट
+- **shake, shaking:** काँपना. **brave, braver:** बहादुर, ज़्यादा बहादुर
+### Grammar: comparing
+- brave → brav**er** → the brav**est**
+- careful → **more** careful → **the most** careful
+- good → **better** → **best**, bad → **worse** → **worst**
+*You are brav**er than** you were.* Do not say "more braver".
+### Grammar: a boy who ...
+*It was about a boy **who** was afraid of endings.* Use **who** for people and **which** or **that** for things: *a book **that** I love*.
+### Talk and write
+- Why did Aman not open the box for nine years?
+- What do you think he wrote? Write three sentences in English. There is no wrong answer.
+## The Wrong Number
+"Hello, Ma? I reached safely," said the voice on the phone.
+Mrs D'Souza was seventy-two. She lived alone in Goa, and she had no children. "I think you have the wrong number," she said.
+"Oh! I'm so sorry, aunty. I'm in a new city, and I typed one number wrong."
+"Which city?" asked Mrs D'Souza. She did not want to put the phone down. Nobody had called her for eight days.
+"Pune. I start my first job tomorrow. I'm a bit scared."
+"Did you eat?" she asked.
+There was a silence. "No," said the boy. "I don't know how to cook."
+So Mrs D'Souza told him how to make rice and dal. He wrote it down. "First wash the rice. Then add two cups of water for one cup of rice. Don't open the lid!"
+The next evening, her phone rang. "Aunty, I opened the lid," said the boy.
+She laughed for the first time in weeks.
+After that, Karan called every Sunday. She taught him to make fish curry, lemon rice and, after many tries, round chapatis. He taught her to make video calls.
+In December the doorbell rang. A tall young man was standing outside with a pressure cooker under his arm.
+"Hello, aunty," he said. "I have the right address this time."
+### Word list
+- **reach safely:** सही-सलामत पहुँचना. **scared:** डरा हुआ. **silence:** चुप्पी
+- **put the phone down:** फ़ोन रख देना. **lid:** ढक्कन. **doorbell:** दरवाज़े की घंटी
+### Grammar: giving steps
+Use **first, then, after that, finally**, and start with the verb:
+- **First,** wash the rice. **Then** add water. **After that,** cook it for fifteen minutes. **Finally,** turn off the gas and wait.
+Now explain how you make tea in five steps. Speak, do not write.
+### Grammar: had + third form
+*Nobody **had called** her for eight days.* Two past times: this happened **before** the phone call.
+### On the phone
+- I think you have the wrong number.
+- I'm sorry, I dialled the wrong number.
+- Can I take a message?
+### Talk about it
+Why did Mrs D'Souza not put the phone down? Call an older person today and ask for one recipe.
+## The Interview Chair
+Ten people were waiting for one job. They sat in a long corridor. A chair lay on its side in the middle of the floor. Everybody walked around it.
+Nandini was the last one. Her shirt was not new, and her English was not perfect. She heard the others speak. They were fast and confident. "I have no chance," she thought.
+"Number ten!" called a voice.
+She stood up and walked towards the door. Then she saw the chair. She picked it up and put it against the wall. She did not think about it. At home, her mother always said, "If you see it, it's your job."
+There were three people in the room. They asked about her studies. Once, she did not know a word. She said, "I'm sorry, I don't know the English word. It is the paper that shows what we bought."
+"An invoice," said the woman in the middle, and she smiled.
+"Thank you. An invoice. I checked two hundred invoices every week in my uncle's shop, and I found many mistakes."
+At the end they asked, "Do you have any questions?"
+"Yes," said Nandini. "Why was the chair on the floor?"
+The three people looked at each other. The woman laughed. "We put it there this morning," she said. "Nine people saw it. One person picked it up. When can you start?"
+### Word list
+- **corridor:** गलियारा. **confident:** आत्मविश्वास से भरा. **chance:** मौका
+- **lay on its side:** एक तरफ़ गिरी हुई थी. **against the wall:** दीवार से लगाकर
+- **invoice:** बिल या चालान. **pick up:** उठाना
+### What Nandini did well
+- She did not hide that she forgot a word. She **described** it
+- She gave a number: *two hundred invoices every week*
+- She asked a real question
+### Useful for your interview
+- I'm sorry, could you repeat the question?
+- I don't know the exact word, but I mean ...
+- In my last job, I was responsible for ...
+- When will I hear from you?
+### Grammar: at, towards, against, around
+*She walked **towards** the door. They walked **around** the chair. She put it **against** the wall.* Draw a small picture for each. You will remember pictures better than rules.
+### Final task
+Choose your favourite story from this course. Tell it to a friend in English in two minutes, without reading. If you get stuck, use a simpler sentence and go on. If you can do this, you can already speak English.
+Q Why did Aman not read last pages? | He did not want the story to end | He could not read well | The pages were missing | He was always too tired | He says the story does not end if he does not read it. | E
+Q Choose the correct sentence. | She is braver than me. | She is more braver than me. | She is brave than me. | She is bravest than me. | Use -er or more, never both. | M
+Q Why did Mrs D'Souza continue the call? | She was lonely | She knew the boy | She wanted to sell something | She was angry | Nobody had called her for eight days. | E
+Q Which words show the order of steps? | first, then, finally | because, but, so | who, which, that | much, many, few | They help the listener follow. | E
+Q Fill in: It was about a boy ___ was afraid of endings. | who | which | where | whose | Use who for people. | M
+Q What did Nandini do when she forgot a word? | She described its meaning | She stopped talking | She spoke in anger | She left the room | It kept the conversation going. | E
+Q Why did Nandini get the job? | She saw a problem and took responsibility | She spoke the fastest English | She wore a new shirt | She came first | The chair was a small test. | M

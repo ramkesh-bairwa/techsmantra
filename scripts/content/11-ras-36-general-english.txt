@@ -1,0 +1,837 @@
+# ras36 | General English (Mains, 70 marks)
+## Prepositions and one word as many parts of speech
+### How the 70 marks are divided
+```diagram Marks in General English
+size 177
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 33 32 Part
+text 85 32 Marks
+text 372 32 What is asked
+line 10 10 629 10
+text 33 77 A
+text 85 77 20
+text 372 66 Prepositions, parts of speech, phrasal verbs, idioms, one-word substitutes,
+text 372 87 confused words
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,133 L10,133 Z
+text 33 121 B
+text 85 121 30
+text 372 121 Passage with 5 questions, precis, 5 sentences to translate
+line 10 99 629 99
+text 33 155 C
+text 85 155 20
+text 372 155 Elaboration of a theme, official letter or report
+line 10 133 629 133
+line 10 167 629 167
+line 10 10 10 167
+line 56 10 56 167
+line 114 10 114 167
+line 629 10 629 167
+```
+The level is Senior Secondary. You do not need difficult words. You need correct, clear sentences. (हिन्दी माध्यम के विद्यार्थी डरें नहीं: छोटे और शुद्ध वाक्य ही सबसे अधिक अंक देते हैं।)
+### Prepositions: think of a picture
+A preposition shows where one thing stands in relation to another, in place, time or idea.
+```diagram Time and place
+size 428
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 91 32 Preposition
+text 274 32 Use
+text 502 32 Example
+line 10 10 628 10
+text 91 66 at
+text 274 66 exact point
+text 502 66 at 5 o'clock, at the door
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 91 100 on
+text 274 100 day, surface
+text 502 100 on Monday, on the table
+line 10 78 628 78
+text 91 134 in
+text 274 134 month, year, inside
+text 502 134 in July, in Rajasthan
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 91 168 since
+text 274 168 starting point
+text 502 168 since 2020
+line 10 146 628 146
+text 91 202 for
+text 274 202 length of time
+text 502 202 for six years
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 91 236 by
+text 274 236 not later than
+text 502 236 by Friday
+line 10 214 628 214
+text 91 270 until
+text 274 270 up to that time
+text 502 270 until noon
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 91 304 between
+text 274 304 two
+text 502 304 between you and me
+line 10 282 628 282
+text 91 338 among
+text 274 338 more than two
+text 502 338 among the villagers
+line 10 316 628 316
+curve cream fill M10,350 L628,350 L628,384 L10,384 Z
+text 91 372 beside, besides
+text 274 372 next to; in addition to
+text 502 372 beside the well; besides Hindi
+line 10 350 628 350
+text 91 406 in, into
+text 274 406 position; movement
+text 502 406 in the room; into the room
+line 10 384 628 384
+line 10 418 628 418
+line 10 10 10 418
+line 172 10 172 418
+line 376 10 376 418
+line 628 10 628 418
+```
+**Since or for?** Ask "when did it begin?" (since Monday) or "how long?" (for three days).
+### Words that choose their own preposition
+```diagram Fixed prepositions
+size 700
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 89 32 Word
+text 260 32 Preposition
+text 490 32 Example
+line 10 10 628 10
+text 89 66 accused
+text 260 66 of
+text 490 66 accused of theft
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 89 100 abide
+text 260 100 by
+text 490 100 abide by the rules
+line 10 78 628 78
+text 89 134 according
+text 260 134 to
+text 490 134 according to the report
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 89 168 angry
+text 260 168 with a person, at a thing
+text 490 168 angry with him, at his words
+line 10 146 628 146
+text 89 202 apply
+text 260 202 for a post, to an office
+text 490 202 apply for leave to the Collector
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 89 236 aware
+text 260 236 of
+text 490 236 aware of the danger
+line 10 214 628 214
+text 89 270 capable
+text 260 270 of
+text 490 270 capable of leading
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 89 304 comply
+text 260 304 with
+text 490 304 comply with the order
+line 10 282 628 282
+text 89 338 consist
+text 260 338 of
+text 490 338 consists of ten members
+line 10 316 628 316
+curve cream fill M10,350 L628,350 L628,384 L10,384 Z
+text 89 372 deprived
+text 260 372 of
+text 490 372 deprived of land
+line 10 350 628 350
+text 89 406 die
+text 260 406 of a disease, from a wound
+text 490 406 died of cholera
+line 10 384 628 384
+curve cream fill M10,418 L628,418 L628,452 L10,452 Z
+text 89 440 eligible
+text 260 440 for
+text 490 440 eligible for pension
+line 10 418 628 418
+text 89 474 entrusted
+text 260 474 with
+text 490 474 entrusted with the duty
+line 10 452 628 452
+curve cream fill M10,486 L628,486 L628,520 L10,520 Z
+text 89 508 guilty
+text 260 508 of
+text 490 508 guilty of fraud
+line 10 486 628 486
+text 89 542 interfere
+text 260 542 in a matter, with a person
+text 490 542 interfere in the case
+line 10 520 628 520
+curve cream fill M10,554 L628,554 L628,588 L10,588 Z
+text 89 576 prefer
+text 260 576 to
+text 490 576 prefers tea to coffee
+line 10 554 628 554
+text 89 610 prevent
+text 260 610 from
+text 490 610 prevented from entering
+line 10 588 628 588
+curve cream fill M10,622 L628,622 L628,656 L10,656 Z
+text 89 644 responsible
+text 260 644 to a person, for a thing
+text 490 644 responsible to the Minister for relief work
+line 10 622 628 622
+text 89 678 superior, senior, junior
+text 260 678 to
+text 490 678 senior to me
+line 10 656 628 656
+line 10 690 628 690
+line 10 10 10 690
+line 167 10 167 690
+line 352 10 352 690
+line 628 10 628 690
+```
+**No preposition needed:** discuss the matter (not "discuss about"), order an inquiry, enter the room, reach Jaipur, resemble his father, marry her, await your reply.
+### The same word in different roles
+The role depends on the work a word does in the sentence, not on the word itself. The same person can be a son at home and an officer at work.
+```diagram One word, many roles
+size 520
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 39 32 Word
+text 348 32 Use and role
+line 10 10 629 10
+text 39 66 water
+text 348 66 Give me water (noun). Water the plants (verb). A water tank (adjective).
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,133 L10,133 Z
+text 39 111 fast
+text 348 100 He runs fast (adverb). A fast train (adjective). She kept a fast (noun). They fast on
+text 348 121 Monday (verb).
+line 10 78 629 78
+text 39 166 well
+text 348 155 A deep well (noun). She sings well (adverb). I am well (adjective). Well, let us begin
+text 348 176 (interjection).
+line 10 133 629 133
+curve cream fill M10,188 L629,188 L629,243 L10,243 Z
+text 39 221 right
+text 348 210 Know your right (noun). The right answer (adjective). Turn right (adverb). Right the
+text 348 231 wrong (verb).
+line 10 188 629 188
+text 39 276 after
+text 348 265 He came after me (preposition). He left after I came (conjunction). Soon after, it rained
+text 348 286 (adverb).
+line 10 243 629 243
+curve cream fill M10,298 L629,298 L629,332 L10,332 Z
+text 39 320 but
+text 348 320 I tried but failed (conjunction). All but Ravi came (preposition). He is but a child (adverb).
+line 10 298 629 298
+text 39 354 that
+text 348 354 That house (adjective). That is mine (pronoun). I know that he is honest (conjunction).
+line 10 332 629 332
+curve cream fill M10,366 L629,366 L629,421 L10,421 Z
+text 39 399 still
+text 348 388 Still water (adjective). He is still here (adverb). The still of the night (noun). Still the
+text 348 409 crowd (verb).
+line 10 366 629 366
+text 39 454 back
+text 348 443 My back hurts (noun). The back door (adjective). Come back (adverb). Back the proposal
+text 348 464 (verb).
+line 10 421 629 421
+curve cream fill M10,476 L629,476 L629,510 L10,510 Z
+text 39 498 round
+text 348 498 A round table (adjective). He walked round the fort (preposition). The first round (noun).
+line 10 476 629 476
+line 10 510 629 510
+line 10 10 10 510
+line 67 10 67 510
+line 629 10 629 510
+```
+### Practice
+Fill in: (1) He has been living here ___ 2015. (2) She is senior ___ me. (3) The committee consists ___ five members. (4) He was prevented ___ voting. (5) Distribute the food ___ the two brothers.
+**Answers:** since, to, of, from, between.
+## Phrasal verbs, idioms, one-word substitutes, confused words
+### Phrasal verbs
+A phrasal verb is a verb plus a small word, and together they make a new meaning. "Give" means one thing and "give up" another.
+```diagram Useful phrasal verbs
+size 768
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 89 32 Phrasal verb
+text 262 32 Meaning
+text 493 32 Example
+line 10 10 628 10
+text 89 66 break out
+text 262 66 start suddenly
+text 493 66 Fire broke out in the market.
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 89 100 bring up
+text 262 100 raise
+text 493 100 She was brought up in Barmer.
+line 10 78 628 78
+text 89 134 bring about
+text 262 134 cause
+text 493 134 The law brought about change.
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 89 168 call off
+text 262 168 cancel
+text 493 168 The strike was called off.
+line 10 146 628 146
+text 89 202 carry out
+text 262 202 perform
+text 493 202 The survey was carried out.
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 89 236 come across
+text 262 236 find by chance
+text 493 236 I came across an old record.
+line 10 214 628 214
+text 89 270 cut down on
+text 262 270 reduce
+text 493 270 Cut down on water use.
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 89 304 do away with
+text 262 304 abolish
+text 493 304 Do away with old customs.
+line 10 282 628 282
+text 89 338 get over
+text 262 338 recover from
+text 493 338 He got over his fear.
+line 10 316 628 316
+curve cream fill M10,350 L628,350 L628,384 L10,384 Z
+text 89 372 give in
+text 262 372 yield
+text 493 372 He did not give in to pressure.
+line 10 350 628 350
+text 89 406 give up
+text 262 406 stop
+text 493 406 She gave up tobacco.
+line 10 384 628 384
+curve cream fill M10,418 L628,418 L628,452 L10,452 Z
+text 89 440 look after
+text 262 440 take care of
+text 493 440 Look after the aged.
+line 10 418 628 418
+text 89 474 look into
+text 262 474 investigate
+text 493 474 The SDO looked into the matter.
+line 10 452 628 452
+curve cream fill M10,486 L628,486 L628,520 L10,520 Z
+text 89 508 look forward to
+text 262 508 expect with pleasure
+text 493 508 We look forward to meeting you.
+line 10 486 628 486
+text 89 542 make up for
+text 262 542 compensate
+text 493 542 Hard work makes up for lost time.
+line 10 520 628 520
+curve cream fill M10,554 L628,554 L628,588 L10,588 Z
+text 89 576 put off
+text 262 576 postpone
+text 493 576 The meeting was put off.
+line 10 554 628 554
+text 89 610 put up with
+text 262 610 tolerate
+text 493 610 Do not put up with injustice.
+line 10 588 628 588
+curve cream fill M10,622 L628,622 L628,656 L10,656 Z
+text 89 644 run out of
+text 262 644 have none left
+text 493 644 The village ran out of water.
+line 10 622 628 622
+text 89 678 set up
+text 262 678 establish
+text 493 678 A camp was set up.
+line 10 656 628 656
+curve cream fill M10,690 L628,690 L628,724 L10,724 Z
+text 89 712 take over
+text 262 712 get control
+text 493 712 He took over as Collector.
+line 10 690 628 690
+text 89 746 turn down
+text 262 746 reject
+text 493 746 The request was turned down.
+line 10 724 628 724
+line 10 758 628 758
+line 10 10 10 758
+line 167 10 167 758
+line 357 10 357 758
+line 628 10 628 758
+```
+### Idioms
+```diagram Useful idioms
+size 632
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 161 32 Idiom
+text 470 32 Meaning
+line 10 10 629 10
+text 161 66 a bone of contention
+text 470 66 cause of a quarrel
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 161 100 a white elephant
+text 470 100 costly but useless thing
+line 10 78 629 78
+text 161 134 at the eleventh hour
+text 470 134 at the last moment
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 161 168 to beat about the bush
+text 470 168 to avoid the main point
+line 10 146 629 146
+text 161 202 to burn the midnight oil
+text 470 202 to study late at night
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 161 236 to call a spade a spade
+text 470 236 to speak plainly
+line 10 214 629 214
+text 161 270 to cry over spilt milk
+text 470 270 to regret what cannot change
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 161 304 to hit the nail on the head
+text 470 304 to say exactly the right thing
+line 10 282 629 282
+text 161 338 to leave no stone unturned
+text 470 338 to try everything
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 161 372 in black and white
+text 470 372 in writing
+line 10 350 629 350
+text 161 406 once in a blue moon
+text 470 406 very rarely
+line 10 384 629 384
+curve cream fill M10,418 L629,418 L629,452 L10,452 Z
+text 161 440 red tape
+text 470 440 slow official procedure
+line 10 418 629 418
+text 161 474 the lion's share
+text 470 474 the largest part
+line 10 452 629 452
+curve cream fill M10,486 L629,486 L629,520 L10,520 Z
+text 161 508 to turn a deaf ear
+text 470 508 to refuse to listen
+line 10 486 629 486
+text 161 542 to nip in the bud
+text 470 542 to stop at the beginning
+line 10 520 629 520
+curve cream fill M10,554 L629,554 L629,588 L10,588 Z
+text 161 576 through thick and thin
+text 470 576 in good and bad times
+line 10 554 629 554
+text 161 610 to read between the lines
+text 470 610 to find the hidden meaning
+line 10 588 629 588
+line 10 622 629 622
+line 10 10 10 622
+line 311 10 311 622
+line 629 10 629 622
+```
+In the exam, **show** the meaning in your sentence: "The officer left no stone unturned and found the missing child within a day."
+### One-word substitutes
+```diagram One word for many
+size 768
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 188 32 Phrase
+text 498 32 Word
+line 10 10 629 10
+text 188 66 One who does not believe in God
+text 498 66 atheist
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 188 100 One who is not sure whether God exists
+text 498 100 agnostic
+line 10 78 629 78
+text 188 134 Government by the people
+text 498 134 democracy
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 188 168 Government by officials
+text 498 168 bureaucracy
+line 10 146 629 146
+text 188 202 Government by a few
+text 498 202 oligarchy
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 188 236 One who walks on foot
+text 498 236 pedestrian
+line 10 214 629 214
+text 188 270 That cannot be avoided
+text 498 270 inevitable
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 188 304 That cannot be corrected
+text 498 304 incorrigible
+line 10 282 629 282
+text 188 338 That can be heard
+text 498 338 audible
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 188 372 That which is against the law
+text 498 372 illegal
+line 10 350 629 350
+text 188 406 One who is unable to pay debts
+text 498 406 insolvent, bankrupt
+line 10 384 629 384
+curve cream fill M10,418 L629,418 L629,452 L10,452 Z
+text 188 440 A speech made without preparation
+text 498 440 extempore
+line 10 418 629 418
+text 188 474 One who looks at the bright side
+text 498 474 optimist
+line 10 452 629 452
+curve cream fill M10,486 L629,486 L629,520 L10,520 Z
+text 188 508 One who can use both hands well
+text 498 508 ambidextrous
+line 10 486 629 486
+text 188 542 A person who works for free
+text 498 542 volunteer, honorary worker
+line 10 520 629 520
+curve cream fill M10,554 L629,554 L629,588 L10,588 Z
+text 188 576 Killing of a race or community
+text 498 576 genocide
+line 10 554 629 554
+text 188 610 Life history written by oneself
+text 498 610 autobiography
+line 10 588 629 588
+curve cream fill M10,622 L629,622 L629,656 L10,656 Z
+text 188 644 Study of ancient things
+text 498 644 archaeology
+line 10 622 629 622
+text 188 678 Animals that live on land and in water
+text 498 678 amphibians
+line 10 656 629 656
+curve cream fill M10,690 L629,690 L629,724 L10,724 Z
+text 188 712 Decision by an outside person in a dispute
+text 498 712 arbitration
+line 10 690 629 690
+text 188 746 General pardon by the government
+text 498 746 amnesty
+line 10 724 629 724
+line 10 758 629 758
+line 10 10 10 758
+line 366 10 366 758
+line 629 10 629 758
+```
+### Words often confused
+```diagram Confused pairs
+size 700
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 156 32 Pair
+text 465 32 Difference
+line 10 10 629 10
+text 156 66 accept, except
+text 465 66 receive; leaving out
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 156 100 adapt, adopt
+text 465 100 adjust; take as one's own
+line 10 78 629 78
+text 156 134 advice, advise
+text 465 134 noun; verb
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 156 168 affect, effect
+text 465 168 influence (verb); result (noun)
+line 10 146 629 146
+text 156 202 altar, alter
+text 465 202 place of worship; change
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 156 236 beside, besides
+text 465 236 next to; in addition to
+line 10 214 629 214
+text 156 270 canvas, canvass
+text 465 270 cloth; ask for votes
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 156 304 cite, site, sight
+text 465 304 quote; place; view
+line 10 282 629 282
+text 156 338 complement, compliment
+text 465 338 complete; praise
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 156 372 council, counsel
+text 465 372 a body; advice
+line 10 350 629 350
+text 156 406 disinterested, uninterested
+text 465 406 neutral; not interested
+line 10 384 629 384
+curve cream fill M10,418 L629,418 L629,452 L10,452 Z
+text 156 440 economic, economical
+text 465 440 about the economy; not wasteful
+line 10 418 629 418
+text 156 474 eligible, illegible
+text 465 474 qualified; cannot be read
+line 10 452 629 452
+curve cream fill M10,486 L629,486 L629,520 L10,520 Z
+text 156 508 eminent, imminent
+text 465 508 famous; about to happen
+line 10 486 629 486
+text 156 542 ensure, insure
+text 465 542 make certain; cover against loss
+line 10 520 629 520
+curve cream fill M10,554 L629,554 L629,588 L10,588 Z
+text 156 576 loose, lose
+text 465 576 not tight; fail to keep
+line 10 554 629 554
+text 156 610 personal, personnel
+text 465 610 private; staff
+line 10 588 629 588
+curve cream fill M10,622 L629,622 L629,656 L10,656 Z
+text 156 644 principal, principle
+text 465 644 head, main; rule
+line 10 622 629 622
+text 156 678 stationary, stationery
+text 465 678 not moving; paper and pens
+line 10 656 629 656
+line 10 690 629 690
+line 10 10 10 690
+line 301 10 301 690
+line 629 10 629 690
+```
+**Memory tricks:** station**e**ry has **e** for envelope. The princi**pal** is your **pal**. **A**ffect is the **A**ction, **e**ffect is the **e**nd result.
+**Sentence practice:** "A judge must be disinterested, but never uninterested." "The floods affected forty villages, and the effects lasted for years."
+## Comprehension and precis writing
+### How to read a passage
+```diagram Six steps
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Read the questions
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Read the passage fast
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Read again and mark
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Answer in your own words
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Write the precis
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Count the words
+```
+Answer only what is asked. One or two full sentences are enough. Do not copy long lines from the passage.
+### Solved passage
+For many centuries the people of the Thar desert lived with very little rain, yet their villages did not die. The reason was not magic but management. Every house collected the rain that fell on its own roof in a small underground tank called a tanka. Every village kept a pond and a protected grazing land, known as an oran, where no one was allowed to cut a tree. These arrangements were not written in any law book. They were protected by custom, by faith and by the common interest of all.
+In the last fifty years canals, tube wells and pipelines have brought water to many of these villages. This has reduced the hard labour of women and has allowed new crops to grow. But it has also changed the way people think. Water that comes from a tap seems to belong to the government, and so nobody feels responsible for it. Old ponds have been filled with waste, and grazing lands have been occupied. In some areas too much canal water has made the soil salty, while in others the ground water has fallen to dangerous levels.
+The lesson is not that we should go back to the past. Modern engineering can bring water over hundreds of kilometres, which no village could ever do alone. But engineering cannot create the sense of belonging that keeps a water source clean and alive. A wise water policy must therefore join the two. It must give people not only pipes and pumps but also a share in decisions, so that they again feel that the water is their own.
+**Questions and model answers**
+**1. Why did the desert villages survive in spite of low rainfall?** They survived because people managed water carefully through household tanks, village ponds and protected grazing lands.
+**2. How were the old arrangements protected?** They were protected by custom, faith and common interest, not by written law.
+**3. What good effects did canals and pipelines have?** They reduced the hard work of women and made new crops possible.
+**4. What problems followed?** People stopped feeling responsible, ponds and grazing lands were neglected or occupied, soil became salty in places and ground water fell.
+**5. What does the writer suggest?** Modern engineering should be joined with community participation in decisions about water.
+### Precis of the same passage (about 100 words)
+A precis keeps the main ideas in about one-third of the length. Use one paragraph, your own words, reported form and no examples that are not needed. Give a title.
+**Title: Water and the Sense of Belonging**
+The people of the Thar survived with little rain because they managed water wisely. Household tanks, village ponds and protected grazing lands were guarded by custom and common interest. Modern canals, tube wells and pipelines have eased women's labour and brought new crops, but they have also weakened people's sense of responsibility. Traditional sources are neglected, some soils have turned salty and ground water has fallen. The answer is not to return to the past. Engineering can carry water far, but only people who feel it is their own will protect it. Policy must therefore combine technology with local participation.
+**Check:** main idea kept, no new opinion, one paragraph, title given, about 100 words.
+### Common mistakes
+- Copying sentences from the passage.
+- Adding your own view.
+- Writing "the writer says" in every line.
+- Forgetting the title or the word limit.
+## Translation from Hindi to English
+### The method
+```diagram Four steps
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 Find the subject
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 48 Decide the tense
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 48 Find the verb
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 Add the rest in
+text 564 59 English order
+line 468 43 496 43 thick arrow
+```
+Hindi order is subject, object, verb. English order is **subject, verb, object**. Change the order first and the words later.
+```diagram Which tense?
+size 428
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 79 32 Hindi ending
+text 254 32 English
+text 495 32 Example
+line 10 10 629 10
+text 79 66 ता है, ते हैं
+text 254 66 simple present
+text 495 66 He goes.
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 79 100 रहा है
+text 254 100 present continuous
+text 495 100 He is going.
+line 10 78 629 78
+text 79 134 चुका है, गया है
+text 254 134 present perfect
+text 495 134 He has gone.
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 79 168 से ... रहा है
+text 254 168 present perfect continuous
+text 495 168 He has been working since morning.
+line 10 146 629 146
+text 79 202 था, गया
+text 254 202 simple past
+text 495 202 He went.
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 79 236 रहा था
+text 254 236 past continuous
+text 495 236 He was going.
+line 10 214 629 214
+text 79 270 चुका था
+text 254 270 past perfect
+text 495 270 The train had left before I reached.
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 79 304 गा, गे, गी
+text 254 304 simple future
+text 495 304 He will go.
+line 10 282 629 282
+text 79 338 जाता है, किया गया
+text 254 338 passive
+text 495 338 It is done. It was done.
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 79 372 चाहिए
+text 254 372 should
+text 495 372 You should help.
+line 10 350 629 350
+text 79 406 पड़ता है, पड़ा
+text 254 406 have to, had to
+text 495 406 I had to go.
+line 10 384 629 384
+line 10 418 629 418
+line 10 10 10 418
+line 147 10 147 418
+line 360 10 360 418
+line 629 10 629 418
+```
+### Solved examples
+- राजस्थान अपनी समृद्ध संस्कृति के लिए जाना जाता है। → Rajasthan is known for its rich culture.
+- वह सुबह से फ़ाइलें देख रहा है। → He has been going through the files since morning.
+- हमें पानी की हर बूँद बचानी चाहिए। → We should save every drop of water.
+- यदि वर्षा समय पर होती, तो फ़सल अच्छी होती। → If the rain had come on time, the crop would have been good.
+- कलेक्टर ने गाँव का दौरा किया और लोगों की समस्याएँ सुनीं। → The Collector visited the village and listened to the problems of the people.
+- मेरे पहुँचने से पहले बैठक समाप्त हो चुकी थी। → The meeting had ended before I arrived.
+- ईमानदारी सबसे अच्छी नीति है। → Honesty is the best policy.
+- उसे अपनी गलती का एहसास हुआ। → He realised his mistake.
+- जितनी जल्दी हो सके, रिपोर्ट भेजिए। → Please send the report as soon as possible.
+- न केवल किसान बल्कि व्यापारी भी परेशान हैं। → Not only the farmers but also the traders are worried.
+- यह सड़क पिछले वर्ष बनाई गई थी। → This road was built last year.
+- बच्चों को खेलने का समय मिलना चाहिए। → Children should get time to play.
+- सरकार ने महिलाओं के लिए एक नई योजना शुरू की है। → The government has started a new scheme for women.
+- वह इतना कमज़ोर है कि चल नहीं सकता। → He is so weak that he cannot walk. / He is too weak to walk.
+- जैसे ही घंटी बजी, विद्यार्थी बाहर आ गए। → As soon as the bell rang, the students came out.
+**Traps:** "मेरे पास समय नहीं है" is "I have no time", not "near me". "उसे बुखार है" is "He has a fever". "मुझे भूख लगी है" is "I am hungry". News, furniture and information take a singular verb: "The information is correct."
+### Practice with answers
+(1) शिक्षा ही परिवर्तन का सबसे बड़ा साधन है। (2) वह पाँच वर्ष से यहाँ काम कर रहा है। (3) प्रशासन को जनता के प्रति जवाबदेह होना चाहिए। (4) पेड़ काटे जा रहे हैं। (5) काश मैं वहाँ होता।
+**Answers:** (1) Education is the greatest means of change. (2) He has been working here for five years. (3) The administration should be accountable to the people. (4) Trees are being cut down. (5) I wish I were there.
+## Elaboration, official letters and reports
+### Elaboration of a theme (about 150 words)
+Plan: **meaning, reason, example, use in life, closing line.** Keep one idea in one sentence.
+**Theme: "Service to man is service to God."**
+Every religion teaches respect for life. Prayer gives us strength, but that strength has meaning only when it helps someone in need. A hungry child does not need our advice; he needs food. A sick neighbour does not need our pity; she needs a hand to take her to the hospital. Swami Vivekananda asked the young to see God in the poor and to serve them without pride. Mother Teresa turned this idea into daily work on the streets of Kolkata. In Rajasthan, makers of the Jaipur Foot have helped thousands of people to walk again. Such service needs no title or great wealth. A teacher who gives extra time to a weak student, or an officer who listens patiently to a widow, also serves God. Temples and mosques remind us of our duty. The road outside them gives us the chance to perform it. Service is therefore the truest form of worship.
+**Themes to practise:** Pen is mightier than the sword; A stitch in time saves nine; Water is life; Power corrupts; Unity in diversity; Failures are the pillars of success; Technology is a good servant but a bad master.
+### Official letter
+```diagram Parts in order
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 104 32 Part
+text 413 32 Example
+line 10 10 629 10
+text 104 66 Heading
+text 413 66 Government of Rajasthan, Office of the District Collector, X
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 104 100 Number and date
+text 413 100 No. F. 5(2)/Edu/2026/118, 14 December 2026
+line 10 78 629 78
+text 104 134 To
+text 413 134 The Secretary, Department of School Education, Jaipur
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 104 168 Subject
+text 413 168 Repair of unsafe classrooms before the monsoon
+line 10 146 629 146
+text 104 202 Salutation
+text 413 202 Sir/Madam,
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 104 236 Body
+text 413 236 reason, facts, request
+line 10 214 629 214
+text 104 270 Closing
+text 413 270 Yours faithfully, name and post
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 104 304 Enclosure and copy
+text 413 304 Encl.: Survey report
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 197 10 197 316
+line 629 10 629 316
+```
+**Body:** "I am directed to invite your kind attention to the subject cited above. A survey of 312 government schools was carried out in November 2026. It found 47 classrooms unsafe for use. These rooms have been closed and the classes have been shifted to nearby buildings. The repair work is estimated to cost Rs. 2.35 crore. It is therefore requested that the amount may kindly be sanctioned at an early date so that the work can be completed before the monsoon. The survey report is enclosed."
+### Demi-official letter
+It is written by one officer to another by name when personal attention is needed.
+"D.O. No. 31/2026. My dear Shri XYZ, You may recall our discussion on malnutrition in the tribal blocks. I find that the weekly weighing of children has stopped in eighteen centres. I shall be grateful if you could look into this personally and restart it within a week. My office will give you all help. With regards, Yours sincerely, ABC."
+### Official memorandum
+It is in the third person. It has **no salutation and no "Yours faithfully"**.
+"No. F. 2(1)/DOP/2026. Office Memorandum. Subject: Punctuality in offices. The undersigned is directed to say that cases of late attendance have come to notice. All Heads of Departments are requested to ensure that the staff reach office on time and that attendance is marked on the biometric system. (ABC), Deputy Secretary. To: All Heads of Departments."
+### Report
+**Title:** Report on the Fire at the Grain Market, X. **Order:** (1) who asked for it and when, (2) date, time and place, (3) facts: the fire started at 2.10 a.m. in shop 14, probably from a short circuit; no life was lost; goods of about Rs. 18 lakh were destroyed, (4) action taken: two fire engines, relief list, (5) causes: old wiring, no fire exit, (6) suggestions: electrical audit, water tank, training, (7) signature and date.
+**Remember:** a letter asks or informs, a memorandum instructs or records, a report finds and suggests.
+### Useful official phrases
+"With reference to your letter No. ... dated ...", "It has come to the notice of this office that ...", "You are requested to ...", "Necessary action may kindly be taken", "This has the approval of the competent authority", "The matter may be treated as urgent".
+## Revision and practice: General English
+### Last-week checklist
+- Twenty fixed prepositions, twenty phrasal verbs, fifteen idioms, twenty-five one-word substitutes.
+- One passage with precis every second day, with a watch.
+- Ten sentences of translation every day.
+- One letter, one memorandum and one report written out fully by hand.
+### Practice work
+- Write an official letter to the Superintendent of Police about traffic near schools.
+- Write a report on a tree plantation drive in your block.
+- Elaborate: "Small drops make an ocean."
+- Make a precis of any newspaper editorial.
+- Use in two sentences each: light, past, down, round, mean.
+Q Choose the correct preposition: He was accused ___ theft. | of | for | with | from | The verb "accuse" takes "of". | E
+Q Choose the correct preposition: She is junior ___ me. | to | than | from | of | Senior, junior, superior and inferior take "to", not "than". | E
+Q Choose the correct sentence. | We discussed the matter. | We discussed about the matter. | We discussed on the matter. | We discussed over about the matter. | "Discuss" takes a direct object without a preposition. | E
+Q In "Water the plants", the word "water" is a | verb | noun | adjective | adverb | Here it names an action, so it is a verb. | E
+Q In "He ran fast", the word "fast" is | an adverb | an adjective | a noun | a verb | It tells how he ran, so it is an adverb. | E
+Q What does "put off" mean? | postpone | cancel for ever | wear | begin | To put off is to delay to a later time; to call off is to cancel. | E
+Q Choose the meaning of "a white elephant". | a costly but useless thing | a rare animal | a peaceful leader | a strong argument | It means something that costs more than it is worth. | E
+Q One word for "a speech made without preparation" is | extempore | eloquent | monologue | epilogue | An extempore speech is made on the spot. | M
+Q Choose the correct word: The new rule will ___ all farmers. | affect | effect | effort | afford | "Affect" is the verb meaning to influence; "effect" is usually a noun. | E
+Q Choose the correct word: The train remained ___ for an hour. | stationary | stationery | stationed | stationer | Stationary means not moving; stationery means paper and pens. | E
+Q Translate: वह सुबह से पढ़ रहा है। | He has been reading since morning. | He is reading since morning. | He has been reading for morning. | He was reading since morning. | An action that began in the past and still goes on takes the present perfect continuous with "since". | M
+Q Translate: मेरे पहुँचने से पहले गाड़ी जा चुकी थी। | The train had left before I arrived. | The train has left before I arrived. | The train left before I had arrived. | The train was leaving before I arrive. | The earlier of two past actions takes the past perfect. | M
+Q Which of these has no salutation and no "Yours faithfully"? | office memorandum | official letter | demi-official letter | letter of request | A memorandum is written in the third person. | M
+Q A precis is usually about what part of the original passage? | one-third | one-half | three-quarters | one-tenth | It keeps the main ideas in about one-third of the length. | E

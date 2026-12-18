@@ -1,0 +1,287 @@
+# math10a | Class 10 maths: algebra and trigonometry
+## Quadratic equations
+For ax² + bx + c = 0, the **discriminant** D = b² − 4ac decides the roots. D > 0: two different real roots. D = 0: equal roots. D < 0: no real roots.
+Roots are x = (−b ± √D) ÷ 2a. Sum of roots = −b/a and product = c/a.
+Example: x² − 5x + 6 = 0 has D = 25 − 24 = 1, so x = 3 or 2.
+## Arithmetic progressions
+In an AP each term grows by a fixed difference d.
+- nth term: aₙ = a + (n − 1)d
+- Sum: Sₙ = n/2 [2a + (n − 1)d] = n/2 (first + last)
+Example: 3 + 7 + 11 + … to 10 terms: last = 3 + 36 = 39, so sum = 5 × 42 = 210.
+## Trigonometry basics
+sin = opposite/hypotenuse, cos = adjacent/hypotenuse, tan = opposite/adjacent.
+- sin 30° = ½, sin 45° = 1/√2, sin 60° = √3/2. Cos runs in the reverse order
+- **Identities:** sin²θ + cos²θ = 1, 1 + tan²θ = sec²θ, 1 + cot²θ = cosec²θ
+For heights and distances, draw the triangle first. If a tower's top is at 45° from 30 m away, its height is 30 m.
+Q The roots of x² − 4x + 4 = 0 are | real and equal | real and different | not real | zero | D = 16 − 16 = 0. | E
+Q The 15th term of the AP 2, 5, 8, … is | 44 | 47 | 41 | 45 | 2 + 14 × 3 = 44. | E
+Q If sin θ = 3/5, then cos θ is (θ acute) | 4/5 | 3/4 | 5/4 | 2/5 | 3-4-5 triangle. | M
+Q For which k does x² + kx + 9 = 0 have equal roots? | 6 or −6 | 3 or −3 | 9 only | 36 | k² − 36 = 0. | M
+
+# math10b | Class 10 maths: geometry and statistics
+## Similar triangles and circles
+Triangles are similar by AA, SAS or SSS. Then sides are in proportion, and the ratio of areas is the **square** of the ratio of sides.
+**Basic proportionality:** a line parallel to one side divides the other two in the same ratio.
+A tangent meets the radius at 90°. Two tangents from one outside point are equal.
+## Coordinate geometry
+- Distance = √[(x₂ − x₁)² + (y₂ − y₁)²]
+- Section formula (m:n): ((mx₂ + nx₁)/(m + n), (my₂ + ny₁)/(m + n))
+- Midpoint is the average of the coordinates
+Example: the distance from (1, 2) to (4, 6) is √(9 + 16) = 5.
+## Statistics and probability
+**Mean** is the average, **median** the middle and **mode** the most common. They link by **3 median = mode + 2 mean** (approximate).
+Probability = favourable outcomes ÷ total outcomes, always from 0 to 1. P(not E) = 1 − P(E).
+With two dice there are 36 outcomes. A sum of 7 has 6 ways, so P = 1/6.
+Q The sides of two similar triangles are in ratio 2:3. Their areas are in ratio | 4:9 | 2:3 | 8:27 | 6:9 | Areas go with the square of sides. | E
+Q The distance between (0, 0) and (5, 12) is | 13 | 17 | 7 | 12 | √(25 + 144) = 13. | E
+Q Two dice are thrown. The probability of a sum of 12 is | 1/36 | 1/12 | 1/6 | 2/36 | Only (6, 6) works. | M
+Q The angle between a tangent and the radius at the point of contact is | 90° | 45° | 60° | 180° | A standard theorem of circles. | E
+
+# sci10a | Class 10 science: light and electricity
+## Reflection and refraction
+Mirror formula: 1/f = 1/v + 1/u. Lens formula: 1/f = 1/v − 1/u. Use the sign rule: distances against the incoming light are negative.
+- **Power of a lens** P = 1/f in metres, unit dioptre. Convex is positive
+- Refractive index n = speed of light in vacuum ÷ speed in the medium
+A pencil in water looks bent because light bends when its speed changes.
+## Electric current
+**Ohm's law:** V = IR. Resistance grows with length and falls with thickness: R = ρl/A.
+- Series: R = R₁ + R₂, same current
+- Parallel: 1/R = 1/R₁ + 1/R₂, same voltage. Homes use parallel wiring
+Power P = VI = I²R = V²/R. One unit of electricity is 1 kWh = 3.6 × 10⁶ J.
+## Magnetic effects
+A current makes a magnetic field; the right-hand thumb rule gives its direction. **Fleming's left-hand rule** gives the force on a wire in a field, the idea behind motors.
+Safety: a fuse melts on high current, and the earth wire carries leaking current away. Indian mains is AC, about 230 V, 50 Hz.
+Q Two 6 Ω resistors in parallel give | 3 Ω | 12 Ω | 6 Ω | 36 Ω | Equal resistors in parallel halve. | E
+Q The power of a convex lens of focal length 50 cm is | +2 D | −2 D | +0.5 D | +5 D | 1 ÷ 0.5 m = 2. | M
+Q A wire is made twice as long with the same thickness. Its resistance | doubles | halves | becomes four times | stays the same | R depends directly on length. | M
+Q The direction of force on a current-carrying wire in a field comes from | Fleming's left-hand rule | Ohm's law | Snell's law | Joule's law | It is used for electric motors. | M
+
+# sci10b | Class 10 science: chemistry and life
+## Chemical reactions
+Balance atoms on both sides, changing only the coefficients.
+- **Combination:** CaO + H₂O → Ca(OH)₂. **Decomposition:** one breaks into many
+- **Displacement:** Zn + CuSO₄ → ZnSO₄ + Cu, as zinc is more reactive
+- **Redox:** oxidation is a gain of oxygen or loss of electrons
+Rusting needs both air and water. Rancidity is oxidation of fats.
+## Acids, bases and carbon
+Acid + base → salt + water. Acid + metal → salt + hydrogen. Acid + carbonate → salt + water + **carbon dioxide**.
+Carbon forms millions of compounds through **catenation** and four bonds. Ethanol is C₂H₅OH and ethanoic acid, CH₃COOH, is in vinegar. Soap forms micelles that lift grease into water.
+## Life processes and heredity
+- **Photosynthesis:** 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂ with light and chlorophyll
+- Blood passes through the heart twice in one full circuit: double circulation
+- **Nephron** is the filtering unit of the kidney. **Neuron** is the unit of the nervous system
+Mendel crossed tall and short peas. The second generation showed tall to short in a **3:1** ratio.
+Q Zn + CuSO₄ → ZnSO₄ + Cu is a | displacement reaction | combination reaction | decomposition reaction | neutralisation | Zinc replaces copper. | E
+Q The gas released when acid reacts with a carbonate is | carbon dioxide | hydrogen | oxygen | nitrogen | It turns lime water milky. | E
+Q The filtering unit of the kidney is the | nephron | neuron | alveolus | villus | Alveoli are in the lungs. | E
+Q In Mendel's monohybrid cross, the F2 ratio of tall to short was | 3:1 | 1:1 | 9:3:3:1 | 1:2:1 | 1:2:1 is the genotype ratio. | M
+
+# calc | Calculus
+## Limits and derivatives
+A derivative is the rate of change at a point, or the slope of the tangent.
+- d/dx xⁿ = nxⁿ⁻¹, sin x → cos x, cos x → −sin x, eˣ → eˣ, ln x → 1/x
+- **Product rule:** (uv)′ = u′v + uv′. **Chain rule:** outside derivative × inside derivative
+Key limits as x → 0: sin x/x = 1 and (eˣ − 1)/x = 1.
+Example: d/dx sin(3x²) = cos(3x²) × 6x.
+## Using derivatives
+f′(x) > 0 means increasing, f′(x) < 0 decreasing. At a maximum or minimum, f′(x) = 0.
+- f″ < 0: maximum. f″ > 0: minimum
+Example: a rectangle of perimeter 20 has area x(10 − x). The derivative 10 − 2x = 0 gives x = 5: a square, area 25.
+## Integration
+Integration reverses differentiation and adds up area.
+- ∫xⁿ dx = xⁿ⁺¹/(n + 1) + C for n ≠ −1, and ∫1/x dx = ln|x| + C
+- **Substitution** when a function and its derivative both appear
+- **By parts:** ∫u dv = uv − ∫v du. Choose u in the order ILATE
+Definite integral: ∫ from a to b of f = F(b) − F(a). So ∫₀² 3x² dx = 8.
+Q The derivative of x³ − 5x is | 3x² − 5 | 3x² | x² − 5 | 3x³ − 5 | Use the power rule on each term. | E
+Q ∫₀¹ 2x dx equals | 1 | 2 | 0.5 | 0 | x² from 0 to 1. | E
+Q The maximum of f(x) = 6x − x² is | 9 | 6 | 3 | 12 | f′ = 6 − 2x = 0 gives x = 3, f = 9. | M
+Q The derivative of e^(2x) is | 2e^(2x) | e^(2x) | 2xe^(2x) | e^(2x)/2 | Chain rule: multiply by 2. | M
+
+# mech | Mechanics
+## Motion and Newton's laws
+For constant acceleration: v = u + at, s = ut + ½at², v² = u² + 2as.
+**Projectile:** horizontal velocity stays constant, vertical changes by g. Range R = u² sin 2θ ÷ g, largest at 45°.
+Draw a **free-body diagram** for each object, choose axes, then write ΣF = ma. Friction opposes sliding: f ≤ μN.
+## Work, energy and momentum
+Work = F·d·cos θ. Net work equals the change in kinetic energy.
+- KE = ½mv², PE = mgh. Without friction, KE + PE is constant
+- **Momentum** p = mv is conserved when no outside force acts
+Elastic collisions keep kinetic energy; perfectly inelastic ones stick together and lose the most.
+## Rotation and gravity
+Torque τ = r × F and τ = Iα. Angular momentum L = Iω stays constant without outside torque, which is why a skater spins faster with arms pulled in.
+- Moment of inertia: ring MR², disc ½MR², solid sphere ⅖MR²
+- Gravity: F = Gm₁m₂/r². Escape speed = √(2GM/R), about 11.2 km/s for Earth
+Q A ball is dropped from 20 m (g = 10 m/s²). It reaches the ground in | 2 s | 4 s | 1 s | 20 s | 20 = ½ × 10 × t². | E
+Q For a given speed, a projectile's range is largest at | 45° | 30° | 60° | 90° | sin 2θ is 1 at 45°. | E
+Q A 2 kg body moving at 3 m/s sticks to a 1 kg body at rest. The common speed is | 2 m/s | 3 m/s | 1 m/s | 1.5 m/s | 6 = 3v. | M
+Q Which has the largest moment of inertia for the same M and R about its axis? | Ring | Disc | Solid sphere | Solid cylinder | All of a ring's mass is at distance R. | M
+
+# phys12 | Electricity, optics and modern physics
+## Electrostatics and current
+Coulomb's law: F = kq₁q₂/r². Field E = F/q and potential V = kq/r.
+- **Gauss's law:** total flux = charge inside ÷ ε₀
+- **Capacitor:** Q = CV, energy ½CV². In parallel, capacitances add
+**Kirchhoff:** currents at a junction add to zero, and voltage changes around a loop add to zero.
+## Magnetism and induction
+Force on a charge: F = qvB sin θ. It changes direction, not speed, so the path is a circle of radius mv/qB.
+**Faraday:** emf = −dΦ/dt. The minus sign is **Lenz's law**: the induced current opposes the change.
+A transformer follows Vₛ/Vₚ = Nₛ/Nₚ and works only with AC.
+## Waves and modern physics
+Interference shows light is a wave. Fringe width β = λD/d.
+**Photoelectric effect:** KE = hf − φ. Raising intensity gives more electrons, not faster ones. This shows light also acts as particles.
+Bohr energy levels for hydrogen: Eₙ = −13.6/n² eV. In a half-life, half of the nuclei decay.
+Q A transformer works with | AC only | DC only | both AC and DC | static charge | It needs changing flux. | E
+Q Raising the intensity of light above threshold frequency increases the | number of electrons | speed of each electron | work function | threshold frequency | Energy of each depends on frequency. | M
+Q Two 4 μF capacitors in parallel give | 8 μF | 2 μF | 4 μF | 16 μF | Parallel capacitances add. | E
+Q After 3 half-lives, the fraction of nuclei left is | 1/8 | 1/3 | 1/6 | 1/4 | (½)³. | M
+
+# chem12 | Chemistry for class 11–12 and entrance
+## Mole concept and solutions
+One mole has 6.022 × 10²³ particles. Moles = mass ÷ molar mass. At STP (1 bar), one mole of gas takes 22.7 L; at 1 atm it is 22.4 L.
+- **Molarity** = moles of solute ÷ litres of solution
+- The **limiting reagent** runs out first and decides the product
+Example: 4 g of NaOH (40 g/mol) is 0.1 mol. In 500 mL that is 0.2 M.
+## Bonding and equilibrium
+**VSEPR:** electron pairs stay far apart. CH₄ is tetrahedral (109.5°), NH₃ about 107°, H₂O about 104.5°, CO₂ linear.
+**Le Chatelier:** a system at equilibrium shifts to oppose a change. For N₂ + 3H₂ ⇌ 2NH₃, high pressure favours ammonia since there are fewer gas moles.
+pH = −log[H⁺].
+## Organic chemistry basics
+Reactions follow electrons: **nucleophiles** give them, **electrophiles** take them.
+- **SN1:** two steps through a carbocation, best for tertiary. **SN2:** one step, best for primary, inverts the shape
+- Carbocation stability: tertiary > secondary > primary
+- **Markovnikov:** H adds to the carbon that already has more H
+Learn functional groups and tests together: Tollens' reagent gives a silver mirror with aldehydes.
+Q The molarity of 0.5 mol of solute in 250 mL of solution is | 2 M | 0.5 M | 1 M | 4 M | 0.5 ÷ 0.25 = 2. | E
+Q The shape of methane is | tetrahedral | linear | trigonal planar | octahedral | Four bond pairs, 109.5°. | E
+Q SN2 reactions are fastest with | primary halides | tertiary halides | secondary halides | aryl halides | Less crowding allows a direct attack. | M
+Q In N₂ + 3H₂ ⇌ 2NH₃, higher pressure shifts the equilibrium | towards ammonia | towards nitrogen | in no direction | towards hydrogen | 4 gas moles become 2. | M
+
+# bio12 | Biology for class 11–12 and NEET
+## Cell and biomolecules
+The nucleus holds DNA, **mitochondria** make ATP, ribosomes make proteins and lysosomes digest waste. Prokaryotes have no true nucleus and have 70S ribosomes; eukaryotic cytoplasm has 80S.
+**Mitosis** gives two identical cells. **Meiosis** gives four different cells with half the chromosomes; crossing over happens in pachytene of prophase I.
+## Genetics and molecular biology
+Information flows DNA → RNA → protein. In DNA, A pairs with T and G with C. RNA has U in place of T.
+- Codons have three bases. **AUG** starts; UAA, UAG and UGA stop
+- Colour blindness and haemophilia are **X-linked recessive**, so they are more common in men
+- Down syndrome is an extra chromosome 21
+## Human physiology
+- **Heart:** the SA node sets the beat. Normal pressure is about 120/80 mmHg
+- **Lungs:** gases pass across alveoli by diffusion
+- **Hormones:** insulin lowers blood sugar, glucagon raises it. Both come from the pancreas
+- **Kidney:** ADH helps save water
+> For NEET, read NCERT lines closely. Most biology questions come straight from them, including the diagrams.
+Q Crossing over takes place during | pachytene | leptotene | metaphase | anaphase | It is in prophase I of meiosis. | M
+Q Which is a stop codon? | UAA | AUG | UUU | GGC | UAA, UAG and UGA stop translation. | M
+Q The pacemaker of the heart is the | SA node | AV node | bundle of His | Purkinje fibres | It starts each beat. | E
+Q In a DNA molecule with 30% adenine, the share of guanine is | 20% | 30% | 40% | 70% | A = T = 30, so G = C = 20. | H
+
+# acc | Accountancy basics
+## The accounting equation and rules
+**Assets = Liabilities + Capital.** Every entry keeps this true.
+Debit and credit by type:
+- Assets and expenses: increase on **debit**
+- Liabilities, capital and income: increase on **credit**
+Example: goods bought for cash ₹5,000. Debit Purchases, credit Cash. Goods bought on credit from Ram: debit Purchases, credit Ram.
+## Journal, ledger and trial balance
+Record in the **journal** by date, post to **ledger** accounts, then list balances in a **trial balance**. Total debits must equal total credits.
+A trial balance can agree and still hide errors, such as a missed transaction or an entry in the wrong expense account.
+A bank reconciliation explains the gap between the cash book and the passbook, such as cheques not yet cleared.
+## Final accounts
+- **Trading account:** gross profit = net sales − cost of goods sold
+- **Profit and loss account:** takes off other expenses to give net profit
+- **Balance sheet:** assets, liabilities and capital on one date
+**Adjustments:** outstanding expenses are added to the expense and shown as a liability. Prepaid expenses are deducted and shown as an asset. Depreciation reduces both profit and the asset.
+Q The accounting equation is | Assets = Liabilities + Capital | Assets = Capital − Liabilities | Capital = Assets + Liabilities | Liabilities = Assets + Capital | It holds after every entry. | E
+Q Goods sold on credit to Mohan. Which account is debited? | Mohan | Sales | Cash | Purchases | Mohan becomes a debtor, an asset. | M
+Q Rent not yet paid at year end is shown in the balance sheet as | a liability | an asset | income | capital | It is an outstanding expense. | M
+Q Which error is hidden by a matching trial balance? | A transaction left out completely | A wrong total of the sales book | Posting only one side | Writing a debit as a credit | Both sides miss the same amount. | H
+
+# bst | Business studies and management
+## Principles of management
+Management gets work done through people, with **effectiveness** (right result) and **efficiency** (least waste).
+The functions are planning, organising, staffing, directing and controlling.
+**Fayol** gave 14 principles, such as division of work, unity of command (one boss per person) and scalar chain. **Taylor** gave scientific management: study work, train workers and set standards.
+## Motivation and leadership
+**Maslow's hierarchy:** basic needs, security, belonging, esteem, self-actualisation. A met need stops motivating.
+**Herzberg:** pay and working conditions prevent unhappiness; achievement and growth create motivation.
+Leadership styles: autocratic (leader decides), democratic (team involved), free-rein (team decides). The right one depends on the people and the risk.
+## Marketing mix and finance
+The **4 Ps** are product, price, place and promotion. Branding makes a product easy to recognise and trust.
+Finance decisions are three: where to **invest**, how to raise money, and how much **dividend** to pay. Debt is cheaper but adds risk because interest is due even in a bad year.
+Q "One employee should receive orders from one superior only" is | unity of command | unity of direction | scalar chain | esprit de corps | Unity of direction is about one plan for one goal. | M
+Q Which is NOT one of the 4 Ps? | Profit | Price | Place | Promotion | The fourth P is product. | E
+Q Comparing actual results with standards is part of | controlling | planning | staffing | organising | Controlling closes the loop with planning. | E
+Q In Maslow's model, the highest need is | self-actualisation | esteem | security | belonging | It sits at the top of the pyramid. | E
+
+# eco12 | Economics: micro and macro
+## Demand, supply and elasticity
+When price rises, quantity demanded falls, other things equal. A price change moves you **along** the curve. A change in income, taste or related prices **shifts** it.
+**Elasticity** = % change in quantity ÷ % change in price. Salt is inelastic; luxury goods are elastic.
+When demand is elastic, a price cut raises total revenue.
+## Costs and markets
+Total cost = fixed + variable. **Marginal cost** is the cost of one more unit. A firm earns the most where marginal revenue equals marginal cost.
+- **Perfect competition:** many sellers, same product, price taker
+- **Monopoly:** one seller. **Oligopoly:** a few large sellers, such as telecom
+- **Monopolistic competition:** many sellers with different brands
+## National income and money
+Three ways to measure national income give the same result: output, income and expenditure. Expenditure = C + I + G + (X − M).
+Do not count intermediate goods, transfers such as pensions, or second-hand sales.
+**Multiplier** = 1 ÷ (1 − MPC). If MPC is 0.8, ₹100 of new investment can raise income by ₹500.
+Q If MPC = 0.75, the multiplier is | 4 | 0.75 | 3 | 1.33 | 1 ÷ 0.25 = 4. | M
+Q A rise in consumer income will usually | shift the demand curve | move along the demand curve | shift the supply curve | change nothing | Only its own price moves along the curve. | M
+Q A market with a few large sellers is | an oligopoly | a monopoly | perfect competition | a monopsony | Telecom is a common example. | E
+Q Profit is highest where | MR = MC | TR = TC | AR = AC | MC = 0 | Beyond this, each unit costs more than it earns. | M
+
+# found | Foundation maths and science (class 6–8)
+## Integers, fractions and decimals
+On a number line, values grow to the right, so −3 > −7. Two negatives multiply to a positive: (−4) × (−5) = 20.
+- Add fractions with the same denominator: 1/3 + 1/4 = 4/12 + 3/12 = 7/12
+- Divide by a fraction: flip and multiply. 3/4 ÷ 1/2 = 3/2
+**BODMAS:** brackets, orders, division and multiplication from left to right, then addition and subtraction.
+## Simple equations
+An equation is a balance. Do the same thing on both sides.
+Example: 3x + 5 = 20 → 3x = 15 → x = 5. Check: 3 × 5 + 5 = 20.
+For word problems, name the unknown first. "Five more than twice a number is 17" becomes 2x + 5 = 17, so x = 6.
+## Cells, matter and force
+All living things are made of **cells**. Plant cells have a cell wall and chloroplasts; animal cells do not.
+Matter is solid, liquid or gas. Heating makes particles move faster. Melting and boiling are physical changes; burning is chemical.
+A force is a push or pull. **Friction** helps us walk but wastes energy in machines, so we use oil.
+Q 3/5 ÷ 3/10 equals | 2 | 9/50 | 1/2 | 18 | 3/5 × 10/3 = 2. | E
+Q If 4x − 7 = 13, then x is | 5 | 6 | 4 | 20 | 4x = 20. | E
+Q Which part is found in plant cells but not in animal cells? | Cell wall | Nucleus | Cell membrane | Cytoplasm | Chloroplasts are also plant-only. | E
+Q Which is a chemical change? | Burning paper | Melting ice | Boiling water | Breaking glass | New substances form. | E
+
+# entrance | Entrance exams: pattern and strategy
+## Know your paper
+- **JEE Main Paper 1:** physics, chemistry and maths, 300 marks in 3 hours. Correct +4, wrong −1
+- **NEET UG:** 180 questions for 720 marks in 3 hours. Biology is half the paper
+- **CAT:** three timed sections of 40 minutes: VARC, DILR and QA. Correct +3, wrong choice −1; typed answers have no penalty
+- **CLAT UG:** 120 passage-based questions in 2 hours, with 0.25 cut for a wrong answer
+> Confirm the pattern in this year's official bulletin.
+## Study in three rounds
+**Round 1:** understand each chapter and solve solved examples. **Round 2:** past papers by chapter, timed. **Round 3:** full mocks and repair.
+For each chapter keep one page of formulas, traps and two model questions. This page is what you revise in the last month.
+## Getting more from mocks
+A mock shows; analysis improves. Sort every lost mark into four groups: did not know, forgot, misread, ran out of time. Each needs a different fix.
+Do three passes: sure questions first, then workable ones, then the rest. Mark the second kind as you go so you do not read twice.
+Q In NEET UG, biology carries | half of the marks | one-third of the marks | one-fourth of the marks | two-thirds of the marks | 360 of 720. | M
+Q In CAT, which questions have no negative marking? | Typed-answer questions | All questions | DILR questions | Reading questions | Wrong multiple-choice answers lose 1 mark. | M
+Q You knew the method but misread "not" in the question. The best fix is to | underline key words while reading | study the chapter again | buy another book | skip such questions | It is a reading error, not a knowledge gap. | E
+
+# legal | Legal reasoning and aptitude
+## Principle and facts
+Apply the given principle to the facts, even if you disagree with it. Do not add outside knowledge unless asked.
+Break the principle into conditions. If it says "intentional **and** harmful", both must be present.
+> Watch for exceptions hidden in the last line: "unless", "except" and "provided that".
+## Contract and tort basics
+A valid **contract** needs offer, acceptance, lawful consideration, free consent and capable parties. A minor's agreement is void.
+**Tort** is a civil wrong. Negligence needs a duty of care, a breach and damage that follows from it. A master can be liable for a servant's wrong done during work: *vicarious liability*.
+## Crime and constitution basics
+A crime usually needs a guilty **act** and a guilty **mind**. Private defence is allowed within limits and only while danger is present.
+Courts run from district courts to High Courts to the Supreme Court. High Courts issue writs under **Article 226**, for a wider set of rights than Article 32.
+Q An agreement with a minor is | void | valid | voidable by the other side | valid with a witness | A minor cannot contract. | E
+Q Which is needed to prove negligence? | A duty of care | A written contract | An intention to harm | A police complaint | Duty, breach and damage make negligence. | M
+Q High Courts issue writs under | Article 226 | Article 32 | Article 21 | Article 356 | Article 32 is for the Supreme Court. | M
+Q A driver on duty hits a person through carelessness. The employer may be liable because of | vicarious liability | double jeopardy | private defence | frustration of contract | The act was done during work. | M
