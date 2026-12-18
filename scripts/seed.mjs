@@ -7,7 +7,7 @@ import bcrypt from 'bcryptjs'
 import mysql from 'mysql2/promise'
 import { generated, rng, hash } from './generate-questions.mjs'
 const e = process.env
-const db = await mysql.createConnection({ host: e.DB_HOST, port: +e.DB_PORT, user: e.DB_USER, password: e.DB_PASSWORD, database: e.DB_NAME, charset: 'utf8mb4' })
+const db = await mysql.createConnection({ host: e.DB_HOST, port: +e.DB_PORT, socketPath: e.DB_SOCKET || undefined, user: e.DB_USER, password: e.DB_PASSWORD, database: e.DB_NAME, charset: 'utf8mb4' })
 const q = async (s, p) => (await db.query(s, p))[0]
 const slugify = s => s.toLowerCase().replace(/&/g, ' and ').replace(/\+/g, ' plus ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const dir = new URL('./content/', import.meta.url), LEVEL = { E: 'Easy', M: 'Medium', H: 'Hard' }

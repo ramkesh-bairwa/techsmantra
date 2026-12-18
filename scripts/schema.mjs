@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import mysql from 'mysql2/promise'
 const e = process.env
-const c = await mysql.createConnection({ host: e.DB_HOST, port: +e.DB_PORT, user: e.DB_USER, password: e.DB_PASSWORD, multipleStatements: true })
+const c = await mysql.createConnection({ host: e.DB_HOST, port: +e.DB_PORT, socketPath: e.DB_SOCKET || undefined, user: e.DB_USER, password: e.DB_PASSWORD, multipleStatements: true })
 const name = e.DB_NAME.replace(/[^\w]/g, '')
 await c.query(`CREATE DATABASE IF NOT EXISTS \`${name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; USE \`${name}\`;`)
 await c.query(fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'))
