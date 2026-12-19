@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowLeft, Star } from 'lucide-react'
 import { Art } from './Art'
 import { SITE, rupees } from '@/lib/site'
-import { boxOf, parse, plain, spans } from '@/lib/markup'
+import { boxOf, isStep, parse, plain, spans } from '@/lib/markup'
 import { shapes, WIDTH } from '@/lib/diagram'
 
 export const Mark = p => <svg viewBox="0 0 28 28" aria-hidden="true" {...p}><path d="M14 2 25 8.2 14 14.4 3 8.2z" fill="#ff5a2b" /><path d="M3 10.6 13 16.200V27L3 21.4z" fill="currentColor" /><path d="M25 10.6 15 16.200V27l10-5.6z" fill="#8b9099" /></svg>
@@ -29,7 +29,7 @@ const Figure = ({ b }) => { const { height, list } = shapes(b.text); return <fig
       : <path key={i} d={s.d} fill={s.fill ? s.colour : 'none'} stroke={s.width ? s.colour : 'none'} strokeWidth={s.width} strokeDasharray={s.dash ? '6 5' : undefined} />)}</svg>{b.caption && <figcaption>{b.caption}</figcaption>}</figure> }
 export const Prose = ({ text }) => <div className="prose">{parse(text).map((b, i) =>
   b.t === 'h' ? <h3 key={i} id={'s' + i}><Inline t={b.text} /></h3> : b.t === 'ul' ? <ul key={i}>{b.items.map((x, j) => <li key={j}><Inline t={x} /></li>)}</ul>
-    : b.t === 'fig' ? <Figure key={i} b={b} /> : b.t === 'code' ? <pre key={i} tabIndex={0}>{b.text}</pre> : b.t === 'tip' ? <p key={i} className="tip"><Inline t={b.text} /></p> : <p key={i} className={boxOf(b.text) || undefined}><Inline t={b.text} /></p>)}</div>
+    : b.t === 'fig' ? <Figure key={i} b={b} /> : b.t === 'code' ? <pre key={i} tabIndex={0}>{b.text}</pre> : b.t === 'tip' ? <p key={i} className="tip"><Inline t={b.text} /></p> : <p key={i} className={boxOf(b.text) || (isStep(b.text) ? 'step' : undefined)}><Inline t={b.text} /></p>)}</div>
 // Links to the headings of one lesson, for the side of the page.
 export const InThisLesson = ({ text, hi }) => {
   const heads = parse(text).flatMap((b, i) => b.t === 'h' ? [[i, plain(b.text)]] : [])
