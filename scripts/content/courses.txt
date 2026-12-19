@@ -77,7 +77,7 @@ Class 11 Chemistry (Hindi Medium) | full-course | Advanced | 599 | 0 | hi11c1 hi
 Class 11 Biology (Hindi Medium) | full-course | Advanced | 599 | 0 | hi11b1 | कक्षा 11 जीव विज्ञान: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
 Class 11 Maths (Hindi Medium) | full-course | Advanced | 599 | 0 | hi11mt1 hi11mt2 hi11mt3 | कक्षा 11 गणित: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 से 3 उपलब्ध हैं, बाकी अध्याय जोड़े जा रहे हैं।
 Class 12 Physics (Hindi Medium) | full-course | Advanced | 599 | 0 | hi12p1 hi12p2 hi12p3 hi12p4 hi12p5 hi12p6 hi12p7 hi12p8 hi12p9 hi12p10 hi12p11 hi12p12 hi12p13 hi12p14 | कक्षा 12 भौतिकी: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। सभी 14 अध्याय उपलब्ध हैं।
-Class 12 Chemistry (Hindi Medium) | full-course | Advanced | 599 | 0 | hi12c1 hi12c2 hi12c3 | कक्षा 12 रसायन विज्ञान: पूरी व्युत्पत्तियाँ, चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 से 3 उपलब्ध हैं, बाकी अध्याय जोड़े जा रहे हैं।
+Class 12 Chemistry (Hindi Medium) | full-course | Advanced | 599 | 0 | hi12c1 hi12c2 hi12c3 hi12c4 hi12c5 hi12c6 hi12c7 hi12c8 hi12c9 hi12c10 | कक्षा 12 रसायन विज्ञान: पूरी व्युत्पत्तियाँ, चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 से 10 उपलब्ध हैं, बाकी अध्याय जोड़े जा रहे हैं।
 Class 12 Maths (Hindi Medium) | full-course | Advanced | 599 | 0 | hi12mt1 | कक्षा 12 गणित: चित्र, हल सहित उदाहरण और CBSE शैली के प्रश्न। अभी अध्याय 1 उपलब्ध है, बाकी अध्याय जोड़े जा रहे हैं।
 Class 12 Physics | full-course | Advanced | 599 | 0 | mech phys12 | Mechanics, electricity, optics and modern physics.
 Class 12 Chemistry | full-course | Advanced | 599 | 0 | chem12 sci10b | Physical and organic chemistry, starting from a quick base.

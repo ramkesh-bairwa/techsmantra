@@ -46,7 +46,7 @@ so two sessions never write the same chapter. File prefix `12-` and keys below a
 | Subject | Chapters | Status |
 |---|---|---|
 | Physics (14) | Electric Charges and Fields · Potential and Capacitance · Current Electricity · Moving Charges and Magnetism · Magnetism and Matter · EMI · AC · EM Waves · Ray Optics · Wave Optics · Dual Nature · Atoms · Nuclei · Semiconductors | ch1-3 HI DONE (hi12p1-3, 60+35+35 pages); rest —; English — |
-| Chemistry (10) | Solutions · Electrochemistry · Kinetics · d- and f-Block · Coordination Compounds · Haloalkanes · Alcohols Phenols Ethers · Aldehydes Ketones Acids · Amines · Biomolecules | — (old short chem12) |
+| Chemistry (10) | Solutions · Electrochemistry · Kinetics · d- and f-Block · Coordination Compounds · Haloalkanes · Alcohols Phenols Ethers · Aldehydes Ketones Acids · Amines · Biomolecules | ch1-10 HI done (hi12c1-10, 653 pages); English — |
 | Biology (13) | Sexual Reproduction in Plants · Human Reproduction · Reproductive Health · Inheritance and Variation · Molecular Basis · Evolution · Health and Disease · Microbes · Biotech Principles · Biotech Applications · Organisms and Populations · Ecosystem · Biodiversity | ch1 STUB (hi12b1, 2 topics, not seeded); rest — (old short bio12) |
 | Maths (13) | Relations and Functions · Inverse Trig · Matrices · Determinants · Continuity and Differentiability · Application of Derivatives · Integrals · Application of Integrals · Differential Equations · Vectors · 3D Geometry · Linear Programming · Probability | — (old short calc) |
 | Accountancy (Partnership + Company accounts, Analysis, Cash Flow) | | — (old short acc) |
@@ -93,3 +93,11 @@ so two sessions never write the same chapter. File prefix `12-` and keys below a
 - hi12p13 नाभिक: 55 pages, ~11,000 theory words, 18 MCQ, seeded
 - hi12p14 अर्धचालक इलेक्ट्रॉनिकी: 55 pages, ~9,200 theory words, 18 MCQ, seeded
 - Class 12 Physics (Hindi) all 14 chapters written and seeded, 761 pages; extra theory round: ch2, 3 (54 pages each), ch8, 10 (50), ch11 (49)
+- hi12c4 d- एवं f-ब्लॉक के तत्व: 68 pages, ~11,000 theory words, 18 MCQ, seeded. Class 12 Chemistry ch4-10 now belongs to this session (the "Next.js online course platform" session is no longer running).
+- hi12c5 उपसहसंयोजन यौगिक: 64 pages, ~10,600 theory words, 18 MCQ, seeded
+- hi12c6 हैलोऐल्केन तथा हैलोऐरीन: 60 pages, ~10,800 theory words, 18 MCQ, seeded
+- hi12c7 ऐल्कोहॉल, फ़ीनॉल एवं ईथर: 57 pages, ~10,000 theory words, 18 MCQ, seeded
+- hi12c8 ऐल्डिहाइड, कीटोन एवं कार्बोक्सिलिक अम्ल: 52 pages, ~9,000 theory words, 18 MCQ, seeded
+- hi12c9 ऐमीन: 45 pages, 7,300 theory words, 18 MCQ, seeded
+- hi12c10 जैव-अणु: 50 pages, 7,000 theory words, 18 MCQ, seeded
+- 2026-12-20: Class 12 Chemistry (Hindi) complete, all 10 chapters, 653 PDF pages (ch1 56, ch2 56, ch3 76, ch4 68, ch5 64, ch6 77, ch7 73, ch8 67, ch9 56, ch10 60). Organic ch6-10: 6 more worked examples in every topic (379 new, file scripts/theory/examples-chemistry-NN.txt, inserted with scripts/theory/examples.py). Ch3: advanced theory (steady state, chain reactions, Eyring, parallel/consecutive/reversible, Michaelis-Menten) and 61 new examples. Seeded locally; not yet pushed or deployed.
