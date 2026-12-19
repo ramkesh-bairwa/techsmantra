@@ -87,3 +87,4 @@ so two sessions never write the same chapter. File prefix `12-` and keys below a
 - 2026-12-19: hi12p7 (Physics 12 ch7 प्रत्यावर्ती धारा) DONE: 41 pages, 11,000 theory words, 16 MCQ, seeded. Running total ~309 pages.
 - hi12p8 वैद्युतचुंबकीय तरंगें: 37 pages, ~11,200 theory words, 16 MCQ (Class 12 Physics total ~346 pages)
 - hi12p9 किरण प्रकाशिकी एवं प्रकाशिक यंत्र: 40 pages, ~11,300 theory words, 18 MCQ, seeded (Class 12 Physics total ~386 pages)
+- hi12p10 तरंग प्रकाशिकी: 37 pages, ~11,500 theory words, 18 MCQ, seeded (Class 12 Physics total ~423 pages)
