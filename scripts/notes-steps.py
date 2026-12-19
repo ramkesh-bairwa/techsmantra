@@ -61,7 +61,7 @@ def convert(text):
     out, code, solving, key, example = [], False, False, False, False
     for line in text.split('\n'):
         if line.startswith('```'): code = not code; solving = False; out.append(line); continue
-        if code or line.startswith(('Q ', '# ', '## ', '> ', '@ ')): out.append(line); solving = solving and code; continue
+        if code or line.startswith(('# ', '## ', '> ', '@ ')) or (line.startswith('Q ') and ' | ' in line): out.append(line); solving = solving and code; continue
         if line.startswith('#'):
             key = bool(re.search(r'(उत्तर|उत्तर कुंजी|हल|अंक योजना)(\s*\(.*\))?$', line)) and not re.search(r'प्रश्न', line)
             solving = example = False; out.append(line); continue

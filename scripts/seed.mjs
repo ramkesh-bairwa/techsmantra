@@ -21,7 +21,7 @@ for (const f of fs.readdirSync(dir).filter(f => /^\d.*\.txt$/.test(f))) {
     if (!code && line.startsWith('# ')) { const [k, t] = line.slice(2).split(' | '); if (lib[k]) throw Error('Duplicate module ' + k); m = lib[k] = { title: t, lessons: [], questions: [] }; l = null }
     else if (!code && line.startsWith('## ')) m.lessons.push(l = { title: line.slice(3), body: '' })
     else if (!code && line.startsWith('@ ')) { m = lib[line.slice(2).trim()]; l = null; if (!m) throw Error('Unknown module: ' + line) } // adds questions to an earlier module
-    else if (!code && line.startsWith('Q ')) {
+    else if (!code && line.startsWith('Q ') && line.includes(' | ')) { // "Q = CV" is a step of a solution, not a question
       const p = line.slice(2).split(' | ')
       if (p.length !== 7 || !LEVEL[p[6]] || new Set(p.slice(1, 5)).size < 4) throw Error(`Bad question in ${f}: ${line}`)
       m.questions.push({ question: p[0], opts: p.slice(1, 5), explanation: p[5], level: LEVEL[p[6]] })
