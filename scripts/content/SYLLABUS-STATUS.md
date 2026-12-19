@@ -88,3 +88,8 @@ so two sessions never write the same chapter. File prefix `12-` and keys below a
 - hi12p8 वैद्युतचुंबकीय तरंगें: 37 pages, ~11,200 theory words, 16 MCQ (Class 12 Physics total ~346 pages)
 - hi12p9 किरण प्रकाशिकी एवं प्रकाशिक यंत्र: 40 pages, ~11,300 theory words, 18 MCQ, seeded (Class 12 Physics total ~386 pages)
 - hi12p10 तरंग प्रकाशिकी: 37 pages, ~11,500 theory words, 18 MCQ, seeded (Class 12 Physics total ~423 pages)
+- hi12p11 विकिरण तथा द्रव्य की द्वैत प्रकृति: 41 pages, ~9,500 theory words, 18 MCQ, seeded
+- hi12p12 परमाणु: 54 pages, ~11,000 theory words, 18 MCQ, seeded
+- hi12p13 नाभिक: 55 pages, ~11,000 theory words, 18 MCQ, seeded
+- hi12p14 अर्धचालक इलेक्ट्रॉनिकी: 55 pages, ~9,200 theory words, 18 MCQ, seeded
+- Class 12 Physics (Hindi) all 14 chapters written and seeded, 761 pages; extra theory round: ch2, 3 (54 pages each), ch8, 10 (50), ch11 (49)
