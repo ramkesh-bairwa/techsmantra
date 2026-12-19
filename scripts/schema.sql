@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
   role ENUM('student','admin') NOT NULL DEFAULT 'student',
   email_verified_at DATETIME NULL,
   is_blocked TINYINT(1) NOT NULL DEFAULT 0,
+  full_access TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_login_at DATETIME NULL
 );
@@ -22,7 +23,25 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at DATETIME NOT NULL,
   ip VARCHAR(64) NULL,
   user_agent VARCHAR(255) NULL,
+  device_name VARCHAR(120) NULL,
+  login_event_id INT UNSIGNED NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+-- One row per login, kept after the session ends. Location is GPS when the browser allows it, otherwise from the IP.
+CREATE TABLE IF NOT EXISTS login_events (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  ip VARCHAR(64) NULL,
+  user_agent VARCHAR(255) NULL,
+  device_name VARCHAR(120) NULL,
+  lat DECIMAL(9,6) NULL,
+  lng DECIMAL(9,6) NULL,
+  accuracy_m INT UNSIGNED NULL,
+  geo_source ENUM('gps','ip','denied') NULL,
+  place VARCHAR(160) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (user_id, id),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS password_resets (
@@ -198,6 +217,7 @@ CREATE TABLE IF NOT EXISTS enrolments (
   user_id INT UNSIGNED NOT NULL,
   course_id INT UNSIGNED NOT NULL,
   org_id INT UNSIGNED NULL,
+  approved TINYINT(1) NOT NULL DEFAULT 0,
   status ENUM('active','completed') NOT NULL DEFAULT 'active',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   completed_at DATETIME NULL,

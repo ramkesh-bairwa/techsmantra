@@ -1,6 +1,6 @@
 = study
 Maths | calculator | math10a math10b hi9m1 calc quant3 hi10m1 hi10m2 hi10m3 en10m1 en10m2 en10m3 hi11mt1 hi11mt2 hi11mt3 hi12mt1 | Algebra, geometry, calculus and mensuration, from school to entrance level.
-Physics | target | mech phys12 sci10a hi10s9 hi10s10 hi10s11 hi10s12 hi11p1 hi11p2 hi11p3 hi11p4 hi11p5 hi11p6 hi11p7 hi11p8 hi11p9 hi11p10 hi11p11 hi11p12 hi11p13 hi11p14 hi12p1 hi12p2 hi12p3 hi12p4 hi12p5 hi12p6 hi12p7 hi12p8 ras19 | Mechanics, electricity, light and modern physics.
+Physics | target | mech phys12 sci10a hi10s9 hi10s10 hi10s11 hi10s12 hi11p1 hi11p2 hi11p3 hi11p4 hi11p5 hi11p6 hi11p7 hi11p8 hi11p9 hi11p10 hi11p11 hi11p12 hi11p13 hi11p14 hi12p1 hi12p2 hi12p3 hi12p4 hi12p5 hi12p6 hi12p7 hi12p8 hi12p9 ras19 | Mechanics, electricity, light and modern physics.
 Chemistry | flask-conical | chem12 hi10s1 hi10s2 hi10s3 hi10s4 hi11c1 hi11c2 hi11c3 hi12c1 hi12c2 hi12c3 | Reactions, acids, metals, carbon and physical chemistry.
 Biology | heart-pulse | bio12 hi9s1 hi10s5 hi10s6 hi10s7 hi10s8 hi10s13 hi11b1 ras20 | Life processes, genetics, human body and environment.
 General Science | school | gsci found sci10b ras21 ras22 | Everyday science for school and competitive exams.

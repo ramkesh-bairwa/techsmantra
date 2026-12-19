@@ -10,7 +10,9 @@ We are not linked to any exam board, university or government body. Exam pattern
 - Your name, email and a protected form of your password
 - Courses, lesson progress, notes, test answers and results
 - Order details. Card and UPI details go to the payment company and never reach us
-- Login details such as IP address and browser, to keep accounts safe
+- Login details such as IP address, browser and device name, to keep accounts safe
+- Where you log in from. After you log in, your browser asks whether to share your location; if you allow it we save that position with the login. If not, we save a rough, city-level place worked out from your IP address. Only our admins see it
+- An account can be logged in on one device at a time. Logging in on a new device logs out the old one
 ## Camera in tests
 If you turn on the camera, your browser checks for your face and where you are looking. **The video is not recorded and does not leave your device.** We store only the type and time of each warning.
 ## Screen recording for organisations

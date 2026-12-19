@@ -86,3 +86,4 @@ so two sessions never write the same chapter. File prefix `12-` and keys below a
 - 2026-12-19: Class 12 Chemistry ch3 Chemical Kinetics, Hindi seeded (hi12c3, 31 pages, 7,264 theory words, 15 topics, all integrated rate law and Arrhenius derivations). Ch2 theory extended to 10,755 words (50 pages). Theory files scripts/theory/class12-chemistry-02.txt, -03.txt, -03b.txt. Next: Chemistry ch4 d- and f-Block, then ch5-10, then Maths ch2-13 (session "Next.js online course platform").
 - 2026-12-19: hi12p7 (Physics 12 ch7 प्रत्यावर्ती धारा) DONE: 41 pages, 11,000 theory words, 16 MCQ, seeded. Running total ~309 pages.
 - hi12p8 वैद्युतचुंबकीय तरंगें: 37 pages, ~11,200 theory words, 16 MCQ (Class 12 Physics total ~346 pages)
+- hi12p9 किरण प्रकाशिकी एवं प्रकाशिक यंत्र: 40 pages, ~11,300 theory words, 18 MCQ, seeded (Class 12 Physics total ~386 pages)

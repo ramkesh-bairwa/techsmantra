@@ -16,6 +16,8 @@ export const POST = api(async ({ user, body }) => {
   } else if (await getAccess(user.id, c.id)) fail(409, 'You already have this course. Open it from My learning.')
   const mode = payMode(), seats = org ? body.seats : 1, amount = c.price * seats
   if (amount < 1) fail(400, 'This course has no price set.')
+  // Demo mode gives courses away, so it never runs on the live site.
+  if (mode === 'demo' && process.env.NODE_ENV === 'production') fail(503, 'Payments are not set up yet. Please contact support.')
   if (mode === 'razorpay' && !razorReady()) fail(503, 'Payments are not set up yet. Please contact support.')
   const o = await q('INSERT INTO orders (user_id,course_id,org_id,seats,amount,provider) VALUES (?,?,?,?,?,?)', [user.id, c.id, org?.id ?? null, seats, amount, mode])
   if (mode === 'demo') {

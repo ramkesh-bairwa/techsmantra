@@ -1,6 +1,8 @@
 import { Instrument_Sans, Mukta } from 'next/font/google'
 import { headers } from 'next/headers'
 import { SITE, siteUrl } from '@/lib/site'
+import { getUser } from '@/lib/auth'
+import LocationBeacon from '@/components/LocationBeacon'
 import './globals.css'
 const text = Instrument_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-text', display: 'swap' })
 // Only used when a lesson contains Hindi text.
@@ -14,5 +16,6 @@ export const metadata = {
 export const viewport = { themeColor: '#131417' }
 export default async function Root({ children }) {
   await headers() // every page renders per request, so the security nonce reaches each script
-  return <html lang="en-IN" data-scroll-behavior="smooth" className={`${text.variable} ${mukta.variable}`}><body><a className="skip" href="#main">Skip to content</a>{children}</body></html>
+  const u = await getUser()
+  return <html lang="en-IN" data-scroll-behavior="smooth" className={`${text.variable} ${mukta.variable}`}><body><a className="skip" href="#main">Skip to content</a>{children}{u?.login_event_id && u.geo !== 'gps' && u.geo !== 'denied' && <LocationBeacon id={u.login_event_id} />}</body></html>
 }
