@@ -11,7 +11,7 @@ const wrap = (t, w) => t.split(' ').reduce((a, x) => { const l = a.at(-1); if (l
 const rect = (x, y, w, h) => `M${x},${y} L${x + w},${y} L${x + w},${y + h} L${x},${y + h} Z`
 const lines = (ls, x, y, h) => ls.filter(Boolean).map((l, i) => `text ${Math.round(x)} ${Math.round(y + h / 2 + 5 + (i - (ls.length - 1) / 2) * 21)} ${l}`)
 function table(src) {
-  const rows = src.split('\n').map(r => r.split('|').map(c => c.trim())), n = rows[0].length
+  const rows = src.split('\n').map(r => r.split(' | ').map(c => c.trim())), n = rows[0].length
   if (rows.some(r => r.length !== n)) throw Error('Table rows differ in length:\n' + src)
   const want = rows[0].map((_, i) => Math.max(...rows.map(r => width(r[i]))) + 24), least = rows[0].map((_, i) => Math.max(...rows.flatMap(r => r[i].split(' ').map(width))) + 20)
   const sum = want.reduce((a, b) => a + b), room = 620

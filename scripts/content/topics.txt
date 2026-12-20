@@ -1,5 +1,5 @@
 = study
-Maths | calculator | math10a math10b hi9m1 calc quant3 hi10m1 hi10m2 hi10m3 en10m1 en10m2 en10m3 hi11mt1 hi11mt2 hi11mt3 hi12mt1 | Algebra, geometry, calculus and mensuration, from school to entrance level.
+Maths | calculator | math10a math10b hi9m1 calc quant3 hi10m1 hi10m2 hi10m3 en10m1 en10m2 en10m3 hi11mt1 hi11mt2 hi11mt3 hi12mt1 hi12mt2 hi12mt3 hi12mt4 hi12mt5 hi12mt6 hi12mt7 hi12mt8 hi12mt9 hi12mt10 hi12mt11 hi12mt12 hi12mt13 | Algebra, geometry, calculus and mensuration, from school to entrance level.
 Physics | target | mech phys12 sci10a hi10s9 hi10s10 hi10s11 hi10s12 hi11p1 hi11p2 hi11p3 hi11p4 hi11p5 hi11p6 hi11p7 hi11p8 hi11p9 hi11p10 hi11p11 hi11p12 hi11p13 hi11p14 hi12p1 hi12p2 hi12p3 hi12p4 hi12p5 hi12p6 hi12p7 hi12p8 hi12p9 hi12p10 hi12p11 hi12p12 hi12p13 hi12p14 ras19 | Mechanics, electricity, light and modern physics.
 Chemistry | flask-conical | chem12 hi10s1 hi10s2 hi10s3 hi10s4 hi11c1 hi11c2 hi11c3 hi12c1 hi12c2 hi12c3 hi12c4 hi12c5 hi12c6 hi12c7 hi12c8 hi12c9 hi12c10 | Reactions, acids, metals, carbon and physical chemistry.
 Biology | heart-pulse | bio12 hi9s1 hi10s5 hi10s6 hi10s7 hi10s8 hi10s13 hi11b1 ras20 | Life processes, genetics, human body and environment.

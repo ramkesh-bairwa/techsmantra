@@ -23,7 +23,7 @@ export const CourseCard = ({ c }) => (
   </article>
 )
 const Inline = ({ t, parts = spans(t) }) => parts.map((s, i) => s.i ? <em key={i}><Inline parts={s.i} /></em> : s.b ? <strong key={i}>{s.b}</strong> : s.c ? <code key={i}>{s.c}</code> : s.a ? <a key={i} href={s.href} target="_blank" rel="noopener noreferrer nofollow">{s.a}</a> : s.x)
-const Figure = ({ b }) => { const { height, list } = shapes(b.text); return <figure><svg viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={b.caption || 'Diagram'}>{list.map((s, i) =>
+const Figure = ({ b }) => { const { height, list } = shapes(b.text); return <figure className={b.caption ? undefined : 'bare'}><svg viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={b.caption || 'Diagram'}>{list.map((s, i) =>
   s.t === 'text' ? <text key={i} x={s.x} y={s.y} textAnchor={s.anchor} fill={s.colour}>{s.text}</text>
     : s.t === 'circle' ? <circle key={i} cx={s.x} cy={s.y} r={s.r} fill={s.fill ? s.colour : 'none'} stroke={s.colour} strokeWidth={s.width} />
       : <path key={i} d={s.d} fill={s.fill ? s.colour : 'none'} stroke={s.width ? s.colour : 'none'} strokeWidth={s.width} strokeDasharray={s.dash ? '6 5' : undefined} />)}</svg>{b.caption && <figcaption>{b.caption}</figcaption>}</figure> }
