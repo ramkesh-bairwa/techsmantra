@@ -32,9 +32,11 @@ def root(m):  # √m simplified: (outside, inside)
         i += 1
     return o, m
 def rt(m): o, i = root(m); return n(o) if i == 1 else ('' if o == 1 else n(o)) + f'√{i}'
-def over(a, m):  # a/√m
-    o, i = root(m)
-    return n(F(a, o)) if i == 1 else (f'{n(F(a, o))}' if F(a, o).denominator == 1 else f'{n(F(a,o).numerator)}') + f'/{"" if F(a, o).denominator == 1 else F(a, o).denominator}√{i}' if F(a, o).denominator == 1 else f'{n(F(a,o).numerator)}/({F(a,o).denominator}√{i})'
+def over(a, m):  # a/√m in lowest terms
+    o, i = root(m); q = F(a, o)
+    if i == 1 or not q: return n(q)
+    return f'{n(q.numerator)}/√{i}' if q.denominator == 1 else f'{n(q.numerator)}/({q.denominator}√{i})'
+def eqrt(m): return f'√{m}' + ('' if rt(m) == f'√{m}' else f' = {rt(m)}')
 def lin(a, b, v='x'): return poly([a, b], v)
 def fac(r, v='x'): return v if r == 0 else f'({v} {"−" if r > 0 else "+"} {n(abs(F(r)))})'
 def frac(v): return n(v) if F(v).denominator == 1 else f'({n(v)})'
@@ -49,7 +51,7 @@ def uniq(f, k=6):
     out, seen = [], set()
     while len(out) < k:
         a = f()
-        if a and a[0] not in seen: seen.add(a[0]); out.append(a)
+        if a and tuple(a) not in seen: seen.add(tuple(a)); out.append(a)
     return [l for a in out for l in a]
 CH = {}
 def kind(ch, title, how, k=6):
@@ -89,7 +91,7 @@ def _():
 @kind('05', 'सांतत्य से k', 'LHL = RHL = f(a) रखिए।')
 def _():
     c = ri(1, 4); a, b, e = nz(-5, 6), ri(1, 3), nz(-6, 6); R_ = b * c * c + e; k = F(R_ - a, c)
-    return ask(f'f(x) = kx {"+" if a>0 else "−"} {abs(a)} (x ≤ {c}), {poly([b,0,e])} (x > {c}) हो, तो x = {c} पर सतत होने के लिए k निकालिए।', f'LHL = f({c}) = {terms([(c,"k"),(a,"")])}', f'RHL = {b}×{c*c} + {p(e)} = {n(R_)}', f'{terms([(c,"k"),(a,"")])} = {n(R_)}', f'{terms([(c,"k")])} = {n(R_-a)}', f'**k = {n(k)}**')
+    return ask(f'f(x) = kx {"+" if a>0 else "−"} {abs(a)} (x ≤ {c}), {poly([b,0,e])} (x > {c}) हो, तो x = {c} पर सतत होने के लिए k निकालिए।', f'LHL = f({c}) = {terms([(c,"k"),(a,"")])}', f'RHL = {b}×{c*c} + {p(e)} = {n(R_)}', f'{terms([(c,"k"),(a,"")])} = {n(R_)}', f'{terms([(c,"k")])} = {n(R_-a)}' if c > 1 else '', f'**k = {n(k)}**')
 @kind('05', 'दो अज्ञात a और b', 'दोनों जोड़ों पर अलग-अलग समीकरण बनाइए।')
 def _():
     s, t = ri(1, 3), ri(4, 7); a, b = nz(-3, 5), nz(-6, 6); u, v = a*s+b, a*t+b
@@ -177,7 +179,7 @@ def _():
     h, k = nz(-4, 4), ri(1, 5); p_, q = 2 * ri(1, 4), nz(-7, 9); b, c = 2*h, h*h+k*k; A = p_//2; B = q - A*b; den = poly([1, b, c])
     if not B: return
     u = lin(1, h); at = f'tan⁻¹({u})' if k == 1 else f'tan⁻¹[({u})/{k}]'; co = F(B, k)
-    return ask(f'∫({lin(p_,q)})/({den}) dx निकालिए।', f'हर का अवकलज = {lin(2,b)}', f'{lin(p_,q)} = {A}({lin(2,b)}) {"+" if B>0 else "−"} {abs(B)}', f'पहला भाग = {"" if A==1 else A} log({den})', f'{den} = ({u})² + {k*k}', f'दूसरा भाग = {n(B)}∫dx/[({u})² + {k*k}]', f'= {"" if co==1 else "−" if co==-1 else frac(co)+" "}{at}', f'I = **{"" if A==1 else str(A)+" "}log({den}) {"+" if co>0 else "−"} {"" if abs(co)==1 else frac(abs(co))+" "}{at} + C**')
+    return ask(f'∫({lin(p_,q)})/({den}) dx निकालिए।', f'हर का अवकलज = {lin(2,b)}', f'{lin(p_,q)} = {A}({lin(2,b)}) {"+" if B>0 else "−"} {abs(B)}', f'पहला भाग = {"" if A==1 else str(A)+" "}log({den})', f'{den} = ({u})² + {k*k}', f'दूसरा भाग = {n(B)}∫dx/[({u})² + {k*k}]', f'= {"" if co==1 else "−" if co==-1 else frac(co)+" "}{at}', f'I = **{"" if A==1 else str(A)+" "}log({den}) {"+" if co>0 else "−"} {"" if abs(co)==1 else frac(abs(co))+" "}{at} + C**')
 @kind('07', 'खंडशः समाकलन', 'ILATE से पहला फलन चुनिए।', 8)
 def _():
     k = ri(0, 2); a = ri(2, 7)
@@ -255,7 +257,7 @@ tv = lambda lo=-4, hi=5: [nz(lo, hi) for _ in range(3)]
 @kind('10', 'मापांक, मात्रक सदिश और दिक्-कोसाइन', 'घटकों के वर्गों के योग का मूल।')
 def _():
     a = R.choice([[1,2,2],[2,3,6],[1,4,8],[2,6,9],[4,4,7],[6,6,7],[3,4,12],[2,5,14],[2,10,11],[1,1,1],[1,2,3]]); a = [x * R.choice([1, -1]) for x in R.sample(a, 3)]; m = dot(a, a); k = ri(2, 6)
-    return ask(f'a⃗ = {vec(a)} का मात्रक सदिश, दिक्-कोसाइन और इसी दिशा में {k} मापांक वाला सदिश निकालिए।', f'|a⃗| = √({" + ".join(str(x*x) for x in a)})', f'= √{m}' + (f' = {isqrt(m)}' if isqrt(m)**2 == m else ''), f'â = **(1/{rt(m)})({vec(a)})**', f'दिक्-कोसाइन: **{", ".join(n(x)+"/"+rt(m) for x in a)}**', f'{k} मापांक वाला = **({k}/{rt(m)})({vec(a)})**')
+    return ask(f'a⃗ = {vec(a)} का मात्रक सदिश, दिक्-कोसाइन और इसी दिशा में {k} मापांक वाला सदिश निकालिए।', f'|a⃗| = √({" + ".join(str(x*x) for x in a)})', f'= √{m}' + (f' = {isqrt(m)}' if isqrt(m)**2 == m else ''), f'â = **(1/{rt(m)})({vec(a)})**', f'दिक्-कोसाइन: **{", ".join(over(x,m) for x in a)}**', f'{k} मापांक वाला = **({over(k,m)})({vec(a)})**')
 @kind('10', 'दो सदिशों के बीच का कोण', 'cos θ = a⃗ · b⃗/(|a⃗||b⃗|)।')
 def _():
     a, b = tv(), tv(); d = dot(a, b); m = dot(a, a) * dot(b, b); o, i = root(m)
@@ -266,13 +268,13 @@ def _():
 def _():
     a, b = tv(), tv(); c = cross(a, b); m = dot(c, c)
     if not m: return
-    return ask(f'a⃗ = {vec(a)} और b⃗ = {vec(b)} के लिए a⃗ × b⃗, समांतर चतुर्भुज का क्षेत्रफल और दोनों पर लंब मात्रक सदिश निकालिए।', f'$? a⃗~×~b⃗ = D[î ĵ k̂; {" ".join(map(n,a))}; {" ".join(map(n,b))}]', f'î: {p(a[1])}×{p(b[2])} − {p(a[2])}×{p(b[1])} = {n(c[0])}', f'ĵ: −[{p(a[0])}×{p(b[2])} − {p(a[2])}×{p(b[0])}] = {n(c[1])}', f'k̂: {p(a[0])}×{p(b[1])} − {p(a[1])}×{p(b[0])} = {n(c[2])}', f'a⃗ × b⃗ = **{vec(c)}**', f'क्षेत्रफल = √{m} = **{rt(m)} वर्ग इकाई**', f'लंब मात्रक सदिश = **±(1/{rt(m)})({vec(c)})**' if m > 1 else f'लंब मात्रक सदिश = **±({vec(c)})**', f'जाँच: a⃗ · (a⃗ × b⃗) = {prod(zip(a,c))} = 0 ✓')
+    return ask(f'a⃗ = {vec(a)} और b⃗ = {vec(b)} के लिए a⃗ × b⃗, समांतर चतुर्भुज का क्षेत्रफल और दोनों पर लंब मात्रक सदिश निकालिए।', f'$? a⃗~×~b⃗ = D[î ĵ k̂; {" ".join(map(n,a))}; {" ".join(map(n,b))}]', f'î: {p(a[1])}×{p(b[2])} − {p(a[2])}×{p(b[1])} = {n(c[0])}', f'ĵ: −[{p(a[0])}×{p(b[2])} − {p(a[2])}×{p(b[0])}] = {n(c[1])}', f'k̂: {p(a[0])}×{p(b[1])} − {p(a[1])}×{p(b[0])} = {n(c[2])}', f'a⃗ × b⃗ = **{vec(c)}**', f'क्षेत्रफल = **{eqrt(m)} वर्ग इकाई**', f'लंब मात्रक सदिश = **±(1/{rt(m)})({vec(c)})**' if m > 1 else f'लंब मात्रक सदिश = **±({vec(c)})**', f'जाँच: a⃗ · (a⃗ × b⃗) = {prod(zip(a,c))} = 0 ✓')
 @kind('10', 'प्रक्षेप और सदिश के दो भाग', 'समांतर भाग = [(a⃗ · b⃗)/|b⃗|²]b⃗, लंब भाग = a⃗ − समांतर भाग।')
 def _():
     a, b = tv(), tv(-2, 2); d, m = dot(a, b), dot(b, b)
     if not d: return
     k = F(d, m); P = [k*x for x in b]; Q = [x-y for x, y in zip(a, P)]
-    return ask(f'a⃗ = {vec(a)} का b⃗ = {vec(b)} पर प्रक्षेप निकालिए और a⃗ को b⃗ के समांतर तथा लंब भागों में तोड़िए।', f'a⃗ · b⃗ = {prod(zip(a,b))} = {n(d)}', f'|b⃗|² = {m}', f'प्रक्षेप = **{n(d)}/{rt(m)}**', f'समांतर भाग = {frac(k)}({vec(b)})', f'= **{vec(P)}**', f'लंब भाग = **{vec(Q)}**', f'जाँच: लंब भाग · b⃗ = {n(dot(Q,b))} ✓')
+    return ask(f'a⃗ = {vec(a)} का b⃗ = {vec(b)} पर प्रक्षेप निकालिए और a⃗ को b⃗ के समांतर तथा लंब भागों में तोड़िए।', f'a⃗ · b⃗ = {prod(zip(a,b))} = {n(d)}', f'|b⃗|² = {m}', f'प्रक्षेप = **{over(d,m)}**', f'समांतर भाग = {frac(k)}({vec(b)})', f'= **{vec(P)}**', f'लंब भाग = **{vec(Q)}**', f'जाँच: लंब भाग · b⃗ = {n(dot(Q,b))} ✓')
 @kind('10', 'विभाजन सूत्र', 'अंतः (mb⃗ + na⃗)/(m + n), बाह्य (mb⃗ − na⃗)/(m − n)।')
 def _():
     a, b = tv(-5, 6), tv(-5, 6); m, k = R.sample(range(1, 5), 2)
@@ -293,12 +295,12 @@ def prim(v): g = gcd(gcd(v[0], v[1]), v[2]); return [x // g for x in v]
 @kind('11', 'दो बिंदुओं से रेखा', 'दिशा = अंत − आरंभ।')
 def _():
     A, d = tv(-5, 6), tv(-5, 6); B = [x+y for x, y in zip(A, d)]; m = dot(d, d)
-    return ask(f'A{tri(A)} और B{tri(B)} से जाने वाली रेखा के दोनों रूप और दिक्-कोसाइन लिखिए।', f'AB⃗ = {vec(d)}', f'सदिश रूप: **r⃗ = {vec(A)} + λ({vec(d)})**', f'कार्तीय रूप: **{line(A,d)}**', f'|AB⃗| = √{m} = {rt(m)}', f'दिक्-कोसाइन: **{", ".join(n(x)+"/"+rt(m) for x in d)}**')
+    return ask(f'A{tri(A)} और B{tri(B)} से जाने वाली रेखा के दोनों रूप और दिक्-कोसाइन लिखिए।', f'AB⃗ = {vec(d)}', f'सदिश रूप: **r⃗ = {vec(A)} + λ({vec(d)})**', f'कार्तीय रूप: **{line(A,d)}**', f'|AB⃗| = {eqrt(m)}', f'दिक्-कोसाइन: **{", ".join(over(x,m) for x in d)}**')
 @kind('11', 'रेखाओं के बीच का कोण', 'दिशाओं का डॉट, मापांक के साथ।')
 def _():
     a, b = tv(), tv(); P, Q = tv(), tv(); d = abs(dot(a, b)); m = dot(a, a)*dot(b, b)
     if d*d == m: return
-    return ask(f'{line(P,a)} और {line(Q,b)} के बीच का कोण निकालिए।', f'दिशाएँ {tri(a)} और {tri(b)}', f'डॉट = {prod(zip(a,b))} = {n(dot(a,b))}', '**90°**, रेखाएँ लंब हैं।' if not d else f'cos θ = {d}/(√{dot(a,a)} × √{dot(b,b)})', '' if not d else f'**θ = cos⁻¹({d}/{rt(m)})**')
+    return ask(f'{line(P,a)} और {line(Q,b)} के बीच का कोण निकालिए।', f'दिशाएँ {tri(a)} और {tri(b)}', f'डॉट = {prod(zip(a,b))} = {n(dot(a,b))}', '**90°**, रेखाएँ लंब हैं।' if not d else f'cos θ = {d}/(√{dot(a,a)} × √{dot(b,b)})', '' if not d else f'**θ = cos⁻¹({over(d,m)})**')
 @kind('11', 'लंबपाद, दूरी और प्रतिबिंब', 'रेखा पर λ वाला बिंदु, डॉट = 0, फिर 2N − P।', 7)
 def _():
     A, d = tv(-5, 5), prim(tv(-3, 3)); t = nz(-2, 3); N = [x+t*y for x, y in zip(A, d)]; u, v = tv(-3, 3), None; w = cross(d, u)
@@ -310,7 +312,7 @@ def _():
     A, B, a, b = tv(), tv(), tv(-3, 4), tv(-3, 4); c = cross(a, b); e = [y-x for x, y in zip(A, B)]; m = dot(c, c)
     if not m or not any(e): return
     d = abs(dot(c, e)); o, i = root(m); q = F(d, o); ans = n(q) if i == 1 else f'{q.numerator}/{"(" if q.denominator>1 else ""}{"" if q.denominator==1 else q.denominator}√{i}{")" if q.denominator>1 else ""}'
-    return ask(f'r⃗ = {vec(A)} + λ({vec(a)}) और r⃗ = {vec(B)} + μ({vec(b)}) के बीच न्यूनतम दूरी निकालिए।', f'a⃗₂ − a⃗₁ = {vec(e)}', f'b⃗₁ × b⃗₂ = {vec(c)}', f'|b⃗₁ × b⃗₂| = √{m} = {rt(m)}', f'डॉट = {prod(zip(c,e))} = {n(dot(c,e))}', f'**d = {ans}**' if d else 'd = 0, **रेखाएँ काटती हैं**')
+    return ask(f'r⃗ = {vec(A)} + λ({vec(a)}) और r⃗ = {vec(B)} + μ({vec(b)}) के बीच न्यूनतम दूरी निकालिए।', f'a⃗₂ − a⃗₁ = {vec(e)}', f'b⃗₁ × b⃗₂ = {vec(c)}', f'|b⃗₁ × b⃗₂| = {eqrt(m)}', f'डॉट = {prod(zip(c,e))} = {n(dot(c,e))}', f'**d = {ans}**' if d else 'd = 0, **रेखाएँ काटती हैं**')
 @kind('11', 'दो रेखाओं का प्रतिच्छेद बिंदु', 'दोनों पर सामान्य बिंदु लिखिए, दो घटक बराबर, तीसरे से जाँच।', 6)
 def _():
     X, a, b = tv(-4, 5), tv(-3, 3), tv(-3, 3); l, m = nz(-2, 2), nz(-2, 2)
@@ -323,7 +325,7 @@ def _():
     A, B, C = tv(-4, 5), tv(-4, 5), tv(-4, 5); u, v = [[y-x for x, y in zip(A, Z)] for Z in (B, C)]; c = cross(u, v)
     if not any(c): return
     q = prim(c); q = q if next(x for x in q if x) > 0 else [-x for x in q]; D = dot(q, A); m = dot(q, q)
-    return ask(f'A{tri(A)}, B{tri(B)}, C{tri(C)} से जाने वाला समतल और मूल बिंदु से उसकी दूरी निकालिए।', f'AB⃗ = {vec(u)}, AC⃗ = {vec(v)}', f'AB⃗ × AC⃗ = {vec(c)}', f'अभिलंब के अनुपात {tri(q)}', f'समतल: **{terms(list(zip(q,"xyz")))} = {n(D)}**', f'जाँच B से: {prod(zip(q,B))} = {n(D)} ✓', f'दूरी = **{abs(D)}/{rt(m)}**' if D else 'दूरी = **0**, समतल मूल बिंदु से जाता है')
+    return ask(f'A{tri(A)}, B{tri(B)}, C{tri(C)} से जाने वाला समतल और मूल बिंदु से उसकी दूरी निकालिए।', f'AB⃗ = {vec(u)}, AC⃗ = {vec(v)}', f'AB⃗ × AC⃗ = {vec(c)}', f'अभिलंब के अनुपात {tri(q)}', f'समतल: **{terms(list(zip(q,"xyz")))} = {n(D)}**', f'जाँच B से: {prod(zip(q,B))} = {n(D)} ✓', f'दूरी = **{over(abs(D),m)}**' if D else 'दूरी = **0**, समतल मूल बिंदु से जाता है')
 # ---------- 12 रैखिक प्रोग्रामन
 def lpp(kindmax):
     c, d = ri(1, 4), ri(1, 4); e, f = ri(1, 4), ri(1, 4); X, Y = ri(1, 7), ri(1, 7)
