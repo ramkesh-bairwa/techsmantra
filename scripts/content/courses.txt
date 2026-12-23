@@ -130,6 +130,7 @@ Start Your Own Business | foundation | Beginner | 399 | 0 | startup gst sales so
 + RAS and Rajasthan Exams | landmark | Rajasthan state civil services (RPSC RAS), prelims and mains.
 *RAS Pre and Mains Complete Course (Hindi Medium) | full-course | Advanced | 1499 | 0.33 | rasplan ras02 ras03 ras04 ras05 ras06 ras07 ras08 ras09 ras10 ras11 ras12 ras13 ras14 ras15 ras16 ras17 ras18 ras19 ras20 ras21 ras22 ras23 ras24 ras25 ras26 ras27 ras28 ras29 ras30 ras31 ras32 ras33 ras34 ras35 ras36 ras37 | The full 2026 RPSC syllabus, subject by subject, with memory tricks, model answers and practice questions.
 + SSC Exams | file-check | CGL, CHSL, MTS and GD preparation with section-wise tests.
+*SSC CHSL Complete Course (Hindi Medium) | full-course | Beginner | 799 | 0.25 | chslplan chsl02 chsl03 chsl04 chsl05 | Tier 1 और Tier 2 का पूरा पाठ्यक्रम शून्य से, हर चरण के साथ हल किए उदाहरण और अभ्यास प्रश्न।
 *SSC CGL Complete Course | full-course | Intermediate | 999 | 0.25 | sscplan quant1 quant2 quant3 reas1 reas2 eng1 eng2 polity history gsci gk compaware | Every Tier 1 subject in one place, with the computer topics you need for Tier 2.
 SSC CHSL Complete Course | full-course | Beginner | 799 | 0.25 | sscplan quant1 quant2 reas1 reas2 eng1 eng2 gk gsci compaware | Clear 10+2 level selection with steady daily lessons and timed tests.
 SSC MTS and Havaldar Preparation | exam-prep | Beginner | 499 | 0.25 | quant1 reas1 eng1 gk gsci | Simple, focused lessons for the most common 10th-pass central job.

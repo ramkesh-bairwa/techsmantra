@@ -4,7 +4,7 @@ Physics | target | mech phys12 sci10a hi10s9 hi10s10 hi10s11 hi10s12 hi11p1 hi11
 Chemistry | flask-conical | chem12 hi10s1 hi10s2 hi10s3 hi10s4 hi11c1 hi11c2 hi11c3 hi12c1 hi12c2 hi12c3 hi12c4 hi12c5 hi12c6 hi12c7 hi12c8 hi12c9 hi12c10 | Reactions, acids, metals, carbon and physical chemistry.
 Biology | heart-pulse | bio12 hi9s1 hi10s5 hi10s6 hi10s7 hi10s8 hi10s13 hi11b1 ras20 | Life processes, genetics, human body and environment.
 General Science | school | gsci found sci10b ras21 ras22 | Everyday science for school and competitive exams.
-Quantitative Aptitude | chart-no-axes-combined | quant1 quant2 di ras24 | Percentage, interest, speed and data interpretation.
+Quantitative Aptitude | chart-no-axes-combined | quant1 quant2 di ras24 chsl02 chsl03 chsl04 chsl05 | Percentage, interest, speed and data interpretation.
 Reasoning | brain-circuit | reas1 reas2 ras23 | Series, coding, syllogism, seating and direction.
 English | book-open-check | eng1 eng2 hi9e1 spoken1 spoken2 engzero1 engzero2 engzero3 engstory1 engstory2 ras36 | Grammar, vocabulary, comprehension and speaking.
 Polity and Law | scale | polity legal ras14 ras15 ras33 ras34 hi10sp1 hi10sp2 hi10sp3 hi10sp4 hi10sp5 | Constitution, courts and legal reasoning.
@@ -15,7 +15,7 @@ General Knowledge | scroll-text | gk ras25 | Static facts and a method for curre
 Rajasthan Studies | landmark | ras02 ras03 ras04 ras05 ras06 ras13 ras16 ras18 | History, culture, geography, government and economy of Rajasthan.
 Society and Administration | users-round | ras26 ras27 ras28 ras29 ras30 ras31 ras32 | Sociology, management, accounting, ethics, public administration and world affairs.
 Teaching and Pedagogy | graduation-cap | cdp | How children learn, for teaching exams.
-Exam Strategy | file-check | sscplan bankplan railplan upscplan defplan policeplan teachplan entrance rasplan ras37 | Exam patterns, study plans and attempt order.
+Exam Strategy | file-check | sscplan bankplan railplan upscplan defplan policeplan teachplan entrance rasplan ras37 chslplan | Exam patterns, study plans and attempt order.
 = skills
 Web Development | globe | html css js jsadv react next node php wordpress | Pages, interfaces, APIs and websites.
 Programming | square-code | python java cpp oop git testing | Languages, clean code, version control and testing.

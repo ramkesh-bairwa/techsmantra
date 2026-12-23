@@ -29,6 +29,24 @@ line 114 10 114 167
 line 629 10 629 167
 ```
 The level is Senior Secondary. You do not need difficult words. You need correct, clear sentences. (हिन्दी माध्यम के विद्यार्थी डरें नहीं: छोटे और शुद्ध वाक्य ही सबसे अधिक अंक देते हैं।)
+### यह प्रश्न पत्र क्या है और क्यों रखा गया है
+RAS मुख्य परीक्षा का चतुर्थ प्रश्न पत्र भाषा का प्रश्न पत्र है। इसमें सामान्य हिन्दी, सामान्य अंग्रेज़ी और निबंध तीनों आते हैं। अंग्रेज़ी का भाग 70 अंकों का है। यह अंक बाकी विषयों की तरह मेरिट में जुड़ते हैं, इसलिए इसे "केवल पास होने वाला" भाग समझना बड़ी भूल है। जो विद्यार्थी इतिहास या अर्थव्यवस्था में दो-चार अंक के लिए घंटों मेहनत करता है, वह अंग्रेज़ी में थोड़ी नियमित तैयारी से दस-बीस अंक तक बढ़ा सकता है।
+
+आयोग अंग्रेज़ी क्यों पूछता है? एक प्रशासनिक अधिकारी को रोज़ अंग्रेज़ी में आए पत्र, न्यायालय के आदेश, केंद्र सरकार के परिपत्र और रिपोर्टें पढ़नी होती हैं। उसे कई बार अंग्रेज़ी में उत्तर भी भेजना होता है। इसलिए परीक्षा यह देखती है कि अभ्यर्थी सरल, शुद्ध और स्पष्ट अंग्रेज़ी पढ़-लिख सकता है या नहीं। यहाँ साहित्यिक सौंदर्य या कठिन शब्दों की परीक्षा नहीं है। स्तर सीनियर सेकेंडरी (कक्षा 12) का है। इसका अर्थ है कि कक्षा 9 से 12 तक की व्याकरण और लेखन की बातें पक्की हों तो पूरे अंक मिल सकते हैं।
+
+प्रश्न पत्र के तीन भाग हैं। पहला भाग व्याकरण और प्रयोग (Grammar and Usage) का है। इसमें prepositions, एक ही शब्द का अलग-अलग parts of speech में प्रयोग, phrasal verbs, idioms, one-word substitutes, confused words और वाक्य शुद्धि (correction of sentences) जैसी बातें आती हैं। वाक्य शुद्धि में प्रायः articles, determiners, tenses, modals, voice, narration और subject-verb agreement की गलतियाँ होती हैं, इसलिए इस मॉड्यूल में उन पर अलग पाठ जोड़े गए हैं। दूसरा भाग comprehension, precis और translation का है। तीसरा भाग रचना (composition) का है: किसी विषय का विस्तार (elaboration), अनुच्छेद, सरकारी पत्र या रिपोर्ट। भागों के ठीक अंक और प्रश्नों की संख्या हर वर्ष के प्रश्न पत्र और आयोग की वेबसाइट पर दिए पाठ्यक्रम से मिला लें, क्योंकि आयोग इनमें बदलाव कर सकता है।
+
+### अंक कैसे कटते हैं और कैसे बचते हैं
+परीक्षक के पास हज़ारों कॉपियाँ होती हैं। वह पहले यह देखता है कि उत्तर प्रश्न के अनुसार है या नहीं। फिर यह देखता है कि वाक्य व्याकरण की दृष्टि से शुद्ध हैं या नहीं। तीसरी बात शब्द सीमा और प्रारूप (format) है। सरकारी पत्र में subject line न हो, या memorandum में "Yours faithfully" लिख दिया जाए, तो प्रारूप के अंक कट जाते हैं। precis शब्द सीमा से बहुत लंबा हो जाए तो भी अंक कटते हैं।
+
+हिन्दी माध्यम के विद्यार्थियों की सबसे आम गलतियाँ तीन हैं। पहली, हिन्दी के क्रम में अंग्रेज़ी लिखना, जैसे "I market went" जबकि सही है "I went to the market"। दूसरी, गलत preposition लगाना, जैसे "discuss about" या "reach at"। तीसरी, tense का गड़बड़ होना, जैसे "I am living here since 2015" जबकि सही है "I have been living here since 2015"। ये तीनों गलतियाँ नियम समझने से दूर होती हैं, रटने से नहीं। इस पाठ में हर नियम के साथ यह भी बताया गया है कि वह नियम क्यों है, ताकि परीक्षा भवन में दबाव में भी सही रूप याद आए।
+
+अंक बचाने का सबसे सरल तरीका है छोटे वाक्य। एक वाक्य में एक बात लिखिए। "The Collector visited the village. He listened to the farmers. He ordered a survey." ये तीन छोटे वाक्य एक लंबे, उलझे वाक्य से कहीं अच्छे हैं। छोटे वाक्य में गलती की संभावना कम होती है और परीक्षक को अर्थ तुरंत समझ आता है।
+
+### तैयारी की योजना
+अंग्रेज़ी अभ्यास का विषय है, जैसे तैरना। किताब में तैरने के नियम पढ़कर कोई तैराक नहीं बनता। इसलिए रोज़ 30 से 40 मिनट का नियमित समय रखिए। सोमवार से शनिवार तक हर दिन एक छोटा भाग लीजिए: एक दिन prepositions, एक दिन translation के दस वाक्य, एक दिन एक passage और उसका precis, एक दिन एक पत्र या रिपोर्ट। हर सप्ताह के अंत में अपनी लिखी चीज़ें दोबारा पढ़िए और अपनी गलतियाँ एक अलग कॉपी में लिखिए। यह "गलतियों की कॉपी" परीक्षा से पहले सबसे काम की चीज़ होती है।
+
+अंग्रेज़ी अखबार का संपादकीय (editorial) पढ़ना precis और शब्द भंडार दोनों के लिए अच्छा है। पर शुरुआत में कठिन संपादकीय पढ़कर हिम्मत न हारें। NCERT की कक्षा 11-12 की अंग्रेज़ी पुस्तकें (Hornbill, Flamingo) और व्याकरण की कोई एक मानक पुस्तक पर्याप्त है। एक पुस्तक को तीन बार पढ़ना, तीन पुस्तकों को एक-एक बार पढ़ने से अधिक लाभ देता है।
 ### Prepositions: think of a picture
 A preposition shows where one thing stands in relation to another, in place, time or idea.
 ```diagram Time and place
@@ -94,6 +112,54 @@ line 376 10 376 418
 line 628 10 628 418
 ```
 **Since or for?** Ask "when did it begin?" (since Monday) or "how long?" (for three days).
+### Preposition क्या है और यह कठिन क्यों लगता है
+**Preposition** (सम्बन्धसूचक शब्द) वह छोटा शब्द है जो किसी noun या pronoun से पहले आकर उसका सम्बन्ध वाक्य के दूसरे शब्दों से बताता है। "The book is on the table" में "on" बताता है कि किताब और मेज़ का सम्बन्ध क्या है: किताब मेज़ की सतह के ऊपर है। "pre" का अर्थ है "पहले" और "position" का अर्थ है "स्थान"। इसलिए नाम से ही पता चलता है कि यह शब्द noun से पहले रखा जाता है।
+
+हिन्दी में ऐसे शब्द noun के बाद आते हैं: "मेज़ पर", "घर में", "पाँच बजे तक"। इन्हें परसर्ग (postposition) कहते हैं। अंग्रेज़ी में वही काम noun से पहले होता है: "on the table", "in the house", "by five o'clock"। हिन्दी माध्यम के विद्यार्थी की पहली कठिनाई यही है कि क्रम उलट जाता है। दूसरी कठिनाई यह है कि हिन्दी का एक परसर्ग अंग्रेज़ी के कई prepositions के बराबर होता है। हिन्दी का "में" कभी "in" बनता है (in the room), कभी "into" (into the room), कभी "at" (at Jaipur station), कभी "within" (within a week)। हिन्दी का "से" तो दस तरह से अनुवाद होता है: since, for, from, by, with, than, of, through, at।
+
+तीसरी कठिनाई यह है कि कई शब्दों के साथ preposition तर्क से नहीं, परम्परा से तय होता है। "Interested in", "fond of", "good at", "afraid of" में कोई गणित नहीं है। अंग्रेज़ी बोलने वालों ने सदियों से ऐसा ही बोला है, इसलिए यही शुद्ध है। ऐसे शब्दों को अलग से वाक्य बनाकर याद करना पड़ता है। इसीलिए इस पाठ में पहले वे prepositions दिए हैं जिनका एक साफ़ चित्र (picture) बनता है, और फिर वे जो शब्द के साथ बँधे हुए हैं।
+
+परीक्षा में prepositions दो रूपों में आते हैं। एक, रिक्त स्थान भरना: "He is fond ___ music." दूसरा, वाक्य शुद्ध करना, जिसमें गलत preposition लगा होता है या अनावश्यक preposition जोड़ा गया होता है: "He reached at the station" को "He reached the station" करना। दोनों में नियम वही है, इसलिए हर नियम को दोनों रूपों में अभ्यास करें।
+
+### At, on और in: समय के लिए
+समय के तीन मुख्य prepositions को एक चित्र से समझिए। **at** एक बिन्दु (point) है, **on** एक दिन की सतह है, और **in** एक बड़ा डिब्बा है जिसके अंदर कई दिन समाए हैं। जितनी छोटी और सटीक समय की इकाई, उतना छोटा preposition।
+
+**at** घड़ी के समय और किसी निश्चित क्षण के साथ आता है: at 5 o'clock, at 10.30 a.m., at noon, at midnight, at sunrise, at sunset, at the moment, at present, at the same time। त्योहार की पूरी अवधि के लिए भी at लगता है: at Diwali, at Christmas (अर्थात दीपावली के आसपास के दिनों में)। "at night" एक स्थायी प्रयोग है: "Owls hunt at night."
+
+**on** दिन और तारीख के साथ आता है: on Monday, on 26 January, on Republic Day, on my birthday, on the morning of 15 August। ध्यान दीजिए, अकेले "in the morning" लगता है, पर जब सुबह किसी विशेष दिन की हो तो वह दिन बन जाती है और "on" लगता है: "on the morning of the election"। यह एक प्रसिद्ध परीक्षा-प्रश्न है।
+
+**in** महीने, वर्ष, ऋतु, शताब्दी और दिन के बड़े भागों के साथ आता है: in July, in 2026, in summer, in the monsoon, in the twentieth century, in the morning, in the afternoon, in the evening। "in" भविष्य में "इतने समय बाद" के अर्थ में भी आता है: "The train will leave in ten minutes" अर्थात दस मिनट बाद।
+
+**बिना preposition के:** जब समय शब्द से पहले last, next, this, that, every, each, one, any, all लगे हों, तब at/on/in नहीं लगता। सही: "I met him last Monday." गलत: "I met him on last Monday." सही: "We will meet next week." सही: "She visits the temple every Tuesday." "today, tomorrow, yesterday" के साथ भी preposition नहीं लगता: "He will come tomorrow," "on tomorrow" नहीं।
+
+### Since, for, from, by, until, within, during
+**since** समय के आरम्भ बिन्दु (point of time) के साथ आता है और प्रायः perfect tense के साथ: "He has been ill since Monday." "I have known her since 2010." "since" के बाद दिन, तारीख, वर्ष या कोई घटना आती है: since childhood, since the flood, since he joined। अर्थ है "तब से अब तक"।
+
+**for** समय की अवधि (period of time) बताता है: for two hours, for five days, for ten years, for a long time। "He has been ill for three days." अवधि अतीत, वर्तमान या भविष्य किसी की भी हो सकती है: "He lived in Kota for six years," "I will stay for a week." पहचान का सरल तरीका: अगर उत्तर "कितनी देर से" (how long) है तो for; अगर उत्तर "कब से" (since when) है तो since।
+
+**from** भी आरम्भ बताता है, पर उसके साथ अंत भी होता है या भविष्य की ओर बात होती है: "The office works from 10 a.m. to 5 p.m." "The new rule will apply from 1 April." यहाँ since नहीं लग सकता, क्योंकि since को अतीत से वर्तमान तक की कड़ी चाहिए। गलत: "I have been working from morning." सही: "I have been working since morning."
+
+**by** का अर्थ है "अधिक से अधिक उस समय तक, उससे देर नहीं": "Submit the report by Friday" अर्थात शुक्रवार या उससे पहले। **until (till)** का अर्थ है "उस समय तक लगातार": "Wait here until noon" अर्थात दोपहर तक यहीं रुके रहो। अंतर समझिए: "Finish it by 5" (5 से पहले खत्म), "Work until 5" (5 तक काम करते रहो)।
+
+**within** का अर्थ है "अवधि के भीतर": "Reply within a week" अर्थात सात दिन पूरे होने से पहले। सरकारी पत्रों में यह बहुत आता है: "within fifteen days of the receipt of this letter"। **during** किसी घटना या अवधि के दौरान: "during the monsoon," "during the meeting," "during his tenure"। ध्यान रखें, during के बाद संख्या वाली अवधि नहीं आती; "during three hours" गलत है, "for three hours" सही है।
+
+### Place और movement के prepositions
+**at** एक बिन्दु या पता है: at the door, at the bus stop, at 14 MI Road, at the meeting। **in** किसी घिरे हुए स्थान या बड़े क्षेत्र के अंदर: in the room, in the box, in Jaipur, in Rajasthan, in India। सामान्य नियम: छोटे स्थान या किसी काम के स्थान के लिए at (at the station, at the office), बड़े शहर, राज्य और देश के लिए in (in Jodhpur, in Rajasthan)। पर अगर किसी शहर को बस एक पड़ाव की तरह देखा जाए तो at भी चल सकता है: "The train stops at Ajmer." **on** सतह पर: on the wall, on the roof, on the map, on the road, on the second floor।
+
+**in और into:** in स्थिति (position) बताता है, into गति (movement) जो बाहर से अंदर जाती है। "The children are in the classroom" (पहले से अंदर हैं)। "The children ran into the classroom" (बाहर से अंदर गए)। इसी तरह **on और onto**: "The cat is on the roof," "The cat jumped onto the roof." ध्यान दें, "enter" के साथ into नहीं लगता: "He entered the room" सही है। पर "enter into an agreement" (समझौता करना) एक अलग, सही प्रयोग है।
+
+**to और towards:** to गंतव्य (destination) तक पहुँचना बताता है, towards केवल दिशा: "He went to Udaipur" (उदयपुर पहुँचा), "He walked towards the river" (नदी की ओर चला, पहुँचा या नहीं यह नहीं बताया)। **across और through:** across एक सतह के इस पार से उस पार (across the road, across the river), through किसी चीज़ के बीच से होकर (through the forest, through the tunnel, through the crowd)। **over और above:** दोनों "ऊपर" हैं, पर over में ढकने या पार करने का भाव है (a bridge over the Chambal, a blanket over the child), above केवल ऊँचाई (the temperature is above 45 degrees, the fort stands above the city)। **under और below:** under ठीक नीचे या ढका हुआ (under the tree), below स्तर से नीचे (below the poverty line, below sea level)।
+
+### Between, among और कुछ जोड़े
+**between** दो के बीच और **among** दो से अधिक के बीच, यह मूल नियम है: "Divide the land between the two brothers," "Distribute the sweets among the children." पर एक बारीकी है: जब कई पक्ष हों पर हर पक्ष का दूसरे से अलग-अलग सम्बन्ध हो, तब भी between लगता है: "a treaty between three countries," "the difference between Hindi, Rajasthani and Gujarati." उच्च स्तर की परीक्षा में यह बारीकी पूछी जा सकती है, पर साधारण प्रश्न में दो/अधिक वाला नियम ही चलता है। "between" के बाद "and" आता है, "or" या "to" नहीं: "between 10 and 12," "between you and me" (between you and I गलत, क्योंकि preposition के बाद object रूप me आता है)।
+
+**beside और besides:** beside अर्थात बगल में (sit beside me), besides अर्थात के अतिरिक्त (Besides Hindi, he knows Marwari and English)। एक अक्षर "s" से अर्थ बदल जाता है, इसलिए यह जोड़ा बार-बार पूछा जाता है।
+
+**by और with:** passive voice में कर्ता (agent) के साथ by और साधन (instrument) के साथ with: "The snake was killed by the farmer with a stick." किसान ने मारा (by), लाठी से मारा (with)। **by** यातायात साधन के साथ: by bus, by train, by air; पर किसी विशेष वाहन के लिए in/on: in my car, on the 8 o'clock train, on foot (by foot नहीं)।
+
+**of और off:** of सम्बन्ध या भाग बताता है (the capital of Rajasthan, a cup of tea), off अलग होना (fell off the horse, switch off the light, the office is off the main road)। **like और as:** like के बाद noun/pronoun आता है (He runs like a deer), as के बाद पूरा clause या भूमिका (Do as I say; He worked as a teacher)। "Like I said" बोलचाल में चलता है, पर लिखित परीक्षा में "As I said" लिखें।
+
+**in time और on time:** on time का अर्थ है ठीक निर्धारित समय पर (The train arrived on time), in time का अर्थ है देर होने से पहले, समय रहते (We reached in time to catch the bus)। **at the end और in the end:** at the end किसी चीज़ के अंतिम भाग पर (at the end of the month), in the end का अर्थ है अंततः (In the end, he agreed)।
 ### Words that choose their own preposition
 ```diagram Fixed prepositions
 size 700
@@ -194,6 +260,53 @@ line 352 10 352 690
 line 628 10 628 690
 ```
 **No preposition needed:** discuss the matter (not "discuss about"), order an inquiry, enter the room, reach Jaipur, resemble his father, marry her, await your reply.
+### Fixed prepositions को कैसे याद करें
+ऊपर की तालिका के शब्दों को "appropriate prepositions" या "fixed prepositions" कहते हैं। यहाँ शब्द (verb, adjective या noun) अपना preposition खुद चुनता है। इन्हें अकेले शब्द के रूप में नहीं, पूरे टुकड़े (chunk) के रूप में याद कीजिए: "accused of", "abide by", "comply with"। जब आप "comply with the order" दस बार लिख लेते हैं, तो "comply to" लिखते समय कान को अपने आप खटकता है।
+
+कुछ शब्दों के साथ अर्थ बदलने पर preposition भी बदलता है। यही सबसे अधिक पूछे जाते हैं। **angry with** व्यक्ति के लिए और **angry at/about** किसी बात के लिए: "The officer was angry with the clerk at his careless reply." **apply for** पद या वस्तु के लिए, **apply to** व्यक्ति या कार्यालय को: "He applied to the Collector for leave." **die of** रोग से, **die from** चोट या कारण से: "He died of malaria," "He died from his injuries." **interfere in** किसी मामले में, **interfere with** किसी व्यक्ति या काम के साथ: "Do not interfere in my affairs," "Noise interferes with study." **responsible to** व्यक्ति के प्रति, **responsible for** काम के लिए: "The Collector is responsible to the State Government for law and order in the district."
+
+**agree with, agree to, agree on:** agree with व्यक्ति या विचार से (I agree with you), agree to प्रस्ताव या शर्त को मानना (He agreed to the proposal), agree on किसी विषय पर मिलकर तय करना (They agreed on a date)। **differ from** अलग होना (Rajasthani differs from Gujarati in some words), **differ with** असहमत होना (I differ with you on this point)। **compare with** समानता और अंतर दोनों देखना (Compare this year's rainfall with last year's), **compare to** किसी को किसी जैसा बताना (Poets compare a face to the moon)।
+
+**Latin से आए comparatives:** senior, junior, superior, inferior, prior, anterior, posterior के साथ than नहीं, to लगता है। "He is senior to me," "This cloth is superior to that one," "prior to the meeting"। कारण यह है कि ये शब्द अंग्रेज़ी में "-er" वाले तुलनात्मक रूप नहीं हैं, लैटिन से आए हैं, इसलिए उनके साथ than का नियम लागू नहीं होता। इसी तरह **prefer ... to**: "I prefer walking to driving." "prefer ... than" गलत है। पर "would rather ... than" सही है: "I would rather walk than drive."
+
+**to के बाद -ing वाले प्रयोग:** कुछ वाक्यांशों में "to" preposition है, infinitive का चिह्न नहीं। इसलिए उसके बाद verb का -ing रूप आता है। "I look forward to meeting you" (to meet नहीं)। "He is used to working at night." "She objected to being called late." "with a view to improving the system." "He is addicted to smoking." "We are committed to providing clean water." पहचान: अगर "to" के बाद एक noun रखा जा सके (I look forward to your visit), तो वह preposition है, और verb आएगा तो -ing रूप में।
+
+**कुछ और महत्वपूर्ण fixed prepositions, वाक्य सहित:**
+- **congratulate on:** "I congratulate you on your success." (for नहीं)
+- **confident of:** "She is confident of success."
+- **depend on/upon:** "Farmers depend on the monsoon."
+- **devoid of:** "The speech was devoid of facts."
+- **fond of:** "He is fond of folk music."
+- **good at, weak in:** "She is good at mathematics but weak in English."
+- **insist on:** "He insisted on a written order."
+- **married to:** "She is married to a doctor." (with नहीं)
+- **refer to:** "Please refer to my letter dated 5 May."
+- **sympathy for/with:** "We have sympathy for the flood victims."
+- **short of:** "The hospital is short of doctors."
+- **free from:** "The village is free from open defecation."
+- **full of, rich in:** "The fort is full of tourists," "Rajasthan is rich in minerals."
+- **famous for:** "Makrana is famous for its marble."
+- **proud of:** "We are proud of our heritage."
+- **indifferent to:** "He was indifferent to their suffering."
+- **inform of/about:** "Please inform me of the decision."
+- **charge with:** "He was charged with murder." (accused **of** पर charged **with**, यह जोड़ा याद रखें)
+- **succeed in:** "She succeeded in clearing the exam."
+- **suffer from:** "He is suffering from fever." (suffering with नहीं)
+
+### जहाँ preposition लगाना ही गलती है
+कुछ verbs सीधे अपना object लेते हैं। हिन्दी में "के बारे में चर्चा", "जयपुर पहुँचा", "पिता से मिलता-जुलता" में परसर्ग है, इसलिए हिन्दी भाषी अंग्रेज़ी में भी preposition जोड़ देते हैं। यह परीक्षा की सबसे प्रिय गलती है।
+- "We discussed about the problem" गलत; "We discussed the problem" सही। (पर noun रूप में "a discussion on/about the problem" सही है।)
+- "He reached at Jaipur" गलत; "He reached Jaipur" सही। (पर "arrived at Jaipur" सही है, क्योंकि arrive को preposition चाहिए।)
+- "She resembles to her mother" गलत; "She resembles her mother" सही।
+- "He married with her" गलत; "He married her" सही।
+- "Please return back the book" गलत; "Please return the book" सही, क्योंकि return में "वापस" पहले से है।
+- "He ordered for an inquiry" गलत; "He ordered an inquiry" सही।
+- "We emphasised on discipline" गलत; "We emphasised discipline" सही। (noun रूप: "emphasis on discipline")
+- "He requested for leave" गलत; "He requested leave" सही। (noun रूप: "a request for leave")
+- "Attack on" noun के साथ सही है ("an attack on the post"), पर verb के साथ "They attacked the post" लिखें।
+- "Answer to my letter" noun के साथ, पर verb के रूप में "Please answer my letter"।
+
+नियम का सार यह है: verb के रूप में ये शब्द सीधा object लेते हैं, noun के रूप में preposition लेते हैं। इसी कारण परीक्षक एक ही शब्द से दोनों प्रकार के वाक्य बनाकर पूछ सकता है।
 ### The same word in different roles
 The role depends on the work a word does in the sentence, not on the word itself. The same person can be a son at home and an officer at work.
 ```diagram One word, many roles
@@ -248,6 +361,108 @@ line 10 10 10 510
 line 67 10 67 510
 line 629 10 629 510
 ```
+### आठ parts of speech: हर एक का काम
+अंग्रेज़ी व्याकरण में शब्दों को उनके काम के आधार पर आठ वर्गों में बाँटा जाता है। इन्हें **parts of speech** (शब्द भेद) कहते हैं। पहचान का नियम एक ही है: शब्द को देखकर नहीं, वाक्य में उसका काम देखकर निर्णय कीजिए।
+
+**Noun (संज्ञा)** किसी व्यक्ति, स्थान, वस्तु, भाव या विचार का नाम है: Meera, Jaipur, water, honesty, committee। पहचान: इसके पहले a, an, the, my, this लग सकते हैं और यह वाक्य का subject या object बन सकता है। Noun के पाँच प्रकार पढ़ाए जाते हैं: proper noun (व्यक्तिवाचक: Ajmer, Chambal), common noun (जातिवाचक: city, river), collective noun (समूहवाचक: committee, army, jury, team), material noun (द्रव्यवाचक: gold, water, marble) और abstract noun (भाववाचक: honesty, poverty, childhood)। Countable nouns गिने जा सकते हैं (a book, two books), uncountable nouns नहीं (water, information, advice, furniture, luggage, news)। Uncountable nouns के साथ a/an और plural नहीं लगता: "a piece of advice", "an item of news"।
+
+**Pronoun (सर्वनाम)** noun के स्थान पर आता है ताकि बार-बार नाम न दोहराना पड़े: he, she, it, they, this, who, himself। Personal pronoun के subject रूप (I, we, he, she, they) और object रूप (me, us, him, her, them) अलग हैं, और preposition या verb के बाद object रूप आता है: "Give it to him," "He invited us." Reflexive pronoun (myself, himself) तब आता है जब कर्ता और कर्म एक हों: "He hurt himself." इन्हें "मैं" के स्थान पर विनम्रता दिखाने के लिए नहीं लिखना चाहिए: "Myself Ramesh" गलत है, "I am Ramesh" सही है।
+
+**Adjective (विशेषण)** noun की विशेषता या संख्या बताता है: a *dry* region, *five* districts, *this* file। प्रायः यह noun से पहले आता है, या "is/are" के बाद: "The land is *dry*." Adjective की तीन अवस्थाएँ (degrees) हैं: positive (tall), comparative (taller), superlative (tallest)। दो की तुलना में comparative और than, दो से अधिक में superlative और the: "Jaisalmer is hotter than Udaipur," "Rajasthan is the largest state of India." लम्बे शब्दों में more/most लगता है: more beautiful, most important। दोहरी तुलना गलत है: "more better", "most cleverest" नहीं लिखते।
+
+**Verb (क्रिया)** काम या होने की अवस्था बताता है: run, write, is, become, seem। वाक्य में verb न हो तो वाक्य पूरा नहीं होता। Verb के तीन मुख्य रूप याद रखिए: base (write), past (wrote), past participle (written)। Regular verbs में -ed लगता है (worked, worked), irregular verbs के रूप याद करने पड़ते हैं (go, went, gone; begin, began, begun; lay, laid, laid; lie, lay, lain)। **Adverb (क्रिया विशेषण)** verb, adjective या दूसरे adverb की विशेषता बताता है, अर्थात कैसे, कब, कहाँ, कितना: He spoke *softly*. She is *very* honest. He came *yesterday*. **Preposition** noun से पहले आकर सम्बन्ध बताता है: *on* the table। **Conjunction (समुच्चयबोधक)** दो शब्दों या वाक्यों को जोड़ता है: and, but, or, because, although, if, when। **Interjection (विस्मयादिबोधक)** भाव का अचानक उद्गार है: Oh! Alas! Hurrah! Well!
+
+### एक ही शब्द अलग भूमिका में कैसे आता है
+अंग्रेज़ी में बहुत से शब्द बिना रूप बदले कई भूमिकाएँ निभाते हैं। हिन्दी में भी ऐसा होता है: "पानी" noun है, पर "पानी देना" में वह क्रिया का भाग बन जाता है। अंग्रेज़ी में यह अधिक होता है क्योंकि वहाँ शब्द के अंत में प्रायः कोई चिह्न नहीं लगता। इसलिए परीक्षा में "Use the following words as two different parts of speech" जैसा प्रश्न आता है, और ऊपर की तालिका इसी के लिए है।
+
+पहचान के लिए चार प्रश्न पूछिए। (1) क्या यह किसी चीज़ का नाम है और इसके पहले "a/the" लग सकता है? तो noun। (2) क्या यह काम बता रहा है और tense के साथ बदल रहा है (water, watered, watering)? तो verb। (3) क्या यह किसी noun के ठीक पहले खड़ा होकर उसकी विशेषता बता रहा है? तो adjective। (4) क्या यह बता रहा है कि काम कैसे, कब, कहाँ हुआ, और इसके बाद कोई noun नहीं आ रहा? तो adverb। अगर इसके बाद noun आ रहा है और यह सम्बन्ध बता रहा है, तो preposition। अगर इसके बाद पूरा clause (subject और verb) आ रहा है, तो conjunction।
+
+**Preposition, adverb और conjunction का अंतर** सबसे अधिक भ्रम पैदा करता है, क्योंकि after, before, since, till, until, down, up, in, out, round जैसे शब्द तीनों बन सकते हैं।
+- "He came *before* noon." यहाँ before के बाद noun "noon" है, इसलिए preposition।
+- "I have seen him *before*." इसके बाद कुछ नहीं, यह केवल "कब" बता रहा है, इसलिए adverb।
+- "Finish the work *before* he comes." इसके बाद पूरा clause "he comes" है, इसलिए conjunction।
+- "He has lived here *since* 2015" (preposition), "I have not seen him *since*" (adverb), "*Since* you are tired, take rest" (conjunction, अर्थ "क्योंकि")।
+- "He walked *down* the hill" (preposition), "Sit *down*" (adverb), "the *down* train" (adjective), "the ups and *downs* of life" (noun)।
+
+**अन्य परीक्षा-प्रिय शब्द, वाक्य सहित:**
+- **light:** "Switch on the light" (noun). "Light the lamp" (verb). "a light bag" (adjective). "Travel light" (adverb, कम सामान के साथ)।
+- **past:** "Forget the past" (noun). "the past week" (adjective). "He walked past the school" (preposition). "The bus went past" (adverb)।
+- **mean:** "Do not be mean" (adjective, नीच या कंजूस). "What do you mean?" (verb). "the mean of these numbers" (noun, औसत)।
+- **near:** "He lives near the fort" (preposition). "Winter is drawing near" (adverb). "a near relative" (adjective). "The ship neared the coast" (verb)।
+- **while:** "Wait for a while" (noun). "He fell asleep while reading" (conjunction). "They whiled away the evening" (verb, समय बिताना)।
+- **enough:** "We have enough food" (adjective). "He is old enough to vote" (adverb). "Enough has been said" (pronoun)।
+- **only:** "the only son" (adjective). "He only smiled" (adverb). "I would go, only I am busy" (conjunction, अर्थ "पर")।
+- **all:** "All the students came" (adjective). "All is well" (pronoun). "He was all alone" (adverb)।
+- **up:** "Go up the stairs" (preposition). "Stand up" (adverb). "the up train" (adjective). "ups and downs" (noun)।
+- **better:** "a better plan" (adjective). "She sings better now" (adverb). "Respect your betters" (noun, अपने से बड़े). "He bettered his record" (verb)।
+- **iron:** "Iron is a metal" (noun). "Iron the shirt" (verb). "an iron will" (adjective)।
+- **open:** "an open door" (adjective). "Open the window" (verb). "in the open" (noun, खुले स्थान में)।
+- **long:** "a long road" (adjective). "Have you waited long?" (adverb). "We long for peace" (verb, लालायित होना)।
+- **present:** "the present situation" (adjective). "He gave me a present" (noun). "The minister will present the budget" (verb; उच्चारण में ज़ोर बदलता है)।
+- **like:** "He runs like a horse" (preposition). "I like mangoes" (verb). "people of like mind" (adjective, समान). "his likes and dislikes" (noun)।
+- **that:** "That book is old" (adjective). "That is my office" (pronoun). "He said that he was ill" (conjunction). "The man that came yesterday" (relative pronoun)।
+- **as:** "He works as a clerk" (preposition). "As he was late, he missed the bus" (conjunction). "He is as tall as his father" (पहला as adverb)।
+- **what:** "What is this?" (pronoun). "What time is it?" (adjective). "What! You failed?" (interjection)।
+
+### Noun से verb और adjective बनने के संकेत
+कई बार एक ही मूल से बने अलग-अलग रूप होते हैं, और परीक्षा में सही रूप चुनना होता है। शब्द के अंत (suffix) से parts of speech का अनुमान लगता है। -tion, -ment, -ness, -ity, -ance, -ence प्रायः noun बनाते हैं: decision, development, kindness, ability, assistance, difference। -ful, -less, -ous, -ive, -able, -al, -ic प्रायः adjective बनाते हैं: useful, careless, dangerous, active, reliable, national, historic। -ise/-ize, -en, -ify प्रायः verb बनाते हैं: modernise, widen, simplify। -ly प्रायः adverb बनाता है: quickly, honestly।
+
+पर सावधान: -ly वाले कुछ शब्द adjective हैं: friendly, lovely, lonely, costly, ugly, likely, elderly। इसलिए "He spoke friendly" गलत है, "He spoke in a friendly manner" सही है। कुछ शब्द adverb और adjective दोनों एक ही रूप में हैं: fast, hard, late, early, high, straight। ध्यान दें कि "hardly" का अर्थ "hard" से अलग है: "He works hard" (मेहनत से), "He hardly works" (मुश्किल से ही काम करता है)। इसी तरह "late" (देर से) और "lately" (हाल ही में): "He came late," "I have not seen him lately."
+
+**Adjective और adverb की सामान्य गलती:** feel, look, seem, smell, taste, sound, appear, become जैसी linking verbs के बाद adjective आता है, adverb नहीं, क्योंकि ये subject की अवस्था बताती हैं, काम का तरीका नहीं। "The food tastes good" सही, "tastes well" गलत। "She looks happy" सही, "looks happily" गलत। "I feel bad about it" सही। पर जब verb सचमुच काम हो तो adverb आता है: "She looked carefully at the file" (ध्यान से देखा)।
+
+**शब्द-रूप की शृंखला मन में रखें:** decide (verb), decision (noun), decisive (adjective), decisively (adverb)। इसी तरह: succeed, success, successful, successfully; differ, difference, different, differently; produce, production, productive, productively; beauty (noun), beautify (verb), beautiful (adjective), beautifully (adverb)। परीक्षा में "He was ___ in his work (success)" जैसा प्रश्न आए तो देखिए खाली जगह "was" के बाद है, इसलिए adjective चाहिए: successful।
+
+**Gerund और participle:** verb का -ing रूप भी दो काम करता है। जब वह noun का काम करे तो **gerund** कहलाता है: "Swimming is good exercise" (यहाँ swimming subject है)। जब adjective का काम करे तो **participle**: "a swimming pool" या "the running water"। "I saw a boy swimming in the lake" में swimming लड़के की अवस्था बता रहा है, इसलिए participle। औपचारिक अंग्रेज़ी में gerund से पहले possessive रूप आता है: "I object to his coming late."
+
+### याद रखने के सूत्र
+- **AT बिन्दु, ON दिन, IN डिब्बा:** at 5, on Monday, in July।
+- **SINCE कब से, FOR कितनी देर:** since Monday, for three days।
+- **BY से पहले, UNTIL तक लगातार।**
+- **IN अंदर ठहरा, INTO अंदर गया।**
+- **BETWEEN दो, AMONG बहुत।** besides = भी (s = साथ में और)।
+- **Latin वाले -or शब्दों के साथ TO:** senior, junior, superior, inferior, prior, prefer।
+- **Verb सीधा, noun के साथ preposition:** discuss the plan, discussion on the plan।
+- **Parts of speech शब्द से नहीं, काम से:** बाद में noun हो तो preposition, clause हो तो conjunction, कुछ न हो तो adverb।
+- **Linking verb के बाद adjective:** looks happy, tastes good, feels bad।
+- **accused OF, charged WITH; died OF disease, FROM wound।**
+
+### आम भ्रम
+- "He is living here since five years" में दो गलतियाँ हैं। "five years" अवधि है, इसलिए for; और अतीत से अब तक चल रहे काम के लिए present perfect continuous: "He has been living here for five years."
+- "Accused for" और "charged of" दोनों गलत हैं। सही: accused **of**, charged **with**।
+- "He is senior than me" गलत है; "senior to me" सही है।
+- "I prefer tea than coffee" गलत है; "I prefer tea to coffee" सही है।
+- "Between you and I" गलत है; "between you and me" सही है, क्योंकि preposition के बाद object रूप आता है।
+- "He died with cholera" गलत है; "He died of cholera" सही है।
+- "On last Sunday" गलत है; "last Sunday" सही है।
+- "Look forward to meet you" गलत है; "look forward to meeting you" सही है।
+- "Fast" से "fastly" नहीं बनता; "He runs fast" सही है।
+- "Hardly" का अर्थ "कठोरता से" नहीं, "मुश्किल से ही" है।
+- "Informations", "advices", "furnitures", "luggages" गलत हैं; ये uncountable हैं।
+
+### मेन्स उत्तर का मॉडल: prepositions और parts of speech
+**प्रश्न (भाग A का नमूना):** (a) Fill in the blanks with suitable prepositions. (b) Use each word as two different parts of speech.
+
+**(a) रिक्त स्थान, कारण सहित:**
+1. The Collector was angry ___ the clerk ___ his negligence. → **with, for** (व्यक्ति के साथ with; कारण के लिए for)।
+2. The meeting will start ___ 11 a.m. ___ Monday. → **at, on** (घड़ी का समय at, दिन on)।
+3. He has been working in this office ___ 2019. → **since** (आरम्भ बिन्दु)।
+4. The relief material was distributed ___ the flood victims. → **among** (दो से अधिक)।
+5. You must comply ___ the orders of the court. → **with**।
+6. She is not used ___ working late. → **to** (to के बाद -ing)।
+7. The thief jumped ___ the river. → **into** (गति)।
+8. The report must reach us ___ Friday. → **by** (अंतिम सीमा)।
+9. He is junior ___ me by two years. → **to**।
+10. The village is famous ___ its stepwell. → **for**।
+
+**(b) दो parts of speech में प्रयोग:**
+- **Fast:** The Jain monk kept a long fast. (noun) / The express is a fast train. (adjective)
+- **Round:** The officer went round the camp. (preposition) / We sat at a round table. (adjective)
+- **Still:** The night was still. (adjective) / Is he still in the office? (adverb)
+- **Since:** He has been absent since Tuesday. (preposition) / Since it was raining, the match was put off. (conjunction)
+- **Back:** He came back late. (adverb) / The whole village backed the plan. (verb)
+
+**लिखने का तरीका:** हर वाक्य छोटा और साफ़ रखें। कोष्ठक में part of speech लिखें। एक ही भूमिका के दो वाक्य न बनाएँ; "a fast train" और "a fast bus" दोनों में fast adjective ही है। परीक्षक यही देखता है कि भूमिका सचमुच बदली है या नहीं।
 ### Practice
 Fill in: (1) He has been living here ___ 2015. (2) She is senior ___ me. (3) The committee consists ___ five members. (4) He was prevented ___ voting. (5) Distribute the food ___ the two brothers.
 **Answers:** since, to, of, from, between.
@@ -361,6 +576,66 @@ line 167 10 167 758
 line 357 10 357 758
 line 628 10 628 758
 ```
+### Phrasal verb क्या है और क्यों बनता है
+**Phrasal verb** एक verb और एक छोटे शब्द (adverb particle या preposition: up, down, off, out, in, on, over, away, back, through) का मेल है, जिसका अर्थ प्रायः दोनों शब्दों के अलग अर्थ जोड़ने से नहीं निकलता। "Give" का अर्थ है देना, "up" का अर्थ है ऊपर, पर "give up" का अर्थ है छोड़ देना। "Put" रखना है, "off" दूर, पर "put off" का अर्थ है टाल देना। इसलिए phrasal verb को एक नया शब्द मानकर सीखना चाहिए।
+
+अंग्रेज़ी में phrasal verbs इसलिए अधिक हैं क्योंकि मूल अंग्रेज़ी (Anglo-Saxon) शब्द छोटे थे, और नए अर्थ बनाने के लिए उनके साथ particle जोड़े गए। लैटिन से आए लम्बे शब्दों के स्थान पर बोलचाल में यही चलते हैं: postpone के स्थान पर put off, investigate के स्थान पर look into, tolerate के स्थान पर put up with, abolish के स्थान पर do away with। सरकारी और औपचारिक लेखन में प्रायः लैटिन वाले शब्द लिखे जाते हैं, पर परीक्षा में phrasal verb का अर्थ और प्रयोग दोनों पूछे जाते हैं।
+
+**Separable और inseparable:** कुछ phrasal verbs के बीच object आ सकता है: "Put off the meeting" या "Put the meeting off"। जब object pronoun हो तो वह बीच में ही आता है: "Put it off" (Put off it गलत)। ऐसे verbs को separable कहते हैं: put off, call off, turn down, bring up, carry out, set up, take over, give up। कुछ verbs के बीच object नहीं आता: "look after the child" (look the child after गलत), "come across an old letter", "get over the shock", "run into a friend"। इन्हें inseparable कहते हैं। कुछ phrasal verbs object लेते ही नहीं (intransitive): "The car broke down," "The plane took off," "Prices went up."
+
+**तीन शब्दों वाले phrasal verbs** हमेशा inseparable होते हैं: put up with, look forward to, make up for, run out of, cut down on, do away with, get along with, keep up with, look down upon, come up with। "She came up with a new idea" अर्थात नया विचार सुझाया। "We have run out of funds" अर्थात धन समाप्त हो गया।
+
+**एक phrasal verb, कई अर्थ:** कई phrasal verbs के एक से अधिक अर्थ होते हैं, और वाक्य से अर्थ तय होता है।
+- **take off:** विमान का उड़ना ("The plane took off at six"); कपड़े उतारना ("Take off your shoes"); अचानक सफल होना ("The scheme took off quickly")।
+- **make out:** समझ पाना ("I cannot make out his handwriting"); चेक या दस्तावेज़ बनाना ("Make out a cheque")।
+- **bring up:** पालना ("She was brought up in Barmer"); कोई विषय उठाना ("He brought up the water issue in the meeting")।
+- **turn up:** आ पहुँचना ("Only ten members turned up"); आवाज़ बढ़ाना ("Turn up the volume")।
+- **put up:** ठहरना ("We put up at a dharamshala"); लगाना ("Put up a notice"); प्रस्तुत करना ("put up the file to the Collector", सरकारी प्रयोग)।
+- **give away:** मुफ़्त बाँटना ("He gave away his land to the school"); भेद खोलना ("Do not give away the secret")।
+- **break down:** मशीन का खराब होना ("The bus broke down"); भावुक होकर रो पड़ना ("She broke down on hearing the news"); आँकड़ों को भागों में बाँटना ("Break down the budget by district")।
+
+### कुछ और phrasal verbs, अर्थ और वाक्य सहित
+- **back out:** वादे से पीछे हटना। "The contractor backed out at the last moment."
+- **bear out:** पुष्टि करना। "The facts bear out his statement."
+- **break into:** सेंध लगाना। "Thieves broke into the shop."
+- **break up:** समाप्त होना या बिखरना। "The meeting broke up without a decision."
+- **bring out:** प्रकाशित करना या स्पष्ट करना। "The department brought out a new booklet."
+- **call for:** आवश्यकता होना या माँगना। "The situation calls for patience." "The office called for tenders."
+- **call on:** मिलने जाना। "The minister called on the Governor."
+- **carry on:** जारी रखना। "Carry on with your work."
+- **come about:** घटित होना। "How did this change come about?"
+- **come off:** सफलतापूर्वक होना। "The plan did not come off."
+- **fall out:** झगड़ा होना। "The two partners fell out over money."
+- **fall through:** असफल होना (योजना)। "The deal fell through."
+- **get along with:** मेल से रहना। "He gets along with his colleagues."
+- **go through:** ध्यान से पढ़ना या कठिनाई सहना। "Go through the file before signing." "The family went through hard times."
+- **hold up:** रोकना या देर करना। "The traffic was held up by the procession."
+- **keep up with:** बराबरी बनाए रखना। "Small farmers cannot keep up with rising costs."
+- **look down upon:** तुच्छ समझना। "Never look down upon the poor."
+- **look up to:** आदर करना। "The villagers look up to their teacher."
+- **look up:** शब्दकोश आदि में ढूँढना। "Look up the word in a dictionary."
+- **pass away:** मृत्यु होना (विनम्र प्रयोग)। "His father passed away last year."
+- **pull down:** गिरा देना। "The old building was pulled down."
+- **see off:** विदा करना। "We went to the station to see him off."
+- **set in:** आरम्भ होकर टिक जाना (प्रायः बुरी चीज़)। "The monsoon has set in." "Decay had set in."
+- **stand by:** साथ देना। "Stand by your friends in difficulty."
+- **stand for:** प्रतीक होना या समर्थन करना। "RPSC stands for Rajasthan Public Service Commission."
+- **take after:** किसी जैसा दिखना या होना (परिवार में बड़ों जैसा)। "She takes after her mother."
+- **take up:** कोई काम या विषय आरम्भ करना। "He took up farming after retirement."
+- **wear out:** घिस जाना या थका देना। "The shoes wore out." "The long journey wore us out."
+- **brush up:** भूली हुई चीज़ दोबारा ताज़ा करना। "Brush up your grammar before the exam."
+- **wind up:** समेटना या बंद करना। "The company wound up its business."
+- **lay off:** नौकरी से निकालना (काम न होने पर)। "The mill laid off two hundred workers."
+- **pull through:** संकट से उबर जाना। "The patient pulled through."
+
+### Phrasal verbs सीखने और लिखने का तरीका
+phrasal verbs को particle के अनुसार समूह बनाकर सीखें, क्योंकि particle का एक मोटा भाव होता है। **up** में प्रायः पूरा करना या बढ़ना है (eat up, use up, fill up, go up)। **down** में कम होना, नीचे आना या लिख लेना है (cut down, come down, write down, note down)। **off** में अलग होना या समाप्त होना है (call off, switch off, set off, take off)। **out** में बाहर निकलना, समाप्त होना या पूरी तरह करना है (carry out, run out, find out, work out, point out)। यह भाव हर बार सटीक नहीं होता, पर अनुमान लगाने में सहायता करता है।
+
+परीक्षा में अर्थ लिखने के साथ वाक्य बनाने को कहा जाए तो ऐसा वाक्य बनाइए जिससे अर्थ स्वयं स्पष्ट हो। "He put off" जैसा अधूरा वाक्य नहीं; "Because of heavy rain, the Gram Sabha was put off to next Monday" जैसा पूरा वाक्य, जिसमें कारण और परिणाम दोनों दिखें। tense का ध्यान रखें: phrasal verb में verb वाला भाग ही बदलता है (give up, gave up, given up; carry out, carried out)।
+
+**Call off और put off का अंतर:** call off = रद्द करना, बात समाप्त। put off = आगे के लिए टालना, बात बाद में होगी। "The strike was called off" (हड़ताल समाप्त)। "The exam was put off by a week" (परीक्षा एक सप्ताह बाद होगी)। **Give in और give up:** give in = दबाव में झुक जाना; give up = छोड़ देना या हार मान लेना। **Look after, look into, look for:** look after = देखभाल करना, look into = जाँच करना, look for = ढूँढना। **Turn down और turn up:** turn down = अस्वीकार करना या आवाज़ धीमी करना; turn up = पहुँचना या आवाज़ तेज़ करना।
+
+**औपचारिक लेखन में बराबर के शब्द:** सरकारी पत्र या रिपोर्ट में बोलचाल के phrasal verb के स्थान पर प्रायः एक औपचारिक शब्द अच्छा लगता है। put off = postpone, call off = cancel, look into = examine या investigate, carry out = conduct या execute, set up = establish, do away with = abolish, turn down = reject, bring about = cause, find out = ascertain, point out = indicate, take over = assume charge, make up for = compensate। उदाहरण के लिए रिपोर्ट में "The meeting was postponed" और "The committee will examine the matter" अधिक उपयुक्त है, जबकि elaboration या पत्र के सरल भाग में phrasal verb भी पूरी तरह शुद्ध है। दोनों रूप जानने से precis और translation में भी सही शब्द चुनना आसान होता है।
 ### Idioms
 ```diagram Useful idioms
 size 632
@@ -433,6 +708,53 @@ line 311 10 311 622
 line 629 10 629 622
 ```
 In the exam, **show** the meaning in your sentence: "The officer left no stone unturned and found the missing child within a day."
+### Idiom क्या है और इसका प्रयोग कैसे करें
+**Idiom** (मुहावरा) शब्दों का ऐसा समूह है जिसका अर्थ उसके शब्दों के सीधे अर्थ से अलग होता है। "To kick the bucket" का अर्थ बाल्टी को लात मारना नहीं, मर जाना है। हिन्दी में भी ऐसा ही है: "आँखों का तारा" का अर्थ प्रिय व्यक्ति है, आँख का कोई अंग नहीं। मुहावरे भाषा में रंग और संक्षेप लाते हैं। एक मुहावरा पूरे वाक्य का भाव कह देता है।
+
+मुहावरे का रूप स्थिर (fixed) होता है। उसके शब्द बदले नहीं जा सकते। "A white elephant" को "a white horse" या "a big elephant" नहीं लिखा जा सकता। "To burn the midnight oil" को "to burn the night oil" नहीं लिखते। केवल verb का tense और pronoun बदलते हैं: "He burnt the midnight oil," "They will leave no stone unturned," "She turned a deaf ear to my request." परीक्षा में अक्सर मुहावरे का एक शब्द बदलकर गलत विकल्प बनाए जाते हैं, इसलिए ठीक रूप याद रखें।
+
+**मुहावरे और लोकोक्ति (proverb) का अंतर:** idiom वाक्य का एक भाग होता है और अकेले पूरा अर्थ नहीं देता ("to bell the cat")। proverb अपने आप में पूरा वाक्य और एक सीख होता है: "A stitch in time saves nine," "All that glitters is not gold," "Where there is a will, there is a way." RAS में elaboration के विषय प्रायः proverbs होते हैं, जबकि भाग A में idioms का अर्थ और प्रयोग पूछा जाता है।
+
+परीक्षा में दो प्रकार के प्रश्न आते हैं: (1) मुहावरे का अर्थ चुनना या लिखना, (2) मुहावरे का वाक्य में प्रयोग। वाक्य में प्रयोग करते समय ऐसा संदर्भ दीजिए कि अर्थ स्पष्ट दिखे। "He is a white elephant" कमज़ोर वाक्य है। "The new stadium, built at a huge cost but seldom used, has become a white elephant for the municipality" अच्छा वाक्य है, क्योंकि "huge cost" और "seldom used" अर्थ को खोलते हैं। मुहावरे को उद्धरण चिह्न में या रेखांकित करके लिखें ताकि परीक्षक तुरंत देख ले।
+
+### और idioms, अर्थ और वाक्य सहित
+- **a bolt from the blue:** अचानक आई बुरी खबर। "The news of the factory closure came as a bolt from the blue."
+- **the apple of one's eye:** अत्यंत प्रिय। "The youngest son is the apple of his mother's eye."
+- **at sixes and sevens:** अस्त-व्यस्त। "After the flood, the office records were at sixes and sevens."
+- **to bell the cat:** जोखिम का काम अपने सिर लेना। "Everyone complained about the corrupt contractor, but no one dared to bell the cat."
+- **to break the ice:** झिझक तोड़कर बात आरम्भ करना। "The teacher told a joke to break the ice."
+- **by hook or by crook:** किसी भी तरह से (उचित या अनुचित)। "He wanted the contract by hook or by crook."
+- **by leaps and bounds:** बहुत तेज़ी से। "Solar power in Rajasthan has grown by leaps and bounds."
+- **to blow one's own trumpet:** अपनी प्रशंसा स्वयं करना। "A good officer lets his work speak and does not blow his own trumpet."
+- **a feather in one's cap:** उपलब्धि जिस पर गर्व हो। "Winning the national award was a feather in the district's cap."
+- **to face the music:** अपने काम का दंड या आलोचना सहना। "The careless engineer had to face the music."
+- **to fish in troubled waters:** दूसरों की परेशानी से लाभ उठाना। "During the riots some people tried to fish in troubled waters."
+- **to make both ends meet:** कठिनाई से गुज़ारा करना। "With rising prices, poor families find it hard to make both ends meet."
+- **to pay lip service:** केवल ज़बानी समर्थन करना। "Many people pay lip service to cleanliness."
+- **to see eye to eye:** पूरी तरह सहमत होना (प्रायः नकारात्मक वाक्य में)। "The two ministers do not see eye to eye on this policy."
+- **to take to one's heels:** भाग जाना। "The thief took to his heels when he saw the police."
+- **to throw cold water on:** उत्साह ठंडा कर देना। "The finance department threw cold water on the plan."
+- **to wash one's dirty linen in public:** निजी झगड़े सबके सामने लाना। "Leaders should not wash their dirty linen in public."
+- **a dark horse:** अप्रत्याशित विजेता। "The young candidate proved a dark horse in the election."
+- **a fair-weather friend:** केवल अच्छे समय का मित्र। "A fair-weather friend leaves you in difficulty."
+- **to have an axe to grind:** अपना स्वार्थ होना। "He supports the road project because he has an axe to grind."
+- **to rest on one's laurels:** पुरानी सफलता पर संतुष्ट होकर मेहनत छोड़ देना। "After clearing the Prelims, do not rest on your laurels."
+- **in hot water:** मुसीबत में। "He landed in hot water for leaking the paper."
+- **under a cloud:** संदेह के घेरे में। "The officer has been under a cloud since the inquiry began."
+- **to cut a sorry figure:** बुरा प्रदर्शन कर लज्जित होना। "The team cut a sorry figure in the final."
+- **to keep the wolf from the door:** भूख और गरीबी को दूर रखना। "He works two jobs to keep the wolf from the door."
+- **to take the bull by the horns:** कठिनाई का साहस से सामना करना। "The new Collector took the bull by the horns and removed the encroachments."
+- **a red letter day:** स्मरणीय, शुभ दिन। "The day the canal water reached the village was a red letter day."
+- **to get into hot water** और **to be in deep water** दोनों का भाव मुसीबत है।
+- **to hold one's tongue:** चुप रहना। "Hold your tongue in the presence of elders."
+- **to smell a rat:** किसी गड़बड़ का संदेह होना। "The auditor smelt a rat when the figures did not match."
+- **to put the cart before the horse:** उलटा क्रम अपनाना। "Building a hospital without doctors is putting the cart before the horse."
+- **an olive branch:** शांति का प्रस्ताव। "The government held out an olive branch to the agitating farmers."
+- **to bury the hatchet:** पुरानी शत्रुता भुला देना। "The two villages buried the hatchet after the panchayat's decision."
+- **a wild goose chase:** व्यर्थ की खोज। "Searching for the file without its number was a wild goose chase."
+- **to be in the same boat:** एक जैसी स्थिति में होना। "In the drought, rich and poor farmers were in the same boat."
+- **to cry wolf:** झूठा खतरा बताना। "If you cry wolf too often, no one will believe you."
+- **to sit on the fence:** किसी पक्ष में न जाना, तटस्थ रहना। "He sat on the fence during the debate."
 ### One-word substitutes
 ```diagram One word for many
 size 768
@@ -518,6 +840,61 @@ line 10 10 10 758
 line 366 10 366 758
 line 629 10 629 758
 ```
+### One-word substitution क्यों और कैसे
+**One-word substitution** का अर्थ है कई शब्दों के एक भाव के स्थान पर एक शब्द रखना। "A person who does not believe in God" के स्थान पर "atheist"। इससे लेखन छोटा और सटीक होता है। precis लिखते समय यही कौशल सबसे अधिक काम आता है, क्योंकि वहाँ शब्द कम करने होते हैं। सरकारी लेखन में भी "The order which was issued earlier and is now cancelled" के स्थान पर "the earlier order, now withdrawn" जैसे छोटे रूप चाहिए।
+
+इन्हें रटने से अच्छा है मूल (root) समझना। अंग्रेज़ी के बहुत से शब्द ग्रीक और लैटिन मूलों से बने हैं। एक मूल से दस शब्द याद हो जाते हैं।
+- **-cracy (शासन):** democracy (जनता का शासन), autocracy (एक व्यक्ति का निरंकुश शासन), bureaucracy (अधिकारियों का शासन), aristocracy (कुलीन वर्ग का शासन), plutocracy (धनिकों का शासन), theocracy (धर्मगुरुओं या धर्म के नाम पर शासन), oligarchy (कुछ लोगों का शासन; यह -archy से बना है)। **monarchy** राजा या रानी का शासन है और **anarchy** शासन का अभाव, अराजकता।
+- **-cide (हत्या):** homicide (मनुष्य की हत्या), suicide (आत्महत्या), patricide (पिता की हत्या), matricide (माता की हत्या), fratricide (भाई की हत्या), infanticide (शिशु की हत्या), regicide (राजा की हत्या), genocide (पूरी जाति या समुदाय का संहार), pesticide (कीट नाशक)।
+- **-logy (अध्ययन):** anthropology (मानव का अध्ययन), archaeology (प्राचीन अवशेषों का अध्ययन), entomology (कीटों का अध्ययन), ornithology (पक्षियों का अध्ययन), seismology (भूकम्पों का अध्ययन), etymology (शब्दों की उत्पत्ति का अध्ययन), pathology (रोगों का अध्ययन), zoology (जंतुओं का अध्ययन)। **numismatics** सिक्कों का अध्ययन है और **philately** डाक टिकट संग्रह; संग्रह करने वाला philatelist।
+- **phil- (प्रेम) और mis- (घृणा):** philanthropist (मानव जाति से प्रेम करने वाला, दानी), misanthrope (मानव जाति से घृणा करने वाला), misogynist (स्त्रियों से घृणा करने वाला), bibliophile (पुस्तक प्रेमी)।
+- **omni- (सब):** omnipotent (सर्वशक्तिमान), omniscient (सर्वज्ञ), omnipresent (सर्वव्यापी), omnivorous (सब कुछ खाने वाला)।
+- **-ible/-able के निषेध रूप:** inaudible (जो सुना न जा सके), invisible (जो दिखाई न दे), illegible (जो पढ़ा न जा सके), inedible (जो खाया न जा सके), invincible (जिसे जीता न जा सके), infallible (जिससे भूल न हो), irreparable (जिसकी मरम्मत न हो सके), inaccessible (जहाँ पहुँचा न जा सके), incurable (जिसका इलाज न हो)।
+
+**व्यक्तियों के लिए:** altruist (दूसरों के हित की सोचने वाला), egoist (केवल अपने बारे में सोचने वाला), pessimist (निराशावादी), optimist (आशावादी), cynic (हर किसी की नीयत पर संदेह करने वाला), sceptic (बातों पर सहज विश्वास न करने वाला), hypocrite (कहे कुछ, करे कुछ), polyglot (अनेक भाषाएँ जानने वाला), bilingual (दो भाषाएँ बोलने वाला), novice (नौसिखिया), veteran (लम्बे अनुभव वाला), connoisseur (कला या स्वाद का पारखी), contemporary (एक ही समय में रहने वाले), émigré/emigrant (देश छोड़कर जाने वाला), immigrant (दूसरे देश से आकर बसने वाला), refugee (शरणार्थी), celibate (अविवाहित रहने का व्रत लेने वाला), teetotaller (मदिरा न पीने वाला), vegetarian (शाकाहारी), insolvent (कर्ज़ न चुका सकने वाला), honorary (बिना वेतन पद पर काम करने वाला), posthumous (मृत्यु के बाद मिला, जैसे posthumous award)।
+
+**स्थानों के लिए:** orphanage (अनाथालय), granary (अन्न भंडार), arsenal (शस्त्र भंडार), aviary (पक्षी घर), apiary (मधुमक्खी पालन स्थल), archives (पुराने अभिलेखों का संग्रह स्थान), mint (सिक्के बनाने का स्थान), dispensary (दवा देने का स्थान), observatory (वेधशाला; जयपुर का जंतर मंतर एक प्राचीन observatory है), cemetery (कब्रिस्तान), crematorium (शवदाह गृह), hangar (विमान रखने का स्थान), sanatorium (रोगियों के स्वास्थ्य-लाभ का स्थान), museum (संग्रहालय)।
+
+**प्रशासन और विधि के शब्द:** affidavit (शपथ पत्र), alibi (घटना के समय कहीं और होने का बचाव), amnesty (सामूहिक क्षमा), arbitration (बाहरी व्यक्ति द्वारा विवाद का निपटारा), ex officio (पद के कारण; जैसे Collector is ex officio chairman), ultra vires (अधिकार क्षेत्र से बाहर), sinecure (बिना काम का, वेतन वाला पद), quorum (बैठक के लिए आवश्यक न्यूनतम सदस्य संख्या), unanimous (सर्वसम्मत), ad hoc (किसी विशेष काम के लिए अस्थायी), interim (अंतरिम), verbatim (शब्दशः), memorandum (ज्ञापन), agenda (बैठक की कार्यसूची), minutes (बैठक की कार्यवाही का लिखित विवरण)।
+
+**अन्य परीक्षा-प्रिय:** autobiography (आत्मकथा), biography (किसी और का जीवन चरित), anonymous (जिसका लेखक अज्ञात हो), pseudonym (उपनाम, लेखक का कल्पित नाम), epitaph (कब्र पर लिखा लेख), epidemic (एक क्षेत्र में फैला रोग), pandemic (विश्व भर में फैला रोग), endemic (किसी क्षेत्र में स्थायी रूप से पाया जाने वाला रोग), contagious (छूने से फैलने वाला), panacea (हर रोग की दवा), fatal (घातक), annual (वार्षिक), biennial (दो वर्ष में एक बार), centenary (सौ वर्ष पूरे होने का उत्सव), monotonous (एकरस, उबाऊ), obsolete (प्रचलन से बाहर), utopia (आदर्श पर काल्पनिक स्थान), irrelevant (असंगत), indispensable (जिसके बिना काम न चले), eligible (योग्य, पात्र), versatile (अनेक कामों में निपुण), unprecedented (जो पहले कभी न हुआ हो)।
+
+### Words often confused: अंतर का कारण
+अंग्रेज़ी में बहुत से शब्द उच्चारण में लगभग समान हैं पर वर्तनी और अर्थ में अलग। इन्हें **homophones** (समान ध्वनि वाले शब्द) या paronyms कहते हैं। परीक्षा में इनसे रिक्त स्थान और वाक्य शुद्धि दोनों के प्रश्न आते हैं। नीचे तालिका के जोड़ों के साथ कुछ और जोड़े, वाक्य सहित, दिए गए हैं। हर जोड़े में यह भी देखिए कि कौन-सा शब्द noun है और कौन-सा verb, क्योंकि अनेक जोड़ों का अंतर इसी से समझ आता है।
+
+- **advice/advise और practice/practise:** ब्रिटिश अंग्रेज़ी में c वाला रूप noun है और s वाला verb। "I need your advice. Please advise me." "Practice makes perfect. Practise daily." (अमेरिकी अंग्रेज़ी में practice दोनों है; भारत में ब्रिटिश रूप पढ़ाया जाता है।) **licence/license** भी इसी तरह है: licence noun, license verb।
+- **affect/effect:** affect verb (प्रभावित करना), effect noun (परिणाम)। "Drought affects crops. The effect of drought is hunger." effect verb के रूप में दुर्लभ है और उसका अर्थ है "लागू करना": "to effect a change"।
+- **access/excess:** access = पहुँच ("access to clean water"), excess = अधिकता ("excess of rain")।
+- **allusion/illusion:** allusion = अप्रत्यक्ष संकेत, illusion = भ्रम। "The speech contained an allusion to the Gita." "A mirage is an optical illusion."
+- **breath/breathe:** breath noun (साँस), breathe verb (साँस लेना)। "Take a deep breath. Breathe slowly."
+- **cease/seize:** cease = बंद करना ("cease fire"), seize = ज़ब्त करना ("The police seized the illegal liquor")।
+- **credible/creditable/credulous:** credible = विश्वसनीय (a credible witness), creditable = प्रशंसनीय (a creditable performance), credulous = जल्दी विश्वास कर लेने वाला (credulous villagers were cheated)।
+- **deceased/diseased:** deceased = मृत ("the deceased employee's family"), diseased = रोगी ("diseased plants")।
+- **dependant/dependent:** ब्रिटिश प्रयोग में dependant noun (आश्रित व्यक्ति), dependent adjective (निर्भर)। "Pension is given to the dependants." "He is dependent on his son."
+- **desert/dessert:** desert = मरुस्थल (the Thar Desert) या छोड़ देना (to desert); dessert = भोजन के बाद मिठाई।
+- **elicit/illicit:** elicit = निकलवाना ("to elicit information"), illicit = अवैध ("illicit liquor")।
+- **emigrant/immigrant:** emigrant अपने देश से बाहर जाता है, immigrant दूसरे देश में आता है। एक ही व्यक्ति भारत के लिए emigrant और अमेरिका के लिए immigrant होगा।
+- **farther/further:** farther = अधिक दूर (दूरी), further = आगे का, अतिरिक्त ("further orders", "until further notice")।
+- **human/humane:** human = मानवीय (मनुष्य सम्बन्धी), humane = दयालु। "Every human being deserves humane treatment."
+- **imaginary/imaginative:** imaginary = काल्पनिक (an imaginary line), imaginative = कल्पनाशील (an imaginative writer)।
+- **industrial/industrious:** industrial = उद्योग सम्बन्धी (industrial area), industrious = परिश्रमी (an industrious farmer)।
+- **judicial/judicious:** judicial = न्याय या न्यायालय सम्बन्धी (judicial inquiry), judicious = विवेकपूर्ण (judicious use of funds)।
+- **lie/lay:** lie (lay, lain) = लेटना, बिना object; lay (laid, laid) = रखना, object के साथ। "He lay on the bed." "She laid the file on the table." lie (lied, lied) = झूठ बोलना।
+- **momentary/momentous:** momentary = क्षणिक, momentous = अत्यंत महत्वपूर्ण ("a momentous decision")।
+- **precede/proceed:** precede = पहले आना ("Prelims precede Mains"), proceed = आगे बढ़ना ("Proceed with the work")।
+- **respectfully/respectively:** respectfully = आदर से, respectively = क्रमशः। "Ram and Shyam got first and second ranks respectively."
+- **sensible/sensitive:** sensible = समझदार, sensitive = संवेदनशील। "a sensible decision", "a sensitive issue"।
+- **their/there/they're:** their = उनका, there = वहाँ, they're = they are।
+- **waive/wave:** waive = छूट देना ("The fee was waived"), wave = लहर या हाथ हिलाना।
+- **weather/whether:** weather = मौसम, whether = कि क्या ("I do not know whether he will come")।
+- **venal/venial:** venal = भ्रष्ट, घूस से बिकने वाला; venial = क्षम्य (छोटी गलती)।
+- **canon/cannon:** canon = नियम या मान्य ग्रंथ, cannon = तोप।
+- **compliment/complement:** compliment = प्रशंसा; complement = पूरक। "Rail and road complement each other."
+- **later/latter:** later = बाद में (समय), latter = दो में से दूसरा। "Of tea and coffee, I prefer the latter."
+- **official/officious:** official = सरकारी, officious = दूसरों के काम में ज़बरदस्ती दखल देने वाला।
+- **quiet/quite:** quiet = शांत, quite = काफ़ी या पूरी तरह।
+- **story/storey:** story = कहानी, storey = इमारत की मंज़िल (ब्रिटिश वर्तनी)।
+- **beside/besides, loose/lose, principal/principle, stationary/stationery** तालिका में दिए गए हैं; इन्हें वाक्य बनाकर दोहराएँ।
 ### Words often confused
 ```diagram Confused pairs
 size 700
@@ -598,6 +975,47 @@ line 629 10 629 690
 ```
 **Memory tricks:** station**e**ry has **e** for envelope. The princi**pal** is your **pal**. **A**ffect is the **A**ction, **e**ffect is the **e**nd result.
 **Sentence practice:** "A judge must be disinterested, but never uninterested." "The floods affected forty villages, and the effects lasted for years."
+### याद रखने के सूत्र
+- **Phrasal verb = नया शब्द:** give up (छोड़ना), give in (झुकना), give away (बाँटना या भेद खोलना)।
+- **Call off रद्द, put off टाला; look after देखभाल, look into जाँच, look for खोज।**
+- **Pronoun बीच में:** put it off, turn it down (put off it नहीं)।
+- **Idiom का रूप जमा हुआ:** शब्द नहीं बदलते, केवल tense बदलता है।
+- **मूल से शब्द:** -cracy शासन, -cide हत्या, -logy अध्ययन, phil- प्रेम, mis- घृणा, omni- सब।
+- **Noun में c, verb में s:** advice/advise, practice/practise, licence/license।
+- **emigrant = exit (e = बाहर), immigrant = in (अंदर)।**
+- **dessert में दो s = sweet stuff;** desert में एक s = sand।
+- **principal में pal (मित्र, प्रधानाचार्य); principle = rule (दोनों le पर खत्म)।**
+- **Precede = pre (पहले), proceed = pro (आगे)।**
+
+### आम भ्रम
+- **disinterested** का अर्थ "रुचि न होना" नहीं, "निष्पक्ष" है; रुचि न होने के लिए **uninterested**।
+- **lay और lie:** "I laid down to rest" गलत, "I lay down to rest" सही (lie का past lay)। "Lay the book on the table" सही।
+- **economic** अर्थव्यवस्था से सम्बन्धित (economic policy), **economical** मितव्ययी (an economical car)।
+- **historic** ऐतिहासिक महत्व वाला (a historic decision), **historical** इतिहास से सम्बन्धित (historical records)।
+- **continual** बार-बार रुक-रुक कर (continual interruptions), **continuous** बिना रुके लगातार (continuous rain)।
+- **alternate** एक छोड़कर एक (on alternate days), **alternative** विकल्प (an alternative route)।
+- **childish** बचकाना (नकारात्मक), **childlike** बच्चों जैसा सरल (सकारात्मक)।
+- **Idiom "to take to one's heels"** में heels बहुवचन है; "take to heel" गलत।
+- **atheist** ईश्वर को नहीं मानता, **agnostic** कहता है कि ईश्वर है या नहीं, यह जाना नहीं जा सकता।
+- **epidemic** एक क्षेत्र, **pandemic** विश्व, **endemic** स्थायी रूप से एक क्षेत्र।
+
+### मेन्स उत्तर का मॉडल: phrasal verbs, idioms और confused words
+**प्रश्न:** (a) Use the following in sentences of your own to bring out their meaning: call off, look into, a white elephant, to bell the cat, red tape. (b) Give one word for: a person who knows many languages; government by the rich; that which cannot be read. (c) Use each pair in sentences: affect/effect, stationary/stationery.
+
+**(a)**
+- **call off:** The truckers' strike was called off after the minister accepted their demands.
+- **look into:** The Divisional Commissioner has ordered a committee to look into the complaints about the ration shops.
+- **a white elephant:** The costly convention centre, which hosts hardly two events a year, has become a white elephant.
+- **to bell the cat:** Everyone knew that the dam was unsafe, but no engineer was ready to bell the cat.
+- **red tape:** Single-window clearance was introduced to cut red tape for new industries.
+
+**(b)** polyglot; plutocracy; illegible.
+
+**(c)**
+- The heat wave affected the wheat crop. Its effect was seen in the low yield.
+- The truck remained stationary on the highway for hours. The office spends a large sum on stationery.
+
+**ध्यान दें:** हर वाक्य में संदर्भ (कारण, परिणाम या स्थिति) है, जिससे अर्थ स्पष्ट होता है। भाग (b) में केवल शब्द लिखना पर्याप्त है, पर वर्तनी पूरी तरह सही होनी चाहिए।
 ## Comprehension and precis writing
 ### How to read a passage
 ```diagram Six steps
@@ -627,6 +1045,28 @@ curve M105,315 L535,315 L535,352 L105,352 Z
 text 320 339 Count the words
 ```
 Answer only what is asked. One or two full sentences are enough. Do not copy long lines from the passage.
+### Comprehension क्या जाँचता है
+**Comprehension** का अर्थ है समझना। इस प्रश्न में एक अनदेखा गद्यांश (unseen passage) दिया जाता है और उस पर कुछ प्रश्न पूछे जाते हैं, प्रायः पाँच। गद्यांश सामाजिक, आर्थिक, पर्यावरण, प्रशासन, विज्ञान या नैतिकता जैसे विषयों पर होता है, क्योंकि ये विषय एक अधिकारी के काम से जुड़े हैं। यह प्रश्न यह नहीं जाँचता कि आपको विषय का ज्ञान है या नहीं। यह जाँचता है कि आप लिखी हुई बात को ठीक-ठीक समझकर अपने शब्दों में बता सकते हैं या नहीं। इसलिए उत्तर केवल गद्यांश के आधार पर दीजिए, बाहर का ज्ञान नहीं जोड़िए।
+
+प्रशासन में यह कौशल रोज़ चाहिए। एक SDO के पास किसी विभाग का लम्बा परिपत्र आता है। उसे समझना होता है कि उसमें क्या करने को कहा गया है, कब तक, और किसके द्वारा। एक तहसीलदार को न्यायालय का आदेश पढ़कर तय करना होता है कि अगला कदम क्या है। comprehension प्रश्न इसी पढ़कर समझने की क्षमता का छोटा रूप है।
+
+### प्रश्नों के प्रकार और उनका उत्तर देने का तरीका
+comprehension में चार तरह के प्रश्न आते हैं, और हर प्रकार का उत्तर अलग ढंग से लिखा जाता है।
+
+**1. तथ्यात्मक प्रश्न (factual):** इनका उत्तर गद्यांश में सीधे लिखा होता है। "What did every house collect?" जैसे प्रश्न। उत्तर ढूँढने के लिए प्रश्न का मुख्य शब्द (keyword) पकड़िए और गद्यांश में वही शब्द या उसका पर्याय खोजिए। उत्तर को पूरे वाक्य में लिखिए, पर गद्यांश का पूरा वाक्य मत उतारिए। प्रश्न के शब्दों से उत्तर आरम्भ कीजिए: "Every house collected rain water in an underground tank."
+
+**2. अनुमानात्मक प्रश्न (inferential):** इनका उत्तर सीधे नहीं लिखा होता, बल्कि गद्यांश की बातों को जोड़कर निकालना होता है। "Why does the writer say that water from a tap seems to belong to the government?" जैसे प्रश्न में आपको कारण समझाना है: जब लोग स्वयं पानी नहीं जुटाते, तो वे उसे अपनी ज़िम्मेदारी नहीं मानते। ऐसे उत्तर में "because" या "since" से कारण दिखाइए।
+
+**3. शब्दार्थ प्रश्न (vocabulary):** "Give the meaning of 'neglected' as used in the passage" या "Find a word in the passage which means 'taken possession of'"। यहाँ संदर्भ ही कुंजी है। शब्द से पहले और बाद के वाक्य पढ़िए। शब्द का वही part of speech दीजिए जो गद्यांश में है: अगर गद्यांश में "occupied" verb (past participle) है, तो अर्थ भी "taken over" जैसा verb रूप होगा।
+
+**4. शीर्षक और मुख्य विचार (title and central idea):** "Give a suitable title" या "What is the main idea of the passage?" शीर्षक छोटा (दो से छह शब्द) और पूरे गद्यांश को ढकने वाला हो, केवल एक अनुच्छेद को नहीं। मुख्य विचार प्रायः अंतिम अनुच्छेद में लेखक के निष्कर्ष में होता है।
+
+### अपने शब्दों में लिखना
+"In your own words" का अर्थ यह नहीं कि हर शब्द बदल दिया जाए। तकनीकी शब्द (tanka, oran, canal, ground water) वैसे ही रहेंगे। बदलना वाक्य की बनावट है। गद्यांश कहता है: "Water that comes from a tap seems to belong to the government, and so nobody feels responsible for it." आपका उत्तर: "People feel no responsibility for tap water because they think it is the government's property." अर्थ वही है, शब्द और बनावट आपके हैं।
+
+अपने शब्दों में लिखने के चार सरल तरीके हैं। (1) active को passive या passive को active करना। (2) लम्बे वाक्यांश के स्थान पर एक शब्द रखना (one-word substitute)। (3) पर्यायवाची शब्द रखना (labour के स्थान पर work, reduced के स्थान पर lessened)। (4) दो छोटे वाक्यों को एक में जोड़ना या एक लम्बे को दो में तोड़ना।
+
+**समय प्रबंधन:** भाग B में comprehension, precis और translation तीनों हैं। तीनों के लिए कुल मिलाकर लगभग 40 से 50 मिनट रखें, क्योंकि पूरे चतुर्थ प्रश्न पत्र में हिन्दी, अंग्रेज़ी और निबंध के लिए 3 घंटे हैं। comprehension को लगभग 12-15 मिनट दें। प्रश्न पहले पढ़ने का लाभ यह है कि गद्यांश पढ़ते समय आपकी आँख अपने आप उत्तर वाले वाक्यों पर ठहरती है। पेंसिल से उत्तर वाले वाक्य हल्के से रेखांकित कर लें, अगर नियम इसकी अनुमति दें।
 ### Solved passage
 For many centuries the people of the Thar desert lived with very little rain, yet their villages did not die. The reason was not magic but management. Every house collected the rain that fell on its own roof in a small underground tank called a tanka. Every village kept a pond and a protected grazing land, known as an oran, where no one was allowed to cut a tree. These arrangements were not written in any law book. They were protected by custom, by faith and by the common interest of all.
 In the last fifty years canals, tube wells and pipelines have brought water to many of these villages. This has reduced the hard labour of women and has allowed new crops to grow. But it has also changed the way people think. Water that comes from a tap seems to belong to the government, and so nobody feels responsible for it. Old ponds have been filled with waste, and grazing lands have been occupied. In some areas too much canal water has made the soil salty, while in others the ground water has fallen to dangerous levels.
@@ -642,11 +1082,149 @@ A precis keeps the main ideas in about one-third of the length. Use one paragrap
 **Title: Water and the Sense of Belonging**
 The people of the Thar survived with little rain because they managed water wisely. Household tanks, village ponds and protected grazing lands were guarded by custom and common interest. Modern canals, tube wells and pipelines have eased women's labour and brought new crops, but they have also weakened people's sense of responsibility. Traditional sources are neglected, some soils have turned salty and ground water has fallen. The answer is not to return to the past. Engineering can carry water far, but only people who feel it is their own will protect it. Policy must therefore combine technology with local participation.
 **Check:** main idea kept, no new opinion, one paragraph, title given, about 100 words.
+### Precis क्या है और यह क्यों पूछा जाता है
+**Precis** (उच्चारण "प्रेसी") फ्रेंच मूल का शब्द है, जिसका अर्थ है "सटीक" या "संक्षिप्त"। precis किसी गद्यांश का ऐसा छोटा रूप है जिसमें मूल के सभी मुख्य विचार, उसी क्रम और उसी भाव में, लगभग एक-तिहाई शब्दों में कहे जाते हैं। यह सारांश (summary) से अधिक अनुशासित है। summary में आप कुछ बातें छोड़ सकते हैं या अपनी ओर से समझा सकते हैं, पर precis में कोई मुख्य विचार नहीं छूटता और कोई नया विचार नहीं जुड़ता।
+
+प्रशासन में precis का बड़ा महत्व है। सचिवालय में फ़ाइल पर "noting" लिखी जाती है, जिसमें किसी लम्बे पत्र या रिपोर्ट का सार कुछ पंक्तियों में देकर निर्णय के लिए प्रस्तुत किया जाता है। मंत्री या सचिव के पास सौ पन्ने पढ़ने का समय नहीं होता। उसे एक पन्ने का सटीक सार चाहिए। इसलिए RPSC precis को अधिकारी के आवश्यक कौशल के रूप में जाँचता है। जो विद्यार्थी अच्छा precis लिखता है, वह निबंध और उत्तर लेखन में भी कम शब्दों में अधिक कह पाता है।
+
+**शब्द सीमा:** सामान्य नियम है कि precis मूल का लगभग एक-तिहाई हो। अगर प्रश्न में शब्द संख्या दी गई है, तो वही मानिए। दी गई सीमा से 10 प्रतिशत कम या अधिक तक सामान्यतः स्वीकार्य माना जाता है, पर उससे बहुत आगे जाने पर अंक कटते हैं। अंत में कोष्ठक में शब्द संख्या लिखने की परम्परा है, जैसे "(102 words)"। शब्द गिनते समय a, an, the सहित हर शब्द गिनिए; शीर्षक की गिनती नहीं होती।
+
+### Precis लिखने के सात चरण
+**चरण 1: पूरा गद्यांश दो बार पढ़िए।** पहली बार पूरा भाव समझने के लिए, दूसरी बार हर अनुच्छेद का मुख्य विचार पहचानने के लिए। पहली बार में कुछ लिखिए नहीं।
+
+**चरण 2: शब्द गिनिए और लक्ष्य तय कीजिए।** मूल में 300 शब्द हैं तो लक्ष्य लगभग 100 शब्द। हर पंक्ति के औसत शब्द गिनकर पंक्तियों से गुणा कर लें; हर शब्द गिनने में समय न गँवाएँ।
+
+**चरण 3: मुख्य विचार अलग कीजिए।** हर अनुच्छेद के बगल में एक पंक्ति का नोट लिखिए। ऊपर के गद्यांश में तीन नोट बनते हैं: (1) पुराना जल प्रबंधन और उसे बचाने वाली परम्परा, (2) आधुनिक व्यवस्था के लाभ और हानियाँ, (3) समाधान: तकनीक और जन भागीदारी का मेल।
+
+**चरण 4: क्या छोड़ना है, यह तय कीजिए।** precis में ये बातें नहीं जातीं: उदाहरण और दृष्टांत (जब तक वे ही मुख्य विचार न हों), दोहराव, अलंकारिक भाषा (metaphor, simile), उद्धरण, प्रश्नवाचक वाक्य, सम्बोधन, और बहुत छोटे आँकड़े। "like a mother who feeds her child" जैसी उपमा को छोड़िए और केवल भाव रखिए। लम्बी सूचियों को एक सामान्य शब्द में बदलिए: "wheat, barley, mustard and gram" को "rabi crops" लिखिए।
+
+**चरण 5: पहला मसौदा (rough draft) लिखिए।** नोट्स के आधार पर, गद्यांश को देखे बिना, अपने शब्दों में लिखिए। इससे नकल अपने आप रुकती है। एक ही अनुच्छेद में लिखिए।
+
+**चरण 6: शब्द गिनकर काटिए या जोड़िए।** मसौदा लम्बा है तो वाक्यांशों को one-word substitutes से बदलिए ("in spite of the fact that" के स्थान पर "although"; "at this point of time" के स्थान पर "now")। छोटा है तो देखिए कोई मुख्य विचार छूटा तो नहीं।
+
+**चरण 7: शीर्षक दीजिए और साफ़ प्रति लिखिए।** शीर्षक precis के ऊपर बीच में लिखिए। उत्तर पुस्तिका में rough draft को एक हल्की तिरछी रेखा से काट दीजिए ताकि परीक्षक साफ़ प्रति ही जाँचे।
+
+### एक-एक वाक्य को छोटा करना: पहले और बाद
+precis का कौशल एक वाक्य के स्तर पर अभ्यास से बनता है। नीचे हर जोड़े में पहला वाक्य मूल है और दूसरा उसका संक्षिप्त रूप। देखिए कि कौन-सी तकनीक लगाई गई है।
+
+1. Original: "It is a matter of great regret that a large number of children who live in the villages of the desert districts do not go to school." (27 words)
+Short: "Sadly, many village children in the desert districts do not attend school." (12 words)
+यहाँ "It is a matter of great regret" को एक शब्द "Sadly" में बदला गया, "a large number of" को "many" में, और "who live in the villages" को "village" विशेषण में।
+
+2. Original: "In spite of the fact that the government has spent a lot of money on this scheme, the results that have been achieved so far are not satisfactory." (29 words)
+Short: "Despite heavy spending, the scheme has given poor results so far." (11 words)
+"In spite of the fact that" को "Despite" से और पूरे clause को noun phrase "heavy spending" से बदला गया।
+
+3. Original: "The farmers of the region, who had been waiting for rain for many weeks, were filled with joy when the dark clouds finally burst and the rain came down." (30 words)
+Short: "The long-awaited rain delighted the farmers." (6 words)
+यहाँ वर्णनात्मक भाग ("dark clouds finally burst") precis में नहीं जाता, केवल तथ्य और भाव रहता है।
+
+4. Original: "Doctors, nurses, pharmacists and other health workers worked day and night, without caring for their own safety, during the pandemic." (20 words)
+Short: "Health workers served tirelessly and selflessly during the pandemic." (9 words)
+सूची को "health workers" में और "day and night, without caring for their own safety" को दो विशेषणों में बदला गया।
+
+5. Original: "There can be no doubt that education is the most powerful instrument that a society has for bringing about change." (20 words)
+Short: "Education is society's most powerful instrument of change." (8 words)
+"There can be no doubt that" जैसे भराव (filler) वाक्यांश precis में नहीं चाहिए।
+
+इस अभ्यास से दो बातें स्पष्ट होती हैं। पहली, शब्द घटाने के लिए अर्थ नहीं छोड़ा गया; हर छोटे वाक्य में मूल का तथ्य मौजूद है। दूसरी, छोटे वाक्य में भी व्याकरण पूरी तरह शुद्ध है। precis का अर्थ telegram की भाषा नहीं है ("Farmers happy. Rain came." गलत शैली है)।
+
+### गद्यांश के विषय और उनके शब्द
+RAS के गद्यांश प्रायः उन विषयों पर होते हैं जिनसे एक अधिकारी का रोज़ का सम्बन्ध है: पर्यावरण और जल, शिक्षा, स्वास्थ्य, महिला सशक्तीकरण, ग्रामीण विकास, लोकतंत्र और नागरिक कर्तव्य, नैतिकता और ईमानदारी, विज्ञान और तकनीक, संस्कृति और विरासत। हर विषय के कुछ शब्द बार-बार आते हैं। इन्हें पहले से जानना गद्यांश को जल्दी समझने में सहायता करता है।
+- **पर्यावरण:** conservation (संरक्षण), degradation (क्षरण), afforestation (वनरोपण), desertification (मरुस्थलीकरण), biodiversity (जैव विविधता), sustainable (टिकाऊ), emission (उत्सर्जन), renewable (नवीकरणीय)।
+- **प्रशासन:** accountability (जवाबदेही), transparency (पारदर्शिता), grievance (शिकायत), welfare (कल्याण), implementation (क्रियान्वयन), decentralisation (विकेंद्रीकरण), redressal (निवारण), governance (शासन व्यवस्था)।
+- **समाज:** marginalised (हाशिए पर), inclusive (समावेशी), literacy (साक्षरता), empowerment (सशक्तीकरण), discrimination (भेदभाव), migration (पलायन), malnutrition (कुपोषण)।
+- **अर्थव्यवस्था:** livelihood (आजीविका), subsidy (अनुदान), inflation (महँगाई), infrastructure (आधारभूत ढाँचा), self-reliance (आत्मनिर्भरता), inequality (असमानता)।
+- **नैतिकता:** integrity (सत्यनिष्ठा), probity (ईमानदारी), compassion (करुणा), impartiality (निष्पक्षता), conscience (अंतरात्मा), dedication (समर्पण)।
+
+अगर गद्यांश में कोई अनजाना शब्द आए तो घबराइए मत। पूरे वाक्य का भाव देखिए। "The drought brought great **privation** to the villagers" में आगे-पीछे के शब्दों (drought, villagers) से अनुमान लगता है कि privation का अर्थ कष्ट या अभाव है। शब्द के भाग (prefix, root, suffix) भी संकेत देते हैं: un-, in-, im-, il-, ir-, dis-, non- निषेध दिखाते हैं; -less अभाव; -ful भरा होना; re- दोबारा; pre- पहले; post- बाद में; mis- गलत।
+
+### अनुमान वाले उत्तर कैसे गढ़ें
+अनुमान (inference) वाले प्रश्न सबसे अधिक अंक दिलाते भी हैं और कटवाते भी। इनमें तीन बातें ध्यान रखिए। पहली, अनुमान गद्यांश से निकले, आपकी कल्पना से नहीं। अगर प्रश्न है "What can we infer about the writer's view of modern engineering?", तो उत्तर होगा: "The writer values modern engineering because it can carry water over long distances, but he feels that it cannot replace community responsibility." ये दोनों बातें गद्यांश में संकेतित हैं। दूसरी, उत्तर में "because" से कारण जोड़िए; बिना कारण का अनुमान अधूरा लगता है। तीसरी, उत्तर का आकार प्रश्न के अंकों के अनुसार रखिए; दो अंक के प्रश्न में दो-तीन वाक्य पर्याप्त हैं।
+
+**सत्य/असत्य वाले प्रश्न** में भी कारण लिखना अच्छा है: "False. The passage says that the old arrangements were protected by custom, not by written law." **"Why does the writer say ...?"** प्रकार के प्रश्न में पहले उस कथन का अर्थ एक वाक्य में बताइए, फिर कारण। **"Do you agree with the writer?"** जैसा प्रश्न दुर्लभ है; आए तो संक्षेप में अपनी सहमति या असहमति दीजिए, पर आधार गद्यांश का ही रखिए।
+
+### Precis की भाषा: reported form और tense
+precis तृतीय पुरुष (third person) में और प्रायः past tense के reported speech में लिखा जाता है, क्योंकि आप किसी और की बात बता रहे हैं। मूल में अगर लेखक कहता है "I believe that we must act now," तो precis में लिखिए: "The writer believes that immediate action is needed" या केवल "Immediate action is needed." पर हर वाक्य में "The writer says" लिखना गलत शैली है। केवल आरम्भ में या जहाँ लेखक का निजी मत अलग दिखाना ज़रूरी हो, वहीं इसका प्रयोग कीजिए।
+
+जब गद्यांश सामान्य सत्य या तथ्य बताता हो (जैसे "Water is essential for life"), तो present tense ही ठीक है। जब गद्यांश किसी भाषण का हो, तो reported speech का पूरा प्रयोग होता है: "The speaker told the students that discipline was the key to success." direct speech, यानी उद्धरण चिह्न वाले वाक्य, precis में नहीं आते।
+
+**अच्छे शीर्षक की विशेषताएँ:** (1) छोटा, अधिकतर दो से छह शब्द; (2) पूरे गद्यांश का केंद्रीय विचार; (3) पूरा वाक्य नहीं, एक वाक्यांश ("The Need for Water Conservation", "Technology and Tradition in Water Management"); (4) बहुत सामान्य नहीं ("Water" अकेला कमज़ोर शीर्षक है) और बहुत संकीर्ण भी नहीं ("Tankas of Barmer" भी कमज़ोर है, क्योंकि गद्यांश केवल tanka पर नहीं है)।
+
+### Precis और summary, paraphrase, abstract का अंतर
+**Summary** किसी पाठ का संक्षेप है, जिसकी लम्बाई निश्चित नहीं और जिसमें केवल सबसे मुख्य बिंदु हो सकते हैं। **Precis** एक निश्चित अनुपात (लगभग एक-तिहाई) का संक्षेप है जिसमें सभी मुख्य विचार मूल क्रम में रहते हैं। **Paraphrase** अपने शब्दों में पूरा पुनर्कथन है, जिसकी लम्बाई मूल के बराबर या अधिक भी हो सकती है; कविता की व्याख्या paraphrase है। **Abstract** किसी शोध पत्र के आरम्भ में दिया छोटा सार है। परीक्षा में "precis" कहा गया है तो अनुपात और क्रम का नियम मानना आवश्यक है।
+
+### याद रखने के सूत्र
+- **Comprehension: पहले प्रश्न, फिर गद्यांश।** उत्तर केवल गद्यांश से।
+- **चार प्रकार के प्रश्न:** fact, inference, word meaning, title।
+- **Precis = एक-तिहाई + सभी मुख्य विचार + मूल क्रम + कोई नया विचार नहीं।**
+- **छोड़ो:** उदाहरण, उपमा, उद्धरण, दोहराव, प्रश्न।
+- **लिखो:** third person, reported form, एक अनुच्छेद, शीर्षक, अंत में शब्द संख्या।
+- **शीर्षक:** वाक्यांश, पूरे गद्यांश का, दो से छह शब्द।
+- **TRIM:** Title, Reduce, In your own words, Main ideas only।
+
+### आम भ्रम
+- precis में अपनी राय जोड़ना गलत है, चाहे वह कितनी ही अच्छी हो।
+- precis को बिंदुवार (points) लिखना गलत है; यह एक जुड़ा हुआ अनुच्छेद है।
+- गद्यांश के कठिन शब्दों को और कठिन शब्दों से बदलना ज़रूरी नहीं; सरल शब्द अधिक अच्छे हैं।
+- शीर्षक को precis के अंत में या प्रश्न के रूप में लिखना गलत है।
+- comprehension में "Yes" या "No" लिखकर छोड़ देना अधूरा उत्तर है; कारण सहित पूरा वाक्य लिखें।
+- vocabulary प्रश्न में शब्दकोश का दूसरा अर्थ लिखना गलत है; गद्यांश के संदर्भ वाला अर्थ दें।
 ### Common mistakes
 - Copying sentences from the passage.
 - Adding your own view.
 - Writing "the writer says" in every line.
 - Forgetting the title or the word limit.
+### कठिन गद्यांश को खोलने की कुंजियाँ: topic sentence और linkers
+अंग्रेज़ी के अच्छे गद्य में हर अनुच्छेद का एक **topic sentence** होता है, जो प्रायः पहला वाक्य होता है और बताता है कि अनुच्छेद किस बारे में है। बाकी वाक्य उसे समझाते, उदाहरण देते या प्रमाण देते हैं। ऊपर के गद्यांश में दूसरे अनुच्छेद का topic sentence है: "In the last fifty years canals, tube wells and pipelines have brought water to many of these villages." इसलिए precis के नोट बनाते समय पहले हर अनुच्छेद का topic sentence पहचानिए। कभी-कभी topic sentence अंत में होता है, विशेषकर जब लेखक तर्क देकर निष्कर्ष पर पहुँचता है।
+
+**Linkers (जोड़ने वाले शब्द)** विचारों के सम्बन्ध का संकेत देते हैं, और इन्हें पहचानना गद्यांश समझने की सबसे बड़ी कुंजी है।
+- **विरोध दिखाने वाले:** but, however, yet, although, nevertheless, on the other hand, in spite of। इनके बाद आने वाली बात प्रायः लेखक का असली ज़ोर होती है। "This has reduced the hard labour of women... **But** it has also changed the way people think." यहाँ but के बाद गद्यांश की मुख्य चिंता है।
+- **कारण और परिणाम वाले:** because, since, as, therefore, thus, hence, so, as a result, consequently। "A wise water policy must **therefore** join the two." therefore के साथ लेखक का निष्कर्ष आता है।
+- **जोड़ने वाले:** and, also, moreover, furthermore, in addition, besides। ये बताते हैं कि अगली बात पिछली के समान दिशा में है।
+- **उदाहरण वाले:** for example, for instance, such as, like। इनके बाद की बात precis में प्रायः छोड़ी जाती है।
+- **निष्कर्ष वाले:** in short, in conclusion, to sum up, finally। इनके बाद पूरे गद्यांश का सार होता है।
+
+**लेखक का स्वर (tone):** कुछ प्रश्न पूछते हैं कि लेखक का दृष्टिकोण क्या है: optimistic (आशावादी), critical (आलोचनात्मक), balanced (संतुलित), sarcastic (व्यंग्यपूर्ण), nostalgic (अतीत की याद में डूबा)। ऊपर के गद्यांश का स्वर balanced है, क्योंकि लेखक न अतीत की अंधी प्रशंसा करता है न आधुनिकता की; वह दोनों को जोड़ने की बात करता है ("The lesson is not that we should go back to the past")। ऐसे प्रश्न का उत्तर गद्यांश के किसी वाक्य के संकेत के साथ दीजिए।
+
+### Precis में शब्द कम करने की तकनीकें
+precis की सबसे बड़ी कठिनाई शब्द घटाना है। नीचे की तकनीकें अर्थ बचाते हुए शब्द कम करती हैं।
+- **वाक्यांश के स्थान पर एक शब्द:** "people who live in villages" → villagers; "a period of ten years" → a decade; "in the near future" → soon; "make an inquiry into" → investigate; "come to a decision" → decide; "has the ability to" → can।
+- **clause को phrase बनाना:** "Because the rains failed, the crops dried up" → "Owing to the failure of rains, crops dried up" या और छोटा "Drought dried up the crops."
+- **सूची को सामान्य शब्द में:** "doctors, nurses, compounders and ward boys" → hospital staff; "cows, buffaloes, goats and camels" → livestock।
+- **दोहराव हटाना:** गद्यांश में एक ही बात दो-तीन बार अलग शब्दों में कही गई हो तो एक बार लिखिए।
+- **विशेषणों की भरमार हटाना:** "a very big, huge and enormous problem" → a serious problem।
+- **passive का संतुलित प्रयोग:** जब कर्ता महत्वपूर्ण न हो ("by the people concerned"), तो passive में उसे हटा सकते हैं: "The scheme was launched in 2019."
+
+**precis की भाषा के दोष:** "etc." precis में अच्छा नहीं माना जाता, क्योंकि यह बात अधूरी छोड़ता है; सामान्य शब्द लिखिए। संक्षिप्ताक्षर (govt., dept.) मत लिखिए, पूरा शब्द लिखिए। "I", "we", "you" का प्रयोग नहीं होता, जब तक मूल में किसी व्यक्ति के कथन को reported रूप में न लिखना हो।
+
+### मेन्स उत्तर का मॉडल: comprehension और precis
+**गद्यांश (लगभग 300 शब्द):**
+Corruption is often described as a problem of bad individuals. If only we could find honest officers, it is said, the problem would disappear. This view is comforting but incomplete. Honest people work inside systems, and systems can either reward or punish honesty. When rules are unclear, when files move slowly and when a citizen does not know how long his work will take, he is tempted to pay a bribe simply to buy time. The officer, on his part, finds that discretion without accountability gives him power that is hard to resist.
+
+For this reason, many reforms of the last two decades have tried to change the system rather than preach to individuals. The Right to Information Act of 2005 allowed citizens to ask questions and see records. Several states, including Rajasthan, passed laws that guarantee delivery of certain public services within a fixed time and fix responsibility for delay. Online applications and direct transfer of benefits into bank accounts have reduced the number of times a poor person must stand before a clerk. Each of these steps removes a little of the darkness in which corruption grows.
+
+Yet laws and technology are not enough by themselves. A website can be slow, an information officer can delay, and a time limit can be ignored if no one complains. Reform finally depends on citizens who use their rights and on officers who see their post as a public trust and not as private property. Systems can make honesty easier; only character can make it a habit.
+
+**Questions:**
+1. What is the common view about corruption, and why does the writer call it incomplete?
+2. How do unclear rules lead to bribery?
+3. Name two systemic reforms mentioned in the passage.
+4. Why are laws and technology "not enough by themselves"?
+5. Give the meaning of "discretion" and "public trust" as used in the passage.
+
+**Answers:**
+1. The common view is that corruption is caused only by dishonest individuals. The writer calls it incomplete because even honest people work within systems that can encourage or discourage honesty.
+2. When rules are unclear and delays are uncertain, citizens pay bribes to get their work done quickly, and officers misuse unchecked powers.
+3. The Right to Information Act, 2005, which lets citizens see records, and state laws that guarantee time-bound delivery of public services.
+4. They can fail if websites are slow, officers delay and citizens do not complain; reform also needs active citizens and officers of good character.
+5. "Discretion" means the freedom to decide according to one's own judgement. "Public trust" means a responsibility held on behalf of the people.
+
+**Precis (about 100 words)**
+**Title: Systems and Character Against Corruption**
+Corruption is usually blamed on dishonest individuals, but this view is incomplete. Unclear rules, slow procedures and uncertain timelines push citizens to pay bribes, while unchecked discretion tempts officers. Recent reforms have therefore aimed at the system: the Right to Information Act, laws on time-bound public services in states such as Rajasthan, online applications and direct benefit transfers have reduced the citizen's dependence on clerks. Yet these measures can fail if officials delay and people stay silent. Lasting reform needs citizens who use their rights and officers who treat their posts as a public trust. Systems make honesty easier, but character makes it habitual. (106 words)
+
+**जाँच सूची:** तीनों अनुच्छेदों के मुख्य विचार हैं (समस्या की जड़, व्यवस्थागत सुधार, सुधार की सीमा और चरित्र की भूमिका)। मूल क्रम बना है। कोई नई राय नहीं जोड़ी गई। उदाहरणों को एक वाक्य में समेटा गया। शीर्षक पूरे गद्यांश का है। शब्द संख्या लक्ष्य (लगभग 100) के निकट है।
 ## Translation from Hindi to English
 ### The method
 ```diagram Four steps
@@ -669,6 +1247,106 @@ text 564 59 English order
 line 468 43 496 43 thick arrow
 ```
 Hindi order is subject, object, verb. English order is **subject, verb, object**. Change the order first and the words later.
+### अनुवाद में क्या जाँचा जाता है
+इस प्रश्न में हिन्दी के कुछ वाक्य (प्रायः पाँच) अंग्रेज़ी में अनुवाद करने को दिए जाते हैं। हर वाक्य किसी एक व्याकरण बिंदु को जाँचने के लिए चुना जाता है: कोई tense के लिए, कोई passive voice के लिए, कोई conditional के लिए, कोई मुहावरेदार हिन्दी के लिए। इसलिए हर वाक्य को पढ़ते ही पहले यह पहचानिए कि परीक्षक कौन-सा बिंदु देखना चाहता है।
+
+अनुवाद का मूल सिद्धांत है: **शब्द का नहीं, भाव का अनुवाद**। "मेरे पास समय नहीं है" का शब्दशः अनुवाद "Near me time is not" होगा, जो अंग्रेज़ी नहीं है। भाव है "I have no time" या "I do not have time"। एक अच्छा अनुवाद वह है जिसे पढ़कर अंग्रेज़ी भाषी को यह न लगे कि यह किसी दूसरी भाषा से अनुवाद है। पर भाव का अनुवाद करते हुए मूल का कोई तथ्य छोड़ना या जोड़ना भी गलत है। "कलेक्टर ने तुरंत आदेश दिया" में "तुरंत" (immediately) छोड़ दिया तो अर्थ अधूरा है।
+
+### Subject कैसे पहचानें: ने, को और से वाले वाक्य
+हिन्दी में कर्ता के साथ कई बार "ने", "को" या "से" लगता है, और इससे subject पहचानने में भ्रम होता है।
+- **ने वाले वाक्य:** "राम ने पत्र लिखा" में "ने" कर्ता का चिह्न है और वाक्य past tense का है। अंग्रेज़ी में "ने" का कोई शब्द नहीं लिखा जाता: "Ram wrote a letter." हिन्दी में "ने" लगने पर क्रिया कर्म के अनुसार बदलती है ("राम ने रोटी खाई"), पर अंग्रेज़ी में verb पर इसका कोई प्रभाव नहीं: "Ram ate the bread."
+- **को वाले वाक्य जहाँ "को" कर्ता के साथ है:** "मुझे जाना है" (I have to go), "उसे बुखार है" (He has a fever), "हमें पानी चाहिए" (We need water), "मुझे यह पसंद है" (I like it), "उसे पता है" (He knows), "मुझे भूख लगी है" (I am hungry), "मुझे दुख है" (I am sorry)। यहाँ हिन्दी का "मुझे/उसे" अंग्रेज़ी में subject रूप (I, he) बन जाता है।
+- **को वाले वाक्य जहाँ "को" कर्म के साथ है:** "उसने बच्चे को बुलाया" → "He called the child." यहाँ "को" का अनुवाद नहीं होता। पर "मैंने उसको पुस्तक दी" में "उसको" indirect object है: "I gave him a book" या "I gave a book to him."
+- **से वाले वाक्य (कर्ता के साथ):** "मुझसे यह काम नहीं होगा" → "I cannot do this work." "उससे चला नहीं जाता" → "He cannot walk."
+
+**हिन्दी में छिपा हुआ subject:** "जा रहा हूँ" में subject "मैं" छिपा है, पर अंग्रेज़ी में subject हमेशा लिखना होता है: "I am going." "बारिश हो रही है" → "It is raining." "बहुत गर्मी है" → "It is very hot." "रात के दस बजे हैं" → "It is ten o'clock at night." मौसम, समय और दूरी के वाक्यों में अंग्रेज़ी "it" को subject बनाती है। "यहाँ एक कुआँ है" → "There is a well here." किसी चीज़ के होने या अस्तित्व के लिए "there is/are" लगता है।
+
+### Tense चुनने के नियम, विस्तार से
+ऊपर की तालिका हिन्दी क्रिया के अंत से tense पहचानने में सहायक है। पर कुछ स्थितियाँ ऐसी हैं जहाँ हिन्दी और अंग्रेज़ी के tense मेल नहीं खाते। इन्हें समझना अनुवाद का सबसे बड़ा भाग है।
+
+**1. "से" के साथ चल रहा काम:** "वह तीन दिन से बीमार है" का अनुवाद "He is ill since three days" नहीं है। हिन्दी में वर्तमान काल है, पर अंग्रेज़ी में जो स्थिति अतीत में आरम्भ होकर अब तक चल रही है, उसके लिए present perfect चाहिए: "He has been ill for three days." क्रिया वाला काम हो तो present perfect continuous: "वह सुबह से पढ़ रहा है" → "He has been studying since morning." यह RAS सहित हर परीक्षा का सबसे प्रिय अनुवाद बिंदु है।
+
+**2. "गया" का अर्थ:** हिन्दी में "वह दिल्ली गया" simple past है: "He went to Delhi." पर "वह दिल्ली गया है" का अर्थ है कि वह गया और अभी वहीं है: "He has gone to Delhi." और "वह दिल्ली गया हुआ था" या "हो आया है" का अर्थ है "He has been to Delhi" (जाकर लौट आया)। has gone और has been to का अंतर परीक्षा में पूछा जाता है।
+
+**3. "चुका है" और "चुका था":** "मैं खाना खा चुका हूँ" → "I have eaten" या "I have already eaten." "जब मैं पहुँचा, तब तक वह जा चुका था" → "He had left by the time I reached." अतीत की दो घटनाओं में जो पहले हुई, उसके लिए past perfect।
+
+**4. भविष्य की बात, पर हिन्दी में वर्तमान:** "जब वह आएगा, मैं बता दूँगा" में दोनों भविष्य हैं, पर अंग्रेज़ी में when, if, before, after, as soon as, until वाले clause में future नहीं लगता: "I will tell him when he comes" ("when he will come" गलत)। "यदि वर्षा होगी तो फ़सल अच्छी होगी" → "If it rains, the crop will be good."
+
+**5. आदत और सामान्य सत्य:** "सूर्य पूर्व में उगता है" → "The sun rises in the east." "वह रोज़ सुबह टहलता है" → "He walks every morning." हिन्दी "था" वाली पुरानी आदत: "वह रोज़ मंदिर जाता था" → "He used to go to the temple every day" या "He went to the temple every day."
+
+**6. "रहा है" पर अंग्रेज़ी में continuous नहीं:** कुछ अंग्रेज़ी verbs अवस्था (state) बताती हैं और प्रायः continuous में नहीं आतीं: know, believe, understand, like, love, hate, want, need, belong, own, seem, contain। "मैं उसे जानता हूँ" → "I know him" ("I am knowing him" गलत)। "यह पुस्तक मेरी है" → "This book belongs to me" ("is belonging" गलत)।
+
+### "से" के दस अनुवाद
+हिन्दी का "से" अंग्रेज़ी में संदर्भ के अनुसार अलग-अलग preposition बनता है। अनुवाद में यही सबसे अधिक भ्रम पैदा करता है।
+- **समय का आरम्भ बिन्दु:** since — "सोमवार से" → since Monday।
+- **समय की अवधि:** for — "दो घंटे से" → for two hours।
+- **स्थान का आरम्भ:** from — "जयपुर से" → from Jaipur।
+- **साधन:** with — "कलम से लिखो" → write with a pen।
+- **माध्यम या यातायात:** by — "बस से" → by bus; "डाक से" → by post।
+- **तुलना:** than — "राम श्याम से लम्बा है" → Ram is taller than Shyam।
+- **कारण (रोग से मृत्यु):** of — "हैजे से मरा" → died of cholera।
+- **होकर:** through — "खिड़की से देखो" → look through the window।
+- **डर:** of — "शेर से डरता है" → is afraid of the lion।
+- **बात करना या पूछना:** to/with/from — "उससे बात करो" → talk to him; "उससे पूछो" → ask him (preposition नहीं); "उससे मिलो" → meet him (preposition नहीं)।
+
+### चाहिए, सकना, पाना, पड़ना, लगना और देना
+**चाहिए:** कर्तव्य या सलाह के लिए should या ought to: "हमें बड़ों का आदर करना चाहिए" → "We should respect our elders." आवश्यकता के अर्थ में need या want: "मुझे एक कलम चाहिए" → "I need a pen." "चाहिए था" = should have + V3, जिसका अर्थ है कि किया जाना था पर नहीं किया गया: "तुम्हें पहले बताना चाहिए था" → "You should have told me earlier."
+
+**सकना:** क्षमता या अनुमति के लिए can/could/may: "वह तैर सकता है" → "He can swim." "क्या मैं अंदर आ सकता हूँ?" → "May I come in?" (औपचारिक अनुमति के लिए may)। "सकता था" → could; "कर सकता था पर नहीं किया" → could have + V3: "He could have saved the child."
+
+**पाना:** कर पाने की सफलता के लिए manage to या be able to: "वह समय पर नहीं पहुँच पाया" → "He could not reach on time" या "He was not able to reach on time."
+
+**पड़ना:** बाध्यता के लिए have to/had to: "मुझे पैदल जाना पड़ा" → "I had to walk." "हमें कल जाना पड़ेगा" → "We will have to go tomorrow." must और have to का सूक्ष्म अंतर है: must में बोलने वाले की अपनी आवश्यकता का भाव है, have to में बाहरी नियम या परिस्थिति का; परीक्षा के अनुवाद में दोनों प्रायः स्वीकार्य हैं।
+
+**लगना:** कई अर्थ हैं। "मुझे ठंड लग रही है" → "I am feeling cold." "यह अच्छा लगता है" → "It looks/seems good." "दिल्ली पहुँचने में पाँच घंटे लगते हैं" → "It takes five hours to reach Delhi." "वह थका हुआ लगता है" → "He looks tired." "वह रोने लगा" → "He began to cry" या "He started crying."
+
+**देना (अनुमति):** "मुझे जाने दो" → "Let me go." "उसे बोलने दीजिए" → "Let him speak." "उन्होंने हमें अंदर नहीं जाने दिया" → "They did not allow us to go in" या "They did not let us go in."
+
+### Passive voice का अनुवाद
+हिन्दी में "जाता है, जाती है, जाते हैं, किया गया, बनाया जा रहा है" वाले वाक्य passive हैं। अंग्रेज़ी passive का सूत्र है: **be का उचित रूप + verb का तीसरा रूप (V3)**। be का रूप tense बताता है।
+- "यहाँ अंग्रेज़ी बोली जाती है" → "English is spoken here." (simple present: is/are + V3)
+- "पुल बनाया जा रहा है" → "The bridge is being built." (present continuous: is being + V3)
+- "पत्र भेज दिया गया है" → "The letter has been sent." (present perfect: has been + V3)
+- "चोर पकड़ा गया" → "The thief was caught." (simple past: was + V3)
+- "सड़क की मरम्मत की जा रही थी" → "The road was being repaired." (past continuous)
+- "परिणाम कल घोषित किया जाएगा" → "The result will be declared tomorrow." (future: will be + V3)
+- "यह काम किया जाना चाहिए" → "This work should be done." (modal + be + V3)
+
+हिन्दी में "उससे यह काम नहीं किया गया" जैसा वाक्य असमर्थता का भाव देता है; इसका अंग्रेज़ी अनुवाद प्रायः active में होता है: "He could not do this work."
+
+### शर्त वाले वाक्य (conditionals)
+**1. सम्भव शर्त (first conditional):** "यदि तुम मेहनत करोगे तो सफल होगे" → "If you work hard, you will succeed." if वाले भाग में simple present, दूसरे में will।
+**2. काल्पनिक वर्तमान (second conditional):** "यदि मैं मुख्यमंत्री होता तो हर गाँव में अस्पताल खोलता" → "If I were the Chief Minister, I would open a hospital in every village." if वाले भाग में past (be के लिए सभी के साथ were), दूसरे में would + V1।
+**3. अतीत की अधूरी शर्त (third conditional):** "यदि तुम समय पर आते तो ट्रेन मिल जाती" (जो हुआ नहीं) → "If you had come on time, you would have caught the train." if वाले भाग में had + V3, दूसरे में would have + V3।
+हिन्दी में दूसरा और तीसरा प्रकार अक्सर एक जैसे ("होता", "आते") दिखते हैं। अंतर संदर्भ से करें: अगर बात अतीत की एक निश्चित घटना की है जो हो चुकी, तो तीसरा प्रकार; अगर वर्तमान की कल्पना है, तो दूसरा।
+
+**काश (wish):** "काश मैं पक्षी होता" → "I wish I were a bird." "काश मैंने उसकी बात मानी होती" → "I wish I had listened to him."
+
+### प्रश्नवाचक और नकारात्मक वाक्य
+अंग्रेज़ी प्रश्नवाचक वाक्य में helping verb subject से पहले आता है। "क्या तुम जयपुर जा रहे हो?" → "Are you going to Jaipur?" "क्या उसने पत्र लिखा?" → "Did he write the letter?" (past में did, और verb पहले रूप में: did he write, did he wrote गलत)। "तुम कहाँ रहते हो?" → "Where do you live?" "वह क्यों नहीं आया?" → "Why did he not come?" या "Why didn't he come?"
+
+नकारात्मक वाक्य में not helping verb के बाद आता है: "वह नहीं जाता" → "He does not go." "मैंने उसे नहीं देखा" → "I did not see him." "कोई नहीं आया" → "Nobody came" ("Nobody did not come" दोहरा निषेध है, गलत)। "मुझे कुछ नहीं चाहिए" → "I do not want anything" या "I want nothing."
+
+**आदरसूचक हिन्दी:** "आप कहाँ जा रहे हैं?" और "तुम कहाँ जा रहे हो?" दोनों का अनुवाद "Where are you going?" है। "प्रधानमंत्री जी ने कहा" → "The Prime Minister said" ("Prime Minister ji" नहीं)। आदर अंग्रेज़ी में शब्दों से (Sir, kindly, please) और वाक्य की बनावट से (Would you please...) आता है।
+
+### Articles और संज्ञा का अनुवाद
+हिन्दी में a, an, the जैसे शब्द नहीं हैं, इसलिए अनुवाद में इन्हें जोड़ना पड़ता है। "एक" का अनुवाद हमेशा "one" नहीं; प्रायः "a/an" होता है: "मैंने एक शेर देखा" → "I saw a lion." "वह शेर बहुत बड़ा था" → "The lion was very big" (पहले बताई चीज़ के लिए the)। सामान्य बात कहते समय uncountable और plural nouns के साथ article नहीं: "पानी जीवन है" → "Water is life." "किसान देश की रीढ़ हैं" → "Farmers are the backbone of the country."
+
+**the अनिवार्य:** नदियों, समुद्रों, पर्वत श्रेणियों, ग्रंथों और अनोखी चीज़ों के साथ: the Chambal, the Arabian Sea, the Aravallis, the Gita, the sun, the Constitution of India। **the नहीं:** व्यक्तियों, शहरों, अकेले पर्वतों और भाषाओं के साथ: Jaipur, Mount Abu, Hindi। (articles पर विस्तार से अलग पाठ है।)
+
+### प्रशासनिक शब्दावली: हिन्दी से अंग्रेज़ी
+RAS के अनुवाद वाक्य प्रायः प्रशासन, समाज और विकास से जुड़े होते हैं। ये शब्द पहले से याद हों तो अनुवाद तेज़ होता है।
+- प्रशासन: administration; शासन: government या governance; अधिकारी: officer; कर्मचारी: employee या staff
+- जिला कलेक्टर: District Collector; उपखंड अधिकारी: Sub-Divisional Officer (SDO); तहसीलदार: Tehsildar; पटवारी: Patwari
+- ग्राम पंचायत: Gram Panchayat; ग्राम सभा: Gram Sabha; नगर निगम: Municipal Corporation; नगर पालिका: Municipality
+- अधिसूचना: notification; परिपत्र: circular; आदेश: order; ज्ञापन: memorandum; अनुमोदन: approval; स्वीकृति: sanction
+- जाँच: inquiry या investigation; शिकायत: complaint; सुनवाई: hearing; निलंबन: suspension; स्थानांतरण: transfer
+- योजना: scheme या plan; क्रियान्वयन: implementation; लाभार्थी: beneficiary; अनुदान: grant; बजट: budget
+- सूखा: drought; बाढ़: flood; अकाल: famine; राहत: relief; पुनर्वास: rehabilitation
+- साक्षरता: literacy; कुपोषण: malnutrition; टीकाकरण: vaccination; स्वच्छता: sanitation या cleanliness
+- जवाबदेह: accountable; पारदर्शी: transparent; निष्पक्ष: impartial; भ्रष्टाचार: corruption
+
+**व्यक्तिवाचक नाम** अनुवाद नहीं होते, उनकी वर्तनी रोमन में लिखी जाती है: "मुख्यमंत्री जन स्वास्थ्य योजना" जैसी योजना का नाम वैसा ही रखें, या आवश्यक हो तो कोष्ठक में अर्थ दें। "पनघट", "जौहर", "तांका" जैसे सांस्कृतिक शब्द रोमन में लिखकर कोष्ठक में छोटा अर्थ दे सकते हैं: "tanka (an underground rain water tank)"।
 ```diagram Which tense?
 size 428
 curve sky fill M10,10 L629,10 L629,44 L10,44 Z
@@ -751,12 +1429,132 @@ line 629 10 629 418
 ### Practice with answers
 (1) शिक्षा ही परिवर्तन का सबसे बड़ा साधन है। (2) वह पाँच वर्ष से यहाँ काम कर रहा है। (3) प्रशासन को जनता के प्रति जवाबदेह होना चाहिए। (4) पेड़ काटे जा रहे हैं। (5) काश मैं वहाँ होता।
 **Answers:** (1) Education is the greatest means of change. (2) He has been working here for five years. (3) The administration should be accountable to the people. (4) Trees are being cut down. (5) I wish I were there.
+### जोड़ने वाली हिन्दी संरचनाएँ और उनके अंग्रेज़ी रूप
+हिन्दी के कुछ जोड़े (correlatives) अंग्रेज़ी में निश्चित संरचना से अनूदित होते हैं। इन्हें सूत्र की तरह याद कीजिए।
+- **इतना ... कि:** so ... that। "वह इतना गरीब है कि फ़ीस नहीं दे सकता" → "He is so poor that he cannot pay the fee." नकारात्मक भाव में too ... to भी: "He is too poor to pay the fee." (too के साथ not नहीं लगता; "too poor to not pay" गलत।)
+- **जितना ... उतना:** the more ... the more। "जितना अधिक पढ़ोगे, उतना अधिक सीखोगे" → "The more you read, the more you will learn."
+- **न केवल ... बल्कि:** not only ... but also। verb पास वाले subject से मिलता है: "Not only the teacher but also the students were present."
+- **न ... न:** neither ... nor। "न वह आया, न उसने फ़ोन किया" → "He neither came nor phoned."
+- **या तो ... या:** either ... or। "Either you or he has to go."
+- **ज्यों ही / जैसे ही:** as soon as, या no sooner ... than। "जैसे ही पुलिस आई, भीड़ भाग गई" → "As soon as the police arrived, the crowd ran away" या "No sooner had the police arrived than the crowd ran away." (no sooner के बाद had और subject का क्रम उलटता है।)
+- **जब तक ... नहीं:** until या unless। "जब तक तुम नहीं आओगे, मैं प्रतीक्षा करूँगा" → "I will wait until you come." ("until you do not come" गलत, क्योंकि until में निषेध पहले से है।) शर्त हो तो unless: "जब तक मेहनत नहीं करोगे, सफल नहीं होगे" → "Unless you work hard, you will not succeed."
+- **के बावजूद / यद्यपि ... फिर भी:** although/though या in spite of/despite। "यद्यपि वह बीमार था, फिर भी वह आया" → "Although he was ill, he came." (although के साथ "yet" जोड़ना पुरानी शैली है; but कभी नहीं लगता: "Although he was ill, but he came" गलत।)
+- **बिना:** without + -ing। "बिना सोचे मत बोलो" → "Do not speak without thinking."
+- **के लिए (उद्देश्य):** to + V1 या in order to: "वह पढ़ने के लिए जयपुर गया" → "He went to Jaipur to study."
+- **कहीं ऐसा न हो कि:** lest ... should। "मेहनत करो, कहीं ऐसा न हो कि असफल हो जाओ" → "Work hard lest you should fail." (lest के साथ not नहीं लगता।)
+- **चाहे ... चाहे / चाहे जो भी हो:** whether ... or, whatever: "चाहे जो हो, सच बोलो" → "Whatever happens, speak the truth."
+
+### मुहावरेदार हिन्दी का अनुवाद
+हिन्दी के मुहावरों का शब्दशः अनुवाद हास्यास्पद हो जाता है। उनके भाव का अनुवाद कीजिए, या अगर अंग्रेज़ी में समान मुहावरा हो तो वह लिखिए।
+- "उसके हाथ-पैर फूल गए" → "He was nervous" या "He lost his nerve."
+- "वह आग बबूला हो गया" → "He flew into a rage."
+- "नौ दो ग्यारह हो गया" → "He took to his heels" या "He ran away."
+- "दाल में कुछ काला है" → "There is something fishy about it."
+- "उसने एड़ी-चोटी का ज़ोर लगा दिया" → "He made every possible effort" या "He left no stone unturned."
+- "अब पछताए होत क्या जब चिड़िया चुग गई खेत" → "It is no use crying over spilt milk."
+- "एक पंथ दो काज" → "to kill two birds with one stone."
+- "आँखों का तारा" → "the apple of one's eye."
+- "ऊँट के मुँह में ज़ीरा" → "a drop in the ocean."
+- "घर की मुर्गी दाल बराबर" → "Familiarity breeds contempt" (भाव मिलता है, पूरी तरह नहीं)।
+मुहावरे वाले वाक्य में अगर सही अंग्रेज़ी मुहावरा याद न आए तो सीधा अर्थ लिखना सुरक्षित है। गलत मुहावरे से अच्छा है सही सरल वाक्य।
+
+### Number, gender और agreement के जाल
+हिन्दी में क्रिया लिंग से बदलती है ("लड़का जाता है", "लड़की जाती है"), पर अंग्रेज़ी में नहीं: "The boy goes," "The girl goes." इसलिए लिंग की चिंता छोड़िए और वचन (number) पर ध्यान दीजिए। singular subject (he, she, it, एक व्यक्ति या वस्तु) के साथ simple present में verb में -s/-es लगता है: "He works," "She teaches." I और you के साथ नहीं: "I work," "You work."
+
+हिन्दी में आदर के लिए एक व्यक्ति के साथ बहुवचन क्रिया आती है ("पिताजी आ रहे हैं"), पर अंग्रेज़ी में singular: "Father is coming." हिन्दी का "लोग" अंग्रेज़ी में "people" है, जो plural है: "People are happy." "सामान", "सूचना", "सलाह", "समाचार" अंग्रेज़ी में uncountable और singular हैं: "The luggage is heavy," "This information is correct," "The news is good."
+
+### याद रखने के सूत्र
+- **SVO:** हिन्दी कर्ता-कर्म-क्रिया, अंग्रेज़ी कर्ता-क्रिया-कर्म।
+- **भाव का अनुवाद, शब्द का नहीं।** पर कोई तथ्य छूटे नहीं।
+- **"से" + चल रहा काम = has/have been + -ing + since/for।**
+- **जाता है / किया गया = be + V3।**
+- **यदि ... होता (वर्तमान कल्पना) = were/would; यदि ... होता (अतीत) = had V3/would have V3।**
+- **when, if, until के बाद future नहीं।**
+- **did के बाद V1:** Did he write (wrote नहीं)।
+- **although के साथ but नहीं; until और lest के साथ not नहीं।**
+- **मुझे/उसे वाला वाक्य: I/he subject बनता है।**
+
+### आम भ्रम
+- "मैं यहाँ पाँच साल से रहता हूँ" का अनुवाद "I live here since five years" नहीं; सही है "I have been living here for five years."
+- "उसने मुझे कहा" → "He told me" या "He said to me"; "He said me" गलत, क्योंकि say के बाद व्यक्ति के साथ to लगता है।
+- "मुझे अंग्रेज़ी आती है" → "I know English"; "English comes to me" गलत।
+- "वह मेरा चचेरा भाई है" → "He is my cousin"; "cousin brother" भारतीय बोलचाल है, शुद्ध अंग्रेज़ी में केवल cousin।
+- "हम दोनों साथ-साथ पढ़ते हैं" → "Both of us study together"; "We both are studying together" से अर्थ बदलता है।
+- "आज कितनी तारीख है?" → "What is the date today?" ("How much date" गलत)।
+- "उसके दो भाई हैं" → "He has two brothers"; "His two brothers are" अधूरा वाक्य है।
+- "बस छूट गई" → "I missed the bus"; "The bus left me" भाव नहीं देता।
+
+### मेन्स उत्तर का मॉडल: पाँच वाक्यों का अनुवाद
+**प्रश्न:** Translate the following sentences into English.
+1. राज्य सरकार पिछले तीन वर्षों से जल संरक्षण पर विशेष ध्यान दे रही है।
+2. यदि ग्राम सभा समय पर बुलाई जाती, तो यह विवाद नहीं होता।
+3. भ्रष्टाचार की शिकायतों की जाँच एक स्वतंत्र समिति द्वारा की जाएगी।
+4. जैसे ही बाढ़ की चेतावनी मिली, प्रशासन ने निचले इलाकों को खाली करा दिया।
+5. न केवल शहरों में बल्कि गाँवों में भी डिजिटल सेवाएँ पहुँच रही हैं।
+
+**उत्तर:**
+1. The State Government has been paying special attention to water conservation for the last three years.
+(से + चल रहा काम: present perfect continuous; अवधि के लिए for।)
+2. If the Gram Sabha had been called on time, this dispute would not have arisen.
+(अतीत की अधूरी शर्त: third conditional; बुलाई जाती passive है, इसलिए had been called।)
+3. The complaints of corruption will be examined by an independent committee.
+(भविष्य passive: will be + V3; "जाँच की जाएगी" के लिए examined या investigated।)
+4. As soon as the flood warning was received, the administration got the low-lying areas evacuated.
+(as soon as के साथ simple past; "खाली करा दिया" में किसी और से काम कराने का भाव है, इसलिए got ... evacuated।)
+5. Digital services are reaching not only the cities but also the villages.
+(not only ... but also; चल रहा काम present continuous।)
 ## Elaboration, official letters and reports
 ### Elaboration of a theme (about 150 words)
 Plan: **meaning, reason, example, use in life, closing line.** Keep one idea in one sentence.
 **Theme: "Service to man is service to God."**
 Every religion teaches respect for life. Prayer gives us strength, but that strength has meaning only when it helps someone in need. A hungry child does not need our advice; he needs food. A sick neighbour does not need our pity; she needs a hand to take her to the hospital. Swami Vivekananda asked the young to see God in the poor and to serve them without pride. Mother Teresa turned this idea into daily work on the streets of Kolkata. In Rajasthan, makers of the Jaipur Foot have helped thousands of people to walk again. Such service needs no title or great wealth. A teacher who gives extra time to a weak student, or an officer who listens patiently to a widow, also serves God. Temples and mosques remind us of our duty. The road outside them gives us the chance to perform it. Service is therefore the truest form of worship.
 **Themes to practise:** Pen is mightier than the sword; A stitch in time saves nine; Water is life; Power corrupts; Unity in diversity; Failures are the pillars of success; Technology is a good servant but a bad master.
+### Elaboration क्या है और निबंध से कैसे अलग है
+**Elaboration** का अर्थ है किसी छोटे कथन, सूक्ति या लोकोक्ति के भाव को फैलाकर समझाना। विषय प्रायः एक पंक्ति का होता है ("Honesty is the best policy", "Health is wealth", "Knowledge is power"), और उसे लगभग 150 शब्दों में खोलना होता है। यह भाव-विस्तार है। हिन्दी में इसे "पल्लवन" कहते हैं। जैसे एक बीज से पौधा निकलता है, वैसे एक पंक्ति से एक अनुच्छेद बनता है।
+
+**निबंध (essay) और elaboration का अंतर:** निबंध लम्बा होता है, उसमें कई अनुच्छेद, भूमिका, विभिन्न पक्ष और निष्कर्ष होते हैं, और विषय व्यापक होता है ("Climate change and India")। elaboration एक अनुच्छेद का होता है और केवल दिए गए कथन के एक भाव पर केंद्रित रहता है। उसमें आँकड़ों, इतिहास या नीति के विस्तृत विवरण की आवश्यकता नहीं। **अनुच्छेद लेखन (paragraph writing)** से भी अंतर है: paragraph किसी विषय (जैसे "My village", "Tourism in Rajasthan") पर वर्णनात्मक या विचारात्मक हो सकता है, जबकि elaboration हमेशा किसी कथन के अर्थ को खोलता है।
+
+परीक्षक elaboration में तीन बातें देखता है: (1) क्या आपने कथन का सही अर्थ पकड़ा? (2) क्या विचार एक क्रम में आगे बढ़ते हैं? (3) क्या भाषा शुद्ध और सरल है? सुंदर उद्धरण या कठिन शब्द अतिरिक्त अंक नहीं दिलाते; गलत अर्थ सबसे अधिक अंक काटता है।
+
+### Elaboration लिखने की पाँच चरणों वाली योजना
+**1. अर्थ (meaning):** पहले एक-दो वाक्यों में बताइए कि कथन का सीधा और गहरा अर्थ क्या है। "A stitch in time saves nine" का सीधा अर्थ है कि फटे कपड़े में समय पर एक टाँका लगा दिया जाए तो बाद में नौ टाँके नहीं लगाने पड़ते। गहरा अर्थ है कि किसी समस्या को आरम्भ में ही सुलझा लेना चाहिए।
+
+**2. कारण (why):** बताइए कि यह बात सच क्यों है। छोटी समस्या पर कम श्रम और धन लगता है; उसे छोड़ दिया जाए तो वह बढ़कर अधिक हानि करती है।
+
+**3. दृष्टांत (illustration):** जीवन, इतिहास, प्रशासन या प्रकृति से एक-दो उदाहरण दीजिए। एक छोटी दरार की समय पर मरम्मत बाँध को टूटने से बचा लेती है। प्रारम्भिक अवस्था में पहचाना गया रोग आसानी से ठीक होता है। RAS के लिए राजस्थान या प्रशासन का उदाहरण अच्छा लगता है, पर तथ्य सही होने चाहिए।
+
+**4. जीवन में उपयोग (application):** विद्यार्थी, नागरिक या अधिकारी के जीवन में यह विचार कैसे लागू होता है। एक अधिकारी अगर किसी गाँव की छोटी शिकायत तुरंत सुन ले, तो बड़ा विवाद टल जाता है।
+
+**5. समापन (conclusion):** एक पंक्ति में कथन के भाव को फिर से, नए शब्दों में कहिए। "Timely action is the cheapest form of cure."
+
+**भाषा के नियम:** हर वाक्य में एक विचार। वाक्य छोटे से मध्यम। tense प्रायः simple present, क्योंकि सामान्य सत्य कहा जा रहा है। "I" का प्रयोग कम; "we" या सामान्य कर्ता ("A wise person", "Society") अच्छा है। लोकोक्ति का सामना करते समय उसे शब्दशः दोहराने से बचिए; एक बार आरम्भ या अंत में पर्याप्त है।
+
+### Elaboration के लोकप्रिय विषय और उनके भाव
+RPSC और अन्य परीक्षाओं में प्रायः ऐसे कथन आते हैं जो नैतिकता, परिश्रम, समय, स्वास्थ्य, शिक्षा, एकता, प्रकृति और प्रशासन से जुड़े हों। हर एक का मुख्य भाव और एक दिशा नीचे दी गई है, ताकि परीक्षा में अर्थ गलत न पकड़ें।
+- **Honesty is the best policy:** ईमानदारी अल्पकाल में घाटे की लग सकती है, पर लम्बे समय में विश्वास और प्रतिष्ठा देती है।
+- **Pen is mightier than the sword:** विचार और लेखन का प्रभाव बल प्रयोग से अधिक स्थायी है; स्वतंत्रता आंदोलन में अखबारों और लेखन की भूमिका।
+- **Where there is a will, there is a way:** दृढ़ इच्छा शक्ति कठिनाई में भी रास्ता निकाल लेती है।
+- **Health is wealth:** स्वस्थ शरीर के बिना धन और ज्ञान का सुख नहीं; निवारक स्वास्थ्य (preventive health) का महत्व।
+- **Knowledge is power:** ज्ञान व्यक्ति और समाज को आत्मनिर्भर बनाता है; साक्षरता और सूचना का अधिकार।
+- **United we stand, divided we fall:** एकता शक्ति है; फूट बाहरी शक्ति को अवसर देती है।
+- **Empty vessels make the most noise:** कम ज्ञान वाले अधिक बोलते हैं; ज्ञानी विनम्र होता है।
+- **Slow and steady wins the race:** निरंतर प्रयास, अधीर गति से अधिक सफल होता है।
+- **Prevention is better than cure:** रोकथाम इलाज से सस्ती और सरल है; आपदा प्रबंधन, टीकाकरण।
+- **Necessity is the mother of invention:** आवश्यकता नए उपाय खोजने को प्रेरित करती है; मरुस्थल में जल संचय के पारम्परिक उपाय (तांका, बावड़ी, खडीन) इसी के उदाहरण।
+- **Example is better than precept:** उपदेश से अधिक प्रभाव आचरण का होता है; नेता और अधिकारी का व्यक्तिगत उदाहरण।
+- **Time and tide wait for none:** समय किसी के लिए नहीं रुकता; अवसर का सदुपयोग।
+- **All that glitters is not gold:** बाहरी चमक से भीतरी गुण का पता नहीं चलता।
+- **Character is destiny / Character is the real wealth:** अच्छा चरित्र स्थायी पूँजी है।
+- **Power tends to corrupt:** बिना नियंत्रण की शक्ति दुरुपयोग की ओर ले जाती है; इसलिए जवाबदेही और पारदर्शिता आवश्यक।
+- **Education is the key to progress:** शिक्षा व्यक्ति की क्षमता और समाज के विकास का आधार।
+- **Small drops make an ocean / Little drops of water make the mighty ocean:** छोटे-छोटे प्रयास मिलकर बड़ा परिणाम देते हैं; जल बचत, बचत खाते, स्वयं सहायता समूह।
+
+### Paragraph writing (अनुच्छेद लेखन)
+अनुच्छेद किसी एक विषय पर विचारों की एक जुड़ी हुई इकाई है। अच्छे अनुच्छेद के तीन भाग होते हैं। **Topic sentence** पहला वाक्य होता है जो विषय और मुख्य विचार बताता है: "Tourism is one of the main sources of income and employment in Rajasthan." **Supporting sentences** उस विचार को कारण, तथ्य और उदाहरणों से समझाते हैं: पर्यटक किले, महल, मरुस्थल और मेलों को देखने आते हैं; होटल, हस्तशिल्प, परिवहन और गाइड जैसे काम इससे चलते हैं। **Concluding sentence** विचार को समेटता है: "Tourism, if managed responsibly, can protect our heritage and improve local livelihoods together."
+
+अनुच्छेद की **एकता (unity)** का अर्थ है कि हर वाक्य उसी मुख्य विचार से जुड़ा हो। पर्यटन के अनुच्छेद में अचानक खनन की बात आ जाए तो एकता टूटती है। **सुसंगति (coherence)** का अर्थ है वाक्यों का तार्किक क्रम और जोड़ने वाले शब्दों (moreover, however, therefore, for example) का उचित प्रयोग। अनुच्छेद में बिंदु (bullets) या शीर्षक नहीं होते; यह एक लगातार गद्य खंड है।
+
+प्रश्न में शब्द सीमा दी हो (जैसे लगभग 150 या 200 शब्द) तो उसका पालन कीजिए। 150 शब्द में प्रायः 9 से 12 वाक्य आते हैं। इसलिए लिखने से पहले पाँच-छह बिंदुओं की छोटी रूपरेखा (outline) बना लीजिए: परिचय, दो-तीन मुख्य बातें, एक उदाहरण, एक समस्या या सुझाव, समापन।
 ### Official letter
 ```diagram Parts in order
 size 326
@@ -798,6 +1596,102 @@ line 197 10 197 316
 line 629 10 629 316
 ```
 **Body:** "I am directed to invite your kind attention to the subject cited above. A survey of 312 government schools was carried out in November 2026. It found 47 classrooms unsafe for use. These rooms have been closed and the classes have been shifted to nearby buildings. The repair work is estimated to cost Rs. 2.35 crore. It is therefore requested that the amount may kindly be sanctioned at an early date so that the work can be completed before the monsoon. The survey report is enclosed."
+### सरकारी पत्र क्या है, कौन लिखता है और किसे
+**Official letter (सरकारी पत्र)** एक कार्यालय की ओर से दूसरे कार्यालय, सरकार, संस्था या नागरिक को औपचारिक रूप से लिखा गया पत्र है। इसमें व्यक्ति नहीं, पद और कार्यालय बोलता है। इसीलिए पत्र प्रायः "I am directed to..." (मुझे निर्देश हुआ है कि...) से आरम्भ होता है: अधिकारी स्वयं अपनी ओर से नहीं, सरकार या सक्षम अधिकारी के निर्देश पर लिख रहा है। सरकारी पत्र राज्य सरकार से केंद्र सरकार, विभाग से निदेशालय, कलेक्टर से विभाग, या कार्यालय से किसी संस्था को भेजा जाता है।
+
+सरकारी पत्राचार के नियम सरकारों के कार्यालय मैनुअल (office manual) और सचिवालय निर्देशों में दिए जाते हैं। उनका सार यह है कि पत्र स्पष्ट, संक्षिप्त, पूर्ण और विनम्र हो, उसमें एक पत्र में एक विषय हो, और उस पर संख्या और तारीख हो ताकि बाद में उसका सन्दर्भ दिया जा सके। परीक्षा में आपसे किसी काल्पनिक अधिकारी की ओर से पत्र लिखने को कहा जाएगा। तब अपना असली नाम या रोल नंबर नहीं लिखना है; "ABC" या "XYZ" लिखें, क्योंकि उत्तर पुस्तिका में पहचान लिखना नियमों के विरुद्ध है।
+
+### सरकारी पत्र के भाग, एक-एक करके
+**1. पत्र संख्या (File/letter number):** जैसे "No. F.5(2)/Edu/2026/118"। इसमें फ़ाइल का क्रमांक, विभाग का संक्षिप्त नाम और वर्ष होता है। परीक्षा में कोई भी उचित काल्पनिक संख्या लिख सकते हैं।
+**2. भेजने वाले कार्यालय का नाम (heading):** "Government of Rajasthan, Office of the District Collector, Barmer"।
+**3. प्रेषक (From):** पद और कार्यालय, जैसे "District Collector, Barmer"। कई प्रारूपों में From और To दोनों लिखे जाते हैं।
+**4. प्राप्तकर्ता (To):** पद और पता, जैसे "The Secretary to the Government, Department of School Education, Government of Rajasthan, Jaipur"।
+**5. तारीख (Dated):** जैसे "Dated: 14 December 2026"। कई कार्यालयों में तारीख दाईं ओर, संख्या के साथ लिखी जाती है।
+**6. विषय (Subject):** एक पंक्ति में पत्र का सार। "Subject: Repair of unsafe classrooms before the monsoon." विषय वाक्य नहीं, वाक्यांश होता है।
+**7. सन्दर्भ (Reference):** अगर किसी पिछले पत्र का उत्तर है: "Reference: Your letter No. ... dated ..."।
+**8. सम्बोधन (Salutation):** "Sir" या "Madam" (या "Sir/Madam")। "Dear Sir" भी चलता है, पर सरकारी पत्र में केवल "Sir," अधिक प्रचलित है।
+**9. मुख्य भाग (Body):** पहला अनुच्छेद सन्दर्भ और उद्देश्य, बीच के अनुच्छेद तथ्य और कारण, अंतिम अनुच्छेद अनुरोध या निर्णय।
+**10. समापन (Subscription):** "Yours faithfully," और उसके नीचे हस्ताक्षर, नाम (ABC) और पद।
+**11. संलग्नक (Enclosure):** "Encl.: As above" या संलग्न कागज़ों की सूची।
+**12. प्रतिलिपि (Copy forwarded to / Endorsement):** "Copy forwarded for information and necessary action to: 1. ... 2. ..."। इसके नीचे भी हस्ताक्षर होते हैं।
+
+### सरकारी भाषा की शैली
+सरकारी पत्र की भाषा औपचारिक, निर्वैयक्तिक (impersonal) और विनम्र होती है। इसमें passive voice का प्रयोग अधिक होता है, क्योंकि ज़ोर काम पर है, करने वाले पर नहीं: "It has been decided...", "Necessary action may be taken...", "The proposal has been examined..."। "may" का प्रयोग आदेश को विनम्र बनाता है: "The report may kindly be sent by 30 December" का अर्थ वास्तव में निर्देश है।
+
+**करें:** तथ्य, संख्या और तारीख स्पष्ट लिखें; एक अनुच्छेद में एक बात; अंत में स्पष्ट रूप से बताएँ कि क्या करना है और कब तक। **न करें:** भावुक भाषा, व्यक्तिगत टिप्पणी, "please do the needful" जैसा अस्पष्ट वाक्यांश (यह भारतीय सरकारी अंग्रेज़ी में प्रचलित है, पर इसके स्थान पर ठीक-ठीक काम लिखना बेहतर है), लम्बे वाक्य और बोलचाल के शब्द (OK, thanks a lot)।
+
+**आरम्भ के मानक वाक्य:** "I am directed to say that...", "I am directed to refer to your letter No. ... dated ... on the subject cited above and to state that...", "With reference to...", "In continuation of this office letter No. ... dated ...". **अंत के मानक वाक्य:** "An early reply is requested.", "This issues with the approval of the competent authority.", "The receipt of this letter may kindly be acknowledged."
+
+### पत्राचार के अन्य रूप
+**Demi-official (D.O.) letter (अर्ध-सरकारी पत्र):** यह एक अधिकारी द्वारा दूसरे अधिकारी को नाम से, व्यक्तिगत ध्यान दिलाने के लिए लिखा जाता है। भाषा प्रथम पुरुष (I) में और कुछ आत्मीय होती है। सम्बोधन "My dear Shri Sharma" या "Dear Shri Sharma" और समापन "Yours sincerely"। ऊपर "D.O. No." लिखा जाता है। प्रयोग तब होता है जब सामान्य पत्रों से काम नहीं हो रहा हो या मामला संवेदनशील हो। प्रायः बराबर या निकट स्तर के अधिकारियों के बीच लिखा जाता है।
+
+**Office Memorandum (कार्यालय ज्ञापन):** मंत्रालयों या विभागों के बीच सूचना या निर्देश देने के लिए, तृतीय पुरुष में ("The undersigned is directed to..."), बिना सम्बोधन और बिना "Yours faithfully"। अंत में केवल हस्ताक्षर, नाम और पद, और फिर "To" के साथ प्राप्तकर्ता का नाम। सरकारी कर्मचारी को कोई सूचना देने या उसका आवेदन निपटाने के लिए भी memorandum का प्रयोग होता है।
+
+**Office Order (कार्यालय आदेश):** कार्यालय के भीतर के प्रशासनिक मामलों, जैसे काम का बँटवारा, स्थानांतरण, अवकाश की स्वीकृति के लिए। इसमें सम्बोधन और समापन नहीं होता: "Shri ABC, Assistant, is transferred from Section A to Section C with immediate effect."
+
+**Circular (परिपत्र):** एक ही सूचना या निर्देश कई कार्यालयों या कर्मचारियों को एक साथ भेजने के लिए। "All Heads of Departments are informed that..."।
+
+**Notification (अधिसूचना):** नियम, आदेश, नियुक्ति या सरकारी निर्णय जिसे राजपत्र (Gazette) में प्रकाशित किया जाता है। इसकी भाषा अत्यंत औपचारिक होती है: "In exercise of the powers conferred by section ... of the ... Act, the State Government hereby ..."।
+
+**Press Note / Press Release:** सरकार की कोई सूचना जनता तक समाचार माध्यमों से पहुँचाने के लिए। भाषा सरल, तथ्यात्मक और तृतीय पुरुष में।
+
+**Endorsement (पृष्ठांकन):** किसी आए हुए पत्र को आगे किसी कार्यालय को भेजना या उसकी प्रति सूचनार्थ देना: "Forwarded to ... for necessary action."
+
+### पत्र के प्रकारों की तुलना
+```diagram Forms of official correspondence
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 105 32 Form
+text 280 32 Person
+text 400 32 Salutation
+text 540 32 Closing
+line 10 10 629 10
+text 105 66 Official letter
+text 280 66 first (I am directed)
+text 400 66 Sir/Madam
+text 540 66 Yours faithfully
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 105 100 D.O. letter
+text 280 100 first, personal
+text 400 100 My dear Shri X
+text 540 100 Yours sincerely
+line 10 78 629 78
+text 105 134 Office memorandum
+text 280 134 third person
+text 400 134 none
+text 540 134 none
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 105 168 Office order
+text 280 168 third person
+text 400 168 none
+text 540 168 none
+line 10 146 629 146
+text 105 202 Circular
+text 280 202 third person
+text 400 202 none
+text 540 202 none
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 105 236 Notification
+text 280 236 third person
+text 400 236 none
+text 540 236 none
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 200 10 200 248
+line 360 10 360 248
+line 440 10 440 248
+line 629 10 629 248
+```
+तालिका से स्पष्ट है कि सम्बोधन और "Yours" वाला समापन केवल पत्रों (official और D.O.) में होता है। बाकी सभी रूप तृतीय पुरुष में और बिना सम्बोधन के लिखे जाते हैं। परीक्षा में memorandum या circular में "Sir" और "Yours faithfully" लिख देना प्रारूप की सबसे आम गलती है।
+
+### नागरिक की ओर से पत्र: आवेदन और शिकायत
+कभी-कभी प्रश्न कहता है कि आप एक नागरिक के रूप में किसी अधिकारी को पत्र लिखें: बिजली की कटौती, सड़क की दुर्दशा, पेयजल की कमी, अतिक्रमण या ध्वनि प्रदूषण की शिकायत। इसका प्रारूप औपचारिक पत्र (formal letter) का होता है: ऊपर बाईं ओर प्रेषक का पता (परीक्षा में "Examination Hall" या "ABC, Ward No. 5, XYZ Town"), तारीख, फिर "To" के साथ अधिकारी का पद और पता, विषय, "Sir/Madam", मुख्य भाग, "Yours faithfully" और नाम।
+
+शिकायत पत्र का मुख्य भाग तीन अनुच्छेदों का हो: (1) समस्या क्या है, कहाँ और कब से; (2) उससे क्या कठिनाइयाँ हो रही हैं, तथ्यों के साथ; (3) क्या कार्रवाई चाहिए और कब तक। भाषा संयमित रहे; क्रोध या आरोप की भाषा से बचें। "We would be grateful if you could kindly..." जैसे वाक्य प्रभावी हैं।
 ### Demi-official letter
 It is written by one officer to another by name when personal attention is needed.
 "D.O. No. 31/2026. My dear Shri XYZ, You may recall our discussion on malnutrition in the tribal blocks. I find that the weekly weighing of children has stopped in eighteen centres. I shall be grateful if you could look into this personally and restart it within a week. My office will give you all help. With regards, Yours sincerely, ABC."
@@ -809,6 +1703,229 @@ It is in the third person. It has **no salutation and no "Yours faithfully"**.
 **Remember:** a letter asks or informs, a memorandum instructs or records, a report finds and suggests.
 ### Useful official phrases
 "With reference to your letter No. ... dated ...", "It has come to the notice of this office that ...", "You are requested to ...", "Necessary action may kindly be taken", "This has the approval of the competent authority", "The matter may be treated as urgent".
+### Report क्या है और इसके प्रकार
+**Report (प्रतिवेदन)** किसी घटना, स्थिति, जाँच या कार्यक्रम का तथ्यों पर आधारित, क्रमबद्ध लिखित विवरण है। पत्र कुछ माँगता या सूचित करता है, जबकि रिपोर्ट तथ्य खोजकर बताती है और प्रायः सुझाव देती है। प्रशासन में रिपोर्ट से ही निर्णय होते हैं: आग, बाढ़ या दुर्घटना के बाद कलेक्टर सरकार को रिपोर्ट भेजता है; किसी योजना की प्रगति की मासिक रिपोर्ट जाती है; किसी शिकायत की जाँच के बाद जाँच रिपोर्ट (inquiry report) बनती है।
+
+रिपोर्ट मोटे तौर पर दो तरह की होती है। **Newspaper report (समाचार रिपोर्ट)** किसी घटना को जनता के लिए बताती है। इसमें शीर्षक (headline), स्थान और तारीख की पंक्ति (dateline, जैसे "Jaisalmer, 12 December:"), और फिर क्या, कब, कहाँ, कौन, क्यों, कैसे का उत्तर देने वाले अनुच्छेद होते हैं। सबसे महत्वपूर्ण बात पहले अनुच्छेद में आती है। **Official report (सरकारी या औपचारिक रिपोर्ट)** किसी अधिकारी या समिति द्वारा किसी उच्च अधिकारी के लिए लिखी जाती है। इसमें शीर्षक, सन्दर्भ (किसके आदेश पर), तथ्य, कारण, निष्कर्ष, सुझाव, और अंत में हस्ताक्षर, नाम, पद और तारीख होते हैं।
+
+### Report लिखने की विधि
+**1. शीर्षक:** स्पष्ट और विशिष्ट: "Report on the Fire at the Grain Market, X" या "Report on the Tree Plantation Drive in Y Block"।
+**2. सन्दर्भ और उद्देश्य:** "As directed by the District Collector vide order No. ... dated ..., the undersigned visited ... and inquired into ...". इससे पता चलता है कि रिपोर्ट क्यों और किसके कहने पर लिखी गई।
+**3. तथ्य:** तारीख, समय, स्थान, घटना का क्रम, हानि या प्रगति के आँकड़े। तथ्यात्मक भाग **past tense** में लिखा जाता है, क्योंकि घटना हो चुकी है: "The fire broke out at about 2.10 a.m."
+**4. कारण या विश्लेषण:** "The inquiry revealed that..."। सम्भावित कारण हो तो निश्चित भाषा न लिखें: "probably caused by a short circuit"।
+**5. की गई कार्रवाई:** राहत, बचाव, प्राथमिक उपाय।
+**6. निष्कर्ष और सुझाव:** सुझाव प्रायः "should" या "may" से: "An electrical audit of all shops should be carried out." सुझावों को क्रमांक देकर लिखना स्पष्ट रहता है।
+**7. हस्ताक्षर, नाम, पद, स्थान और तारीख।**
+
+रिपोर्ट की भाषा निष्पक्ष होती है। लेखक की भावना ("It was a very sad and terrible scene") के स्थान पर तथ्य ("Three houses were completely destroyed") लिखिए। अनुमानित आँकड़े हों तो "about" या "approximately" लिखिए। व्यक्तियों पर आरोप लगाते समय सावधानी रखें; "prima facie" (प्रथम दृष्टया) जैसे शब्द बताते हैं कि निष्कर्ष अभी अंतिम नहीं है।
+
+### याद रखने के सूत्र
+- **Elaboration: अर्थ, कारण, दृष्टांत, उपयोग, समापन (अ-का-दृ-उ-स)।**
+- **Paragraph: topic sentence, supporting sentences, concluding sentence; unity और coherence।**
+- **Official letter: I am directed... Sir... Yours faithfully।**
+- **D.O.: My dear Shri X... Yours sincerely, नाम से, व्यक्तिगत ध्यान।**
+- **Memorandum, office order, circular, notification: तृतीय पुरुष, न सम्बोधन न समापन।**
+- **Letter asks or informs; memorandum instructs or records; report finds and suggests।**
+- **Report: तथ्य past tense में, सुझाव should/may में।**
+- **परीक्षा में अपना असली नाम नहीं: ABC, XYZ।**
+
+### आम भ्रम
+- "Yours faithfully" और "Yours sincerely" का अंतर: faithfully औपचारिक पत्र में (जहाँ सम्बोधन "Sir" है), sincerely D.O. और व्यक्तिगत पत्र में (जहाँ नाम से सम्बोधन है)। "Your's faithfully" वर्तनी में गलत है; apostrophe नहीं लगता।
+- Subject line को पूरा वाक्य बनाना गलत है ("Subject: I want to tell you about water"), वह वाक्यांश हो।
+- memorandum में "I" का प्रयोग गलत है; "The undersigned" लिखें।
+- elaboration को निबंध की तरह कई शीर्षकों और अनुच्छेदों में बाँटना गलत है।
+- रिपोर्ट में घटना का वर्णन present tense में करना ("The fire breaks out") गलत शैली है।
+- सरकारी पत्र में "Respected Sir" भारतीय प्रयोग है, पर मानक रूप केवल "Sir" है।
+- notification में व्यक्ति को सम्बोधित नहीं किया जाता; यह सार्वजनिक रूप से प्रकाशित निर्णय है।
+
+### मेन्स उत्तर का मॉडल: elaboration
+**Theme: "Prevention is better than cure." (about 150 words)**
+To prevent a problem is wiser than to cure it after it has grown. Prevention needs a little care at the right time, while cure often needs much money, effort and suffering. A child who is vaccinated is protected from diseases that could cripple him for life. A dam whose small cracks are repaired before the monsoon does not burst and drown villages. In the same way, a quarrel settled early in the Gram Sabha does not reach the police station. Good administration follows this principle. Early warning of floods, regular checks of electrical wiring in markets and clean drinking water in schools save more lives than the best hospitals can. For an individual, a simple diet, exercise and regular check-ups prevent many diseases of modern life. Prevention, therefore, is not only cheaper but also kinder. A wise person, and a wise government, acts before the damage is done. (156 words)
+
+### मेन्स उत्तर का मॉडल: official letter
+**Question:** As the District Collector, write a letter to the Secretary, Public Health Engineering Department, Government of Rajasthan, requesting funds for emergency drinking water supply in drought-affected villages.
+
+Government of Rajasthan
+Office of the District Collector, XYZ
+No. F.7(3)/Relief/2026/245 Dated: 10 May 2026
+To
+The Secretary to the Government,
+Public Health Engineering Department,
+Government of Rajasthan, Jaipur.
+Subject: Funds for emergency drinking water supply in drought-affected villages.
+Sir,
+I am directed to invite your kind attention to the acute shortage of drinking water in the district this summer.
+Owing to scanty rainfall last year, the water level in most wells and hand pumps has fallen sharply. A survey conducted by this office in April 2026 has found that 86 villages in four tehsils are facing severe scarcity. People, especially women, have to walk long distances to fetch water, and livestock deaths have been reported from some areas.
+To meet the situation, water is being supplied by tankers in 40 villages from the funds available with this office. These funds are not sufficient to cover the remaining villages till the onset of the monsoon. A detailed estimate of Rs. 1.20 crore for tanker supply, repair of hand pumps and deepening of old wells is enclosed.
+It is therefore requested that the amount may kindly be sanctioned at the earliest so that relief can reach all the affected villages without delay.
+Yours faithfully,
+(ABC)
+District Collector, XYZ
+Encl.: Estimate and list of villages.
+Copy forwarded for information to: The Divisional Commissioner, ...
+
+**ध्यान दें:** सभी आँकड़े प्रश्न के लिए काल्पनिक हैं; परीक्षा में आप भी उचित काल्पनिक आँकड़े दे सकते हैं, पर वे विश्वसनीय लगें।
+
+### मेन्स उत्तर का मॉडल: report
+**Question:** As the Block Development Officer, write a report on the tree plantation drive held in your block.
+
+**Report on the Tree Plantation Drive in Block XYZ**
+As directed by the District Collector vide letter No. ... dated 1 July 2026, a tree plantation drive was organised in the block from 15 to 31 July 2026. This report gives the details and suggestions for the future.
+The drive was carried out in 32 gram panchayats with the help of schools, self-help groups and the Forest Department. About 45,000 saplings of local species such as khejri, neem and rohida were planted on school campuses, along village roads and on common land. Each school was asked to adopt fifty plants, and students were given the duty of watering them.
+The response was encouraging. Nearly 6,000 villagers and students took part. However, in some villages saplings were planted without tree guards, and in others water arrangements for the dry months were not made.
+It is suggested that: (1) tree guards should be provided for saplings on roadsides; (2) a survival count should be done every three months; (3) the gram panchayat which records the highest survival rate may be rewarded.
+(ABC)
+Block Development Officer, XYZ
+Dated: 5 August 2026
+## Articles, determiners and subject-verb agreement
+### यह पाठ क्यों जोड़ा गया
+RAS मुख्य परीक्षा के अंग्रेज़ी भाग में वाक्य शुद्धि (correction of sentences) का प्रश्न आता है, जिसमें गलतियाँ प्रायः articles, determiners, tenses, modals, voice, narration और subject-verb agreement से होती हैं। RPSC के पाठ्यक्रम में ये बिंदु व्याकरण के अंतर्गत नाम लेकर दिए जाते हैं (ठीक सूची हर बार आयोग की वेबसाइट के पाठ्यक्रम से मिलाएँ)। इस पाठ में articles, determiners और agreement हैं; अगले पाठों में tenses और modals, voice और narration, और अंत में वाक्य शुद्धि की पूरी विधि।
+
+हिन्दी में articles नहीं होते, इसलिए हिन्दी माध्यम के विद्यार्थी या तो इन्हें छोड़ देते हैं ("He is teacher") या हर जगह लगा देते हैं ("The honesty is the best policy")। दोनों ही गलतियाँ परीक्षक को तुरंत दिखती हैं। अच्छी बात यह है कि articles के नियम गिने-चुने हैं और तर्क से समझ आते हैं।
+
+### Articles क्या हैं: a, an और the
+**Articles** noun से पहले आने वाले छोटे शब्द हैं जो बताते हैं कि noun सामान्य है या निश्चित। **a/an** को indefinite article कहते हैं: यह किसी भी एक, अनिश्चित वस्तु के लिए है। **the** को definite article कहते हैं: यह किसी निश्चित, पहचानी हुई वस्तु के लिए है। "I saw a camel" का अर्थ है कोई एक ऊँट, जिसके बारे में सुनने वाला पहले से नहीं जानता। "The camel was very old" का अर्थ है वही ऊँट जिसकी बात हो चुकी है।
+
+हिन्दी में यह अंतर शब्दों से नहीं, संदर्भ से समझा जाता है। "एक आदमी आया। आदमी बूढ़ा था।" दूसरे वाक्य में "आदमी" वही है, पर हिन्दी में कोई चिह्न नहीं। अंग्रेज़ी में दूसरी बार "the" लगाकर यह पहचान दिखाई जाती है: "A man came. The man was old."
+
+### A या an: ध्वनि का नियम
+a और an का चुनाव अगले शब्द की **ध्वनि (sound)** से होता है, वर्तनी (spelling) से नहीं। अगर अगला शब्द स्वर ध्वनि (vowel sound: अ, आ, इ, ए, ओ आदि) से आरम्भ हो तो an, व्यंजन ध्वनि से हो तो a।
+- **an:** an apple, an egg, an officer, an umbrella, an honest man (h नहीं बोला जाता, "ऑनेस्ट"), an hour ("आवर"), an heir, an MLA ("एम" स्वर से आरम्भ), an SDO ("एस"), an FIR ("एफ"), an X-ray ("एक्स")।
+- **a:** a book, a university ("यूनिवर्सिटी" य ध्वनि से), a European ("यूरोपियन"), a one-rupee coin ("वन" व ध्वनि से), a uniform, a useful idea, a union, a hospital, a historic day (आधुनिक अंग्रेज़ी में; "an historic" पुरानी शैली है)।
+परीक्षा में "an university", "a hour", "a honest" जैसी गलतियाँ बहुत पूछी जाती हैं। नियम एक ही है: बोलकर देखिए।
+
+### A/an कब लगता है
+1. एकवचन गिनने योग्य (singular countable) noun को पहली बार बताते समय: "There is a well in the village."
+2. पेशा या पद बताते समय: "He is a teacher." "She wants to be an engineer." (हिन्दी "वह अध्यापक है" में "एक" नहीं, इसलिए "He is teacher" लिखना आम गलती है।)
+3. "एक" के अर्थ में माप और दर: "twice a week", "fifty rupees a kilo", "sixty kilometres an hour"।
+4. कुछ वाक्यांशों में: a few, a little, a lot of, a great deal of, a number of, in a hurry, at a loss, as a rule, a short while।
+5. विस्मय वाक्यों में: "What a beautiful fort!" "Such a hot day!"
+
+**A/an नहीं लगता:** plural nouns ("a books" गलत), uncountable nouns ("a water", "an advice", "an information" गलत; सही: some water, a piece of advice, some information), और भोजन के नामों के साथ सामान्य रूप में ("We had lunch at one").
+
+### The कब लगता है
+1. पहले बताई गई वस्तु: "I bought a pen. The pen is blue."
+2. जो वस्तु संसार में अकेली है: the sun, the moon, the earth, the sky, the world।
+3. superlative degree और क्रमसूचक संख्या के साथ: "the tallest building", "the first chapter", "the last date"।
+4. नदियों, समुद्रों, महासागरों, नहरों, पर्वत श्रेणियों, मरुस्थलों और द्वीप समूहों के साथ: the Chambal, the Luni, the Indian Ocean, the Indira Gandhi Canal, the Aravallis, the Himalayas, the Thar Desert, the Andaman and Nicobar Islands।
+5. धार्मिक और प्रसिद्ध ग्रंथ, समाचार पत्र, जहाज़ और रेलगाड़ियाँ: the Gita, the Ramayana, the Constitution of India, the Times of India, the Palace on Wheels।
+6. देशों के बहुवचन या "समूह" वाले नाम: the USA, the UK, the Netherlands, the United Nations।
+7. किसी वर्ग (class) के प्रतिनिधि के रूप में singular noun: "The camel is called the ship of the desert." "The cow is a useful animal."
+8. विशेषण से बने वर्ग: the poor, the rich, the old, the blind, the unemployed (अर्थ: गरीब लोग, आदि; और verb plural): "The poor need help."
+9. संगीत वाद्य बजाने में: "She plays the sitar."
+10. "the ... the" तुलना में: "The more, the merrier."
+11. of से जुड़ा निश्चित संदर्भ: "the history of Rajasthan", "the capital of India"।
+
+### The कब नहीं लगता
+1. व्यक्ति, शहर, राज्य, एकवचन देश, अकेली चोटी और झील के नाम: Ram, Jaipur, Rajasthan, India, Mount Abu, Guru Shikhar। (कुछ झीलों के नाम परम्परा से "the" के साथ भी लिखे जाते हैं, जैसे the Sambhar Lake; परीक्षा में सामान्य नियम "Lake X" बिना the का है।)
+2. भाषाओं के नाम: "He speaks Hindi." पर "the Hindi language" में the लगता है।
+3. सामान्य अर्थ में uncountable और abstract nouns: "Honesty is the best policy." "Gold is a precious metal." "Water is essential for life." पर निश्चित हो तो the: "The water of this well is salty."
+4. सामान्य अर्थ में plural nouns: "Farmers need water." "Books are our best friends."
+5. भोजन, खेल, रोग, विषय के नाम: "We had dinner." "He plays cricket." "She has malaria." "I like history."
+6. कुछ स्थानों पर उनके मूल उद्देश्य से जाने में: go to school, go to bed, go to hospital (रोगी के रूप में), go to church, go to prison, go to market। पर किसी और काम से जाने पर the: "The mother went to the school to meet the teacher."
+7. दिनों, महीनों, त्योहारों के नामों के साथ: on Monday, in May, at Diwali।
+8. "by" के साथ यातायात: by bus, by train।
+
+### Determiners: this, that, some, any, much, many, few, little
+**Determiners** वे शब्द हैं जो noun से पहले आकर उसकी मात्रा, संख्या या पहचान बताते हैं। articles भी determiners का एक भाग हैं। बाकी मुख्य determiners और उनके नियम:
+
+**this/that, these/those:** this (पास, एकवचन), that (दूर, एकवचन), these (पास, बहुवचन), those (दूर, बहुवचन)। "This file", "these files"। तुलना में दोहराव से बचने के लिए that/those: "The climate of Jaisalmer is hotter than that of Udaipur" ("than Udaipur" लिखना तार्किक गलती है, क्योंकि जलवायु की तुलना शहर से नहीं, जलवायु से है)।
+
+**some/any:** some सकारात्मक वाक्यों में, any नकारात्मक और प्रश्नवाचक वाक्यों में: "I have some money." "I do not have any money." "Have you any questions?" अनुरोध या प्रस्ताव वाले प्रश्न में some: "Would you like some tea?"
+
+**much/many:** many गिनने योग्य (many books, many villages), much न गिनने योग्य (much water, much time)। "Many informations" गलत, "much information" सही।
+
+**few/a few/the few, little/a little/the little:** यह सबसे अधिक पूछा जाने वाला अंतर है।
+- **few** = लगभग नहीं (नकारात्मक भाव): "Few people attended the meeting" (बहुत कम आए, निराशा)।
+- **a few** = कुछ (सकारात्मक भाव): "A few people attended the meeting" (कुछ लोग आए)।
+- **the few** = वे थोड़े से सब: "The few books that he had were all old."
+- **little, a little, the little** यही अर्थ uncountable nouns के लिए देते हैं: "There is little hope" (लगभग कोई आशा नहीं), "There is a little hope" (थोड़ी आशा है), "He spent the little money he had."
+
+**each/every:** each दो या अधिक में से हर एक को अलग-अलग देखता है, every तीन या अधिक के पूरे समूह के हर सदस्य को: "Each of the two brothers got a share." दोनों के साथ singular noun और singular verb: "Every student has a book."
+
+**either/neither:** दो में से एक / दो में से कोई नहीं; singular verb: "Either road leads to the fort." "Neither answer is correct." दो से अधिक के लिए any/none।
+
+**fewer/less:** fewer गिनने योग्य के साथ (fewer accidents), less न गिनने योग्य के साथ (less water)।
+
+### Subject-verb agreement: मूल नियम
+**Subject-verb agreement** का अर्थ है कि verb अपने subject के वचन (number) और पुरुष (person) से मेल खाए। singular subject के साथ singular verb (is, was, has, works) और plural subject के साथ plural verb (are, were, have, work)। simple present में third person singular के साथ verb में -s/-es: "The officer inspects the school." "The officers inspect the school."
+
+नियम सरल है, पर वाक्य में subject पहचानना कठिन होता है। नीचे वे स्थितियाँ हैं जिन पर परीक्षा में प्रश्न बनते हैं।
+
+### Agreement की कठिन स्थितियाँ
+**1. बीच में आया वाक्यांश:** verb असली subject से मिलता है, बीच के शब्दों से नहीं। "The quality of these mangoes is good" (quality एकवचन)। "The list of candidates has been published." "One of the students was absent" (one एकवचन)।
+
+**2. with, along with, as well as, together with, besides, in addition to:** verb पहले subject से मिलता है। "The Collector, along with his officers, is visiting the village." "The teacher as well as the students was present."
+
+**3. and से जुड़े दो subjects:** सामान्यतः plural: "Ram and Shyam are brothers." पर अगर दोनों मिलकर एक ही व्यक्ति या एक ही विचार हों, तो singular: "The secretary and treasurer has resigned" (एक ही व्यक्ति दोनों पद पर; एक the)। "Bread and butter is his breakfast." "Slow and steady wins the race."
+
+**4. or, nor, either...or, neither...nor:** verb पास वाले subject से मिलता है। "Either the teacher or the students are to blame." "Neither the students nor the teacher was present."
+
+**5. each, every, everyone, everybody, nobody, someone, anyone, no one, either, neither:** singular। "Everyone has a right to vote." "Each of the villages has a school." "Neither of them is guilty."
+
+**6. collective nouns (committee, team, jury, family, government, army):** जब समूह एक इकाई के रूप में काम करे तो singular: "The committee has submitted its report." जब सदस्य अलग-अलग काम करें या मतभेद हो तो plural: "The jury were divided in their opinions." (ब्रिटिश प्रयोग।) परीक्षा में प्रायः एक इकाई वाला singular प्रयोग पूछा जाता है।
+
+**7. सदा plural nouns:** people, police, cattle, poultry, clergy हमेशा plural verb लेते हैं: "The police have arrested the thief." "Cattle are grazing." इसके उलट news, mathematics, physics, economics (विषय के रूप में), politics (विषय), measles हमेशा singular: "The news is true." "Mathematics is my favourite subject."
+
+**8. जोड़ी वाले nouns:** scissors, trousers, spectacles, tongs plural हैं: "My spectacles are broken." पर "a pair of" लगाने पर singular: "A pair of scissors is on the table."
+
+**9. राशि, दूरी, समय एक इकाई के रूप में:** singular। "Ten thousand rupees is a large sum." "Five kilometres is a long walk for a child." "Two years is a long time."
+
+**10. the number of / a number of:** "The number of students is increasing" (संख्या एकवचन)। "A number of students are absent" (अनेक विद्यार्थी, plural)।
+
+**11. there is/there are:** verb बाद में आने वाले noun से मिलता है: "There is a well." "There are many wells."
+
+**12. relative pronoun (who, which, that):** verb उस noun से मिलता है जिसके लिए who/which आया है। "He is one of those officers who work honestly" (who = officers, plural)। "He is the only one of the officers who works honestly" (who = the only one, singular)।
+
+**13. many a:** "Many a man has died in this battle" (many a के साथ singular noun और singular verb)।
+
+**14. none:** औपचारिक व्याकरण में none को singular माना गया है ("None of them is present"), पर आधुनिक प्रयोग में plural भी स्वीकृत है। परीक्षा में विकल्पों में दोनों हों तो singular सुरक्षित है।
+
+### Pronoun agreement
+pronoun अपने antecedent (जिस noun के स्थान पर आया) के वचन और लिंग से मेल खाता है। "Every student must bring his or her identity card." "Each of the girls has done her work." "The committee has given its decision" (it, क्योंकि एक इकाई)। "Everyone should do his duty" पुरानी शैली है; आधुनिक अंग्रेज़ी में "Everyone should do their duty" भी स्वीकार्य माना जाता है, पर परीक्षा में "his or her" सबसे सुरक्षित है।
+
+**Pronoun का क्रम:** विनम्रता के लिए दूसरा पुरुष (you), फिर तीसरा (he/she), फिर पहला (I): "You, he and I will go." गलती स्वीकार करते समय पहला पुरुष पहले: "I, you and he are to blame."
+
+**Who/whom:** who subject के लिए, whom object के लिए: "The man who came yesterday is my uncle." "The man whom you met is my uncle." "To whom did you give the file?"
+
+**Comparison के बाद pronoun:** "He is taller than I (am)." औपचारिक अंग्रेज़ी में than के बाद subject रूप, क्योंकि उसके बाद verb छिपा है। "He likes you more than me" और "He likes you more than I" के अर्थ अलग हैं: पहला = वह मुझसे अधिक तुम्हें पसंद करता है; दूसरा = जितना मैं तुम्हें पसंद करता हूँ उससे अधिक वह करता है।
+
+### याद रखने के सूत्र
+- **a/an ध्वनि से:** an hour, an MLA, a university, a one-rupee coin।
+- **पेशे से पहले a:** He is a doctor।
+- **नदी, सागर, पर्वत श्रेणी, मरुस्थल, ग्रंथ = the;** व्यक्ति, शहर, अकेली चोटी, भाषा = नहीं।
+- **few = लगभग नहीं, a few = कुछ; little = लगभग नहीं, a little = थोड़ा।**
+- **many गिनती, much मात्रा; fewer गिनती, less मात्रा।**
+- **as well as / along with: पहले subject से; or / nor: पास वाले से।**
+- **each, every, everyone, neither: singular।**
+- **police, people, cattle: plural; news, mathematics: singular।**
+- **The number ... is; A number ... are।**
+
+### आम भ्रम
+- "He is honest man" गलत; "He is an honest man" सही।
+- "The honesty is the best policy" गलत; "Honesty is the best policy" सही।
+- "He went to the bed" (सोने के लिए) गलत; "He went to bed" सही।
+- "The Mount Abu" गलत; "Mount Abu" सही। "Aravallis" के साथ the: "the Aravallis"।
+- "One of my friend" गलत; "One of my friends" सही (one of के बाद plural noun, पर verb singular)।
+- "The police has come" गलत; "The police have come" सही।
+- "Each of the students have a book" गलत; "has" सही।
+- "Less people" गलत; "fewer people" सही।
+- "Few of the members was present" गलत; few plural है: "were"।
+- "Neither of the two answers are correct" गलत; "is" सही।
+
+### मेन्स उत्तर का मॉडल: articles और agreement की शुद्धि
+**प्रश्न:** Correct the following sentences.
+1. He is an European. → **He is a European.** (European "यू" ध्वनि से आरम्भ होता है, जो व्यंजन ध्वनि है।)
+2. Sun rises in east. → **The sun rises in the east.** (अकेली वस्तु और दिशा के साथ the।)
+3. The Himalayas is the highest mountain range. → **The Himalayas are the highest mountain range.** (Himalayas plural नाम है।)
+4. The Collector, along with his staff, were present. → **The Collector, along with his staff, was present.** (verb पहले subject Collector से मिलता है।)
+5. Mathematics are a difficult subject. → **Mathematics is a difficult subject.** (विषय का नाम singular।)
+6. He gave me an useful advice. → **He gave me a useful piece of advice.** (useful "यू" ध्वनि; advice uncountable।)
+7. Neither he nor his brothers was present. → **Neither he nor his brothers were present.** (पास वाला subject brothers plural।)
+8. There is many problems in the village. → **There are many problems in the village.**
+9. Ten kilometres are a long distance. → **Ten kilometres is a long distance.** (दूरी एक इकाई।)
+10. He is one of those officers who works honestly. → **He is one of those officers who work honestly.** (who = officers, plural।)
+**लिखने का तरीका:** परीक्षा में प्रायः केवल शुद्ध वाक्य लिखना होता है। अगर प्रश्न कारण भी माँगे, तो एक पंक्ति में नियम लिखें। पूरा वाक्य दोबारा लिखें, केवल बदला हुआ शब्द नहीं, जब तक प्रश्न में अन्यथा न कहा गया हो।
 ## Revision and practice: General English
 ### Last-week checklist
 - Twenty fixed prepositions, twenty phrasal verbs, fifteen idioms, twenty-five one-word substitutes.
