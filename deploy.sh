@@ -55,7 +55,8 @@ git push origin "$BRANCH"
 local_rev=$(git rev-parse HEAD)
 
 # 3. Remote steps.
-seed_list="${SEEDS[*]:-}"
+# ssh joins its arguments into one line, so the list goes over with commas, not spaces.
+seed_list=$(IFS=,; echo "${SEEDS[*]:-}")
 echo "==> Deploying $local_rev to $SERVER:$APP_DIR"
 ssh -i "$SSH_KEY" "$SERVER" \
   APP_DIR="$APP_DIR" PM2_NAME="$PM2_NAME" DB_NAME="$DB_NAME" BRANCH="$BRANCH" \
@@ -89,7 +90,7 @@ if [ "$RUN_SCHEMA" = 1 ]; then
   npm run db:schema
 fi
 
-for slug in $SEEDS; do
+for slug in ${SEEDS//,/ }; do
   echo "--> seed $slug"
   node --env-file=.env.local scripts/seed.mjs --update="$slug" $ADD_CHAPTERS
 done
