@@ -1139,7 +1139,7 @@ RAS के गद्यांश प्रायः उन विषयों �
 
 अगर गद्यांश में कोई अनजाना शब्द आए तो घबराइए मत। पूरे वाक्य का भाव देखिए। "The drought brought great **privation** to the villagers" में आगे-पीछे के शब्दों (drought, villagers) से अनुमान लगता है कि privation का अर्थ कष्ट या अभाव है। शब्द के भाग (prefix, root, suffix) भी संकेत देते हैं: un-, in-, im-, il-, ir-, dis-, non- निषेध दिखाते हैं; -less अभाव; -ful भरा होना; re- दोबारा; pre- पहले; post- बाद में; mis- गलत।
 
-### अनुमान वाले उत्तर कैसे गढ़ें
+### अनुमान वाले जवाब कैसे गढ़ें
 अनुमान (inference) वाले प्रश्न सबसे अधिक अंक दिलाते भी हैं और कटवाते भी। इनमें तीन बातें ध्यान रखिए। पहली, अनुमान गद्यांश से निकले, आपकी कल्पना से नहीं। अगर प्रश्न है "What can we infer about the writer's view of modern engineering?", तो उत्तर होगा: "The writer values modern engineering because it can carry water over long distances, but he feels that it cannot replace community responsibility." ये दोनों बातें गद्यांश में संकेतित हैं। दूसरी, उत्तर में "because" से कारण जोड़िए; बिना कारण का अनुमान अधूरा लगता है। तीसरी, उत्तर का आकार प्रश्न के अंकों के अनुसार रखिए; दो अंक के प्रश्न में दो-तीन वाक्य पर्याप्त हैं।
 
 **सत्य/असत्य वाले प्रश्न** में भी कारण लिखना अच्छा है: "False. The passage says that the old arrangements were protected by custom, not by written law." **"Why does the writer say ...?"** प्रकार के प्रश्न में पहले उस कथन का अर्थ एक वाक्य में बताइए, फिर कारण। **"Do you agree with the writer?"** जैसा प्रश्न दुर्लभ है; आए तो संक्षेप में अपनी सहमति या असहमति दीजिए, पर आधार गद्यांश का ही रखिए।
@@ -1881,6 +1881,17 @@ a और an का चुनाव अगले शब्द की **ध्व�
 
 **14. none:** औपचारिक व्याकरण में none को singular माना गया है ("None of them is present"), पर आधुनिक प्रयोग में plural भी स्वीकृत है। परीक्षा में विकल्पों में दोनों हों तो singular सुरक्षित है।
 
+### Articles के कुछ सूक्ष्म प्रयोग
+**the के साथ और बिना, अर्थ बदलता है:** "He is in hospital" (रोगी के रूप में भर्ती) और "He is in the hospital" (किसी काम से अस्पताल भवन में)। "She goes to school" (पढ़ने) और "She went to the school to meet the principal" (भवन में किसी काम से)। "He is at sea" (नाविक के रूप में समुद्र यात्रा पर) और "He is at the sea" (समुद्र तट पर)।
+
+**a few और a number of की तरह article से अर्थ बदलना:** "He is a man of few words" (कम बोलने वाला)। "There is little milk left" (लगभग नहीं) बनाम "There is a little milk left" (थोड़ा बचा है)।
+
+**पद के नाम जब वे अकेले हों:** "He was elected President" (एक ही पद, article नहीं), "He was appointed Collector of Bikaner"। पर सामान्य वर्णन में: "The President addressed the nation."
+
+**Repetition of article:** दो अलग व्यक्तियों के लिए दोनों से पहले article: "The Secretary and the Treasurer have resigned" (दो लोग, verb plural)। एक ही व्यक्ति के दो पदों के लिए केवल पहले: "The Secretary and Treasurer has resigned" (एक व्यक्ति, verb singular)। यह नियम agreement और articles दोनों से जुड़ा है, इसलिए परीक्षा में बहुत आता है।
+
+**Abbreviation के साथ article:** जब संक्षिप्ताक्षर अक्षर-अक्षर पढ़ा जाए तो the: the RPSC, the UNO, the BJP। जब शब्द की तरह पढ़ा जाए (acronym) तो प्रायः article नहीं: NATO, UNESCO, ISRO।
+
 ### Pronoun agreement
 pronoun अपने antecedent (जिस noun के स्थान पर आया) के वचन और लिंग से मेल खाता है। "Every student must bring his or her identity card." "Each of the girls has done her work." "The committee has given its decision" (it, क्योंकि एक इकाई)। "Everyone should do his duty" पुरानी शैली है; आधुनिक अंग्रेज़ी में "Everyone should do their duty" भी स्वीकार्य माना जाता है, पर परीक्षा में "his or her" सबसे सुरक्षित है।
 
@@ -1926,6 +1937,584 @@ pronoun अपने antecedent (जिस noun के स्थान पर �
 9. Ten kilometres are a long distance. → **Ten kilometres is a long distance.** (दूरी एक इकाई।)
 10. He is one of those officers who works honestly. → **He is one of those officers who work honestly.** (who = officers, plural।)
 **लिखने का तरीका:** परीक्षा में प्रायः केवल शुद्ध वाक्य लिखना होता है। अगर प्रश्न कारण भी माँगे, तो एक पंक्ति में नियम लिखें। पूरा वाक्य दोबारा लिखें, केवल बदला हुआ शब्द नहीं, जब तक प्रश्न में अन्यथा न कहा गया हो।
+## Tenses, sequence of tenses and modals
+### Tense क्या है और क्यों ज़रूरी है
+**Tense** (काल) verb का वह रूप है जो बताता है कि काम कब हुआ (समय: present, past, future) और किस अवस्था में है (aspect: simple, continuous, perfect, perfect continuous)। तीन कालों और चार अवस्थाओं को मिलाकर बारह tenses बनते हैं। हिन्दी में भी काल हैं, पर दोनों भाषाओं में हर काल का प्रयोग एक जैसा नहीं होता। इसी कारण tense की गलतियाँ translation और वाक्य शुद्धि दोनों में सबसे अधिक होती हैं।
+
+अधिकारी के लेखन में tense का महत्व सीधा है। "The work is completed" और "The work has been completed" और "The work was completed" तीन अलग सूचनाएँ हैं। रिपोर्ट में तथ्य past में, वर्तमान स्थिति present perfect में और सुझाव modal के साथ लिखे जाते हैं। गलत tense से अर्थ बदलता है और पढ़ने वाला गलत निर्णय ले सकता है।
+
+### Present tense के चार रूप
+**Simple present (V1/V1+s):** आदत, नियमित काम, सामान्य सत्य, स्थायी स्थिति, और समय-सारणी वाला भविष्य। "He goes to office at ten." "Water boils at 100 degrees Celsius." "Rajasthan lies in the north-west of India." "The train leaves at 6 p.m. tomorrow." negative और question में do/does: "He does not go," "Does he go?"
+
+**Present continuous (is/am/are + V-ing):** इस समय चल रहा काम, अस्थायी स्थिति, और पहले से तय निकट भविष्य। "The officers are inspecting the canal." "I am staying with my uncle this month." "We are leaving for Bikaner tomorrow." stative verbs (know, believe, like, want, belong, seem, contain, understand) प्रायः continuous में नहीं आते: "I know him" ("I am knowing" गलत)। कुछ verbs अर्थ बदलने पर continuous में आ सकते हैं: "I think he is right" (राय), "I am thinking about the plan" (सोच रहा हूँ)।
+
+**Present perfect (has/have + V3):** अतीत में हुआ काम जिसका परिणाम या सम्बन्ध अभी है; अनुभव; अभी-अभी पूरा हुआ काम। "The Collector has issued the order" (आदेश अब लागू है)। "I have visited Chittorgarh twice." "He has just left." **सबसे महत्वपूर्ण नियम:** निश्चित अतीत समय (yesterday, last year, in 2015, ago) के साथ present perfect नहीं आता। "I have met him yesterday" गलत; "I met him yesterday" सही। कारण: present perfect वर्तमान से जुड़ा है, जबकि yesterday काम को पूरी तरह अतीत में बाँध देता है। already, just, yet, ever, never, so far, till now, recently, since, for के साथ present perfect स्वाभाविक है।
+
+**Present perfect continuous (has/have been + V-ing):** अतीत में आरम्भ होकर अब तक चल रहा काम, since या for के साथ। "She has been teaching in this school since 2012." "It has been raining for three hours." यह रूप हिन्दी के "से ... रहा है" का अनुवाद है।
+
+### Past tense के चार रूप
+**Simple past (V2):** अतीत में निश्चित समय पर पूरा हुआ काम, और अतीत की घटनाओं का क्रम। "Rajasthan was formed in stages between 1948 and 1956." "He came, saw the file and signed it." negative और question में did + V1: "He did not come," "Did he sign?"
+
+**Past continuous (was/were + V-ing):** अतीत में किसी समय चल रहा काम, प्रायः जब बीच में कोई दूसरी घटना हुई। "I was reading when the lights went out." "At ten last night, they were travelling to Kota." लम्बी चल रही घटना past continuous में, बीच में आई छोटी घटना simple past में।
+
+**Past perfect (had + V3):** अतीत की दो घटनाओं में जो पहले हुई। "The patient had died before the doctor arrived." "When I reached the station, the train had left." अगर घटनाएँ क्रम से ही बताई जा रही हों तो दोनों simple past भी चलते हैं: "The train left and then I reached." before या after से क्रम स्पष्ट हो तो past perfect वैकल्पिक है, पर परीक्षा में पहले वाली घटना के लिए past perfect सबसे सुरक्षित है।
+
+**Past perfect continuous (had been + V-ing):** अतीत के किसी बिंदु तक लगातार चल रहा काम। "He had been working in the department for ten years when he was promoted."
+
+### Future tense और भविष्य के अन्य रूप
+**Simple future (will + V1):** भविष्य का काम, निर्णय, वादा, अनुमान। "The result will be declared next month." "I will help you." पुराने व्याकरण में I/we के साथ shall और बाकी के साथ will पढ़ाया जाता था; आधुनिक अंग्रेज़ी में will सबके साथ सामान्य है, और shall प्रायः औपचारिक नियमों और प्रस्ताव वाले प्रश्नों में आता है: "Shall I open the window?" "The Commission shall consist of a Chairman and members."
+
+**Future continuous (will be + V-ing):** भविष्य में किसी समय चल रहा काम: "This time tomorrow, we will be travelling to Jodhpur." **Future perfect (will have + V3):** भविष्य के किसी बिंदु तक पूरा हो चुका काम: "By March, the work will have been completed." **Future perfect continuous (will have been + V-ing):** भविष्य के किसी बिंदु तक चलते रहने वाला काम: "By June, he will have been serving here for five years."
+
+**Be going to:** योजना या स्पष्ट संकेत वाला भविष्य: "I am going to apply for the post." "Look at those clouds; it is going to rain." **be about to:** ठीक कुछ ही क्षण में: "The meeting is about to begin."
+
+### बारह tenses एक नज़र में
+```diagram Twelve tenses with write
+size 462
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 110 32 Tense
+text 300 32 Form
+text 510 32 Sentence
+line 10 10 629 10
+text 110 66 simple present
+text 300 66 V1 or V1+s
+text 510 66 He writes.
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 110 100 present continuous
+text 300 100 is/am/are + V-ing
+text 510 100 He is writing.
+line 10 78 629 78
+text 110 134 present perfect
+text 300 134 has/have + V3
+text 510 134 He has written.
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 110 168 present perf. cont.
+text 300 168 has/have been + V-ing
+text 510 168 He has been writing.
+line 10 146 629 146
+text 110 202 simple past
+text 300 202 V2
+text 510 202 He wrote.
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 110 236 past continuous
+text 300 236 was/were + V-ing
+text 510 236 He was writing.
+line 10 214 629 214
+text 110 270 past perfect
+text 300 270 had + V3
+text 510 270 He had written.
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 110 304 past perf. cont.
+text 300 304 had been + V-ing
+text 510 304 He had been writing.
+line 10 282 629 282
+text 110 338 simple future
+text 300 338 will + V1
+text 510 338 He will write.
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 110 372 future continuous
+text 300 372 will be + V-ing
+text 510 372 He will be writing.
+line 10 350 629 350
+text 110 406 future perfect
+text 300 406 will have + V3
+text 510 406 He will have written.
+line 10 384 629 384
+curve cream fill M10,418 L629,418 L629,452 L10,452 Z
+text 110 440 future perf. cont.
+text 300 440 will have been + V-ing
+text 510 440 He will have been writing.
+line 10 418 629 418
+line 10 452 629 452
+line 10 10 10 452
+line 210 10 210 452
+line 390 10 390 452
+line 629 10 629 452
+```
+
+### Sequence of tenses: मुख्य और आश्रित वाक्य का मेल
+जब एक वाक्य में दो clause हों, एक principal (मुख्य) और एक subordinate (आश्रित), तो उनके tenses में तालमेल होना चाहिए। इसे **sequence of tenses** कहते हैं।
+
+**नियम 1:** मुख्य clause past में हो तो आश्रित clause भी प्रायः past के किसी रूप में होता है। "He said that he was tired" ("he is tired" औपचारिक व्याकरण में गलत)। "I knew that she had passed." "She told me that she would come."
+
+**नियम 2 (अपवाद):** सार्वभौमिक सत्य, वैज्ञानिक तथ्य, आदत या ऐतिहासिक तथ्य आश्रित clause में अपने स्वाभाविक tense में रहते हैं। "The teacher said that the earth moves round the sun." "He told us that honesty is the best policy." "The guide said that Akbar ruled from 1556 to 1605" (ऐतिहासिक तथ्य simple past में ही रहता है)।
+
+**नियम 3:** मुख्य clause present या future में हो तो आश्रित clause कोई भी उचित tense ले सकता है। "He says that he was ill yesterday." "He will say that he is busy."
+
+**नियम 4 (तुलना):** than या as के बाद आश्रित clause अर्थ के अनुसार किसी भी tense में: "He loved me more than he loves you."
+
+**नियम 5 (उद्देश्य):** so that / in order that के बाद मुख्य clause present हो तो may/can, past हो तो might/could: "He works hard so that he may succeed." "He worked hard so that he might succeed."
+
+**नियम 6 (समय और शर्त के clause):** when, while, before, after, until, as soon as, if, unless के clause में future के लिए simple present, और future perfect के लिए present perfect: "I will call you when I reach." "We will start after the guests have arrived."
+
+**नियम 7 (lest):** lest के बाद should + V1, चाहे मुख्य clause किसी भी tense में हो: "Walk carefully lest you should fall."
+
+### Tense चुनने के संकेत शब्द
+वाक्य में कुछ शब्द स्वयं बता देते हैं कि कौन-सा tense चाहिए। वाक्य शुद्धि और रिक्त स्थान के प्रश्नों में सबसे पहले इन्हें खोजिए।
+- **always, usually, often, sometimes, never, every day, generally:** simple present (आदत) — "He always reaches on time."
+- **now, at present, at the moment, look!, listen!:** present continuous — "Look! The children are flying kites."
+- **already, just, yet, ever, never, so far, till now, recently, lately:** present perfect — "Have you ever visited Ranakpur?" "He has not replied yet."
+- **since + समय बिंदु, for + अवधि (अब तक):** present perfect continuous या present perfect — "She has been waiting for an hour."
+- **yesterday, ago, last week, in 2019, the other day:** simple past — "The result came out two days ago."
+- **while, when (अतीत में चलते काम के बीच):** past continuous + simple past — "While he was driving, his phone rang."
+- **before, after, by the time, already (अतीत में):** past perfect — "By the time the fire brigade came, the shop had burnt down."
+- **tomorrow, next week, soon, in future:** simple future — "The new rules will come into force next month."
+- **by + भविष्य का समय:** future perfect — "By 2030, the canal will have reached these villages."
+
+**Present perfect और simple past का अंतर** सबसे सूक्ष्म है, इसलिए दो वाक्यों की तुलना कीजिए। "I have lost my identity card" का अर्थ है कि कार्ड अभी भी खोया हुआ है (वर्तमान से सम्बन्ध)। "I lost my identity card last month" का अर्थ है कि घटना पिछले महीने हुई; अभी मिल गया हो या नहीं, यह वाक्य नहीं बताता। समाचार में पहली पंक्ति प्रायः present perfect में होती है ("A fire has broken out in the grain market"), और विवरण simple past में ("It started at 2 a.m.")।
+
+**Simple present और present continuous:** "He lives in Jaipur" (स्थायी निवास), "He is living in Jaipur these days" (अस्थायी)। "The river flows through the city" (स्थायी तथ्य), "The river is flowing above the danger mark" (इस समय की स्थिति)।
+
+### It is time, would rather, as if, wish
+कुछ वाक्यांशों के बाद past tense आता है, पर अर्थ वर्तमान या भविष्य का होता है। इसे unreal past कहते हैं।
+- **It is time / It is high time + past:** "It is high time we took steps to save water" ("we take" गलत)। अर्थ: अब तक हो जाना चाहिए था।
+- **would rather + past (दूसरे व्यक्ति के लिए):** "I would rather you stayed here." अपने लिए would rather + V1: "I would rather stay here."
+- **as if / as though + past (कल्पना):** "He talks as if he were the Collector" (be के लिए were)।
+- **wish + past (वर्तमान की इच्छा), wish + had V3 (अतीत का पछतावा):** "I wish I knew the answer." "I wish I had studied harder."
+
+### Modals: अर्थ और प्रयोग
+**Modals** (सहायक क्रियाएँ) ऐसे helping verbs हैं जो मुख्य verb में क्षमता, अनुमति, सम्भावना, कर्तव्य, आवश्यकता या इच्छा का भाव जोड़ते हैं: can, could, may, might, shall, should, will, would, must, ought to, need, dare, used to। modals की तीन विशेषताएँ हैं: (1) इनके बाद verb का पहला रूप (V1) आता है, बिना to के (ought to को छोड़कर): "He can swim" ("can swims" या "can to swim" गलत)। (2) third person singular में -s नहीं लगता: "She must go" ("musts" नहीं)। (3) negative में सीधे not: cannot, must not, should not।
+
+**can/could:** क्षमता ("He can speak three languages"), अनुमति अनौपचारिक ("Can I go now?"), सम्भावना ("Such mistakes can happen")। could अतीत की क्षमता ("He could swim when he was five") और विनम्र अनुरोध ("Could you help me?")। अतीत में किसी विशेष अवसर पर सफलता के लिए was able to/managed to अधिक उचित है: "Despite the flood, he was able to reach the office."
+
+**may/might:** औपचारिक अनुमति ("May I come in, sir?"), सम्भावना ("It may rain today"), आशीर्वाद या इच्छा ("May you live long!")। might कम सम्भावना ("He might come, but I doubt it") और may का past रूप sequence of tenses में।
+
+**must:** बोलने वाले की ओर से अनिवार्यता ("You must submit the form today"), पक्का अनुमान ("He must be tired after the journey")। **must not** का अर्थ है निषेध ("You must not smoke here"), जबकि **need not / do not have to** का अर्थ है आवश्यक नहीं ("You need not come tomorrow")। यह अंतर परीक्षा में पूछा जाता है।
+
+**have to:** बाहरी नियम या परिस्थिति से अनिवार्यता ("Government servants have to follow the conduct rules")। past के लिए had to, क्योंकि must का past रूप नहीं होता: "He had to resign."
+
+**should/ought to:** कर्तव्य, सलाह, नैतिक दायित्व ("We should respect the law," "You ought to help the needy")। दोनों के अर्थ लगभग समान हैं; ought के साथ to लगता है। **should have + V3** अतीत का अधूरा कर्तव्य: "You should have informed the police."
+
+**will/would:** will भविष्य, इच्छा, दृढ़ निश्चय। would विनम्र अनुरोध ("Would you please sign here?"), कल्पना ("I would help if I could"), अतीत की आदत ("Every evening he would sit by the lake")।
+
+**used to:** अतीत की आदत या स्थिति जो अब नहीं है: "He used to live in Ajmer." "There used to be a pond here." negative: "He did not use to smoke." ध्यान दें, **be used to + V-ing** का अर्थ अलग है, "आदी होना": "He is used to working late."
+
+**need और dare:** ये modal भी हैं और सामान्य verb भी। modal रूप प्रायः negative और question में: "You need not worry," "Need I come?", "He dare not oppose the boss." सामान्य verb रूप में to और -s लगता है: "He needs to rest," "She dares to speak the truth."
+
+### Modals की तुलना: कौन-सा कब
+कई modals के अर्थ पास-पास हैं, इसलिए उन्हें जोड़ों में समझना उपयोगी है। **can और may (अनुमति):** "Can I go?" अनौपचारिक, "May I go?" औपचारिक; अधिकारी या शिक्षक से अनुमति माँगते समय may। **may और might (सम्भावना):** may अधिक सम्भावना, might कम। **must और have to:** "I must finish this report tonight" (मेरी अपनी आवश्यकता), "I have to report at the police station every Monday" (बाहरी आदेश)। **should और must:** should सलाह है जिसे न मानने पर दंड नहीं, must अनिवार्यता है: "You should exercise daily" और "Drivers must wear seat belts." **will और would (अनुरोध):** "Will you help me?" सीधा, "Would you help me?" अधिक विनम्र; सरकारी पत्र में "would" और "may kindly" वाली शैली अपनाई जाती है।
+
+**Modals में tense:** modals के अपने past रूप सीमित हैं: can-could, will-would, shall-should, may-might। must, ought to और need (modal) के past रूप नहीं होते; अतीत के लिए had to, ought to have V3, needed to या need not have V3 का प्रयोग होता है। "Yesterday I must go" गलत है; "Yesterday I had to go" सही।
+
+### Modal perfect: अतीत के बारे में अनुमान और पछतावा
+modal + have + V3 अतीत के बारे में भाव बताता है।
+- **must have V3:** पक्का अनुमान ("The roads are wet; it must have rained at night")।
+- **may/might have V3:** सम्भावना ("He may have missed the bus")।
+- **can't/couldn't have V3:** असम्भव अनुमान ("He cannot have written this letter; he was in hospital")।
+- **should/ought to have V3:** जो करना चाहिए था पर नहीं किया ("The contractor should have used better material")।
+- **could have V3:** जो सम्भव था पर नहीं हुआ ("The accident could have been avoided")।
+- **needn't have V3:** किया गया, पर आवश्यकता नहीं थी ("You needn't have brought the file; I had a copy")।
+
+### याद रखने के सूत्र
+- **निश्चित अतीत समय (yesterday, ago, in 2015) = simple past, present perfect नहीं।**
+- **since/for + अब तक = has/have been + V-ing।**
+- **दो अतीत घटनाएँ: पहली had V3, दूसरी V2।**
+- **when/if/until के बाद future नहीं।**
+- **मुख्य past तो आश्रित past; पर सार्वभौमिक सत्य present।**
+- **It is high time + past; wish + past; as if + were।**
+- **modal + V1, बिना to और बिना -s (ought to अपवाद)।**
+- **must not = मना; need not = ज़रूरी नहीं।**
+- **used to = पुरानी आदत; be used to + -ing = आदी।**
+
+### आम भ्रम
+- "I have seen him yesterday" गलत; "I saw him yesterday" सही।
+- "He did not went" गलत; "He did not go" सही।
+- "If he will come, I will tell him" गलत; "If he comes" सही।
+- "He said that he is ill" गलत (sequence); "He said that he was ill" सही।
+- "It is time we start" गलत; "It is time we started" सही।
+- "He can drives" गलत; "He can drive" सही।
+- "You must not to go" गलत; "You must not go" सही।
+- "He ought go" गलत; "He ought to go" सही।
+- "I am used to get up early" गलत; "I am used to getting up early" सही।
+- "Since two years" गलत; "for two years" सही।
+
+### मेन्स उत्तर का मॉडल: tense और modal की शुद्धि
+**प्रश्न:** Correct the following sentences.
+1. He is working here since 2018. → **He has been working here since 2018.** (अतीत से अब तक: present perfect continuous।)
+2. I have completed the report last week. → **I completed the report last week.** (last week निश्चित अतीत।)
+3. When I reached the station, the train already left. → **When I reached the station, the train had already left.** (पहले वाली घटना past perfect।)
+4. The teacher said that the sun rose in the east. → **The teacher said that the sun rises in the east.** (सार्वभौमिक सत्य।)
+5. Unless you will work hard, you will not pass. → **Unless you work hard, you will not pass.** (शर्त वाले clause में future नहीं।)
+6. It is high time the government takes action. → **It is high time the government took action.**
+7. He must to obey the rules. → **He must obey the rules.**
+8. You needn't to worry. → **You need not worry.** या **You don't need to worry.**
+9. He used to living in Kota. → **He used to live in Kota.**
+10. I wish I was a bird. → **I wish I were a bird.** (कल्पना में be के लिए were।)
+## Active and passive voice, direct and indirect speech
+### Voice क्या है
+**Voice** (वाच्य) verb का वह रूप है जो बताता है कि वाक्य में ज़ोर कर्ता (doer) पर है या कर्म (जिस पर काम हुआ) पर। **Active voice** (कर्तृवाच्य) में subject काम करता है: "The police caught the thief." **Passive voice** (कर्मवाच्य) में subject पर काम होता है: "The thief was caught by the police." दोनों वाक्यों में तथ्य वही है, ज़ोर बदला है। पहले में पुलिस मुख्य है, दूसरे में चोर।
+
+passive क्यों? (1) जब कर्ता ज्ञात न हो: "My purse has been stolen." (2) जब कर्ता महत्वपूर्ण न हो या स्पष्ट हो: "The bridge was opened in 2020." (3) सरकारी और वैज्ञानिक लेखन में निर्वैयक्तिक शैली के लिए: "It has been decided to extend the date." "The solution is heated to 60 degrees." (4) विनम्रता या दोष न डालने के लिए: "A mistake has been made" ("You made a mistake" से कम कठोर)। पर बहुत अधिक passive लेखन को भारी बनाता है; सरल वर्णन में active बेहतर है।
+
+### Active से passive बनाने के चरण
+1. active का object passive का subject बनता है।
+2. tense के अनुसार be का उचित रूप लगाइए, उसके बाद verb का V3।
+3. active का subject "by" के साथ अंत में जाता है (आवश्यक हो तो)।
+4. pronoun का रूप बदलता है: I → me, we → us, he → him, she → her, they → them (और object से subject बनने पर उलटा)।
+
+"Ramesh writes a letter." → "A letter is written by Ramesh."
+"They are building a dam." → "A dam is being built by them."
+"She has finished the work." → "The work has been finished by her."
+"The Collector inspected the hospital." → "The hospital was inspected by the Collector."
+"The workers were repairing the road." → "The road was being repaired by the workers."
+"The Commission had declared the result." → "The result had been declared by the Commission."
+"The minister will inaugurate the hospital." → "The hospital will be inaugurated by the minister."
+"He will have completed the task." → "The task will have been completed by him."
+
+**ध्यान दें:** perfect continuous tenses (has been writing, had been writing, will have been writing) और future continuous का passive सामान्यतः नहीं बनाया जाता, क्योंकि रूप बहुत भारी हो जाता है ("has been being written")। परीक्षा में ऐसे वाक्य passive के लिए प्रायः नहीं दिए जाते।
+
+### Passive के tense रूप एक नज़र में
+```diagram Passive forms of write
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 130 32 Tense
+text 420 32 Passive form
+line 10 10 629 10
+text 130 66 simple present
+text 420 66 is/are written
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 130 100 present continuous
+text 420 100 is/are being written
+line 10 78 629 78
+text 130 134 present perfect
+text 420 134 has/have been written
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 130 168 simple past
+text 420 168 was/were written
+line 10 146 629 146
+text 130 202 past continuous
+text 420 202 was/were being written
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 130 236 past perfect
+text 420 236 had been written
+line 10 214 629 214
+text 130 270 simple future
+text 420 270 will be written
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 130 304 modal
+text 420 304 can/should/must be written
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 250 10 250 316
+line 629 10 629 316
+```
+
+### Passive की विशेष स्थितियाँ
+**1. दो object वाले verbs (give, show, tell, offer, send, teach):** दोनों में से कोई भी subject बन सकता है। "The officer gave him a warning." → "He was given a warning by the officer." या "A warning was given to him by the officer." व्यक्ति वाला रूप अधिक स्वाभाविक है।
+
+**2. Imperative (आज्ञा) वाक्य:** "Let + object + be + V3" या "You are requested/ordered to..."। "Shut the door." → "Let the door be shut." "Please help me." → "You are requested to help me." "Do not insult the poor." → "Let the poor not be insulted."
+
+**3. Interrogative (प्रश्न) वाक्य:** प्रश्न का रूप बना रहता है। "Did he write the letter?" → "Was the letter written by him?" "Who wrote this book?" → "By whom was this book written?" "Why did they cancel the meeting?" → "Why was the meeting cancelled by them?"
+
+**4. Modals:** modal + be + V3। "We must obey the law." → "The law must be obeyed." "You should complete the work." → "The work should be completed."
+
+**5. That-clause वाले वाक्य (say, believe, know, think, report):** दो रूप बनते हैं। "People say that he is honest." → "It is said that he is honest." या "He is said to be honest." यह रूप समाचार और रिपोर्ट में बहुत आता है: "The accused is believed to have fled to Gujarat."
+
+**6. by के स्थान पर दूसरे prepositions:** कुछ verbs के passive में by नहीं, कोई और preposition आता है। "known to" (He is known to everyone), "interested in", "surprised at", "pleased with", "satisfied with", "filled with", "covered with", "married to", "made of" (The table is made of wood), "made from" (Paper is made from bamboo), "composed of"।
+
+**7. Intransitive verbs** (जिनके object नहीं होते: go, come, sleep, die, arrive) का passive नहीं बनता। "He died" का passive नहीं होगा।
+
+**8. Get-passive:** बोलचाल में "get + V3" भी passive अर्थ देता है: "He got injured in the accident." "The file got lost."
+
+### Narration: direct और indirect speech
+किसी के कहे शब्दों को दूसरे तक पहुँचाने के दो तरीके हैं। **Direct speech** में बोले गए शब्द उद्धरण चिह्न के भीतर ज्यों के त्यों रखे जाते हैं: Ram said, "I am tired." **Indirect (reported) speech** में बात अपने शब्दों में बताई जाती है, बिना उद्धरण चिह्न: Ram said that he was tired. रिपोर्ट, precis, सरकारी नोटिंग और समाचार में indirect speech ही चलती है, इसलिए यह केवल व्याकरण नहीं, लेखन का आवश्यक कौशल है।
+
+direct से indirect बनाने में चार बातें बदलती हैं: (1) **reporting verb** (said, told, asked), (2) **pronouns** (person), (3) **tense**, (4) **समय और स्थान के शब्द**।
+
+### Narration के नियम, एक-एक करके
+**Reporting verb:** said to + व्यक्ति → told + व्यक्ति (कथन में); asked या enquired (प्रश्न में); ordered, requested, advised, forbade (आज्ञा में); exclaimed (विस्मय में)। "He said to me, 'I am busy.'" → "He told me that he was busy."
+
+**Pronoun का नियम:** first person (I, we) reporting verb के subject के अनुसार बदलता है; second person (you) reporting verb के object के अनुसार; third person नहीं बदलता। "She said to me, 'You are late.'" → "She told me that I was late." "He said, 'I will help them.'" → "He said that he would help them."
+
+**Tense का नियम:** reporting verb past में हो तो reported speech का tense एक कदम पीछे जाता है।
+- simple present → simple past (is → was, writes → wrote)
+- present continuous → past continuous (is writing → was writing)
+- present perfect → past perfect (has written → had written)
+- simple past → past perfect (wrote → had written)
+- will → would, can → could, may → might, shall → should (भविष्य अर्थ में)
+- must → had to (बाध्यता में) या must ही (स्थायी नियम में)
+- would, could, might, should, ought to, used to नहीं बदलते।
+reporting verb present या future में हो ("He says", "He will say") तो tense नहीं बदलता: He says, "I am ill." → He says that he is ill.
+
+**अपवाद:** सार्वभौमिक सत्य, आदत, ऐतिहासिक तथ्य और ऐसी बात जो अब भी सत्य हो, उसका tense नहीं बदलता। "The teacher said, 'The earth is round.'" → "The teacher said that the earth is round."
+
+**समय और स्थान के शब्द:** now → then, today → that day, tonight → that night, yesterday → the previous day / the day before, tomorrow → the next day / the following day, last week → the previous week, next week → the following week, ago → before, here → there, this → that, these → those। कारण यह है कि बात बताने का समय और स्थान बोलने के समय और स्थान से अलग है।
+
+### Narration: वाक्य के प्रकार के अनुसार
+**कथन (assertive):** reporting verb said/told, जोड़ने के लिए that। "He said, 'I have finished the work.'" → "He said that he had finished the work."
+
+**प्रश्न (interrogative):** reporting verb asked/enquired; प्रश्नवाचक चिह्न हटता है और वाक्य कथन के क्रम (subject + verb) में आता है। yes/no वाले प्रश्न में if या whether; wh-प्रश्न में वही wh-शब्द।
+- "He said to me, 'Are you ready?'" → "He asked me if I was ready."
+- "She said to him, 'Where do you live?'" → "She asked him where he lived." ("where did he live" गलत, क्योंकि indirect में प्रश्न का क्रम नहीं रहता।)
+- "The officer said, 'Why have you come late?'" → "The officer asked why I had come late."
+
+**आज्ञा और अनुरोध (imperative):** reporting verb ordered, commanded, requested, advised, urged, forbade; उसके बाद to + V1। negative में not to।
+- "The teacher said to the students, 'Sit down.'" → "The teacher ordered the students to sit down."
+- "He said to me, 'Please help me.'" → "He requested me to help him."
+- "The doctor said to him, 'Do not smoke.'" → "The doctor advised him not to smoke." या "The doctor forbade him to smoke."
+- **Let's वाले वाक्य:** "He said, 'Let us go home.'" → "He suggested that they should go home." या "He proposed going home."
+
+**विस्मय और इच्छा (exclamatory, optative):** exclaimed with joy/sorrow/surprise, या wished/prayed। वाक्य कथन बन जाता है।
+- "He said, 'Alas! I have failed.'" → "He exclaimed with sorrow that he had failed."
+- "She said, 'What a beautiful palace!'" → "She exclaimed that it was a very beautiful palace."
+- "The old man said, 'May God bless you!'" → "The old man prayed that God might bless me." (यहाँ me रिपोर्ट करने वाले के अनुसार।)
+
+### Narration में reporting verb का चुनाव
+indirect speech में "said" और "told" के अलावा भाव के अनुसार अधिक सटीक reporting verb चुनना अच्छी अंग्रेज़ी की पहचान है, और precis व रिपोर्ट में यह शब्द बचाता है। कथन के लिए: stated, informed, replied, explained, added, admitted, assured, complained, promised। प्रश्न के लिए: asked, enquired, wanted to know, wondered। आज्ञा और सलाह के लिए: ordered, commanded, directed, instructed, advised, urged, warned, forbade, requested, begged, implored। भाव के लिए: exclaimed, cried out, thanked, congratulated, apologised, wished, prayed।
+
+"He said, 'I did not take the money'" → "He denied taking the money" (एक verb में पूरा भाव)। "She said, 'Thank you'" → "She thanked me." "He said, 'I am sorry for the delay'" → "He apologised for the delay." "The officer said to the clerk, 'You will be suspended if you are late again'" → "The officer warned the clerk that he would be suspended if he was late again." ध्यान दें कि told के बाद हमेशा object (व्यक्ति) आता है ("told me"), said के बाद नहीं ("said that")। "He told that he was ill" गलत है।
+
+### Narration की कुछ और स्थितियाँ
+**1. Yes और No वाले उत्तर:** indirect में yes/no नहीं लिखे जाते, उनका भाव वाक्य से दिया जाता है। "He said to me, 'Will you come?' I said, 'Yes.'" → "He asked me if I would come, and I replied that I would."
+
+**2. Sir, Madam, friends जैसे सम्बोधन:** ये हटा दिए जाते हैं और भाव reporting verb में आता है। "He said, 'Sir, please give me leave.'" → "He respectfully requested his officer to give him leave." "The leader said, 'Friends, we must stay united.'" → "The leader told his friends that they had to stay united" या "addressing his friends, the leader said that they must stay united."
+
+**3. Please और kindly:** हटाकर reporting verb "requested" कर दिया जाता है। "She said to the clerk, 'Please check my form.'" → "She requested the clerk to check her form."
+
+**4. एक से अधिक वाक्य (mixed sentences):** हर वाक्य के प्रकार के अनुसार अलग reporting verb लगाइए और and/and added that/and asked से जोड़िए। "He said, 'I am tired. Where is my bed?'" → "He said that he was tired and asked where his bed was." "The teacher said, 'Be quiet. The inspector is coming.'" → "The teacher told the students to be quiet as the inspector was coming."
+
+**5. must का परिवर्तन:** बाध्यता में must → had to ("He said, 'I must go'" → "He said that he had to go"); स्थायी नियम या कर्तव्य में must ही: "The teacher said, 'Students must obey the rules'" → "The teacher said that students must obey the rules."
+
+**6. Reported speech में that का लोप:** बोलचाल और अनौपचारिक लेखन में that छोड़ा जा सकता है ("He said he was busy"), पर परीक्षा में that लिखना सुरक्षित है। asked, ordered, requested के साथ that नहीं लगता।
+
+**7. Indirect से direct:** उलटी दिशा में भी प्रश्न आता है। "He asked me where I lived." → He said to me, "Where do you live?" यहाँ tense एक कदम आगे, pronoun बोलने वाले के अनुसार, और उद्धरण चिह्न व विराम चिह्न सही लगाने होते हैं: reporting verb के बाद comma, उद्धरण का पहला अक्षर capital, और प्रश्न या विस्मय का चिह्न उद्धरण के भीतर।
+
+### Voice बदलते समय अर्थ और शैली
+voice बदलने का नियम यांत्रिक है, पर अच्छा लेखक यह भी देखता है कि कौन-सा रूप स्वाभाविक लगता है। "Somebody has stolen my bicycle" का passive "My bicycle has been stolen" है; "by somebody" जोड़ना अनावश्यक है। इसी तरह "by people", "by them", "by someone" जैसे अनिश्चित कर्ता passive में प्रायः हटा दिए जाते हैं। पर जब कर्ता ही समाचार हो, तो passive में भी उसे रखिए: "The new bridge was inaugurated by the Chief Minister."
+
+सरकारी लेखन में passive का एक लाभ यह है कि निर्णय व्यक्ति का नहीं, संस्था का लगता है: "It has been decided to close the office on Saturday" ("I have decided" से अधिक औपचारिक)। पर रिपोर्ट के तथ्य भाग में अधिक passive पढ़ने वाले को उलझा देता है कि काम किसने किया। "Relief was distributed" के स्थान पर "The Tehsildar distributed relief to 240 families" अधिक उत्तरदायी और स्पष्ट है। इसलिए जहाँ ज़िम्मेदारी दिखानी हो, वहाँ active; जहाँ प्रक्रिया या निर्णय पर ज़ोर हो, वहाँ passive।
+
+**Passive में preposition वाले verbs:** phrasal या prepositional verb का particle passive में verb के साथ रहता है। "They laughed at him." → "He was laughed at." "The nurse looked after the patient." → "The patient was looked after by the nurse." "They called off the strike." → "The strike was called off." particle छोड़ देना ("He was laughed") आम गलती है।
+
+**Causative (have/get something done):** जब काम किसी और से कराया जाए: "I got my house painted." "The Collector had the drains cleaned before the monsoon." यह passive अर्थ वाला रूप है और translation में "करवाया" के लिए बहुत उपयोगी है।
+
+### याद रखने के सूत्र
+- **Passive = be + V3; be का रूप tense बताता है।**
+- **Continuous passive में being:** is being built, was being repaired।
+- **Modal passive:** must be done, should be completed।
+- **Imperative: Let ... be V3; या You are requested to ...।**
+- **It is said that ... = He is said to ...।**
+- **Narration: verb, person, tense, time-place, चारों बदलो।**
+- **Pronoun: 1st subject से, 2nd object से, 3rd नहीं बदलता (SON: Subject, Object, No change)।**
+- **Tense एक कदम पीछे; सार्वभौमिक सत्य नहीं बदलता।**
+- **प्रश्न indirect में कथन के क्रम में; yes/no में if/whether।**
+- **आज्ञा: ordered/requested + to V1; मना: not to।**
+
+### आम भ्रम
+- "The letter was wrote by him" गलत; V3 चाहिए: "was written"।
+- "The road is repairing" गलत (सड़क स्वयं मरम्मत नहीं करती); "The road is being repaired" सही।
+- "He is known by everyone" कम स्वाभाविक; "He is known to everyone" सही।
+- "He said me that he was busy" गलत; "He told me" या "He said to me" सही।
+- "She asked me where was I going" गलत; "She asked me where I was going" सही।
+- "He asked me that whether I was ready" गलत; asked के साथ that नहीं: "He asked me whether I was ready"।
+- "The teacher said that the earth was round" औपचारिक नियम से कम सही; सार्वभौमिक सत्य: "is round"।
+- "He ordered me that go" गलत; "He ordered me to go" सही।
+
+### मेन्स उत्तर का मॉडल: voice और narration
+**(a) Change the voice:**
+1. The Gram Sabha approved the plan. → **The plan was approved by the Gram Sabha.**
+2. They are distributing relief kits. → **Relief kits are being distributed (by them).**
+3. Who has broken the seal? → **By whom has the seal been broken?**
+4. Open the gates. → **Let the gates be opened.**
+5. People believe that the fort is haunted. → **It is believed that the fort is haunted.** / **The fort is believed to be haunted.**
+
+**(b) Change the narration:**
+1. The Collector said to the Tehsildar, "Send me the report tomorrow." → **The Collector ordered the Tehsildar to send him the report the next day.**
+2. She said, "I am going to Udaipur today." → **She said that she was going to Udaipur that day.**
+3. He said to me, "Have you seen my file?" → **He asked me whether I had seen his file.**
+4. The guide said, "The fort was built in the fifteenth century." → **The guide said that the fort had been built in the fifteenth century.** (ऐतिहासिक तथ्य के लिए "was built" भी स्वीकार्य माना जाता है।)
+5. The farmer said, "Alas! The crop has been destroyed." → **The farmer exclaimed with sorrow that the crop had been destroyed.**
+## Correction of sentences, synonyms and antonyms
+### वाक्य शुद्धि की विधि
+**Correction of sentences** में ऐसे वाक्य दिए जाते हैं जिनमें प्रायः एक (कभी-कभी दो) व्याकरण या प्रयोग की गलती होती है। आपको शुद्ध वाक्य लिखना होता है। इसमें पिछले सभी पाठों के नियम एक साथ परखे जाते हैं। सफलता का रहस्य है एक निश्चित क्रम से वाक्य की जाँच करना, ताकि कोई गलती आँख से न छूटे।
+
+**जाँच का क्रम (checklist):**
+1. **Subject और verb:** subject कौन है, एकवचन या बहुवचन? verb उससे मेल खाता है?
+2. **Tense:** समय के संकेत शब्द (yesterday, since, for, already, by the time, when, if) कौन-सा tense माँगते हैं?
+3. **Article और determiner:** a/an/the सही हैं? few/a few, much/many ठीक हैं?
+4. **Preposition:** fixed preposition सही है? कहीं अनावश्यक preposition तो नहीं (discuss about, reach at)?
+5. **Pronoun:** सही रूप (I/me, who/whom) और सही वचन?
+6. **Adjective और adverb:** degree सही (more better नहीं)? linking verb के बाद adjective?
+7. **Conjunction और correlative:** although...but, not only...but also, neither...nor का सही जोड़?
+8. **Word order और redundancy:** शब्दों का क्रम ठीक? दोहराव (return back, revert back) तो नहीं?
+9. **Voice और narration:** passive में V3, indirect में क्रम?
+
+परीक्षा में पूरा शुद्ध वाक्य लिखिए। गलत भाग को रेखांकित करना या कोष्ठक में नियम लिखना तभी जब प्रश्न माँगे। एक सही वाक्य को "No error" लिखने का विकल्प हो सकता है; ऐसा तभी करें जब सभी नौ जाँचें पार हो जाएँ।
+
+### Adjective, adverb और comparison के नियम
+**दोहरी तुलना:** "more better", "most finest", "more superior" गलत। better, finest, superior पहले से तुलनात्मक हैं।
+**Comparative के बाद than, superlative से पहले the:** "He is the cleverest of all the students." "He is cleverer than any other student in the class." ध्यान दें "any other" का प्रयोग: "Jaipur is bigger than any other city in Rajasthan" सही, "bigger than any city in Rajasthan" तार्किक रूप से गलत (क्योंकि Jaipur स्वयं Rajasthan का शहर है)।
+**Absolute adjectives:** unique, perfect, complete, ideal, round की तुलना नहीं होती: "most unique" गलत, "unique" सही।
+**elder/older, eldest/oldest:** elder और eldest परिवार के सदस्यों के लिए और than के बिना ("my elder brother"); older/oldest सामान्य तुलना में ("He is older than me")।
+**later/latter, farther/further** पहले पाठ में आ चुके हैं।
+**Adverb का स्थान:** only, even, just, almost जैसे शब्द उसी शब्द के पास रखिए जिसकी वे विशेषता बताते हैं, वरना अर्थ बदलता है। "Only I saw him" (केवल मैंने देखा), "I saw only him" (केवल उसे देखा)।
+**very और much:** very positive degree और present participle के साथ (very good, very interesting), much comparative और past participle के साथ (much better, much admired)। "very better" गलत।
+**too और very:** too का अर्थ है "आवश्यकता से अधिक", प्रायः नकारात्मक परिणाम के साथ: "He is too weak to walk." "He is too happy" के स्थान पर "He is very happy" लिखिए।
+**hardly, scarcely, barely:** ये स्वयं निषेधात्मक हैं, इनके साथ not नहीं: "I could hardly hear him" ("could not hardly" गलत)। "Hardly had he arrived when the meeting began" (hardly के साथ when, than नहीं)।
+
+### Conjunction और correlative के नियम
+- **although/though के साथ but नहीं:** "Although he was poor, he was honest."
+- **not only ... but also का संतुलन:** दोनों भाग एक ही प्रकार के शब्द से पहले आएँ (parallelism): "He is not only intelligent but also hardworking" (दोनों adjectives)। "He not only is intelligent but also hardworking" असंतुलित है।
+- **no sooner ... than, hardly/scarcely ... when:** "No sooner did he reach than it started raining."
+- **both ... and (both ... as well as नहीं):** "Both Ram and Shyam passed."
+- **either ... or, neither ... nor:** "Neither he nor I am responsible" (verb पास वाले subject I से)।
+- **lest ... should (not नहीं):** "Run fast lest you should miss the train."
+- **until / unless में not नहीं:** "Wait until I return." "You will fail unless you work hard."
+- **because और so एक साथ नहीं:** "Because he was ill, so he did not come" गलत; "Because he was ill, he did not come" या "He was ill, so he did not come"।
+- **the reason is that (because नहीं):** "The reason why he failed is that he did not study" ("is because" औपचारिक लेखन में त्याज्य)।
+- **such ... as / such ... that:** "Such men as he are rare." "It was such a hot day that we stayed inside."
+- **as ... as और so ... as:** सकारात्मक तुलना में as ... as; नकारात्मक में so ... as भी चलता है: "He is not so tall as his brother."
+
+### Noun और pronoun के नियम जो वाक्य शुद्धि में आते हैं
+**1. Uncountable nouns का plural नहीं:** information, advice, furniture, luggage, baggage, machinery, scenery, poetry, equipment, evidence, news, knowledge। "The sceneries of Mount Abu are beautiful" गलत; "The scenery of Mount Abu is beautiful" सही। गिनती चाहिए तो "pieces of furniture", "items of equipment"।
+
+**2. सदा plural रूप वाले nouns:** cattle, police, people, clergy, gentry, poultry plural verb लेते हैं; इनके साथ -s नहीं लगता ("peoples" केवल "जातियाँ/राष्ट्र" के अर्थ में: "the peoples of Asia")।
+
+**3. संख्या के साथ एकवचन noun (adjective की तरह):** "a five-year plan", "a ten-rupee note", "a two-day seminar" ("five-years plan" गलत)। पर अलग से संख्या हो तो plural: "The plan is for five years."
+
+**4. dozen, hundred, thousand, million:** निश्चित संख्या के बाद -s नहीं: "two dozen eggs", "five hundred rupees", "three thousand voters"। अनिश्चित में -s और of: "dozens of eggs", "hundreds of people", "thousands of pilgrims"।
+
+**5. Possessive ('s) का प्रयोग:** सजीव वस्तुओं के साथ 's ("the Collector's order"), निर्जीव के साथ प्रायः of ("the roof of the house")। समय, दूरी और मूल्य के साथ भी 's चलता है: "a week's leave", "a stone's throw", "a rupee's worth"। दो व्यक्तियों की साझा वस्तु में 's अंतिम पर: "Ram and Shyam's shop" (एक ही दुकान); अलग-अलग में दोनों पर: "Ram's and Shyam's shops"।
+
+**6. Pronoun का स्पष्ट antecedent:** "Ram told Mohan that he had failed" अस्पष्ट है, क्योंकि he कौन है यह साफ़ नहीं। स्पष्ट लिखें: "Ram told Mohan, 'You have failed'" या "Ram told Mohan that Mohan had failed"।
+
+**7. one का pronoun one's:** "One should do one's duty" ("his duty" अमेरिकी प्रयोग में चलता है, पर ब्रिटिश मानक में one's)।
+
+**8. Reflexive pronoun अकेले object के रूप में, कुछ verbs के साथ अनिवार्य:** absent, avail, enjoy, pride: "He absented himself from the meeting." "Avail yourself of this opportunity." "We enjoyed ourselves at the fair." पर keep, stop, turn, bathe के साथ reflexive नहीं: "He kept away," "Bathe daily"।
+
+**9. Relative pronoun:** who व्यक्तियों के लिए, which वस्तुओं और पशुओं के लिए, that दोनों के लिए। superlative, all, only, none, same, any के बाद प्रायः that: "This is the best book that I have read." "All that glitters is not gold." relative pronoun अपने noun के निकट हो: "The boy who won the prize is my cousin" ("The boy is my cousin who won the prize" अस्पष्ट)।
+
+### Verb के रूप, infinitive और gerund
+**Infinitive (to + V1) और gerund (V-ing):** कुछ verbs के बाद infinitive आता है (want, decide, hope, agree, refuse, promise, plan, expect, wish): "He decided to resign." कुछ के बाद gerund (enjoy, avoid, finish, mind, consider, deny, suggest, risk, practise, keep): "He avoided meeting the press." "Would you mind closing the door?" कुछ के बाद दोनों पर अर्थ बदलता है: "He stopped smoking" (धूम्रपान छोड़ दिया), "He stopped to smoke" (धूम्रपान करने के लिए रुका); "I remember meeting him" (मिलना याद है), "Remember to meet him" (मिलना याद रखना)।
+
+**Bare infinitive (to के बिना):** make, let, help (वैकल्पिक), see, hear, watch, feel के बाद object के साथ: "He made me wait." "Let him go." "I saw him cross the road." पर passive में to लौट आता है: "I was made to wait."
+
+**Split infinitive:** "to quickly finish" जैसे रूप आधुनिक अंग्रेज़ी में स्वीकार्य हैं, पर पारम्परिक व्याकरण में "to finish quickly" अधिक सुरक्षित है।
+
+**Dangling participle:** participle वाले वाक्यांश का कर्ता वही होना चाहिए जो मुख्य वाक्य का subject है। "Walking along the road, a snake bit him" गलत (साँप सड़क पर नहीं चल रहा था); सही: "While he was walking along the road, a snake bit him." "Being a rainy day, the school was closed" गलत; सही: "It being a rainy day, the school was closed."
+
+**Irregular verb forms:** परीक्षा में V2 और V3 की गलतियाँ आती हैं: begin-began-begun, drink-drank-drunk, swim-swam-swum, ring-rang-rung, lay-laid-laid, lie-lay-lain, hang-hung-hung (टाँगना) पर hang-hanged-hanged (फाँसी देना), arise-arose-arisen, forbid-forbade-forbidden, seek-sought-sought, strike-struck-struck, bear-bore-borne (सहना)। "The criminal was hung" गलत, "hanged" सही।
+
+### Punctuation और capital letters
+वाक्य शुद्धि में कभी-कभी विराम चिह्न (punctuation) भी जाँचे जाते हैं, और पत्र तथा precis में तो ये हर पंक्ति में दिखते हैं। **Full stop (.)** कथन और आज्ञा के अंत में। **Question mark (?)** केवल direct प्रश्न के अंत में; indirect प्रश्न ("He asked me where I lived.") के अंत में full stop। **Comma (,)** सूची के शब्दों के बीच ("wheat, barley and gram"), सम्बोधन के बाद ("Sir, I request..."), और आरम्भ के लम्बे वाक्यांश के बाद ("After the meeting, the Collector visited the site.")। दो पूरे वाक्यों को केवल comma से जोड़ना (comma splice) गलत है: "The rain stopped, we went out" के स्थान पर "The rain stopped, and we went out" या दो वाक्य।
+
+**Apostrophe (')** possessive और संक्षिप्त रूपों में: the officer's car, the officers' meeting (बहुवचन के बाद केवल apostrophe), don't, it's (= it is)। "its" (उसका) में apostrophe नहीं: "The committee gave its report." its और it's की गड़बड़ बहुत सामान्य है। **Capital letters:** वाक्य के आरम्भ में, व्यक्तिवाचक नामों (Rajasthan, the Chambal, Monday, July, Diwali) में, I में, और पद के नाम जब किसी विशेष व्यक्ति के लिए हों (the Chief Minister of Rajasthan)। ऋतुओं के नाम (summer, winter) में capital नहीं।
+
+### Redundancy, word order और भारतीय अंग्रेज़ी के प्रयोग
+**अनावश्यक शब्द (redundancy):** return back, revert back, repeat again, reply back, cousin brother, each and every (अनावश्यक भार), free gift, past history, future prospects, final conclusion, true facts, join together, the reason is because। शुद्ध: return, revert, repeat, reply, cousin, every, gift, history, prospects, conclusion, facts, join। "He reverted back to me" के स्थान पर "He replied to me" या "He got back to me"।
+
+**प्रश्नवाचक शब्दों वाले indirect वाक्य का क्रम:** "I do not know where does he live" गलत; "I do not know where he lives" सही।
+
+**question tag:** सकारात्मक वाक्य के साथ नकारात्मक tag और उलटा: "He is honest, isn't he?" "You did not come, did you?" "Let us go, shall we?" "I am right, aren't I?" (I am के साथ aren't I मानक बोलचाल)। "Everyone came, didn't they?"
+
+**भारतीय अंग्रेज़ी के प्रयोग जो मानक अंग्रेज़ी में गलत माने जाते हैं:** "Myself Ramesh" (सही: I am Ramesh); "He is having two cars" (सही: He has two cars); "I am understanding" (सही: I understand); "Do one thing" (सही: Please do this); "pass out" का अर्थ बेहोश होना भी है, इसलिए "graduated" लिखें; "out of station" के स्थान पर "out of town"; "prepone" भारतीय शब्द है, औपचारिक लेखन में "advance" या "bring forward"; "Kindly revert" के स्थान पर "Kindly reply"। परीक्षक भारतीय होने के बावजूद मानक अंग्रेज़ी की अपेक्षा करता है।
+
+### Synonyms और antonyms
+**Synonym** (पर्यायवाची) वह शब्द है जिसका अर्थ दिए गए शब्द के समान या बहुत निकट हो; **antonym** (विलोम) वह जिसका अर्थ विपरीत हो। अंग्रेज़ी में पूर्ण पर्यायवाची बहुत कम हैं; अधिकतर के अर्थ में हल्का अंतर (shade of meaning) होता है। "Big" और "large" समान हैं, पर "a big decision" कहते हैं, "a large decision" नहीं। इसलिए synonyms वाक्य में देखकर सीखिए।
+
+**विलोम बनाने के उपसर्ग (prefix):** un- (happy/unhappy, able/unable), in- (complete/incomplete, visible/invisible), im- (possible/impossible, mortal/immortal; प्रायः b, m, p से पहले), il- (legal/illegal, literate/illiterate; l से पहले), ir- (regular/irregular, responsible/irresponsible; r से पहले), dis- (agree/disagree, honest/dishonest), mis- (understand/misunderstand), non- (violent/non-violent)। प्रत्यय से: careful/careless, useful/useless। पर हर शब्द पर हर उपसर्ग नहीं लगता: "unpossible" गलत है। इसलिए शब्दों को जोड़ों में याद करें।
+
+**कुछ महत्वपूर्ण synonyms:**
+- abandon: desert, give up, forsake
+- abundant: plentiful, ample, profuse
+- accord: agreement, harmony
+- adversity: misfortune, hardship
+- affluent: rich, wealthy, prosperous
+- alleviate: relieve, lessen, ease
+- ambiguous: unclear, vague, doubtful
+- amicable: friendly, peaceful
+- arduous: difficult, laborious, tough
+- audacious: bold, daring
+- benevolent: kind, generous
+- candid: frank, honest, open
+- comprehend: understand, grasp
+- conceal: hide, cover
+- diligent: hardworking, industrious
+- eminent: famous, distinguished
+- enormous: huge, vast, immense
+- feeble: weak, frail
+- frugal: thrifty, economical
+- hostile: unfriendly, opposed
+- impartial: unbiased, neutral, fair
+- jubilant: joyful, triumphant
+- lethargic: sluggish, inactive
+- meagre: scanty, insufficient
+- obstinate: stubborn
+- prudent: wise, careful, sensible
+- reluctant: unwilling
+- scarce: rare, insufficient
+- tranquil: calm, peaceful
+- vital: essential, crucial
+
+**कुछ महत्वपूर्ण antonyms:**
+- abundant × scarce
+- accept × reject
+- affluent × poor, needy
+- ancient × modern
+- artificial × natural
+- benevolent × malevolent, cruel
+- bold × timid
+- concise × lengthy, verbose
+- conceal × reveal
+- deep × shallow
+- diligent × lazy
+- expand × contract
+- frank × reserved
+- generous × mean, stingy
+- humble × proud, arrogant
+- inferior × superior
+- maximum × minimum
+- optimist × pessimist
+- permanent × temporary
+- prosperity × adversity
+- rigid × flexible
+- transparent × opaque
+- victory × defeat
+- voluntary × compulsory
+- wisdom × folly
+
+**परीक्षा का तरीका:** synonym प्रश्न में वह विकल्प चुनें जो वाक्य में दिए शब्द के स्थान पर रखा जा सके और अर्थ न बदले। antonym प्रश्न में "जाल" यह होता है कि विकल्पों में एक synonym भी रखा जाता है; जल्दबाज़ी में उसे चुन लेना आम गलती है। शब्द का part of speech भी मिलाएँ: "conceal" (verb) का antonym "reveal" (verb) है, "revelation" (noun) नहीं।
+
+### याद रखने के सूत्र
+- **वाक्य शुद्धि की नौ जाँचें: Subject-verb, Tense, Article, Preposition, Pronoun, Adjective-adverb, Conjunction, Order-redundancy, Voice-narration।**
+- **दोहरी तुलना नहीं; unique, perfect की तुलना नहीं।**
+- **very good, much better; too = अधिक, नकारात्मक।**
+- **hardly ... when, no sooner ... than।**
+- **although बिना but; lest बिना not; until/unless बिना not।**
+- **return, revert, repeat के साथ back/again नहीं।**
+- **विलोम उपसर्ग: im- (b, m, p से पहले), il- (l), ir- (r)।**
+
+### आम भ्रम
+- "He is more stronger than me" में दोहरी तुलना है; सही है "He is stronger than I (am)"।
+- "Hardly had he left than it rained" गलत; hardly के साथ "when" आता है।
+- "Both of them as well as" गलत; both के साथ "and"।
+- "The reason is because" औपचारिक लेखन में त्याज्य; "The reason is that"।
+- "I am having a headache" बोलचाल में सुनाई देता है, पर बीमारी के लिए "I have a headache" मानक है।
+- "Antonym of 'humble' is 'modest'" गलत; modest synonym है, antonym "arrogant"।
+- "He gave a free gift" में free अनावश्यक है।
+
+### मेन्स उत्तर का मॉडल: दस वाक्यों की शुद्धि
+1. Each of the boys have done their homework. → **Each of the boys has done his homework.** (each singular।)
+2. He is more cleverer than his brother. → **He is cleverer than his brother.** (दोहरी तुलना।)
+3. Although he worked hard, but he failed. → **Although he worked hard, he failed.**
+4. No sooner did he arrive when the bus left. → **No sooner did he arrive than the bus left.**
+5. I am knowing him for ten years. → **I have known him for ten years.** (stative verb और अवधि।)
+6. Please return back my book. → **Please return my book.** (redundancy।)
+7. The furnitures in this office are old. → **The furniture in this office is old.** (uncountable।)
+8. She is one of the best student in the class. → **She is one of the best students in the class.**
+9. Unless you do not hurry, you will miss the bus. → **Unless you hurry, you will miss the bus.**
+10. He asked me where was I going. → **He asked me where I was going.** (indirect में कथन का क्रम।)
+**हर वाक्य का नियम पहचानने का अभ्यास करें:** पहले वाक्य को धीरे पढ़ें, फिर ऊपर की नौ जाँचें क्रम से लगाएँ। अधिकतर वाक्यों में गलती पहली चार जाँचों (subject-verb, tense, article, preposition) में ही मिल जाती है।
 ## Revision and practice: General English
 ### Last-week checklist
 - Twenty fixed prepositions, twenty phrasal verbs, fifteen idioms, twenty-five one-word substitutes.
