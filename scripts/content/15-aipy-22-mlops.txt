@@ -1,0 +1,2180 @@
+# aipy22 | MLOps: deploying and running AI systems
+## From notebook to a real project
+A trained model sitting inside a Jupyter notebook helps nobody except the person who trained it. A bank in Pune, a hospital in Chennai or a food delivery app in Bengaluru needs the model to answer requests all day, every day, on servers that nobody watches by hand. **MLOps** (machine learning operations) is the set of habits and tools that takes a model from "it works on my laptop" to "it works for a million users, and we know when it breaks".
+
+MLOps borrows ideas from **DevOps** (the practice of building, testing and releasing software quickly and safely) and adds the parts that are special to machine learning: data changes over time, models must be retrained, and the quality of a prediction cannot be checked by a simple unit test.
+
+### Why notebooks are not enough
+Notebooks are excellent for exploring data. They are poor for running a service, for four reasons.
+- **Hidden state.** You can run cells out of order. A variable defined in cell 30 may be used in cell 5. When someone else runs the notebook top to bottom, it fails.
+- **Hard to test.** Code inside cells is not organised into functions that a test can call.
+- **Hard to review.** A notebook file stores outputs, images and metadata as JSON. A small code change shows up as a huge, unreadable diff in Git.
+- **Hard to import.** Another program cannot easily `import` a function that lives inside a notebook.
+
+The fix is not to stop using notebooks. The fix is to move stable code out of the notebook into normal `.py` files, and keep the notebook only for exploration and reports.
+
+### The ML lifecycle
+```diagram The machine learning lifecycle that MLOps automates
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Collect data
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Prepare features
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Train and evaluate
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Package and deploy
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Monitor
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Retrain
+```
+The arrow from "Monitor" back to "Retrain" is the heart of MLOps. In normal software, code stays correct until someone changes it. In ML, a model can become wrong **without any code change**, because the world (and therefore the data) changes. Prices rise, user habits shift, a new festival season starts. So the lifecycle is a loop, not a line.
+
+### A clean project layout
+There is no single official layout, but most teams use something close to this:
+```
+loan-model/
+    pyproject.toml          #- project name, dependencies, tool settings
+    README.md               #- how to install, train and run
+    configs/
+        train.yaml          #- hyperparameters and paths
+    data/
+        raw/                #- original data, never edited by hand
+        processed/          #- output of the preparation step
+    models/                 #- saved model files
+    src/
+        loan_model/
+            __init__.py
+            data.py         #- load and clean data
+            features.py     #- turn clean data into model inputs
+            train.py        #- train and save a model
+            predict.py      #- load a model and predict
+    app/
+        main.py             #- FastAPI web service
+    tests/
+        test_features.py
+        test_predict.py
+    notebooks/
+        01_explore.ipynb    #- exploration only
+```
+Each folder has one job. The `src/` folder holds a real Python **package** (a folder with `__init__.py` that can be imported). Putting the package inside `src/` forces you to install it (`pip install -e .`), which catches import mistakes early.
+
+### Turning notebook cells into functions
+Suppose a notebook has this cell:
+```
+import pandas as pd
+df = pd.read_csv("loans.csv")
+df = df.dropna()
+df["income_lakh"] = df["income"] / 100000
+df = df[df["age"] >= 18]
+```
+It works, but it uses a hard-coded file name and cannot be reused. Move it into `src/loan_model/data.py` as a function:
+```
+import pandas as pd
+
+def load_loans(path: str) -> pd.DataFrame:
+    """Read the loan file and return clean rows for adults."""
+    df = pd.read_csv(path)
+    df = df.dropna()
+    df["income_lakh"] = df["income"] / 100_000
+    return df[df["age"] >= 18].reset_index(drop=True)
+```
+Now the notebook, the training script, the tests and the web service can all call `load_loans(...)`. If you fix a bug once, every caller gets the fix.
+
+### A training script with an entry point
+```
+import joblib
+from sklearn.datasets import load_iris
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+def train(seed: int = 42, out_path: str = "models/iris.joblib") -> float:
+    X, y = load_iris(return_X_y=True)
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=seed, stratify=y)
+    model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500))
+    model.fit(X_tr, y_tr)
+    acc = model.score(X_te, y_te)
+    joblib.dump(model, out_path)
+    return acc
+
+if __name__ == "__main__":
+    print(f"test accuracy: {train():.3f}")
+#> test accuracy: 0.9xx  (the exact value depends on the split)
+```
+Two things matter here. First, the **scaler and the model are saved together** in one pipeline, so the service applies the same preprocessing as training. Second, the `if __name__ == "__main__":` block means the file can be run as a script (`python -m loan_model.train`) and also imported without starting training.
+
+### Pinning dependencies
+A model trained with one version of scikit-learn may fail to load, or behave differently, with another version. Always record versions. A minimal `pyproject.toml`:
+```
+[project]
+name = "loan-model"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "scikit-learn>=1.5,<1.7",
+    "pandas>=2.2",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "joblib>=1.3",
+]
+```
+For the exact environment of a deployed service, teams also keep a **lock file** (for example a `requirements.txt` produced by `pip freeze`, or a lock file from a tool such as uv or Poetry) listing every package with an exact version.
+
+### Common mistakes
+- Training in a notebook and copying the model file by hand to the server. Nobody can rebuild it later.
+- Saving only the model and forgetting the scaler or encoder. The service then feeds raw values to a model that expects scaled values, and predictions are silently wrong.
+- Using absolute paths like `C:\Users\Ravi\Desktop\data.csv` inside code.
+- Not recording the random seed, so results cannot be repeated.
+
+### Where this is used
+Every serious AI team, from start-ups to large IT services companies, keeps model code in a Git repository with this kind of structure. Interviews for ML engineer roles often ask: "How would you take this notebook to production?" The answer starts here.
+
+### Practice
+1. Take any notebook you wrote in an earlier module. List three cells that should become functions. Hint: look for repeated code and cells with file paths.
+2. Write a function `split_xy(df, target)` that returns the feature table and the label column. Solution: `return df.drop(columns=[target]), df[target]`.
+3. Why is a `src/` layout safer than putting the package at the top level? Hint: think about which copy of the code Python imports when you run tests.
+4. Add a `--seed` argument to the training script using `argparse`. Hint: `parser.add_argument("--seed", type=int, default=42)`.
+
+Q What is the main reason MLOps treats the lifecycle as a loop? | Models can become wrong when real-world data changes even if code does not | Python code expires after a fixed time | Servers must be restarted every week | Notebooks cannot store models | Data drift makes retraining a regular need, so monitoring feeds back into training. | E
+Q Why should the scaler be saved together with the model in one pipeline? | So the service applies exactly the same preprocessing as training | Because joblib cannot save a model alone | To make the file smaller | Because scalers are required by FastAPI | A separate or missing scaler is a common cause of silently wrong predictions. | M
+Q What does the block if __name__ == "__main__" allow? | The file can run as a script and also be imported without side effects | The file runs faster | The file becomes a notebook | The file is hidden from Git | Code under that check runs only when the file is executed directly. | E
+Q Which is a problem with notebooks for production? | Cells can run out of order and leave hidden state | They cannot use pandas | They cannot draw charts | They only run on Windows | Hidden state means a notebook may fail when run top to bottom by someone else. | E
+Q What is the purpose of a lock file? | To record exact versions of every installed package | To encrypt the model file | To stop others from editing code | To lock the GPU for one user | Exact versions let you rebuild the same environment later. | M
+
+## Configuration, logging and reproducibility
+Hard-coded numbers are the enemy of a reusable project. If the learning rate, the file path and the number of trees are written deep inside the code, every experiment needs a code edit. **Configuration** means keeping such settings in one place, outside the logic.
+
+### Three kinds of settings
+```diagram Where different settings should live
+size 219
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 71 32 Kind of setting
+text 236 32 Example
+text 484 32 Where to keep it
+line 10 10 628 10
+text 71 66 Experiment
+text 71 87 settings
+text 236 66 learning rate, number of trees,
+text 236 87 test size
+text 484 77 A YAML or TOML config file in Git
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 71 121 Environment
+text 71 142 settings
+text 236 121 port number, model path on
+text 236 142 the server
+text 484 132 Environment variables
+line 10 99 628 99
+text 71 187 Secrets
+text 236 187 database password, API key
+text 484 176 A secret manager or environment variables,
+text 484 197 never in Git
+line 10 154 628 154
+line 10 209 628 209
+line 10 10 10 209
+line 132 10 132 209
+line 340 10 340 209
+line 628 10 628 209
+```
+The rule for secrets is strict: **never commit a password or API key to Git**, even in a private repository. Once pushed, it stays in the history. Add `.env` to `.gitignore`.
+
+### A YAML config file
+YAML is a simple text format for nested settings. A file `configs/train.yaml`:
+```
+data:
+  path: data/processed/loans.csv
+  target: defaulted
+split:
+  test_size: 0.2
+  seed: 42
+model:
+  n_estimators: 200
+  max_depth: 6
+```
+Load it with the PyYAML package:
+```
+import yaml
+
+with open("configs/train.yaml") as f:
+    cfg = yaml.safe_load(f)
+
+print(cfg["model"]["n_estimators"])
+#> 200
+print(type(cfg))
+#> <class 'dict'>
+```
+Always use `yaml.safe_load`, not `yaml.load` without a safe loader. The unsafe form can build arbitrary Python objects from a file, which is a security risk.
+
+### Typed settings with dataclasses
+A plain dict gives no help when you mistype a key. A **dataclass** gives names, types and defaults:
+```
+from dataclasses import dataclass
+
+@dataclass
+class TrainConfig:
+    data_path: str
+    target: str = "defaulted"
+    test_size: float = 0.2
+    seed: int = 42
+    n_estimators: int = 200
+
+cfg = TrainConfig(data_path="data/processed/loans.csv", n_estimators=300)
+print(cfg)
+#> TrainConfig(data_path='data/processed/loans.csv', target='defaulted', test_size=0.2, seed=42, n_estimators=300)
+```
+In the next lessons you will see pydantic, which adds validation on top of this idea.
+
+### Environment variables
+Settings that change between your laptop and the server (paths, ports, log level) are read from **environment variables**, which the operating system passes to every program.
+```
+import os
+
+MODEL_PATH = os.getenv("MODEL_PATH", "models/iris.joblib")
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+print(MODEL_PATH)
+#> models/iris.joblib   (unless MODEL_PATH is set in the shell)
+```
+In a terminal you set one with `export MODEL_PATH=/srv/models/v3.joblib` (Linux and macOS) or `set MODEL_PATH=...` (Windows Command Prompt).
+
+### Logging instead of print
+`print` is fine for learning. In a service, use the `logging` module. Logs carry a time, a level and a source, and they can be sent to files or monitoring tools.
+```
+import logging
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("trainer")
+
+log.info("training started, n_estimators=%d", 200)
+log.warning("12 rows dropped because income was missing")
+#> 2026-12-26 10:15:02,114 INFO trainer: training started, n_estimators=200
+#> 2026-12-26 10:15:02,115 WARNING trainer: 12 rows dropped because income was missing
+```
+The levels, from least to most serious, are DEBUG, INFO, WARNING, ERROR and CRITICAL. In production you usually show INFO and above. Note the `%d` style: the message is only formatted if the level is enabled, which saves work.
+
+### Reproducibility
+A result is **reproducible** when someone else can run the same code on the same data and get the same numbers. You need four things fixed:
+1. The **code** version (a Git commit).
+2. The **data** version (a file hash or a data version tool, covered later).
+3. The **environment** (package versions, Python version).
+4. The **randomness** (seeds).
+```
+import random
+import numpy as np
+
+def set_seed(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+
+set_seed(7)
+print(random.randint(1, 100), random.randint(1, 100))
+set_seed(7)
+print(random.randint(1, 100), random.randint(1, 100))
+#> the two lines print the same pair of numbers
+```
+For scikit-learn, pass `random_state=seed` to every splitter and model that accepts it. For PyTorch, also call `torch.manual_seed(seed)`. Even with seeds, some GPU operations are not fully deterministic, so tiny differences can remain in deep learning.
+
+### Common mistakes
+- Committing `.env` files with keys. Use `.gitignore` and rotate any leaked key at once.
+- Logging personal data such as full names, phone numbers or Aadhaar numbers. Logs are copied to many places and kept for a long time.
+- Setting a seed once at the top but creating models in another process that does not inherit it.
+
+### Practice
+1. Write `configs/train.yaml` for a random forest and load it into a `TrainConfig` dataclass with `TrainConfig(**flat_dict)`. Hint: flatten the nested dict first.
+2. Change the logging format to include the line number. Hint: add `%(lineno)d`.
+3. List the four things you must fix for reproducibility. Answer: code, data, environment, randomness.
+4. Why should logs not contain phone numbers? Answer: logs spread widely and are kept long, so they become a privacy risk.
+
+Q Where should a database password be kept? | In a secret manager or environment variable, never in Git | In the YAML config committed to Git | In a code comment | In the README | Anything pushed to Git stays in its history, so secrets must stay out. | E
+Q Why use yaml.safe_load instead of an unsafe loader? | The unsafe loader can create arbitrary Python objects from a file | safe_load is the only way to read lists | safe_load is faster for large files | The unsafe loader cannot read numbers | Building objects from untrusted text is a security risk. | M
+Q Which logging level is more serious than WARNING? | ERROR | INFO | DEBUG | NOTSET | The order is DEBUG, INFO, WARNING, ERROR, CRITICAL. | E
+Q Which of these is NOT one of the four things needed for reproducibility? | The colour theme of the editor | The code version | The data version | The random seed | Code, data, environment and randomness decide the result; editor theme does not. | E
+Q Why might a deep learning result differ slightly even with the same seed? | Some GPU operations are not fully deterministic | Seeds only work on Fridays | PyTorch ignores seeds | Python cannot generate random numbers | Parallel GPU arithmetic can change the order of floating point sums. | H
+
+## Serving models with FastAPI
+To let other programs use your model, you put it behind an **API** (application programming interface). Here it means a web address that accepts a request with input data and sends back a prediction. A mobile app, a website or another service can then call it over HTTP, the same protocol your browser uses.
+
+**FastAPI** is a popular Python web framework for this. It is fast to write, it checks input types using pydantic, and it creates interactive documentation automatically. **Uvicorn** is the server program that actually listens on a network port and runs the FastAPI app.
+
+### HTTP in two minutes
+- A **request** has a method (GET to read, POST to send data), a path such as `/predict`, headers and an optional body.
+- A **response** has a **status code**, headers and a body. 200 means OK, 422 means the input failed validation, 404 means not found, 500 means the server crashed.
+- Bodies for APIs are usually **JSON**, a text format that looks like Python dicts and lists.
+
+```diagram One prediction request through the service
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 59 Client sends
+text 58 80 JSON
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 59 Uvicorn
+text 188 80 receives it
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 38 FastAPI
+text 318 59 validates
+text 318 80 with
+text 318 101 pydantic
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 59 Model
+text 448 80 predicts
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 59 JSON
+text 578 80 response
+line 499 64 527 64 thick arrow
+```
+
+### Your first API
+Install with `pip install fastapi uvicorn`. Create `app/main.py`:
+```
+from fastapi import FastAPI
+
+app = FastAPI(title="Hello ML")
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+@app.get("/square/{n}")
+def square(n: int):
+    return {"n": n, "square": n * n}
+```
+Run it from the project folder:
+```
+uvicorn app.main:app --reload --port 8000
+```
+`app.main:app` means "in the module `app/main.py`, use the object named `app`". `--reload` restarts the server when you save a file (use it only in development). Now open `http://127.0.0.1:8000/square/12` in a browser:
+```
+{"n":12,"square":144}
+```
+Open `http://127.0.0.1:8000/docs` to see the automatic documentation page, where you can try each endpoint. If you visit `/square/abc`, FastAPI returns status 422, because `n` was declared as `int`.
+
+### Serving a real model
+Train and save the iris pipeline from the first lesson, then:
+```
+import joblib
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+MODEL = joblib.load("models/iris.joblib")  # load once at start-up, not per request
+CLASSES = ["setosa", "versicolor", "virginica"]
+
+app = FastAPI(title="Iris classifier", version="1.0")
+
+class Flower(BaseModel):
+    sepal_length: float
+    sepal_width: float
+    petal_length: float
+    petal_width: float
+
+class Prediction(BaseModel):
+    label: str
+    probability: float
+
+@app.post("/predict", response_model=Prediction)
+def predict(f: Flower):
+    row = [[f.sepal_length, f.sepal_width, f.petal_length, f.petal_width]]
+    proba = MODEL.predict_proba(row)[0]
+    best = int(proba.argmax())
+    return Prediction(label=CLASSES[best], probability=round(float(proba[best]), 3))
+```
+Call it from another terminal with curl:
+```
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d '{"sepal_length":5.1,"sepal_width":3.5,"petal_length":1.4,"petal_width":0.2}'
+#> {"label":"setosa","probability":0.98}   (the probability may differ slightly)
+```
+Or from Python with the `requests` library:
+```
+import requests
+
+r = requests.post("http://127.0.0.1:8000/predict",
+                  json={"sepal_length": 6.7, "sepal_width": 3.0, "petal_length": 5.2, "petal_width": 2.3})
+print(r.status_code, r.json()["label"])
+#> 200 virginica
+```
+
+### Why load the model once
+Loading a model file can take from milliseconds to many seconds (large deep learning models). If you load it inside the `predict` function, every request pays that cost. Load it once when the app starts. FastAPI also offers a **lifespan** function for start-up and shut-down work:
+```
+from contextlib import asynccontextmanager
+import joblib
+from fastapi import FastAPI
+
+state = {}
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    state["model"] = joblib.load("models/iris.joblib")  # runs before the first request
+    yield
+    state.clear()  # runs at shut-down
+
+app = FastAPI(lifespan=lifespan)
+```
+
+### Batch endpoint
+Sending 1,000 rows in one request is much faster than 1,000 requests, because the model can process a whole matrix at once.
+```
+from typing import List
+
+class FlowerBatch(BaseModel):
+    items: List[Flower]
+
+@app.post("/predict_batch")
+def predict_batch(batch: FlowerBatch):
+    rows = [[f.sepal_length, f.sepal_width, f.petal_length, f.petal_width] for f in batch.items]
+    preds = MODEL.predict(rows)
+    return {"labels": [CLASSES[int(p)] for p in preds]}
+```
+
+### def or async def?
+FastAPI accepts both. Use plain `def` for CPU-heavy model code such as scikit-learn predictions: FastAPI runs it in a thread pool so it does not block other requests. Use `async def` when the function mainly waits for other services (a database, another API) using libraries that support `await`. Calling slow blocking code inside `async def` freezes the whole server, which is a common mistake.
+
+### Testing the API without a server
+FastAPI provides a `TestClient` (it needs the `httpx` package):
+```
+from fastapi.testclient import TestClient
+from app.main import app
+
+client = TestClient(app)
+
+def test_health():
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+
+def test_bad_input():
+    r = client.post("/predict", json={"sepal_length": "big"})
+    assert r.status_code == 422
+```
+Run with `pytest`. These tests run in seconds and catch broken endpoints before deployment.
+
+### Common mistakes
+- Loading the model inside the request function.
+- Using `--reload` in production.
+- Returning NumPy types directly. Convert with `float(...)` and `int(...)`, or JSON encoding may fail.
+- No `/health` endpoint, so the platform cannot check whether the service is alive.
+
+### Where this is used
+Many Indian start-ups expose fraud scores, recommendation lists, OCR results and chatbot replies through small FastAPI services. The same pattern works for a PyTorch or transformers model: load once, validate input, predict, return JSON.
+
+### Practice
+1. Add a `GET /version` endpoint that returns the model version from an environment variable. Hint: `os.getenv("MODEL_VERSION", "dev")`.
+2. Make `/predict` return all three class probabilities as a dict. Hint: `dict(zip(CLASSES, map(float, proba)))`.
+3. Write a test that the batch endpoint returns as many labels as items sent.
+4. Explain to a friend what status code 422 means. Answer: the request reached the server but its data failed validation.
+
+Q What does the command uvicorn app.main:app mean? | Run the object named app found in the module app/main.py | Run every Python file in the app folder | Install FastAPI from the app folder | Open the main notebook | The part before the colon is the module path and after it is the object name. | E
+Q Which HTTP status code does FastAPI return when input fails validation? | 422 | 200 | 301 | 503 | 422 Unprocessable Content signals that the data did not match the declared types. | E
+Q Why should the model be loaded once at start-up? | Loading per request adds the full load time to every prediction | FastAPI forbids loading files in functions | joblib can load a file only once | It makes the model more accurate | Repeated loading wastes time and memory on every call. | M
+Q When is plain def preferred over async def for an endpoint? | For CPU-heavy model code that uses blocking libraries | For every endpoint without exception | Only for GET requests | Only when the response is HTML | FastAPI runs plain def endpoints in a thread pool so blocking code does not freeze the event loop. | H
+Q Why can returning a NumPy float directly cause problems? | JSON encoding may not handle NumPy types, so convert to float | NumPy floats are always wrong | FastAPI deletes NumPy values | It doubles the response size | Converting to built-in Python types keeps serialisation safe. | M
+Q What is the main benefit of a batch endpoint? | The model processes many rows at once, which is faster than many single requests | It stops validation | It hides errors from clients | It removes the need for a model file | Vectorised prediction on a matrix avoids per-request overhead. | E
+
+## Input validation with pydantic
+A model trusts its input completely. Send it an age of -40 or an income of 10 crore by mistake, and it will happily return a confident, meaningless answer. **Validation** means checking every input before it reaches the model, and rejecting bad input with a clear message. **Pydantic** is the library FastAPI uses for this. You describe the shape of the data as a class, and pydantic checks and converts incoming values.
+
+### A first pydantic model
+```
+from pydantic import BaseModel, ValidationError
+
+class Applicant(BaseModel):
+    age: int
+    income_lakh: float
+    city: str
+
+a = Applicant(age="35", income_lakh=7.5, city="Jaipur")
+print(a.age, type(a.age))
+#> 35 <class 'int'>
+print(a.model_dump())
+#> {'age': 35, 'income_lakh': 7.5, 'city': 'Jaipur'}
+
+try:
+    Applicant(age="thirty", income_lakh=7.5, city="Jaipur")
+except ValidationError as e:
+    print(e.error_count(), e.errors()[0]["loc"])
+#> 1 ('age',)
+```
+Notice that the string `"35"` was converted to the integer 35. This is called **coercion**. The word `"thirty"` cannot become an integer, so pydantic raised a `ValidationError` that names the bad field. In FastAPI the same error becomes a 422 response automatically.
+
+### Constraints with Field
+Types alone are not enough. An age is an integer, but -40 is still wrong. `Field` adds limits:
+```
+from pydantic import BaseModel, Field
+
+class Applicant(BaseModel):
+    age: int = Field(ge=18, le=100, description="Age in years")
+    income_lakh: float = Field(gt=0, le=500)
+    city: str = Field(min_length=2, max_length=40)
+    existing_loans: int = Field(default=0, ge=0)
+
+print(Applicant(age=30, income_lakh=6, city="Indore").existing_loans)
+#> 0
+```
+`ge` means greater than or equal, `gt` greater than, `le` less than or equal. A request with `age=12` is now rejected before the model sees it.
+
+### Fixed choices with Literal
+When a field can take only a few values, say so:
+```
+from typing import Literal
+from pydantic import BaseModel
+
+class Applicant(BaseModel):
+    employment: Literal["salaried", "self_employed", "student", "retired"]
+
+print(Applicant(employment="salaried").employment)
+#> salaried
+```
+A value such as `"Salaried "` (capital S, extra space) is rejected. That is good: during training the category was spelled exactly one way, and an unseen spelling would be encoded as an unknown category and silently change the prediction.
+
+### Custom checks with field_validator
+For rules that `Field` cannot express, write a validator. Pydantic version 2 uses `field_validator`:
+```
+from pydantic import BaseModel, field_validator
+
+class Applicant(BaseModel):
+    city: str
+    pincode: str
+
+    @field_validator("city")
+    @classmethod
+    def clean_city(cls, v: str) -> str:
+        return v.strip().title()
+
+    @field_validator("pincode")
+    @classmethod
+    def six_digits(cls, v: str) -> str:
+        if not (len(v) == 6 and v.isdigit()):
+            raise ValueError("pincode must be 6 digits")
+        return v
+
+print(Applicant(city="  new delhi ", pincode="110001").city)
+#> New Delhi
+```
+A validator can either **clean** a value (return a changed version) or **reject** it (raise `ValueError`). Keep cleaning rules identical to the ones used in training, ideally by calling the same function.
+
+### Checks across several fields
+Sometimes a rule involves two fields, for example "loan amount must not exceed 20 times monthly income". Use `model_validator`:
+```
+from pydantic import BaseModel, model_validator
+
+class LoanRequest(BaseModel):
+    monthly_income: float
+    loan_amount: float
+
+    @model_validator(mode="after")
+    def check_ratio(self):
+        if self.loan_amount > 20 * self.monthly_income:
+            raise ValueError("loan amount too high for this income")
+        return self
+```
+
+### Forbid unknown fields
+By default pydantic ignores extra keys. A client that sends `"incme"` instead of `"income"` would get a default value without noticing. You can make extra keys an error:
+```
+from pydantic import BaseModel, ConfigDict
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    income: float
+
+Strict(income=5)  # works
+#- Strict(income=5, incme=6) raises a ValidationError
+```
+
+### Pydantic in FastAPI
+```
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+class Applicant(BaseModel):
+    age: int = Field(ge=18, le=100)
+    income_lakh: float = Field(gt=0, le=500)
+
+class Score(BaseModel):
+    risk: float = Field(ge=0, le=1)
+    decision: str
+
+@app.post("/score", response_model=Score)
+def score(a: Applicant):
+    if a.income_lakh < 1:
+        raise HTTPException(status_code=400, detail="income below minimum policy limit")
+    risk = min(1.0, 0.5 * a.age / 100 + 1 / a.income_lakh)
+    return Score(risk=round(risk, 3), decision="review" if risk > 0.4 else "approve")
+```
+The toy risk formula stands in for a real model. The important points: the input model guards the door, `response_model` guarantees the output shape, and `HTTPException` returns a deliberate error for business rules.
+
+### Validation table
+```diagram Kinds of input checks and the tool for each
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 90 32 Check
+text 294 32 Example
+text 524 32 Pydantic tool
+line 10 10 629 10
+text 90 66 Type
+text 294 66 age must be an integer
+text 524 66 type hint int
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 90 100 Range
+text 294 100 18 to 100
+text 524 100 Field(ge=18, le=100)
+line 10 78 629 78
+text 90 134 Allowed values
+text 294 134 salaried or student
+text 524 134 Literal
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 90 168 Format
+text 294 168 6-digit pincode
+text 524 168 field_validator
+line 10 146 629 146
+text 90 202 Rule across fields
+text 294 202 loan not above 20 times income
+text 524 202 model_validator
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 90 236 No unknown keys
+text 294 236 reject a misspelt key
+text 524 236 ConfigDict(extra="forbid")
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 169 10 169 248
+line 418 10 418 248
+line 629 10 629 248
+```
+
+### Common mistakes
+- Validating in the client app only. Anyone can call your API directly, so the server must validate too.
+- Ranges that are too tight. If real customers can be 101 years old, your API will reject them. Base limits on data and policy, not guesswork.
+- Different cleaning rules in training and serving. Share one function.
+
+### Practice
+1. Add a field `gender: Literal["female", "male", "other", "prefer_not_to_say"]` and think about whether the model should use it at all. Hint: see the responsible AI lesson.
+2. Write a validator that converts a mobile number like "+91 98765 43210" to "9876543210" and rejects anything that is not 10 digits.
+3. Make `Applicant` forbid unknown fields and write a test that sending an extra key returns 422.
+4. What is the difference between 400 and 422 in the example? Answer: 422 is automatic for bad shape or type; 400 is our own business rule.
+
+Q What does pydantic do with the string "35" for a field typed int? | Converts it to the integer 35 | Rejects it always | Stores it as a string | Converts it to 35.0 | Pydantic coerces compatible values in its default mode. | E
+Q Which Field argument means greater than or equal to? | ge | gt | gte | min | ge is greater than or equal and gt is strictly greater. | E
+Q Why is validation needed on the server even if the app checks input? | Anyone can call the API directly and skip the app | Servers are faster at checking | Apps cannot check numbers | FastAPI requires duplicate checks | Client-side checks can be bypassed, so the server is the real guard. | M
+Q Which tool checks a rule that involves two fields together? | model_validator | Literal | Field(ge=0) | response_model | A model-level validator sees all fields after they are parsed. | M
+Q What does ConfigDict(extra="forbid") change? | Unknown keys in the input cause a validation error | All fields become optional | Numbers are no longer coerced | The model becomes read only | It catches misspelt keys that would otherwise be ignored. | M
+
+## Docker basics for ML
+"It works on my machine" is the oldest excuse in software. Your laptop has Python 3.12, a certain scikit-learn version and some system libraries. The server may have none of these. **Docker** solves this by packaging the code, the Python version, the libraries and the model file into one **image**. An image runs the same way on any computer that has Docker.
+
+### Key words
+- **Image**: a read-only package that contains a small operating system layer, Python, your libraries and your code. Think of it as a frozen recipe plus all its ingredients.
+- **Container**: a running copy of an image. You can run many containers from one image.
+- **Dockerfile**: a text file of instructions that builds an image.
+- **Registry**: a store for images, such as Docker Hub or a cloud provider's registry, from which servers pull images.
+- **Layer**: each instruction in a Dockerfile creates a layer. Docker caches layers, so unchanged steps are not repeated on the next build.
+
+A container is not a full virtual machine. It shares the host's operating system kernel, so it starts in seconds and uses much less memory.
+
+```diagram From code to a running service with Docker
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Code, model and requirements
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Dockerfile
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 docker build makes an image
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Push image to registry
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Server runs a container
+```
+
+### A Dockerfile for the iris API
+Put this file, named `Dockerfile`, in the project root:
+```
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app/ app/
+COPY models/ models/
+
+ENV MODEL_PATH=/app/models/iris.joblib
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+Line by line:
+- `FROM python:3.12-slim` starts from an official small image that already has Python 3.12.
+- `WORKDIR /app` makes `/app` the working folder inside the image.
+- `COPY requirements.txt .` and `RUN pip install ...` install libraries. They come **before** copying the code on purpose: if you change only your code, Docker reuses the cached library layer and the build takes seconds instead of minutes.
+- `COPY app/ app/` and `COPY models/ models/` add the code and the model file.
+- `ENV` sets an environment variable that the code reads.
+- `EXPOSE 8000` documents the port.
+- `CMD` is the command the container runs. `--host 0.0.0.0` is essential: the default 127.0.0.1 accepts connections only from inside the container itself.
+
+### Build and run
+```
+docker build -t iris-api:1.0 .
+docker run --rm -p 8000:8000 iris-api:1.0
+```
+`-t iris-api:1.0` gives the image a name and a **tag** (version label). `-p 8000:8000` maps port 8000 on your computer to port 8000 in the container. `--rm` deletes the container when it stops. Now `http://localhost:8000/docs` works exactly as before, but the app is running inside the container.
+
+Useful commands:
+```
+docker images                    #- list images
+docker ps                        #- list running containers
+docker logs <container-id>       #- see the app's logs
+docker stop <container-id>       #- stop a container
+docker run -e LOG_LEVEL=DEBUG -p 8000:8000 iris-api:1.0   #- pass an environment variable
+```
+
+### A .dockerignore file
+Like `.gitignore`, a `.dockerignore` file keeps junk out of the image:
+```
+.git
+.venv
+__pycache__
+notebooks
+data/raw
+.env
+```
+Leaving out `.env` keeps secrets out of the image, and leaving out raw data keeps the image small.
+
+### Model inside the image or outside?
+```diagram Two ways to ship a model with a container
+size 206
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 50 32 Approach
+text 199 32 How
+text 396 32 Good for
+text 556 32 Drawback
+line 10 10 628 10
+text 50 87 Baked in
+text 199 77 COPY the model file into the
+text 199 98 image
+text 396 66 Small models, simple
+text 396 87 setups, exact pairing of
+text 396 108 code and model
+text 556 77 New model needs a
+text 556 98 new image
+line 10 44 628 44
+curve cream fill M10,120 L628,120 L628,196 L10,196 Z
+text 50 153 Loaded at
+text 50 174 start
+text 199 142 Download from object storage
+text 199 163 or a model registry when the
+text 199 184 container starts
+text 396 153 Large models, frequent
+text 396 174 model updates
+text 556 142 Start-up depends on
+text 556 163 network and
+text 556 184 storage access
+line 10 120 628 120
+line 10 196 628 196
+line 10 10 10 196
+line 90 10 90 196
+line 308 10 308 196
+line 484 10 484 196
+line 628 10 628 196
+```
+Both are common. Whichever you choose, the image tag or the model version should be logged so you always know which model answered a request.
+
+### Docker Compose for several services
+Real systems often need the API plus, for example, a database or a cache. **Docker Compose** starts several containers from one file, `compose.yaml`:
+```
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - LOG_LEVEL=INFO
+  redis:
+    image: redis:7
+```
+Run `docker compose up`. Containers in the same Compose project can reach each other by service name, so the API can connect to the host name `redis`.
+
+### GPUs
+Deep learning images often start from an image that includes CUDA libraries, and the container is started with GPU access (for example `docker run --gpus all ...` with the NVIDIA container toolkit installed on the host). GPU images are large, often several gigabytes, so layer caching matters even more.
+
+### Common mistakes
+- Forgetting `--host 0.0.0.0`, so the API is unreachable from outside the container.
+- Copying the whole project before installing requirements, which breaks layer caching and makes every build slow.
+- Using the `latest` tag in production. You cannot tell which version is running or roll back cleanly. Use explicit tags such as `1.0.3` or the Git commit hash.
+- Putting API keys in the Dockerfile. Anyone with the image can read them.
+
+### Practice
+1. Write a Dockerfile for the FastAPI app from the pydantic lesson. Hint: same structure, change the copied folders.
+2. Why does the order of `COPY requirements.txt` and `COPY app/` matter? Answer: layer caching; libraries change less often than code.
+3. Run the container with `-p 9000:8000`. Which address do you open in the browser? Answer: `http://localhost:9000`.
+4. Add a `.dockerignore` and compare image sizes with `docker images` before and after.
+
+Q What is the difference between an image and a container? | An image is the packaged recipe and a container is a running copy of it | They are two names for the same thing | A container builds images | An image runs only on Linux laptops | Many containers can run from one image. | E
+Q Why is requirements.txt copied and installed before the application code? | So Docker can reuse the cached library layer when only code changes | Because pip cannot see code files | It makes the image run faster | Docker requires this order | Layer caching skips unchanged steps and speeds up builds. | M
+Q Why must uvicorn use --host 0.0.0.0 inside a container? | The default address accepts connections only from inside the container | 0.0.0.0 is faster | It enables HTTPS | It turns on reload mode | Binding to all interfaces allows the mapped port to reach the app. | M
+Q What does -p 8000:8000 do in docker run? | Maps a port on the host to a port in the container | Sets the number of processes | Sets the Python version | Pins the image tag | The left side is the host port and the right side is the container port. | E
+Q Why avoid the latest tag in production? | You cannot tell which version runs or roll back reliably | latest images are always broken | Registries delete latest images daily | It disables caching | Explicit version tags make deployments traceable. | M
+
+## Experiment tracking with MLflow
+While building a model you will try dozens of versions: different features, different hyperparameters, different algorithms. After two weeks, someone asks, "Which settings gave the 0.91 score last Tuesday?" If the answer is "I think it was in some notebook", you have a problem. **Experiment tracking** means recording every training run automatically: its settings, its scores, its output files and the code version.
+
+### What to record for every run
+```diagram What an experiment tracker stores for each run
+size 232
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 71 32 Item
+text 258 32 Meaning
+text 506 32 Example
+line 10 10 628 10
+text 71 66 Parameters
+text 258 66 Settings chosen before training
+text 506 66 n_estimators=200, max_depth=6
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 71 111 Metrics
+text 258 100 Numbers measured after or during
+text 258 121 training
+text 506 111 accuracy=0.912, val_loss=0.31
+line 10 78 628 78
+text 71 155 Artifacts
+text 258 155 Files produced by the run
+text 506 155 model file, confusion matrix image
+line 10 133 628 133
+curve cream fill M10,167 L628,167 L628,222 L10,222 Z
+text 71 189 Tags and
+text 71 210 metadata
+text 258 200 Labels that help searching
+text 506 189 git_commit=a1b2c3, author=priya,
+text 506 210 data=v4
+line 10 167 628 167
+line 10 222 628 222
+line 10 10 10 222
+line 132 10 132 222
+line 384 10 384 222
+line 628 10 628 222
+```
+
+### The MLflow idea
+**MLflow** is a widely used open-source tool for this. Its tracking part works like a diary: you open a **run**, write parameters and metrics into it, attach files, and close it. Runs are grouped into **experiments** (for example "loan-default-model"). A web user interface lets you sort runs by a metric and compare them side by side. MLflow stores runs in a local folder by default, or on a shared tracking server for a team.
+
+Install with `pip install mlflow`. The core logging calls below have been stable for a long time; check the documentation of your installed version for newer features, since the library evolves.
+
+### Logging a run
+```
+import mlflow
+from sklearn.datasets import load_breast_cancer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, f1_score
+from sklearn.model_selection import train_test_split
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)
+
+mlflow.set_experiment("cancer-rf")
+
+for depth in [2, 4, 8]:
+    with mlflow.start_run(run_name=f"depth-{depth}"):
+        params = {"n_estimators": 200, "max_depth": depth, "random_state": 0}
+        model = RandomForestClassifier(**params).fit(X_tr, y_tr)
+        pred = model.predict(X_te)
+        mlflow.log_params(params)
+        mlflow.log_metric("accuracy", accuracy_score(y_te, pred))
+        mlflow.log_metric("f1", f1_score(y_te, pred))
+        mlflow.set_tag("data", "sklearn-breast-cancer")
+        print(depth, round(f1_score(y_te, pred), 3))
+#> three lines, one per depth, each with an F1 score around 0.95 to 0.98
+```
+Then start the user interface from the same folder:
+```
+mlflow ui --port 5000
+```
+Open `http://127.0.0.1:5000`. You will see the experiment "cancer-rf" with three runs, and you can sort by F1 or plot accuracy against `max_depth`.
+
+### Saving the model with the run
+You can attach any file as an artifact:
+```
+import joblib
+
+with mlflow.start_run(run_name="final"):
+    model = RandomForestClassifier(n_estimators=200, max_depth=8, random_state=0).fit(X_tr, y_tr)
+    joblib.dump(model, "rf.joblib")
+    mlflow.log_artifact("rf.joblib")
+```
+MLflow also has "flavours" such as `mlflow.sklearn` and `mlflow.pytorch` that save a model together with a description of its environment, so it can be loaded later in a standard way. Their exact arguments have changed across major versions, so follow the docs for the version you install.
+
+### Logging metrics during training
+For neural networks, log a metric at every epoch with a `step`, so the user interface can draw a learning curve:
+```
+for epoch in range(10):
+    train_loss = 1.0 / (epoch + 1)  # stand-in for a real training loop
+    mlflow.log_metric("train_loss", train_loss, step=epoch)
+```
+
+### The model registry
+Tracking answers "what did we try?". A **model registry** answers "which model is approved, and which one is live?". In a registry, each named model (for example `loan-default`) has numbered versions. A team can mark one version as the current production choice, keep a note of who approved it and why, and roll back to an earlier version if something goes wrong. MLflow includes a registry; cloud platforms offer their own. The idea matters more than the tool: **production should load a model by name and version from the registry, not a random file from someone's laptop.**
+
+### Other tools
+Weights & Biases, Neptune, ClearML, TensorBoard and the trackers built into cloud ML platforms do similar jobs. Learning one makes the others easy, because they all record parameters, metrics and artifacts per run.
+
+### Common mistakes
+- Logging only the best run. Failed runs are evidence too; they show what did not work.
+- Not logging the data version. Two runs with the same parameters on different data are not comparable.
+- Comparing runs evaluated on different test splits. Fix the split and the seed.
+- Tuning against the test set across hundreds of runs. You slowly overfit to it. Use a validation set for choices and touch the test set rarely.
+
+### Practice
+1. Extend the loop to try `n_estimators` in [50, 200] as well as three depths, giving six runs. Which is best by F1?
+2. Log the Git commit as a tag. Hint: `subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()`.
+3. Save a confusion matrix plot as a PNG and log it with `mlflow.log_artifact`.
+4. Explain the difference between a tracker and a registry in one sentence each.
+
+Q In experiment tracking, what is a parameter? | A setting chosen before training such as max_depth | A score measured after training | A saved model file | The name of the author | Parameters are inputs to training while metrics are results. | E
+Q What does mlflow.start_run() used in a with block do? | Opens a run that collects parameters, metrics and artifacts until the block ends | Starts the web server | Deploys the model | Downloads a dataset | The context manager closes the run automatically at the end. | E
+Q Why log the data version with each run? | Runs on different data are not comparable even with the same settings | MLflow refuses runs without it | It speeds up training | It encrypts the data | Results depend on data as much as on parameters. | M
+Q What problem does a model registry solve? | Knowing which model version is approved and live, with rollback | Choosing hyperparameters automatically | Cleaning raw data | Building Docker images | A registry tracks named, versioned models and their stage. | M
+Q Why is repeatedly tuning against the test set harmful? | You slowly overfit to the test set so its score stops being honest | The test set gets deleted | Metrics become negative | MLflow crashes | Choices should use validation data; the test set is for a final check. | H
+
+## Data and model versioning
+Git is excellent for code: small text files that change line by line. It is poor for a 5 GB CSV file or a 2 GB model file. Yet a model is the product of **code plus data**. If you cannot say which data trained the model now in production, you cannot reproduce it, debug it or explain it to an auditor.
+
+### Why data needs versions
+- Data is fixed and re-labelled over time. A bad batch of labels found in March means models trained in February are suspect.
+- Regulators and customers may ask, "What data was this decision based on?"
+- When a new model is worse, you need to know whether the code or the data changed.
+
+### The simplest version: a hash
+A **hash** is a short fingerprint calculated from a file's bytes. If even one byte changes, the hash changes completely. Logging the hash of the training file with each run is a cheap first step.
+```
+import hashlib
+
+def file_hash(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):  # read 1 MB at a time
+            h.update(block)
+    return h.hexdigest()[:12]
+
+with open("tiny.csv", "w") as f:
+    f.write("a,b\n1,2\n")
+print(len(file_hash("tiny.csv")))
+#> 12
+```
+Reading in blocks lets you hash a file larger than your computer's memory.
+
+### DVC: Git for data
+**DVC** (Data Version Control) is an open-source tool that works alongside Git. The idea:
+1. The large file is stored in a **remote** storage location (cloud object storage, a shared drive, or a server).
+2. Git stores only a tiny `.dvc` text file that contains the file's hash and location.
+3. Checking out an old Git commit and running `dvc pull` brings back exactly the data that went with that commit.
+```
+dvc init
+dvc add data/raw/loans.csv
+git add data/raw/loans.csv.dvc data/raw/.gitignore
+git commit -m "Track loans data v1"
+dvc remote add -d storage s3://my-bucket/dvc-store
+dvc push
+```
+A colleague then runs:
+```
+git pull
+dvc pull
+```
+and gets the same data file. DVC can also describe a **pipeline** (prepare, then train, then evaluate) and re-run only the steps whose inputs changed.
+
+```diagram How code, data and model versions link together
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Git commit
+text 58 69 of code
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 DVC hash of
+text 188 69 data
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 Training run
+text 318 69 in tracker
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 Model
+text 448 59 version in
+text 448 80 registry
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Docker
+text 578 69 image tag
+line 499 53.5 527 53.5 thick arrow
+```
+If every arrow above is recorded, you can start from any prediction in production and trace back to the exact code and data that produced it. This chain is called **lineage**.
+
+### Model versioning
+Model files should get versions too. A good version record contains:
+- a version number or name (for example `loan-default` version 7),
+- the training run id from the tracker,
+- the data version and code commit,
+- evaluation scores on a fixed test set,
+- who approved it, and when.
+
+A model registry stores exactly this. Without a registry, at least name files with a version and keep a small JSON "model card" next to each one:
+```
+import json, datetime
+
+card = {
+    "name": "loan-default",
+    "version": 7,
+    "trained_on": "loans data v4, hash 3f9a01c2b7de",
+    "code_commit": "a1b2c3d",
+    "metrics": {"auc": 0.81, "recall_at_policy": 0.62},
+    "created": datetime.date(2026, 12, 1).isoformat(),
+    "intended_use": "rank applications for manual review, not automatic rejection",
+}
+with open("models/loan-default-v7.json", "w") as f:
+    json.dump(card, f, indent=2)
+print(card["created"])
+#> 2026-12-01
+```
+The scores in this card are example values. The `intended_use` line is important; you will meet model cards again in the responsible AI lesson.
+
+### Semantic versions for models
+Many teams borrow **semantic versioning** (MAJOR.MINOR.PATCH) from software:
+```diagram A simple versioning rule for models
+size 198
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 128 32 Change
+text 369 32 Example
+text 561 32 Version change
+line 10 10 629 10
+text 128 77 Input or output format changes
+text 369 66 a new required feature, a new label
+text 369 87 set
+text 561 77 Major: 1.4.2 to 2.0.0
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 128 121 Retrained on new data, same
+text 128 142 format
+text 369 132 monthly retrain
+text 561 132 Minor: 1.4.2 to 1.5.0
+line 10 99 629 99
+text 128 176 Small fix, same model behaviour
+text 369 176 corrected metadata, faster loading
+text 561 176 Patch: 1.4.2 to 1.4.3
+line 10 154 629 154
+line 10 188 629 188
+line 10 10 10 188
+line 245 10 245 188
+line 493 10 493 188
+line 629 10 629 188
+```
+A major change warns every client that calls the API that they must update.
+
+### Common mistakes
+- Overwriting `model.pkl` every time. You lose the ability to roll back.
+- Storing large data in Git directly. The repository becomes huge and slow forever, even after deleting the file, because history keeps it.
+- Versioning the data but not the preprocessing code. Both together define the features.
+
+### Practice
+1. Hash the same file twice, then change one character and hash again. What happens? Answer: the first two match; the third is completely different.
+2. Write the `.gitignore` rules that keep `data/` and `models/*.joblib` out of Git.
+3. List five fields you would put in a model card.
+4. A model trained in June performs badly. Which three versions would you check first? Answer: code commit, data version, environment (library versions).
+
+Q Why is plain Git a poor fit for large data files? | Git keeps every version in history, making the repository huge and slow | Git cannot store CSV files | Git deletes files over 1 MB | Git changes the data | Git is built for small text files that change line by line. | E
+Q What does DVC keep in Git? | A small file holding the data file's hash and location | The full data file | Only the model file | Nothing at all | The large file goes to remote storage and Git tracks a pointer file. | M
+Q What is lineage in MLOps? | The recorded chain from a prediction back to its code, data and model versions | The order of layers in a neural network | The family tree of Python | The list of users of an API | Lineage lets you trace any output back to its sources. | M
+Q Under the semantic versioning rule shown, what is a new required input feature? | A major change | A minor change | A patch change | No change | Clients must update, so the major number increases. | E
+Q Why read a file in blocks when hashing it? | So files larger than memory can be hashed | Blocks give a different, better hash | hashlib needs exactly 1 MB | It encrypts the file | Updating the hash block by block uses little memory. | M
+
+## Testing and CI for machine learning
+**Continuous integration** (CI) means that every time someone pushes code, a server automatically installs the project and runs its checks. If a check fails, the change is not merged. This catches mistakes in minutes instead of after a customer complains. **Continuous delivery** (CD) goes one step further and automatically packages and deploys changes that pass.
+
+ML projects need CI even more than normal software, because a small change in feature code can quietly damage accuracy without raising any error.
+
+### What to test in an ML project
+```diagram Layers of tests for an ML system
+size 308
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 56 32 Test type
+text 241 32 Question it answers
+text 504 32 Example
+line 10 10 629 10
+text 56 77 Unit test
+text 241 77 Does one function behave correctly?
+text 504 66 income_lakh is income divided by
+text 504 87 100000
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 56 132 Data test
+text 241 132 Does the data meet expectations?
+text 504 121 no missing labels, age between 18
+text 504 142 and 100
+line 10 99 629 99
+text 56 176 Model test
+text 241 176 Is the trained model good enough?
+text 504 176 F1 on a fixed test set at least 0.85
+line 10 154 629 154
+curve cream fill M10,188 L629,188 L629,243 L10,243 Z
+text 56 210 Behaviour
+text 56 231 test
+text 241 210 Does the model react sensibly to
+text 241 231 changes?
+text 504 210 higher income never raises risk in this
+text 504 231 toy rule
+line 10 188 629 188
+text 56 276 API test
+text 241 265 Does the service accept and reject the
+text 241 286 right inputs?
+text 504 276 bad age returns 422
+line 10 243 629 243
+line 10 298 629 298
+line 10 10 10 298
+line 102 10 102 298
+line 379 10 379 298
+line 629 10 629 298
+```
+
+### Unit tests with pytest
+**pytest** finds files named `test_*.py` and runs functions whose names start with `test_`. A plain `assert` is enough.
+```
+import pandas as pd
+
+def add_income_lakh(df: pd.DataFrame) -> pd.DataFrame:
+    out = df.copy()
+    out["income_lakh"] = out["income"] / 100_000
+    return out
+
+def test_add_income_lakh():
+    df = pd.DataFrame({"income": [250_000, 1_000_000]})
+    out = add_income_lakh(df)
+    assert out["income_lakh"].tolist() == [2.5, 10.0]
+    assert "income_lakh" not in df.columns  # the input is not changed
+```
+Run `pytest -q`:
+```
+.
+1 passed in 0.31s
+```
+The second assert checks a subtle bug: functions that change their input DataFrame in place cause confusing errors elsewhere.
+
+### Data tests
+Check the data before training on it. Plain pandas is enough to start; libraries such as Great Expectations or pandera offer richer rules.
+```
+import pandas as pd
+
+def check_loans(df: pd.DataFrame) -> list[str]:
+    problems = []
+    if df["defaulted"].isna().any():
+        problems.append("missing labels")
+    if not df["age"].between(18, 100).all():
+        problems.append("age out of range")
+    if df.duplicated().sum() > 0:
+        problems.append("duplicate rows")
+    return problems
+
+df = pd.DataFrame({"age": [25, 17, 40], "defaulted": [0, 1, None]})
+print(check_loans(df))
+#> ['missing labels', 'age out of range']
+```
+In a training pipeline, stop with an error if the list is not empty. Training on broken data is worse than not training at all.
+
+### Model quality tests
+A model test trains (or loads) the model and checks a metric against a minimum, called a **quality gate**:
+```
+from sklearn.datasets import load_iris
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+
+def test_model_quality():
+    X, y = load_iris(return_X_y=True)
+    scores = cross_val_score(LogisticRegression(max_iter=500), X, y, cv=5)
+    assert scores.mean() >= 0.90
+```
+Choose the threshold from your current production model's score, so a new model cannot be worse than the one it replaces.
+
+### Behaviour tests
+Behaviour tests check properties that should always hold. Two common kinds:
+- **Invariance**: changing something irrelevant should not change the prediction. For a review sentiment model, replacing the name "Rahul" with "Ayesha" should not flip the label.
+- **Direction**: changing a feature in a known way should move the prediction in a known direction.
+```
+def toy_risk(age: int, income_lakh: float) -> float:
+    return min(1.0, 0.5 * age / 100 + 1 / income_lakh)
+
+def test_more_income_never_raises_risk():
+    for income in [1, 2, 5, 10, 50]:
+        assert toy_risk(30, income * 1.5) <= toy_risk(30, income)
+```
+
+### A GitHub Actions workflow
+GitHub Actions is one popular CI service; GitLab CI, Jenkins and others work the same way. Save this as `.github/workflows/ci.yml`:
+```
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest httpx
+      - run: pytest -q
+      - run: docker build -t iris-api:${{ github.sha }} .
+```
+On every push, a fresh Linux machine checks out the code, installs Python and the libraries, runs the tests and builds the Docker image tagged with the commit hash. A red cross on the pull request means something broke.
+
+```diagram A typical CI and CD pipeline for an ML service
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Push code
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Lint and unit tests
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Data and model tests
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Build image
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Deploy to staging
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Approve and deploy to production
+```
+
+### Keep CI fast
+CI that takes an hour is ignored. Tips:
+- Use a small sample of data for tests in CI; run full training in a separate scheduled pipeline.
+- Cache installed packages between runs.
+- Mark slow tests and run them only nightly, for example with `pytest -m "not slow"` in normal CI.
+
+### Safe releases
+Even after tests pass, release carefully:
+- **Staging**: deploy first to a copy of production that real users do not see.
+- **Shadow deployment**: the new model receives a copy of real traffic and its answers are logged, not used. You compare them with the current model.
+- **Canary release**: send a small share of real traffic (say 5%) to the new model, watch the metrics, then increase step by step.
+- **Rollback**: keep the previous image and model version ready, so you can switch back in one command.
+
+### Common mistakes
+- Tests that depend on random data without a seed, so they fail randomly ("flaky tests"). People then ignore all failures.
+- Only testing code, never data. Most ML incidents start with data.
+- Deploying straight to all users with no canary and no rollback plan.
+
+### Practice
+1. Write a pytest test that `check_loans` returns an empty list for a clean DataFrame.
+2. Write an invariance test for a function that lower-cases and strips text: `clean("  Hello ") == clean("hello")`.
+3. Add a `ruff check .` step to the workflow before `pytest`. Hint: install ruff in the same pip line.
+4. Explain canary release and shadow deployment in your own words. How are they different? Answer: in shadow mode users never see the new model's answers; in a canary some real users do.
+
+Q What does continuous integration do? | Automatically installs and tests the project on every push | Trains a model forever | Deletes failing code | Sends emails to users | CI runs checks on every change so problems are caught early. | E
+Q What is a quality gate in ML CI? | A check that the model metric is at least a set minimum | A firewall rule | A Docker command | A type of neural layer | The pipeline stops if the model is worse than the threshold. | M
+Q Which is an invariance test? | Changing a person's name in a review should not change the sentiment | Accuracy must be above 0.9 | Age must be an integer | The API returns 200 | Invariance tests check that irrelevant changes leave predictions unchanged. | M
+Q In a shadow deployment, what happens to the new model's predictions? | They are logged and compared but not shown to users | They replace the old model for all users | They are sent to 5 percent of users | They are deleted | Shadow mode tests on real traffic with zero user impact. | M
+Q Why are flaky tests dangerous? | People start ignoring all failures, including real ones | They make CI too fast | They delete the repository | They always pass | Random failures destroy trust in the test suite. | H
+
+## Batch and real-time inference, and scaling
+**Inference** means using a trained model to make predictions. There are two main ways to run it, and choosing correctly saves a lot of money and effort.
+
+### Batch inference
+In **batch** inference, a scheduled job reads many records, predicts for all of them, and writes the results to a table or file. Nobody is waiting for an individual answer.
+- Example: every night at 2 a.m., a telecom company scores all its customers for churn risk and the retention team calls the riskiest ones next morning.
+- Example: a shopping site computes "recommended for you" lists for every user once a day.
+```
+import joblib
+import pandas as pd
+
+def score_file(model_path: str, in_path: str, out_path: str, chunk: int = 50_000) -> int:
+    model = joblib.load(model_path)
+    total = 0
+    parts = []
+    for df in pd.read_csv(in_path, chunksize=chunk):  # read large files piece by piece
+        df["churn_risk"] = model.predict_proba(df[model.feature_names_in_])[:, 1]
+        parts.append(df[["customer_id", "churn_risk"]])
+        total += len(df)
+    pd.concat(parts).to_csv(out_path, index=False)
+    return total
+```
+`feature_names_in_` is set by scikit-learn when a model is fitted on a DataFrame, and selecting columns by it guarantees the same order as in training. Batch jobs are started by a **scheduler**: cron on Linux, or workflow tools such as Airflow or Prefect.
+
+### Real-time (online) inference
+In **real-time** inference, a request arrives and the answer must come back quickly, often within tens or hundreds of milliseconds. The FastAPI service you built is real-time.
+- Example: a UPI payment is checked for fraud before it completes.
+- Example: a food delivery app estimates arrival time when you open the order screen.
+
+### Streaming
+A middle path is **streaming**: events (clicks, payments, sensor readings) flow through a message system such as Kafka, and a consumer predicts on each event within seconds, without a user waiting on an open HTTP connection.
+
+```diagram Choosing an inference style
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 124 32 Question
+text 322 32 Batch
+text 518 32 Real-time
+line 10 10 629 10
+text 124 66 Does a user wait for the answer?
+text 322 66 No
+text 518 66 Yes
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 124 100 Typical latency need
+text 322 100 Minutes to hours
+text 518 100 Milliseconds to a second
+line 10 78 629 78
+text 124 134 Are all inputs known in advance?
+text 322 134 Yes
+text 518 134 No, they arrive with the request
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 124 168 Cost
+text 322 168 Low, runs on a schedule
+text 518 168 Higher, servers always on
+line 10 146 629 146
+text 124 202 Failure impact
+text 322 202 Rerun the job
+text 518 202 Users see errors at once
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 124 236 Example
+text 322 236 Nightly churn scores
+text 518 236 Card fraud check
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 237 10 237 248
+line 407 10 407 248
+line 629 10 629 248
+```
+A simple rule: **if the inputs are known in advance and the answer can wait, use batch.** It is cheaper, simpler and easier to debug.
+
+### Latency and throughput
+- **Latency** is the time for one request, from arrival to response.
+- **Throughput** is how many requests the system handles per second.
+
+Report latency as **percentiles**, not averages. The p50 (median) is the typical request; the p95 or p99 shows the slow tail that unhappy users feel.
+```
+import statistics
+
+latencies_ms = [12, 14, 13, 15, 11, 16, 13, 14, 12, 250]
+print(statistics.mean(latencies_ms))
+#> 37
+print(statistics.median(latencies_ms))
+#> 13.5
+```
+The mean of 37 ms hides the truth: nine requests were fast and one took 250 ms. Percentiles reveal such outliers.
+
+### Making one server faster
+1. **Batch inside the server.** Group requests that arrive within a few milliseconds and predict them together. GPUs especially benefit.
+2. **Smaller models.** Use a simpler model if the accuracy loss is acceptable; for neural networks, consider **quantisation** (storing weights with fewer bits) or **distillation** (training a small model to copy a big one).
+3. **Optimised runtimes.** Export to formats such as ONNX and run with an optimised runtime, where supported.
+4. **Caching.** If the same input comes often, store the answer. Python's `functools.lru_cache` shows the idea:
+```
+from functools import lru_cache
+
+@lru_cache(maxsize=10_000)
+def pincode_risk(pincode: str) -> float:
+    print("computing", pincode)
+    return (int(pincode) % 97) / 97  # stand-in for an expensive lookup
+
+pincode_risk("302001")
+pincode_risk("302001")
+#> computing 302001      (printed only once; the second call is served from the cache)
+```
+
+### Scaling out
+When one server is not enough:
+- **Vertical scaling**: a bigger machine (more CPU, RAM or a better GPU). Simple, but with a ceiling.
+- **Horizontal scaling**: more copies of the service behind a **load balancer**, which spreads requests across them. This works only if the service is **stateless**, meaning no request depends on memory left by an earlier request on the same copy. Keep state in a database or cache instead.
+- **Autoscaling**: the platform adds copies when CPU use or request count rises and removes them when traffic falls. Container platforms such as Kubernetes and managed cloud services offer this.
+- **Workers**: Uvicorn can run several worker processes on one machine (for example `uvicorn app.main:app --workers 4`), each with its own copy of the model in memory. Watch the RAM: four workers mean four model copies.
+
+```diagram Horizontal scaling of a model service
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 Users
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 48 Load balancer
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 Several identical
+text 401 59 API containers
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 Shared cache and
+text 564 59 database
+line 468 43 496 43 thick arrow
+```
+
+### Common mistakes
+- Building a real-time API for something that could be a nightly batch.
+- Looking only at average latency.
+- Storing user session data inside one container's memory, which breaks when the load balancer sends the next request elsewhere.
+- Starting many workers with a large model and running out of memory.
+
+### Practice
+1. For each case, choose batch or real-time: (a) monthly credit limit review, (b) OTP fraud check, (c) weekly sales forecast per store, (d) spam filter on incoming email. Answer: batch, real-time, batch, real-time or streaming.
+2. Compute the p90 of `[5, 6, 7, 8, 9, 10, 11, 12, 13, 100]` by sorting and taking the value at position 90%. Hint: it is in the slow tail.
+3. Why must a horizontally scaled service be stateless? Answer: any request may go to any copy.
+4. A model uses 3 GB of RAM. The server has 8 GB. How many Uvicorn workers can you safely run? Answer: at most 2, leaving room for the system.
+
+Q When is batch inference usually the better choice? | When inputs are known in advance and nobody waits for the answer | When a user is waiting on a payment screen | When latency must be under 50 ms | Never, real-time is always better | Batch is cheaper and simpler when results can wait. | E
+Q Why report latency as percentiles rather than the mean? | The mean hides slow outliers that users feel | Percentiles are always smaller | The mean cannot be computed | Percentiles measure throughput | p95 and p99 show the slow tail. | M
+Q What does horizontal scaling mean? | Running more copies of the service behind a load balancer | Buying a bigger single machine | Adding more columns to the data | Training a wider neural network | Horizontal scaling adds copies, vertical scaling adds power to one machine. | E
+Q Why must a service be stateless to scale horizontally? | Any request may reach any copy, so no copy can rely on its own memory of earlier requests | Stateless code runs faster on GPUs | Load balancers delete state | FastAPI forbids state | Shared state belongs in a database or cache. | M
+Q What is a risk of running many Uvicorn workers with a large model? | Each worker loads its own copy and memory can run out | Workers share nothing so predictions differ | Workers cannot use the same port | It disables validation | Each process holds a separate model in RAM. | H
+
+## Monitoring and drift
+Deployment is not the finish line. A model that was 90% accurate on launch day can be 70% accurate six months later, and no error message will tell you. **Monitoring** means watching the system continuously so you notice problems before users or managers do.
+
+### Three layers to monitor
+```diagram What to watch in a live ML system
+size 219
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 49 32 Layer
+text 261 32 Examples of signals
+text 532 32 Why it matters
+line 10 10 629 10
+text 49 66 System
+text 49 87 health
+text 261 77 uptime, error rate, p95 latency, CPU, memory
+text 532 66 The service must answer at
+text 532 87 all
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 49 132 Data
+text 261 121 missing values, new categories, shifts in feature
+text 261 142 distributions
+text 532 121 Bad or changed input leads
+text 532 142 to bad output
+line 10 99 629 99
+text 49 176 Model
+text 49 197 quality
+text 261 176 accuracy, precision, recall once true labels arrive;
+text 261 197 share of each predicted class
+text 532 176 The real goal: are
+text 532 197 predictions still good?
+line 10 154 629 154
+line 10 209 629 209
+line 10 10 10 209
+line 87 10 87 209
+line 435 10 435 209
+line 629 10 629 209
+```
+System health is the same as for any web service. The data and model layers are special to ML.
+
+### What is drift?
+**Drift** means that live data no longer looks like the training data. There are two main kinds.
+- **Data drift** (also called covariate shift): the distribution of the inputs changes. Example: a loan model trained mostly on salaried applicants from metro cities starts receiving many self-employed applicants from smaller towns after a marketing campaign.
+- **Concept drift**: the relationship between inputs and the correct answer changes. Example: during a sudden economic shock, people with the same income and history start defaulting more often. The inputs may look the same, but the right answer has changed.
+
+A third, simpler problem is a **pipeline bug**: an upstream team changes income from rupees to thousands of rupees, and every value suddenly becomes 1000 times smaller. It looks like drift but is really a broken contract between systems. Data tests catch many of these.
+
+### Measuring drift: the Population Stability Index
+A common, easy measure is the **PSI** (Population Stability Index). You split a feature into bins, compare the share of rows in each bin at training time (expected) and now (actual), and add up:
+
+PSI = sum over bins of (actual share - expected share) x ln(actual share / expected share)
+```
+import math
+
+def psi(expected: list[float], actual: list[float], eps: float = 1e-6) -> float:
+    total = 0.0
+    for e, a in zip(expected, actual):
+        e, a = max(e, eps), max(a, eps)  # avoid log of zero
+        total += (a - e) * math.log(a / e)
+    return total
+
+train_share = [0.25, 0.25, 0.25, 0.25]
+print(round(psi(train_share, [0.24, 0.26, 0.25, 0.25]), 4))
+#> 0.0008
+print(round(psi(train_share, [0.10, 0.20, 0.30, 0.40]), 4))
+#> 0.2282
+```
+A widely used rule of thumb: PSI below 0.1 means little change, 0.1 to 0.25 means moderate change worth watching, and above 0.25 means a large shift that needs investigation. These cut-offs are conventions, not laws; tune them for your data.
+
+### Computing bin shares from raw data
+```
+import numpy as np
+
+rng = np.random.default_rng(0)
+train_income = rng.lognormal(mean=1.8, sigma=0.5, size=10_000)
+live_income = rng.lognormal(mean=2.0, sigma=0.5, size=2_000)  # incomes have risen
+
+edges = np.quantile(train_income, [0, 0.2, 0.4, 0.6, 0.8, 1.0])
+edges[0], edges[-1] = -np.inf, np.inf  # catch values outside the training range
+exp_share = np.histogram(train_income, bins=edges)[0] / len(train_income)
+act_share = np.histogram(live_income, bins=edges)[0] / len(live_income)
+print(exp_share.round(2))
+#> [0.2 0.2 0.2 0.2 0.2]
+print(round(psi(exp_share.tolist(), act_share.tolist()), 3))
+#> a value well above 0.1, showing the shift
+```
+Using **quantile bins** from the training data makes each expected share equal (here 20%), which keeps PSI stable. The open-ended first and last bins catch live values outside the training range.
+
+### A statistical test
+For a numeric feature you can also use the two-sample **Kolmogorov-Smirnov test** from SciPy, which asks whether two samples could come from the same distribution:
+```
+from scipy.stats import ks_2samp
+
+result = ks_2samp(train_income, live_income)
+print(result.pvalue < 0.01)
+#> True
+```
+Be careful: with very large samples, such tests flag even tiny, harmless differences as "significant". Effect-size measures such as PSI are often more useful for alerting.
+
+### Monitoring categories
+For a categorical feature, watch for **unseen categories** and changes in shares:
+```
+from collections import Counter
+
+train_cities = Counter({"Delhi": 400, "Mumbai": 350, "Pune": 250})
+live = ["Delhi", "Pune", "Surat", "Surat", "Mumbai", "Surat"]
+unseen = [c for c in set(live) if c not in train_cities]
+print(unseen, round(live.count("Surat") / len(live), 2))
+#> ['Surat'] 0.5
+```
+Half the live traffic now comes from a city the model never saw in training. That is a strong signal to review the model.
+
+### When labels arrive late
+The best metric is real accuracy, but true labels often arrive late: whether a loan defaults is known only after months. Until then, use **proxy signals**: drift in inputs, drift in the predicted score distribution, the share of predictions near the decision threshold, and complaints or manual overrides by staff. When labels do arrive, join them to the logged predictions by request id and compute real metrics.
+
+### What to log for each prediction
+- a request id and time,
+- the model name and version,
+- the input features (with personal data removed or masked),
+- the prediction and score,
+- the latency.
+
+```diagram Monitoring and retraining loop
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Log predictions
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Compute drift and quality daily
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Alert if above threshold
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Investigate cause
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Retrain or fix pipeline
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Deploy new version
+```
+
+### Retraining strategies
+- **Scheduled**: retrain every week or month on recent data. Simple and predictable.
+- **Triggered**: retrain when drift or quality alerts fire.
+- Always evaluate the new model against the current one on the same recent test data before switching, using the CI quality gates and a canary release.
+
+Do not retrain blindly on a pipeline bug. If income suddenly became 1000 times smaller because of a unit change, retraining would teach the model the bug. Investigate first.
+
+### Common mistakes
+- Monitoring only CPU and latency, never the data.
+- No model version in logs, so you cannot tell which model made a bad prediction.
+- Alerting on every tiny statistical difference, so the team learns to ignore alerts.
+- Logging raw personal data for monitoring.
+
+### Practice
+1. Compute PSI for expected `[0.5, 0.5]` and actual `[0.7, 0.3]` by hand and with the function. Hint: about 0.169.
+2. Explain with a new Indian example the difference between data drift and concept drift.
+3. Write a function that returns the share of live values above the training maximum.
+4. Which signals would you watch for a loan model whose labels arrive after six months?
+
+Q What is data drift? | The distribution of model inputs changes compared with training | The model file is moved to another folder | The server clock drifts | The labels become more accurate | Data drift is a change in input distribution. | E
+Q What is concept drift? | The relationship between inputs and the correct output changes | The input columns are renamed | The model gets a new version number | Latency increases | Same inputs may now deserve different answers. | M
+Q By the common rule of thumb, what does a PSI above 0.25 suggest? | A large shift that needs investigation | No change at all | A perfect model | The bins are wrong | Below 0.1 is small, 0.1 to 0.25 moderate, above 0.25 large. | M
+Q Why can statistical tests be misleading for drift on huge samples? | They flag even tiny harmless differences as significant | They never detect any difference | They need labels | They only work on text | With large samples p-values become tiny for trivial shifts. | H
+Q Why should you investigate before retraining when a feature suddenly changes scale? | It may be a pipeline bug such as a unit change, and retraining would learn the bug | Retraining is always forbidden | Investigation makes the model faster | Scale changes never matter | Fix broken data contracts instead of fitting a model to them. | H
+
+## Responsible AI: bias, fairness, privacy and explainability
+An ML system affects real people. It can decide who gets a loan interview, which CV a recruiter sees, or which patient is flagged for follow-up. If it treats some groups unfairly, leaks private data or cannot explain itself, it causes harm, breaks trust and can break the law. **Responsible AI** is the practice of building systems that are fair, private, safe, transparent and accountable. It is part of engineering, not an afterthought.
+
+### Where bias comes from
+**Bias** here means systematic errors that disadvantage some groups. It usually enters through data and design, not through bad intent.
+- **Historical bias**: the past was unfair, and the data records it. If past loan approvals favoured one group, a model trained to copy them repeats the pattern.
+- **Representation bias**: some groups are rare in the data. A speech model trained mostly on one accent works worse for others; a face dataset with few dark-skinned faces works worse on them.
+- **Measurement bias**: the label is a poor proxy for the goal. Using "past healthcare spending" as a label for "health need" underestimates need for groups that had less access to care.
+- **Proxy features**: even if you remove a sensitive column such as religion or caste, other columns (surname, pincode, school) can carry the same information.
+
+### Measuring fairness
+First choose **sensitive groups** (for example gender, age band, region) and compute metrics per group. Two common views:
+- **Demographic parity**: each group receives positive decisions at a similar rate.
+- **Equal opportunity**: among people who truly deserve a positive decision, each group gets it at a similar rate (equal true positive rate, that is, equal recall).
+```
+def rate(pairs):
+    return sum(p for p, _ in pairs) / len(pairs)
+
+def recall(pairs):
+    pos = [p for p, y in pairs if y == 1]
+    return sum(pos) / len(pos)
+
+#- each pair is (model approved 1 or 0, actually repaid 1 or 0)
+group_a = [(1, 1)] * 50 + [(1, 0)] * 10 + [(0, 1)] * 10 + [(0, 0)] * 30
+group_b = [(1, 1)] * 25 + [(1, 0)] * 5 + [(0, 1)] * 25 + [(0, 0)] * 45
+
+ra, rb = rate(group_a), rate(group_b)
+print(ra, rb, round(rb / ra, 2))
+#> 0.6 0.3 0.5
+print(round(recall(group_a), 3), round(recall(group_b), 3))
+#> 0.833 0.5
+```
+Group B is approved half as often (ratio 0.5). More importantly, among people in group B who actually repaid, only 50% were approved, against 83% in group A. Good borrowers from group B are being turned away. A ratio of selection rates far below 1 is a warning sign; some practitioners use 0.8 as an informal flag, but there is no single universal threshold.
+
+The fairness definitions can conflict: when base rates differ between groups, it is generally impossible to satisfy all of them at once. Choosing which one matters is a policy decision made with domain experts, legal advice and affected people, not just by the data scientist.
+
+### Reducing bias
+- Collect better and more representative data for under-represented groups.
+- Remove or audit proxy features; check whether the model can predict the sensitive attribute from the other features.
+- Re-weight training examples so smaller groups count more.
+- Adjust decision thresholds per group only where policy and law allow it.
+- Keep a **human in the loop** for high-impact decisions and give people a way to appeal.
+
+### Privacy
+ML systems collect and store large amounts of personal data. Good practice:
+- **Data minimisation**: collect only what the purpose needs. If a column does not help the model, do not collect it.
+- **Pseudonymisation**: replace direct identifiers (name, phone, Aadhaar number) with random ids or salted hashes; keep the mapping separately and tightly protected.
+- **Access control and encryption**: only those who need data can read it; encrypt it in storage and in transit.
+- **Retention limits**: delete data when it is no longer needed for the stated purpose.
+- **Watch the model itself**: large models can memorise rare training examples. Do not train on secrets, and test generative models for leakage of personal data.
+```
+import hashlib, hmac
+
+SECRET_SALT = b"load-this-from-a-secret-manager"
+
+def pseudonym(phone: str) -> str:
+    return hmac.new(SECRET_SALT, phone.encode(), hashlib.sha256).hexdigest()[:16]
+
+print(pseudonym("9876543210") == pseudonym("9876543210"), len(pseudonym("9876543210")))
+#> True 16
+```
+A keyed hash (HMAC) is used rather than a plain hash, because phone numbers are only 10 digits: anyone could hash all possible numbers and reverse a plain hash in a short time. Without the secret key, that attack does not work.
+
+### Explainability
+**Explainability** means being able to say why a model produced an output. Customers, regulators, doctors and your own team need this.
+- **Global explanations** describe the model overall: which features matter most. Example: **permutation importance** shuffles one feature at a time and measures how much the score drops.
+- **Local explanations** describe one prediction: why was *this* application flagged? Tools such as SHAP and LIME are widely used for this.
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.inspection import permutation_importance
+from sklearn.model_selection import train_test_split
+
+data = load_breast_cancer()
+X_tr, X_te, y_tr, y_te = train_test_split(data.data, data.target, random_state=0)
+model = RandomForestClassifier(random_state=0).fit(X_tr, y_tr)
+imp = permutation_importance(model, X_te, y_te, n_repeats=10, random_state=0)
+top = imp.importances_mean.argsort()[::-1][:3]
+for i in top:
+    print(data.feature_names[i], round(imp.importances_mean[i], 3))
+#> three feature names with their importance, for example features about tumour size and shape
+```
+Compute importance on held-out data, as here, so it reflects what the model uses to generalise. Remember that importance shows what the model relies on, not what causes the outcome in the real world.
+
+### Model cards and documentation
+A **model card** is a short document that travels with a model: what it is for, what it must not be used for, what data trained it, metrics overall and per group, known limitations and the contact owner. Writing one forces the team to think about misuse before launch.
+
+```diagram Responsible AI checklist before launch
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 98 32 Area
+text 407 32 Question to answer
+line 10 10 629 10
+text 98 66 Purpose
+text 407 66 Is ML the right tool, and is the intended use written down?
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 98 100 Data
+text 407 100 Is the data representative, lawfully collected and minimised?
+line 10 78 629 78
+text 98 134 Fairness
+text 407 134 Have metrics been checked per sensitive group?
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 98 168 Privacy
+text 407 168 Are identifiers pseudonymised, access limited, retention set?
+line 10 146 629 146
+text 98 202 Explainability
+text 407 202 Can we explain a single decision to the affected person?
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 98 236 Human oversight
+text 407 236 Can a person review, override and handle appeals?
+line 10 214 629 214
+text 98 270 Monitoring
+text 407 270 Are fairness and drift tracked after launch?
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 185 10 185 282
+line 629 10 629 282
+```
+
+### Common mistakes
+- Believing that deleting a sensitive column makes a model fair.
+- Reporting only overall accuracy. A model can be 95% accurate overall and much worse for a small group.
+- Treating fairness as a one-time check instead of monitoring it in production.
+
+### Practice
+1. In the fairness example, compute the false positive rate (approved but did not repay, divided by all who did not repay) for both groups. Answer: A is 10/40 = 0.25; B is 5/50 = 0.1.
+2. Name two proxy features for location-based discrimination in Indian data. Hint: pincode, branch code.
+3. Why use HMAC with a secret instead of plain SHA-256 for phone numbers? Answer: the small number space allows brute-force reversal of a plain hash.
+4. Draft a five-line model card for the iris classifier.
+
+Q What is historical bias? | Unfair patterns from the past recorded in the training data | A bug in the history of Git | Bias caused by old hardware | A type of learning rate | Models trained to copy past decisions repeat past unfairness. | E
+Q Why does removing a sensitive column not guarantee fairness? | Other features can act as proxies for it | Models always add it back | Pandas cannot remove columns | Fairness depends only on the learning rate | Pincode or surname can carry the same information. | M
+Q What does equal opportunity require? | Similar true positive rates across groups | Identical accuracy for every person | The same number of rows per group | No use of thresholds | It compares recall among those who truly deserve a positive outcome. | H
+Q What is data minimisation? | Collecting only the data the purpose needs | Compressing data files | Using the smallest model | Deleting the test set | Less personal data means less risk and better legal compliance. | E
+Q What does permutation importance measure? | How much the score drops when one feature is shuffled | The causal effect of a feature in the real world | The memory used by each feature | The order of columns in the file | Shuffling breaks the link between a feature and the target. | M
+Q Why is a plain hash weak for pseudonymising 10-digit phone numbers? | All possible numbers can be hashed and matched quickly | Hashes are always reversible by design | SHA-256 is too slow | Phone numbers cannot be hashed | A keyed hash such as HMAC defeats this brute-force attack. | H
+
+## India's data protection law: the DPDP Act 2023
+If you build AI systems in India, or for Indian users, you work with personal data under the **Digital Personal Data Protection Act, 2023** (the DPDP Act). This lesson gives a high-level, engineer's view so you know which questions to ask. It is not legal advice. Laws are supplemented by rules, notifications and court decisions that change over time, so always check the current official text and involve your company's legal or privacy team.
+
+### Key terms in the Act
+```diagram Main roles and terms in the DPDP Act
+size 405
+curve sky fill M10,10 L629,10 L629,65 L10,65 Z
+text 74 43 Term
+text 300 43 Plain meaning
+text 546 32 Example in an AI
+text 546 53 product
+line 10 10 629 10
+text 74 98 Personal data
+text 300 87 Any data about an individual who can be
+text 300 108 identified by or in relation to it
+text 546 87 name, phone, location
+text 546 108 history, face photo
+line 10 65 629 65
+curve cream fill M10,120 L629,120 L629,175 L10,175 Z
+text 74 153 Data Principal
+text 300 142 The individual the data is about; for a child,
+text 300 163 includes the parent or lawful guardian
+text 546 142 the customer using a
+text 546 163 loan app
+line 10 120 629 120
+text 74 208 Data Fiduciary
+text 300 197 The person or organisation that decides why and
+text 300 218 how data is processed
+text 546 197 the fintech company
+text 546 218 running the app
+line 10 175 629 175
+curve cream fill M10,230 L629,230 L629,285 L10,285 Z
+text 74 263 Data Processor
+text 300 252 Someone who processes data on behalf of a
+text 300 273 fiduciary
+text 546 252 a cloud or labelling
+text 546 273 vendor
+line 10 230 629 230
+text 74 318 Consent Manager
+text 300 307 A registered entity through which a person can
+text 300 328 give, manage and withdraw consent
+text 546 307 a consent dashboard
+text 546 328 platform
+line 10 285 629 285
+curve cream fill M10,340 L629,340 L629,395 L10,395 Z
+text 74 362 Data Protection
+text 74 383 Board of India
+text 300 362 The body that handles breaches, complaints and
+text 300 383 penalties
+text 546 362 the regulator for
+text 546 383 enforcement
+line 10 340 629 340
+line 10 395 629 395
+line 10 10 10 395
+line 137 10 137 395
+line 462 10 462 395
+line 629 10 629 395
+```
+The Act applies to **digital** personal data processed in India, and to processing outside India when it is connected with offering goods or services to people in India. Data first collected on paper and later digitised is also covered.
+
+### Lawful grounds: consent and legitimate uses
+Personal data may be processed for a lawful purpose either with the person's **consent** or for certain **legitimate uses** listed in the Act (for example, some situations where a person voluntarily gives data for a specific purpose, state functions, medical emergencies and some employment purposes).
+
+Consent under the Act must be free, specific, informed, unconditional and unambiguous, given by a clear affirmative action, and limited to the data necessary for the stated purpose. Before or when asking for consent, the fiduciary must give a **notice** describing the personal data and the purpose, and how the person can exercise their rights and complain to the Board. The person can **withdraw consent** at any time, and withdrawing must be as easy as giving it.
+
+### What this means for ML work
+- **Purpose limitation**: data collected to process a loan application cannot be quietly reused to train an unrelated marketing model if the consent or legitimate use does not cover it. Record the purpose of every dataset.
+- **Minimisation**: collect only the features the stated purpose needs.
+- **Withdrawal and erasure**: when a person withdraws consent or asks for erasure, their data must stop being processed and be deleted unless the law requires keeping it. Design data pipelines so that one person's records can be found and removed. Decide, with legal advice, how this affects datasets and models already trained.
+- **Accuracy**: where data is used to make a decision about a person or is shared with another fiduciary, the fiduciary must make reasonable efforts to keep it complete, accurate and consistent. This links directly to data tests and monitoring.
+- **Security**: fiduciaries must take reasonable security safeguards to prevent breaches, and must inform the Board and each affected person if a personal data breach happens. Logging, encryption, access control and pseudonymisation are part of compliance, not extras.
+- **Retention**: delete personal data once the purpose is served, unless retention is required by law.
+
+### Rights of the Data Principal
+The Act gives individuals rights including:
+- to get information about the personal data being processed and the processing activities,
+- to correction, completion, updating and erasure of their personal data,
+- to grievance redressal through the fiduciary, and then the Board,
+- to nominate another person to exercise their rights in case of death or incapacity.
+
+The Act also places **duties** on Data Principals, for example not to file false or frivolous complaints and not to impersonate others.
+
+### Children's data
+For a **child** (a person under 18 years under this Act), the fiduciary must obtain **verifiable consent of the parent or lawful guardian** before processing. Fiduciaries must not process children's data in a way likely to harm their well-being, and must not do tracking, behavioural monitoring or targeted advertising directed at children, subject to exemptions the government may notify. For an AI tutor or an ed-tech recommendation system, this changes how you design user accounts, logging and personalisation.
+
+### Significant Data Fiduciaries
+The government can notify some fiduciaries as **Significant Data Fiduciaries**, based on factors such as the volume and sensitivity of data and risks to individuals. They have extra duties, including appointing a Data Protection Officer based in India, appointing an independent data auditor, and carrying out periodic **Data Protection Impact Assessments** and audits. Large AI platforms handling sensitive data at scale are the kind of organisations this targets.
+
+### Cross-border transfer and penalties
+The Act allows transfer of personal data outside India except to countries or territories that the central government restricts by notification. Other Indian laws or sector regulators can still impose stricter rules, for example on financial data, so check the rules for your sector.
+
+Penalties are set out in a schedule to the Act and can be very large; for failure to take reasonable security safeguards to prevent a breach, the maximum is up to 250 crore rupees. The detailed rules under the Act were notified in 2025 with a phased timeline for different obligations, so check which obligations are in force when you build.
+
+```diagram Privacy-aware data flow for an Indian AI product
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Notice and consent
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Collect minimum data
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Pseudonymise and secure
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Train and serve for the stated purpose
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Honour withdrawal and erasure
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Delete when purpose is served
+```
+
+### An engineering checklist
+1. Keep a **data inventory**: every dataset, its source, purpose, legal ground, owner and retention period.
+2. Store consent status with each record and check it inside pipelines before training.
+3. Make deletion by person id possible across raw data, features, logs and backups.
+4. Keep personal data out of logs, notebooks shared by email, and test fixtures.
+5. Record breaches and have an incident plan that includes notifying the Board and affected people.
+6. Review vendors (cloud, labelling, LLM APIs) as Data Processors with proper contracts.
+
+### Filtering by consent in code
+```
+import pandas as pd
+
+users = pd.DataFrame({
+    "user_id": ["u1", "u2", "u3", "u4"],
+    "consent_model_training": [True, False, True, True],
+    "erasure_requested": [False, False, True, False],
+})
+allowed = users[users["consent_model_training"] & ~users["erasure_requested"]]
+print(allowed["user_id"].tolist())
+#> ['u1', 'u4']
+```
+In a real system this filter is applied centrally in the data platform, so no team can forget it. The column name `consent_model_training` is only an example; the real consent model depends on your notices and legal advice.
+
+### Common mistakes
+- Assuming that public or "anonymous-looking" data is outside privacy concerns. Data that can identify a person directly or indirectly can still be personal data.
+- Treating consent as a single checkbox for everything forever.
+- Copying production personal data to laptops for experiments.
+- Forgetting that vendors who process data for you also need safeguards and contracts.
+
+### Practice
+1. Classify each as Data Principal, Data Fiduciary or Data Processor: a hospital running a diagnosis model, a patient, a cloud company hosting the hospital's servers. Answer: fiduciary, principal, processor.
+2. A user withdraws consent for model training. List three systems you must update. Hint: training datasets, feature store, logs.
+3. Why does the children's data section matter for an AI tutor app? Answer: parental consent is needed and tracking or targeted ads directed at children are restricted.
+4. Write a short notice (four sentences) for an app that uses location data to estimate delivery time.
+
+Q Under the DPDP Act, who is the Data Fiduciary? | The organisation that decides the purpose and means of processing | The individual the data is about | Any cloud server | The court | The fiduciary decides why and how data is processed. | E
+Q Which of these is a requirement for valid consent under the Act? | It must be free, specific, informed and given by clear affirmative action | It must be pre-ticked by default | It must last forever once given | It must be given on paper only | Consent needs a clear affirmative action and can be withdrawn. | M
+Q Under the DPDP Act, a child means a person under what age? | 18 years | 13 years | 16 years | 21 years | The Act defines a child as someone who has not completed eighteen years. | E
+Q What must happen when a personal data breach occurs? | The Board and each affected Data Principal must be informed | Nothing if the data was encrypted | Only the police must be told | The model must be retrained | The Act requires breach intimation to the Board and affected persons. | M
+Q Which extra duty applies to a Significant Data Fiduciary? | Appointing a Data Protection Officer and doing impact assessments | Paying no penalties | Collecting more data | Avoiding all audits | Significant fiduciaries face higher obligations because of greater risk. | M
+Q How should an ML pipeline respect withdrawal of consent? | Stop processing and remove the person's data where required, checking consent before training | Keep training because the model already exists | Ask the user to email the developer | Ignore it if the data is in a CSV | Pipelines should check consent status and support deletion by person. | H
+
+## Mini project: a deployable loan risk service
+In this project you combine the whole module into one small but complete system: a trained pipeline, a validated FastAPI service, tests, a Docker image, prediction logging and a simple drift report. Use generated data so that everything runs on any laptop.
+
+### Step 1: generate data and train
+`src/loan_model/train.py`:
+```
+import json
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+FEATURES = ["age", "income_lakh", "existing_loans", "employment"]
+
+def make_data(n: int = 5000, seed: int = 0) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    df = pd.DataFrame({
+        "age": rng.integers(21, 65, n),
+        "income_lakh": rng.lognormal(1.8, 0.5, n).round(2),
+        "existing_loans": rng.poisson(1.0, n),
+        "employment": rng.choice(["salaried", "self_employed"], n, p=[0.7, 0.3]),
+    })
+    logit = -1.0 - 0.25 * df["income_lakh"] + 0.6 * df["existing_loans"] + 0.5 * (df["employment"] == "self_employed")
+    df["defaulted"] = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
+    return df
+
+def build_pipeline() -> Pipeline:
+    pre = ColumnTransformer([
+        ("num", StandardScaler(), ["age", "income_lakh", "existing_loans"]),
+        ("cat", OneHotEncoder(handle_unknown="ignore"), ["employment"]),
+    ])
+    return Pipeline([("pre", pre), ("clf", LogisticRegression(max_iter=1000))])
+
+def main(version: str = "1.0.0") -> None:
+    df = make_data()
+    X_tr, X_te, y_tr, y_te = train_test_split(df[FEATURES], df["defaulted"], test_size=0.2, random_state=0, stratify=df["defaulted"])
+    model = build_pipeline().fit(X_tr, y_tr)
+    auc = roc_auc_score(y_te, model.predict_proba(X_te)[:, 1])
+    joblib.dump(model, f"models/loan-{version}.joblib")
+    X_tr.to_csv("models/reference.csv", index=False)  # kept for drift checks
+    card = {"name": "loan-risk", "version": version, "auc": round(float(auc), 3),
+            "intended_use": "prioritise manual review, never automatic rejection"}
+    with open(f"models/loan-{version}.json", "w") as f:
+        json.dump(card, f, indent=2)
+    print("AUC", card["auc"])
+
+if __name__ == "__main__":
+    main()
+#> AUC 0.7x  (an example of moderate signal; the exact value depends on the generated data)
+```
+The `ColumnTransformer` scales numbers and one-hot encodes the employment type inside the same pipeline, so the service needs no separate preprocessing code. `handle_unknown="ignore"` prevents a crash on an unseen category, but monitoring should still report such values.
+
+### Step 2: the API
+`app/main.py`:
+```
+import logging, os, time, uuid
+from typing import Literal
+import joblib
+import pandas as pd
+from fastapi import FastAPI
+from pydantic import BaseModel, ConfigDict, Field
+
+VERSION = os.getenv("MODEL_VERSION", "1.0.0")
+MODEL = joblib.load(f"models/loan-{VERSION}.joblib")
+log = logging.getLogger("loan-api")
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+
+app = FastAPI(title="Loan risk", version=VERSION)
+
+class Applicant(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    age: int = Field(ge=18, le=100)
+    income_lakh: float = Field(gt=0, le=500)
+    existing_loans: int = Field(ge=0, le=20)
+    employment: Literal["salaried", "self_employed"]
+
+class Result(BaseModel):
+    request_id: str
+    model_version: str
+    risk: float
+    action: Literal["fast_track", "manual_review"]
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "model_version": VERSION}
+
+@app.post("/score", response_model=Result)
+def score(a: Applicant):
+    start = time.perf_counter()
+    rid = uuid.uuid4().hex[:12]
+    risk = float(MODEL.predict_proba(pd.DataFrame([a.model_dump()]))[0, 1])
+    action = "manual_review" if risk >= 0.3 else "fast_track"
+    ms = (time.perf_counter() - start) * 1000
+    log.info("rid=%s version=%s risk=%.3f action=%s ms=%.1f", rid, VERSION, risk, action, ms)
+    return Result(request_id=rid, model_version=VERSION, risk=round(risk, 3), action=action)
+```
+Notice the design choices: the action is "manual review", never "reject", matching the intended use in the model card; the log line has a request id, the model version and latency, but no personal identifiers; unknown fields are refused. The threshold 0.3 is an example; in practice it comes from business policy and an analysis of precision and recall.
+
+### Step 3: tests
+`tests/test_api.py`:
+```
+from fastapi.testclient import TestClient
+from app.main import app
+
+client = TestClient(app)
+GOOD = {"age": 30, "income_lakh": 8.0, "existing_loans": 1, "employment": "salaried"}
+
+def test_health():
+    assert client.get("/health").json()["status"] == "ok"
+
+def test_score_shape():
+    body = client.post("/score", json=GOOD).json()
+    assert 0 <= body["risk"] <= 1
+    assert body["action"] in {"fast_track", "manual_review"}
+
+def test_rejects_minor():
+    assert client.post("/score", json={**GOOD, "age": 16}).status_code == 422
+
+def test_rejects_unknown_field():
+    assert client.post("/score", json={**GOOD, "religion": "x"}).status_code == 422
+
+def test_more_loans_more_risk():
+    low = client.post("/score", json={**GOOD, "existing_loans": 0}).json()["risk"]
+    high = client.post("/score", json={**GOOD, "existing_loans": 5}).json()["risk"]
+    assert high > low
+```
+The last test is a direction test. It holds here because the data was generated so that more existing loans raise default risk, and a logistic regression learns that direction.
+
+### Step 4: Docker and CI
+Reuse the Dockerfile from the Docker lesson, adding `ENV MODEL_VERSION=1.0.0`. Reuse the GitHub Actions workflow, adding a step `python -m loan_model.train` before `pytest`, so CI trains a fresh model, tests it and builds the image.
+
+### Step 5: drift report
+`scripts/drift.py` compares recent inputs with the saved reference data using the PSI function from the monitoring lesson:
+```
+import numpy as np
+import pandas as pd
+
+def psi_numeric(ref: pd.Series, live: pd.Series, bins: int = 5) -> float:
+    edges = np.unique(np.quantile(ref, np.linspace(0, 1, bins + 1)))
+    edges[0], edges[-1] = -np.inf, np.inf
+    e = np.histogram(ref, edges)[0] / len(ref)
+    a = np.histogram(live, edges)[0] / len(live)
+    e, a = np.clip(e, 1e-6, None), np.clip(a, 1e-6, None)
+    return float(np.sum((a - e) * np.log(a / e)))
+
+ref = pd.read_csv("models/reference.csv")
+rng = np.random.default_rng(1)
+live = ref.sample(1000, random_state=1).copy()
+live["income_lakh"] = live["income_lakh"] * 1.4  # pretend incomes rose
+for col in ["age", "income_lakh", "existing_loans"]:
+    value = psi_numeric(ref[col], live[col])
+    flag = "ALERT" if value > 0.25 else ("watch" if value > 0.1 else "ok")
+    print(f"{col:15s} PSI={value:.3f} {flag}")
+#> age stays near 0 and ok; income_lakh shows a high PSI and an alert
+```
+`np.unique` on the edges handles features such as `existing_loans`, which have few distinct values and could produce repeated bin edges.
+
+### Step 6: responsible AI and DPDP review
+Write a one-page review that answers:
+- Fairness: compute approval (fast track) rates and recall by employment type. Is self-employed work treated very differently, and is that justified by real risk?
+- Privacy: the service receives no name or phone number. Where would identifiers live, and how are they pseudonymised?
+- Consent: which notice and consent would cover using applications to retrain the model?
+- Retention: how long are logs and reference data kept?
+- Human oversight: who reviews manual-review cases, and how can an applicant ask for a correction?
+
+### Architecture of the finished project
+```diagram Parts of the mini project and the lesson each comes from
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 123 32 Part
+text 322 32 File
+text 518 32 Lesson
+line 10 10 628 10
+text 123 66 Training pipeline and model card
+text 322 66 src/loan_model/train.py
+text 518 66 Notebook to project, versioning
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 123 100 Validated API
+text 322 100 app/main.py
+text 518 100 FastAPI, pydantic
+line 10 78 628 78
+text 123 134 Tests
+text 322 134 tests/test_api.py
+text 518 134 Testing and CI
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 123 168 Container
+text 322 168 Dockerfile
+text 518 168 Docker basics
+line 10 146 628 146
+text 123 202 Drift report
+text 322 202 scripts/drift.py
+text 518 202 Monitoring and drift
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 123 236 Review document
+text 322 236 docs/review.md
+text 518 236 Responsible AI, DPDP Act
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 236 10 236 248
+line 407 10 407 248
+line 628 10 628 248
+```
+
+### Stretch goals
+1. Log each training run with MLflow, including the AUC and the model version.
+2. Add a `/score_batch` endpoint and a nightly batch script that scores a CSV.
+3. Store the last 1,000 requests' features (without identifiers) and run the drift report on them.
+4. Train version 1.1.0 on data where incomes rose, compare it with 1.0.0 on the same recent test set, and decide whether to promote it.
+
+### Practice
+1. Run the whole project end to end: train, test, build the image, run the container, call `/score` with curl.
+2. Change the threshold to 0.4. How does the share of manual reviews change on 1,000 generated applicants?
+3. Add a test that the response always contains the model version from `/health`.
+4. Explain in five sentences, as if to a non-technical manager, how this service would notice that it has become outdated.
+
+Q Why does the mini project save reference.csv during training? | To compare live inputs with training data for drift checks | To retrain the model on every request | To serve as the API database | To reduce the model size | The reference sample is the baseline for PSI. | E
+Q Why is the action manual_review rather than reject? | It matches the intended use in the model card and keeps a human in the loop | Rejecting is impossible in FastAPI | The model cannot output low risk | It makes the API faster | High-impact decisions need human oversight. | M
+Q What does handle_unknown="ignore" in OneHotEncoder do? | Encodes an unseen category as all zeros instead of crashing | Deletes rows with unknown values | Adds the new category to training | Raises a 422 error | It prevents crashes, but monitoring should still flag unseen values. | M
+Q Why does the drift script call np.unique on the bin edges? | Features with few distinct values can produce repeated edges | It sorts the data randomly | It removes outliers | It converts edges to integers | Duplicate edges would create empty or invalid bins. | H
+Q What does the log line in the API deliberately leave out? | Personal identifiers such as name or phone | The model version | The request id | The latency | Logs should support monitoring without spreading personal data. | E

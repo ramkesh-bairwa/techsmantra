@@ -1,0 +1,1746 @@
+# aipy16 | Feature engineering, pipelines and model tuning
+
+## Why features matter, and scaling numbers
+
+### The model only sees what you give it
+In the last modules you trained models with scikit-learn. You probably noticed that the same algorithm can score very differently on two versions of the same data. The algorithm did not change. The input did. The columns you feed a model are called features, and the work of choosing, cleaning, transforming and creating these columns is called feature engineering.
+
+Experienced data scientists often say that better features beat a fancier algorithm. A simple logistic regression with well-made features often beats a large model fed raw, messy columns. This module teaches the main feature engineering tools, how to package them safely in a pipeline, how to tune a model, how to judge it honestly, how to explain it, and how to save it for later use.
+
+A raw dataset from the real world usually has these problems:
+- Numbers on very different scales (age in years, income in rupees).
+- Text categories such as city names, which models cannot multiply.
+- Missing values, shown as NaN (Not a Number) or empty cells.
+- Useful information hidden inside a column, such as the hour inside a timestamp.
+- Too many columns, some of them pure noise.
+
+Each lesson below fixes one of these problems.
+
+```diagram From raw table to a model-ready matrix
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Raw table
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Fix missing values
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Encode categories
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Scale numbers
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Create and select features
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Model
+```
+
+### What scaling means
+Scaling means changing the range of a numeric column without changing the order of its values. Why bother? Many algorithms measure distances or add up weighted features. If one column is income in rupees (values like 4,00,000) and another is age (values like 30), the income column dominates every distance just because its numbers are bigger. The model then behaves as if age did not exist.
+
+Algorithms that care about scale:
+- k-nearest neighbours (KNN), k-means and anything else built on distance.
+- Support vector machines (SVM).
+- Linear and logistic regression trained with regularisation (the penalty treats all coefficients equally, so it needs features on a similar scale).
+- Neural networks (training with gradient descent is much faster on scaled inputs).
+- PCA (principal component analysis), which looks for directions of large variance.
+
+Algorithms that do not care: decision trees, random forests and gradient boosted trees. A tree only asks questions like "is income above 5 lakh?", and that question gives the same answer whatever the units.
+
+### Three common scalers
+StandardScaler subtracts the mean and divides by the standard deviation, so each column ends up with mean 0 and standard deviation 1. The result is called a z-score.
+
+MinMaxScaler maps the smallest value to 0 and the largest to 1.
+
+RobustScaler subtracts the median and divides by the interquartile range (IQR, the distance between the 25th and 75th percentile). Because the median and the IQR ignore extreme values, one huge outlier does not squash all the other values.
+
+```
+import numpy as np
+from sklearn.preprocessing import StandardScaler, MinMaxScaler, RobustScaler
+
+X = np.array([[25, 30000], [32, 45000], [47, 80000],
+              [51, 52000], [62, 400000]], dtype=float)   #- age, monthly income
+
+print(StandardScaler().fit_transform(X).round(2))
+#> [[-1.38 -0.65]
+#>  [-0.86 -0.54]
+#>  [ 0.27 -0.3 ]
+#>  [ 0.57 -0.49]
+#>  [ 1.4   1.99]]
+print(MinMaxScaler().fit_transform(X).round(2))
+#> [[0.   0.  ]
+#>  [0.19 0.04]
+#>  [0.59 0.14]
+#>  [0.7  0.06]
+#>  [1.   1.  ]]
+print(RobustScaler().fit_transform(X).round(2))
+#> [[-1.16 -0.63]
+#>  [-0.79 -0.2 ]
+#>  [ 0.    0.8 ]
+#>  [ 0.21  0.  ]
+#>  [ 0.79  9.94]]
+```
+
+Look at the income column. One person earns 4,00,000. With MinMaxScaler that person becomes 1 and everybody else is squeezed between 0 and 0.14, so the differences among normal earners almost vanish. RobustScaler keeps normal earners spread out between -0.63 and 0.8 and lets the outlier sit far away at 9.94. With outliers, RobustScaler, or a log transform first, is usually the better choice.
+
+```diagram Which scaler to pick
+size 274
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 67 32 Scaler
+text 176 32 What it does
+text 338 32 Good when
+text 538 32 Watch out
+line 10 10 627 10
+text 67 77 StandardScaler
+text 176 77 mean 0, std 1
+text 338 66 most linear models, SVM, neural
+text 338 87 nets
+text 538 77 outliers pull the mean
+line 10 44 627 44
+curve cream fill M10,99 L627,99 L627,154 L10,154 Z
+text 67 132 MinMaxScaler
+text 176 132 range 0 to 1
+text 338 132 pixel values, bounded inputs
+text 538 121 one outlier squashes the
+text 538 142 rest
+line 10 99 627 99
+text 67 187 RobustScaler
+text 176 176 median 0, IQR
+text 176 197 1
+text 338 187 data with outliers
+text 538 187 output is not bounded
+line 10 154 627 154
+curve cream fill M10,209 L627,209 L627,264 L10,264 Z
+text 67 242 No scaling
+text 176 242 nothing
+text 338 242 tree models
+text 538 231 needed for distance
+text 538 252 models
+line 10 209 627 209
+line 10 264 627 264
+line 10 10 10 264
+line 124 10 124 264
+line 228 10 228 264
+line 448 10 448 264
+line 627 10 627 264
+```
+
+### Fit on train, transform everything
+A scaler learns numbers from data: StandardScaler learns each column's mean and standard deviation. These learned numbers must come from the training set only. You then use the same numbers to transform the test set and any future data.
+
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import StandardScaler
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y)
+
+knn = KNeighborsClassifier().fit(X_tr, y_tr)
+print("raw   :", round(knn.score(X_te, y_te), 3))      #> raw   : 0.93
+
+sc = StandardScaler().fit(X_tr)                         #- learn mean and std from train only
+knn2 = KNeighborsClassifier().fit(sc.transform(X_tr), y_tr)
+print("scaled:", round(knn2.score(sc.transform(X_te), y_te), 3))  #> scaled: 0.979
+```
+
+The same KNN model went from 93.0% to 97.9% test accuracy just by scaling. Nothing else changed.
+
+### Common mistakes
+- Calling fit_transform on the test set. This learns new means from the test data, so train and test are no longer on the same scale. Use transform on test data.
+- Scaling the whole dataset before splitting. The test set's information leaks into the training step. This is called data leakage, and it makes scores look better than they really are. Lesson 7 shows how pipelines prevent it.
+- Scaling the target column y for a classifier. Labels like 0 and 1 are not features; leave them alone.
+- Scaling one-hot columns (0/1 columns from lesson 2). It is usually not needed and makes the model harder to read.
+
+### Where it is used in real AI work
+Every neural network you will train later expects scaled inputs. Image pixels are divided by 255 (a min-max scaling), and tabular inputs are standardised. Recommendation systems that use nearest neighbours on user features also depend on good scaling.
+
+### Practice
+1. Create a column of five prices where one is 100 times the others. Apply all three scalers and describe what happens to the four normal prices. Hint: compare how spread out they are after each scaler.
+2. Fit StandardScaler on X_tr of the breast cancer data and print sc.mean_[:3] and sc.scale_[:3]. Explain in one line what each array stores. Solution: mean_ is the column mean and scale_ is the column standard deviation, both learned from training data.
+3. Train a DecisionTreeClassifier(random_state=0) on raw and on scaled breast cancer data. Are the scores the same? Explain why. Hint: trees split on thresholds, which do not depend on units.
+4. Apply np.log1p to the income column above and then StandardScaler. Is the outlier still so extreme? Hint: log compresses large values.
+
+Q What is the main reason to scale features for a KNN model? | Distances would otherwise be dominated by columns with large numbers | It makes the model train on fewer rows | It removes missing values | It turns categories into numbers | KNN compares distances, so a column with big units would drown out the others. | E
+Q Which scaler is least affected by a single extreme outlier? | RobustScaler | MinMaxScaler | StandardScaler | None, all are equally affected | RobustScaler uses the median and the IQR, which ignore extreme values. | M
+Q Which model usually does not need feature scaling? | Random forest | Support vector machine | k-nearest neighbours | Logistic regression with regularisation | Trees split on thresholds, and a threshold works the same in any units. | E
+Q You have fitted a StandardScaler on the training set. What should you call on the test set? | transform | fit_transform | fit | partial_fit | The test set must be transformed with the numbers learned from training data, not refitted. | M
+Q After StandardScaler, what are the mean and standard deviation of each training column? | 0 and 1 | 1 and 0 | 0 and 0.5 | Minimum 0 and maximum 1 | StandardScaler produces z-scores with mean 0 and standard deviation 1. | E
+
+## Encoding categorical features
+
+### Why models need numbers
+A categorical feature holds labels from a fixed set, such as city (Delhi, Pune, Jaipur) or plan (basic, silver, gold). Models compute with numbers, so these labels must be turned into numbers. This step is called encoding. There are two kinds of categorical data, and they need different encodings.
+
+- Nominal: categories with no natural order. City, colour, payment method. Delhi is not "more" than Pune.
+- Ordinal: categories with a clear order. T-shirt size S, M, L. Education level school, graduate, postgraduate.
+
+### One-hot encoding for nominal data
+One-hot encoding makes one new 0/1 column per category. A row gets 1 in the column of its own category and 0 everywhere else. No false order is created.
+
+```
+import pandas as pd
+from sklearn.preprocessing import OneHotEncoder
+
+df = pd.DataFrame({"city": ["Delhi", "Pune", "Delhi", "Jaipur"],
+                   "size": ["S", "L", "M", "S"]})
+
+ohe = OneHotEncoder(sparse_output=False, handle_unknown="ignore")
+print(ohe.fit_transform(df[["city"]]))
+#> [[1. 0. 0.]
+#>  [0. 0. 1.]
+#>  [1. 0. 0.]
+#>  [0. 1. 0.]]
+print(ohe.get_feature_names_out())
+#> ['city_Delhi' 'city_Jaipur' 'city_Pune']
+print(ohe.transform(pd.DataFrame({"city": ["Chennai"]})))
+#> [[0. 0. 0.]]
+```
+
+Notes on this code:
+- df[["city"]] with double brackets gives a DataFrame (2D). Encoders expect 2D input.
+- sparse_output=False returns a normal NumPy array so we can print it. By default you get a sparse matrix, which stores only the 1s and saves memory when there are thousands of categories.
+- handle_unknown="ignore" matters in production. A new city that was never seen in training (Chennai) becomes all zeros instead of crashing the model.
+
+pandas has a quick version, pd.get_dummies(df["city"], dtype=int). It is fine for exploring, but it does not remember the categories, so new data with a missing or extra city gives a different set of columns. For models, prefer OneHotEncoder.
+
+### Ordinal encoding for ordered data
+OrdinalEncoder replaces each category by an integer. Always pass the order yourself; otherwise scikit-learn sorts alphabetically, which would put L before M before S.
+
+```
+from sklearn.preprocessing import OrdinalEncoder
+
+oe = OrdinalEncoder(categories=[["S", "M", "L"]])
+print(oe.fit_transform(df[["size"]]).ravel())
+#> [0. 2. 1. 0.]
+```
+
+Never use ordinal codes for nominal data with a linear model. If Delhi=0, Jaipur=1, Pune=2, the model believes Pune is "twice Jaipur", which is nonsense. Tree models are more forgiving here because they can split codes in any way, so ordinal codes are a common, memory-cheap choice for trees.
+
+### High-cardinality categories
+Cardinality means the number of different values in a column. A column like pincode or product id can have thousands of values. One-hot encoding then creates thousands of mostly-zero columns. Options:
+- Group rare categories into "other". OneHotEncoder supports min_frequency, for example OneHotEncoder(min_frequency=20, handle_unknown="infrequent_if_exist").
+- Target encoding: replace each category by the average target value for that category, such as the default rate per pincode. scikit-learn provides TargetEncoder (added in version 1.3). It uses cross fitting inside fit_transform so that a row's own label does not leak into its own encoding.
+- Hashing or learned embeddings, which you will meet in the deep learning modules.
+
+```diagram Choosing an encoding
+size 232
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 78 32 Data type
+text 207 32 Example
+text 365 32 Encoding
+text 545 32 Model notes
+line 10 10 628 10
+text 78 66 Nominal, few
+text 78 87 values
+text 207 66 city, payment
+text 207 87 mode
+text 365 77 OneHotEncoder
+text 545 77 safe for all models
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,133 L10,133 Z
+text 78 121 Ordinal
+text 207 121 size S M L
+text 365 121 OrdinalEncoder with order
+text 545 121 keeps the order
+line 10 99 628 99
+text 78 155 Nominal, many
+text 78 176 values
+text 207 166 pincode
+text 365 155 min_frequency or
+text 365 176 TargetEncoder
+text 545 155 avoid thousands of
+text 545 176 columns
+line 10 133 628 133
+curve cream fill M10,188 L628,188 L628,222 L10,222 Z
+text 78 210 Binary
+text 207 210 yes or no
+text 365 210 0 and 1
+text 545 210 one column is enough
+line 10 188 628 188
+line 10 222 628 222
+line 10 10 10 222
+line 145 10 145 222
+line 269 10 269 222
+line 461 10 461 222
+line 628 10 628 222
+```
+
+### Common mistakes
+- Encoding train and test separately with get_dummies, giving different columns.
+- Letting OrdinalEncoder sort categories alphabetically for ordered data.
+- Computing a target encoding on the full dataset before splitting. This is leakage: the encoding already contains the test answers.
+- Forgetting handle_unknown, so the deployed model crashes on the first new category.
+
+### Where it is used in real AI work
+Almost every business dataset (banking, e-commerce, telecom) has categorical columns like state, device type or plan. Recommendation and ad-click models have huge categorical columns such as user id and item id; those are handled with embeddings, which are the deep learning version of the same idea.
+
+### Practice
+1. Encode a column payment = ["upi", "card", "cash", "upi"] with OneHotEncoder and print the feature names. Solution: ['payment_card' 'payment_cash' 'payment_upi'].
+2. Encode education = ["school", "postgraduate", "graduate"] so that school=0, graduate=1, postgraduate=2. Hint: categories=[["school", "graduate", "postgraduate"]].
+3. Fit pd.get_dummies on a train column with Delhi and Pune, and on a test column with only Pune. Compare the columns and explain the problem.
+4. Create a column with 500 random ids, of which 450 appear only once. Use OneHotEncoder(min_frequency=5, handle_unknown="infrequent_if_exist") and count the output columns.
+
+Q Which encoding is best for a nominal feature like city with five values, for a linear model? | One-hot encoding | Ordinal encoding with alphabetical order | Dividing the category index by 5 | Dropping the column | One-hot creates no false order between cities. | E
+Q Why pass handle_unknown="ignore" to OneHotEncoder? | So a category not seen in training does not crash prediction | So missing values are filled | So the output is dense | So columns are sorted | Unknown categories become all-zero rows instead of raising an error. | M
+Q What does OrdinalEncoder do if you do not give the categories order? | It sorts the categories, which may not match their real order | It raises an error | It guesses the order from the target | It one-hot encodes instead | By default categories are sorted, so S, M, L becomes L, M, S. | M
+Q What is target encoding? | Replacing each category with the average target value for that category | Encoding the target column as 0 and 1 | Making one column per category | Sorting categories by frequency | It summarises the target per category; it must be fitted without leaking test labels. | M
+Q Why is pd.get_dummies risky inside a model workflow? | It does not remember categories, so train and new data can get different columns | It is slower than a for loop | It only works on numbers | It always drops the first column | OneHotEncoder stores the categories seen in fit and reuses them. | H
+
+## Handling missing data
+
+### What missing data is and why it matters
+Real data has holes. A customer skipped the income field. A sensor went offline. A form was filled before a column existed. In pandas a missing number shows as NaN and a missing object as None or NaN. Most scikit-learn models (logistic regression, SVM, KNN, random forest in older versions) raise an error when they see NaN. Some, like HistGradientBoostingClassifier, handle NaN natively.
+
+First, measure the problem.
+
+```
+import numpy as np, pandas as pd
+
+df = pd.DataFrame({"age": [25, np.nan, 40, 35, np.nan],
+                   "income": [3.5, 4.0, np.nan, 6.0, 5.0],
+                   "city": ["Delhi", None, "Pune", "Delhi", "Delhi"]})
+print(df.isna().sum())
+#> age       2
+#> income    1
+#> city      1
+#> dtype: int64
+print(df.isna().mean().round(2))    #- fraction missing per column
+#> age       0.4
+#> income    0.2
+#> city      0.2
+#> dtype: float64
+```
+
+### Why the data is missing matters
+Statisticians describe three situations:
+- Missing completely at random: the gap has nothing to do with any value, like a random network glitch.
+- Missing at random: the gap depends on other columns you have, such as older customers skipping the email field.
+- Missing not at random: the gap depends on the missing value itself, such as people with very high income refusing to state it.
+
+In the last case, the fact that a value is missing is itself information. That is why we often add a "was missing" indicator column.
+
+### Option 1: drop
+df.dropna() removes rows with any missing value; df.dropna(axis=1) removes columns. Dropping is fine when very few rows are affected. It is dangerous when many rows are affected (you throw away data) and at prediction time (you cannot refuse to score a customer because one field is empty).
+
+### Option 2: simple imputation
+Imputation means filling in missing values with a sensible guess. SimpleImputer fills with the mean, the median, the most frequent value, or a constant you choose. The median is safer than the mean for skewed columns like income.
+
+```
+from sklearn.impute import SimpleImputer
+
+num = SimpleImputer(strategy="median", add_indicator=True)
+print(num.fit_transform(df[["age", "income"]]))
+#> [[25.   3.5  0.   0. ]
+#>  [35.   4.   1.   0. ]
+#>  [40.   4.5  0.   1. ]
+#>  [35.   6.   0.   0. ]
+#>  [35.   5.   1.   0. ]]
+
+cat = SimpleImputer(strategy="most_frequent")
+print(cat.fit_transform(df[["city"]]).ravel())
+#> ['Delhi' 'Delhi' 'Pune' 'Delhi' 'Delhi']
+```
+
+The missing ages became 35 (the median of 25, 40, 35) and the missing income became 4.5. add_indicator=True added two 0/1 columns at the end that say "age was missing" and "income was missing". The model can now learn if missingness itself predicts the target.
+
+For categories, another good choice is SimpleImputer(strategy="constant", fill_value="missing"), which makes "missing" its own category after one-hot encoding.
+
+### Option 3: model-based imputation
+KNNImputer fills a gap with the average of the k most similar rows, judged by the columns that are present.
+
+```
+from sklearn.impute import KNNImputer
+
+knn = KNNImputer(n_neighbors=2)
+print(knn.fit_transform(df[["age", "income"]]))
+#> [[25.    3.5 ]
+#>  [30.    4.  ]
+#>  [40.    4.75]
+#>  [35.    6.  ]
+#>  [30.    5.  ]]
+```
+
+The second person had income 4.0. Among rows that have an age, the two nearest by income were the people with incomes 3.5 and 6.0, whose ages are 25 and 35, so the missing age became 30. Distances are computed only on the columns both rows have (scikit-learn calls this nan_euclidean distance). KNNImputer is more careful than the median but slower, and because it uses distances you should scale the columns first. scikit-learn also has IterativeImputer, which predicts each column from the others in rounds; it is marked experimental and must be enabled with from sklearn.experimental import enable_iterative_imputer.
+
+```diagram Missing value strategies
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 102 32 Strategy
+text 293 32 Good for
+text 511 32 Weakness
+line 10 10 629 10
+text 102 66 Drop rows
+text 293 66 very few missing rows
+text 511 66 loses data, cannot score new rows
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 102 100 Median or mean
+text 293 100 quick numeric baseline
+text 511 100 ignores relations between columns
+line 10 78 629 78
+text 102 134 Most frequent or constant
+text 293 134 categories
+text 511 134 can over-weight one category
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 102 168 Missing indicator
+text 293 168 missingness carries meaning
+text 511 168 adds columns
+line 10 146 629 146
+text 102 202 KNNImputer
+text 293 202 related numeric columns
+text 511 202 slower, needs scaling
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 102 236 Native NaN support
+text 293 236 HistGradientBoosting
+text 511 236 only some models
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 194 10 194 248
+line 392 10 392 248
+line 629 10 629 248
+```
+
+### Common mistakes
+- Imputing with the mean of the whole dataset before splitting. The imputer must learn its fill values from training data only, just like a scaler.
+- Filling with 0 when 0 is a real value (an income of 0 means something different from "unknown").
+- Imputing the target column. Rows with a missing label cannot be used for supervised training; drop them.
+- Forgetting that sentinel values like -1 or 9999 are often hidden missing values. Replace them with np.nan first.
+
+### Where it is used in real AI work
+Credit scoring, hospital records and survey data all have many gaps. In health data, whether a test was ordered at all (the missing indicator) is often a strong signal, because doctors order tests for sicker patients.
+
+### Practice
+1. Replace every -1 in a column with NaN. Solution: df["col"] = df["col"].replace(-1, np.nan).
+2. Fill missing cities with the constant "unknown" using SimpleImputer. Hint: strategy="constant", fill_value="unknown".
+3. Compare mean and median imputation on incomes [3, 4, 5, 6, 200, NaN]. Which fill value looks more like a typical person? Solution: mean is 43.6, median is 5, so the median is more typical.
+4. Train HistGradientBoostingClassifier on data that contains NaN and confirm it runs without imputation.
+
+Q Why is the median often better than the mean for imputing income? | The median is not pulled by a few very large incomes | The median is always larger | The mean cannot be computed with NaN | The median adds an indicator column | Skewed columns have a mean pulled toward outliers; the median stays typical. | E
+Q What does add_indicator=True do in SimpleImputer? | Adds 0/1 columns that mark which values were missing | Adds a column of row numbers | Drops rows with missing values | Marks outliers | The model can then learn whether missingness itself is informative. | M
+Q When is missing data called missing not at random? | When the chance of being missing depends on the missing value itself | When it is caused by a random glitch | When it depends only on other recorded columns | When less than 5 percent is missing | For example, very high earners refusing to state income. | H
+Q Why should you scale columns before using KNNImputer? | It finds neighbours by distance, which large-unit columns would dominate | It only accepts values between 0 and 1 | Scaling removes missing values | It is required by pandas | KNNImputer is distance based, just like KNN. | M
+Q Which scikit-learn model can train directly on data with NaN values? | HistGradientBoostingClassifier | LogisticRegression | SVC | KNeighborsClassifier | Histogram gradient boosting learns which side of a split missing values should go to. | M
+
+## Creating new features
+
+### Domain knowledge turned into columns
+Feature creation means building new columns from existing ones so that the pattern becomes easier for the model to see. The best new features usually come from knowing the problem (domain knowledge), not from blind trial.
+
+Think of a bank. Income and loan amount are both useful, but what really matters is how big the loan is compared with income. A loan of 10 lakh is easy for someone earning 2 lakh a month and very hard for someone earning 30,000. A linear model cannot divide one column by another by itself. If you hand it the ratio, it can use it at once.
+
+```
+import numpy as np, pandas as pd
+
+df = pd.DataFrame({"price": [5000000, 7200000, 3100000],
+                   "area_sqft": [1000, 1200, 620],
+                   "rooms": [2, 3, 1]})
+df["price_per_sqft"] = df["price"] / df["area_sqft"]
+df["area_per_room"] = df["area_sqft"] / df["rooms"]
+df["log_price"] = np.log1p(df["price"]).round(2)
+print(df)
+#>      price  area_sqft  rooms  price_per_sqft  area_per_room  log_price
+#> 0  5000000       1000      2          5000.0          500.0      15.42
+#> 1  7200000       1200      3          6000.0          400.0      15.79
+#> 2  3100000        620      1          5000.0          620.0      14.95
+```
+
+### Kinds of created features
+- Ratios and differences: price per square foot, loan to income, days between order and delivery.
+- Aggregates over groups: a customer's average order value, number of orders in the last 30 days. In pandas: df.groupby("customer_id")["amount"].transform("mean").
+- Interactions: the product of two features, useful when one feature changes the effect of another. PolynomialFeatures(degree=2, interaction_only=True) builds all pairwise products automatically.
+- Log transforms: np.log1p(x) computes log(1 + x). It shrinks long right tails (income, prices, counts) so linear models fit them better. log1p is safe at x = 0, unlike plain log.
+- Binning: turning a number into ranges.
+
+```
+ages = pd.Series([5, 17, 23, 41, 67])
+print(pd.cut(ages, bins=[0, 12, 19, 35, 60, 120],
+             labels=["child", "teen", "young", "middle", "senior"]).tolist())
+#> ['child', 'teen', 'young', 'middle', 'senior']
+```
+
+Binning loses detail, so use it only when the ranges have a real meaning (such as age groups in a pricing rule) or for a linear model that needs to capture a non-linear effect. scikit-learn's KBinsDiscretizer does the same inside a pipeline.
+
+### Polynomial features in a pipeline
+```
+from sklearn.preprocessing import PolynomialFeatures
+import numpy as np
+
+X = np.array([[2, 3], [1, 4]])
+pf = PolynomialFeatures(degree=2, include_bias=False)
+print(pf.fit_transform(X))
+#> [[ 2.  3.  4.  6.  9.]
+#>  [ 1.  4.  1.  4. 16.]]
+print(pf.get_feature_names_out(["a", "b"]))
+#> ['a' 'b' 'a^2' 'a b' 'b^2']
+```
+
+The number of columns grows fast. With 30 features and degree 2 you get 495 columns, so combine this with regularisation or feature selection.
+
+### Common mistakes
+- Group aggregates computed on the whole dataset, including test rows. Compute them from training data, or from past data only when time is involved.
+- Features that use the future. "Total purchases this year" for predicting a purchase in March uses information from April to December. In time-based problems, every feature must use only what was known at prediction time.
+- Dividing by a column that can be 0. Guard with np.where or add a small constant.
+- Creating hundreds of features and never checking whether they help. Always compare cross-validated scores before and after.
+
+### Where it is used in real AI work
+Fraud detection relies on created features such as "number of transactions from this card in the last hour" and "distance from the usual city". Ride-hailing price models use ratios like demand per available driver. These features often matter more than the choice of model.
+
+### Practice
+1. For orders with columns amount and items, create avg_item_price. Hint: amount / items, guard against items = 0.
+2. Given a DataFrame of orders with customer_id and amount, add a column with each customer's total spend using groupby and transform("sum").
+3. Use PolynomialFeatures(degree=2, interaction_only=True, include_bias=False) on three columns and list the output names. Solution: a, b, c, a b, a c, b c.
+4. Plot a histogram of a lognormal sample before and after np.log1p. Describe the shape change.
+
+Q Why add a loan-to-income ratio for a linear model? | A linear model cannot divide one column by another by itself | Ratios remove missing values | Ratios scale all columns to 0 and 1 | It reduces the number of rows | Linear models add weighted features; they cannot form a ratio unless you give it. | M
+Q What does np.log1p(x) compute? | log(1 + x) | 1 / log(x) | log(x) + 1 | The base-10 log of x | log1p is safe at zero and shrinks long right tails. | E
+Q Which feature leaks future information when predicting a March purchase? | Total purchases in the whole calendar year | Purchases in the previous month | Customer age | Days since signup on the prediction date | The yearly total includes months after the prediction date. | M
+Q With degree 2 and include_bias=False, how many columns does PolynomialFeatures make from 2 inputs? | 5 | 4 | 3 | 6 | a, b, a squared, a times b and b squared. | M
+Q When is binning a numeric feature a reasonable choice? | When the ranges have real meaning or a linear model needs a non-linear step | Always, because it improves accuracy | Only for tree models | When the column has no missing values | Binning throws away detail, so it needs a good reason. | H
+
+## Date, time and text features
+
+### Dates hide many features
+A timestamp like 2026-03-14 21:40 is one value to a human but contains many separate signals: month (season), day of week (weekday or weekend), hour (morning or night), and time elapsed since some event. Models cannot use a raw timestamp well, so we extract parts. First, make sure the column has a real datetime type with pd.to_datetime, then use the .dt accessor.
+
+```
+import numpy as np, pandas as pd
+
+d = pd.DataFrame({"ordered_at": pd.to_datetime(
+    ["2026-01-26 09:15", "2026-03-14 21:40", "2026-10-20 13:05"])})
+t = d["ordered_at"]
+d["month"] = t.dt.month
+d["day_of_week"] = t.dt.day_of_week          #- Monday=0 ... Sunday=6
+d["hour"] = t.dt.hour
+d["is_weekend"] = (t.dt.day_of_week >= 5).astype(int)
+d["days_since_start"] = (t - pd.Timestamp("2026-01-01")).dt.days
+print(d)
+#>            ordered_at  month  day_of_week  hour  is_weekend  days_since_start
+#> 0 2026-01-26 09:15:00      1            0     9           0                25
+#> 1 2026-03-14 21:40:00      3            5    21           1                72
+#> 2 2026-10-20 13:05:00     10            1    13           0               292
+```
+
+### Cyclic features
+Hour 23 and hour 0 are one hour apart, but as plain numbers they look 23 apart. December (12) and January (1) have the same problem. The fix is to place the value on a circle using sine and cosine. Two columns are needed, because sine alone gives the same value for two different hours.
+
+```
+h = d["hour"]
+print(np.sin(2 * np.pi * h / 24).round(3).tolist())   #> [0.707, -0.707, -0.259]
+print(np.cos(2 * np.pi * h / 24).round(3).tolist())   #> [-0.707, 0.707, -0.966]
+```
+
+Tree models can often cope with plain hour numbers, but linear models and neural networks benefit a lot from the sine and cosine pair. Other useful date features: is_holiday (from a holiday list such as Diwali or Republic Day), days until salary day, and age of an account.
+
+### Text becomes counts
+Models need numbers, so text must also be encoded. The simplest method is the bag of words: build a vocabulary of all words, then for each document count how often each word appears. Word order is thrown away, which sounds crude but works surprisingly well for tasks like spam filtering.
+
+```
+from sklearn.feature_extraction.text import CountVectorizer
+
+docs = ["free recharge offer", "meeting at noon", "free free offer today"]
+cv = CountVectorizer()
+X = cv.fit_transform(docs)
+print(cv.get_feature_names_out())
+#> ['at' 'free' 'meeting' 'noon' 'offer' 'recharge' 'today']
+print(X.toarray())
+#> [[0 1 0 0 1 1 0]
+#>  [1 0 1 1 0 0 0]
+#>  [0 2 0 0 1 0 1]]
+```
+
+### TF-IDF weighting
+Common words appear everywhere and carry little meaning. TF-IDF (term frequency times inverse document frequency) gives a word a high weight when it is frequent in this document but rare across documents. Each row is then scaled to length 1.
+
+```
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+tf = TfidfVectorizer()
+T = tf.fit_transform(docs)
+print(T.shape)                       #> (3, 7)
+row = dict(zip(tf.get_feature_names_out(), T.toarray()[2].round(2).tolist()))
+print(row)
+#> {'at': 0.0, 'free': 0.77, 'meeting': 0.0, 'noon': 0.0, 'offer': 0.39, 'recharge': 0.0, 'today': 0.51}
+```
+
+In the third message, free appears twice so it gets the biggest weight. today appears in only one message, so it gets more weight per occurrence than offer, which appears in two. Useful options: ngram_range=(1, 2) adds two-word phrases such as "free offer", stop_words="english" removes very common English words, min_df=2 ignores words seen in fewer than two documents, and max_features limits the vocabulary size.
+
+```diagram Text encodings compared
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 107 32 Method
+text 285 32 Keeps word order
+text 498 32 Typical use
+line 10 10 628 10
+text 107 66 CountVectorizer
+text 285 66 no
+text 498 66 simple baselines, small data
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 107 100 TfidfVectorizer
+text 285 100 no, but n-grams help
+text 498 100 spam, topic and sentiment baselines
+line 10 78 628 78
+text 107 134 Word embeddings
+text 285 134 partly
+text 498 134 deep learning on text
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 107 168 Transformer embeddings
+text 285 168 yes, with context
+text 498 168 modern NLP and LLM systems
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 203 10 203 180
+line 367 10 367 180
+line 628 10 628 180
+```
+
+TF-IDF with logistic regression is still a strong, fast baseline for text classification. The later NLP and transformer modules build on it with embeddings that understand meaning and context.
+
+### Common mistakes
+- Parsing dates as strings. Check d.dtypes; the column should show datetime64.
+- Feeding month numbers to a linear model as if December were far from January.
+- Fitting the vectorizer on all documents including the test set. The vocabulary must come from training text only.
+- Converting a huge sparse text matrix to a dense array with toarray(), which can use all your memory. Keep it sparse; scikit-learn models accept sparse input.
+
+### Where it is used in real AI work
+Food delivery and e-commerce demand forecasting rely on hour, weekday and festival features. Support ticket routing, review sentiment and spam filtering often start with TF-IDF and a linear model before anyone tries a large language model.
+
+### Practice
+1. From a timestamp column, create quarter and is_month_end features. Hint: t.dt.quarter and t.dt.is_month_end.
+2. Encode month (1 to 12) as sine and cosine and check that December and January end up close. Hint: compute the Euclidean distance between their two-number points.
+3. Use TfidfVectorizer(ngram_range=(1, 2)) on the three messages above and count the features.
+4. Train a LogisticRegression on TF-IDF features of ten short messages you write yourself (five spam, five normal) and predict a new message.
+
+Q Why encode hour of day with sine and cosine? | So that hour 23 and hour 0 are close to each other | To remove missing values | To make the column categorical | To reduce memory | Sine and cosine place the hours on a circle. | M
+Q Why are two columns, sine and cosine, used instead of sine alone? | Sine alone gives the same value for two different hours | Cosine is faster to compute | Models cannot read negative numbers | Sine is only defined for angles below 90 degrees | The pair identifies every point on the circle uniquely. | H
+Q What does the IDF part of TF-IDF do? | Lowers the weight of words that appear in many documents | Counts words in one document | Removes punctuation | Keeps word order | Inverse document frequency rewards words that are rare across documents. | M
+Q Which pandas accessor gives the hour of a datetime column? | .dt.hour | .str.hour | .hour() | .time.hour | Datetime parts are reached through the .dt accessor. | E
+Q Why should you keep a TF-IDF matrix sparse? | It is mostly zeros and a dense copy can use huge memory | Dense matrices give wrong answers | Sparse matrices are sorted | Models cannot read dense input | Most words do not appear in most documents, so sparse storage saves memory. | M
+
+## Feature selection
+
+### Why remove features
+More features are not always better. Extra columns that carry no signal add noise, slow training, make the model harder to explain and raise the risk of overfitting (learning the training data's quirks instead of the general pattern). Feature selection means keeping only the columns that help. It differs from PCA: selection keeps original columns, PCA builds new mixed columns.
+
+There are three families of selection methods.
+- Filter methods score each feature on its own with a statistic, then keep the best. Fast, but they ignore how features work together.
+- Wrapper methods train a model repeatedly on different subsets. Accurate but slow. Recursive feature elimination (RFE) is the common one.
+- Embedded methods use the model's own training to pick features, such as L1-regularised (Lasso) models that set weak coefficients to exactly zero, or tree importances.
+
+```diagram Feature selection families
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 58 32 Family
+text 235 32 Example in scikit-learn
+text 404 32 Speed
+text 536 32 Sees feature interactions
+line 10 10 628 10
+text 58 66 Filter
+text 235 66 VarianceThreshold, SelectKBest
+text 404 66 fast
+text 536 66 no
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 58 100 Wrapper
+text 235 100 RFE, SequentialFeatureSelector
+text 404 100 slow
+text 536 100 yes
+line 10 78 628 78
+text 58 134 Embedded
+text 235 134 SelectFromModel with Lasso or trees
+text 404 134 medium
+text 536 134 partly
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 105 10 105 146
+line 364 10 364 146
+line 444 10 444 146
+line 628 10 628 146
+```
+
+### Filter methods
+VarianceThreshold removes columns that barely change, such as a column that is 0 in 99.9% of rows. SelectKBest keeps the k features with the best score. For classification, f_classif uses the ANOVA F-test (how different the class means are) and mutual_info_classif measures any kind of dependence, including non-linear.
+
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.feature_selection import SelectKBest, f_classif
+
+data = load_breast_cancer(as_frame=True)
+X, y = data.data, data.target
+print(X.shape)                                     #> (569, 30)
+skb = SelectKBest(f_classif, k=5).fit(X, y)
+print(list(skb.get_feature_names_out()))
+#> ['mean perimeter', 'mean concave points', 'worst radius', 'worst perimeter', 'worst concave points']
+```
+
+Notice that radius and perimeter are almost the same information (perimeter is roughly 2 times pi times radius). A filter keeps both because it scores each column alone. This is the weakness of filters: redundant features all score high.
+
+### Wrapper: recursive feature elimination
+RFE trains the model, drops the weakest feature (smallest coefficient or importance), retrains, and repeats until the requested number remains.
+
+```
+from sklearn.feature_selection import RFE
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+
+Xs = StandardScaler().fit_transform(X)
+rfe = RFE(LogisticRegression(max_iter=5000), n_features_to_select=5).fit(Xs, y)
+print(list(X.columns[rfe.support_]))
+#> ['radius error', 'worst radius', 'worst texture', 'worst area', 'worst concave points']
+```
+
+RFE picked a different, less redundant set, including texture, which the filter ignored. Scaling first matters here because RFE ranks features by coefficient size.
+
+### Embedded: select from a model
+```
+from sklearn.feature_selection import SelectFromModel
+from sklearn.ensemble import RandomForestClassifier
+
+sfm = SelectFromModel(RandomForestClassifier(n_estimators=200, random_state=0),
+                      threshold="median").fit(X, y)
+print(sfm.transform(X).shape)          #> (569, 15)
+```
+
+threshold="median" keeps the features whose importance is above the median importance, which here keeps half of them.
+
+### Does selection help? Measure it
+Selection is a modelling choice, so judge it with cross-validation, and put the selector inside a pipeline so it is refitted in every fold.
+
+```
+from sklearn.pipeline import make_pipeline
+from sklearn.model_selection import cross_val_score
+
+full = make_pipeline(StandardScaler(), LogisticRegression(max_iter=5000))
+small = make_pipeline(StandardScaler(), SelectKBest(f_classif, k=10),
+                      LogisticRegression(max_iter=5000))
+print(round(cross_val_score(full, X, y, cv=5).mean(), 3))    #> 0.981
+print(round(cross_val_score(small, X, y, cv=5).mean(), 3))   #> 0.951
+```
+
+Here selection hurt: the regularised model used all 30 features well. That is a common result on clean data with few columns. Selection pays off when you have hundreds or thousands of columns, many of them noise, or when you need a small, explainable model.
+
+### Selection before splitting is leakage
+The next example is a famous trap. We create pure random data: 100 rows, 5,000 random features and random labels. No real pattern exists, so any honest method should score about 50%.
+
+```
+import numpy as np
+rng = np.random.default_rng(0)
+Xr = rng.normal(size=(100, 5000))
+yr = rng.integers(0, 2, 100)
+
+X_sel = SelectKBest(f_classif, k=20).fit_transform(Xr, yr)   #- wrong: uses all labels
+print(cross_val_score(LogisticRegression(), X_sel, yr, cv=5).mean().round(2))  #> 0.85
+
+pipe = make_pipeline(SelectKBest(f_classif, k=20), LogisticRegression())
+print(cross_val_score(pipe, Xr, yr, cv=5).mean().round(2))   #> 0.48
+```
+
+The leaky version claims 85% on pure noise because the selector looked at the test folds' labels and picked features that happen to match them by chance. The pipeline version gives the honest 48%. Always select features inside the cross-validation loop.
+
+### Practice
+1. Use mutual_info_classif with SelectKBest(k=5) on the breast cancer data. Compare its picks with f_classif. Hint: pass score_func=mutual_info_classif; set random_state through functools.partial or accept small run-to-run changes.
+2. Try k = 3, 5, 10, 20, 30 in the small pipeline and print the cross-validated accuracy for each.
+3. Use VarianceThreshold(threshold=0.0) on a DataFrame where one column is all 7s. Confirm it is removed.
+4. Use SelectFromModel(LogisticRegression(penalty="l1", solver="liblinear", C=0.1)) on scaled data and count kept features.
+
+Q What is the main weakness of filter methods like SelectKBest? | They score each feature alone and can keep many redundant features | They are very slow | They need a trained neural network | They only work on text | Filters ignore how features relate to each other. | M
+Q How does RFE work? | It repeatedly trains the model and removes the weakest feature | It removes columns with low variance only | It combines features into new components | It adds random features | Recursive feature elimination drops the least important feature in each round. | E
+Q On random data, leaky selection reported 85 percent accuracy. Why? | The selector saw the labels of the test folds before cross-validation | Logistic regression always gets 85 percent | 5000 features always help | The random seed was fixed | Selecting on all labels lets chance matches leak into the score. | H
+Q How is feature selection different from PCA? | Selection keeps original columns; PCA builds new combined columns | They are the same | PCA keeps original columns | Selection only works on images | PCA components are mixtures of all features. | M
+Q Which is an embedded selection method? | Using an L1-regularised model that sets some coefficients to zero | VarianceThreshold | SelectKBest with f_classif | Random guessing | Embedded methods select features as part of fitting the model. | M
+
+## ColumnTransformer and Pipeline
+
+### The problem pipelines solve
+By now a realistic workflow has many steps: impute numbers, scale them, impute categories, one-hot encode them, maybe select features, then train. Done by hand, you must remember to fit each step on training data only, apply it the same way to test data, repeat it inside every cross-validation fold, and repeat it again when the model is deployed. One slip leaks information or breaks predictions.
+
+A Pipeline chains steps into one object. Every step except the last must be a transformer (it has fit and transform). The last step is usually a model (it has fit and predict). Calling pipe.fit(X, y) fits each step in order on the training data; calling pipe.predict(X_new) runs X_new through the already-fitted transformers and then the model. The whole chain behaves like a single model.
+
+A ColumnTransformer sends different columns to different transformers and joins the results side by side. Numbers go to an imputer and scaler; categories go to an imputer and one-hot encoder.
+
+```diagram A ColumnTransformer inside a Pipeline
+size 300
+curve pale fill M200,10 L440,10 L440,50 L200,50 Z
+curve M200,10 L440,10 L440,50 L200,50 Z
+text 320 35 Raw DataFrame X
+line 280 50 160 90 thick arrow
+line 360 50 480 90 thick arrow
+curve sky fill M40,90 L280,90 L280,170 L40,170 Z
+curve M40,90 L280,90 L280,170 L40,170 Z
+text 160 115 Numeric columns
+text 160 140 SimpleImputer(median)
+text 160 162 StandardScaler
+curve cream fill M360,90 L600,90 L600,170 L360,170 Z
+curve M360,90 L600,90 L600,170 L360,170 Z
+text 480 115 Categorical columns
+text 480 140 SimpleImputer(most_frequent)
+text 480 162 OneHotEncoder
+line 160 170 300 210 thick arrow
+line 480 170 340 210 thick arrow
+curve mint fill M200,210 L440,210 L440,240 L200,240 Z
+curve M200,210 L440,210 L440,240 L200,240 Z
+text 320 231 Joined numeric matrix
+line 320 240 320 258 thick arrow
+curve pink fill M200,260 L440,260 L440,290 L200,290 Z
+curve M200,260 L440,260 L440,290 L200,290 Z
+text 320 281 Model, e.g. LogisticRegression
+```
+
+### A realistic dataset
+We will use a generated loan dataset in this lesson and in the final project. It has numbers, categories, missing values and a yes/no target defaulted (1 means the borrower failed to repay). Because the data is generated with a fixed seed, you get exactly the same numbers.
+
+```
+import numpy as np, pandas as pd
+
+def make_loans(n=2000, seed=7):
+    rng = np.random.default_rng(seed)
+    age = rng.integers(21, 65, n)
+    income = rng.lognormal(mean=1.6, sigma=0.5, size=n).round(2)   #- lakh per year
+    loan = (income * rng.uniform(0.5, 4.0, n)).round(2)
+    city = rng.choice(["Delhi", "Mumbai", "Jaipur", "Pune", "Patna"], n,
+                      p=[0.3, 0.25, 0.2, 0.15, 0.1])
+    job = rng.choice(["salaried", "business", "student"], n, p=[0.6, 0.3, 0.1])
+    score = rng.normal(700, 60, n).round()
+    z = (-3 + 0.9 * (loan / income) - 0.01 * (score - 700)
+         + (job == "student") * 0.8 + (city == "Patna") * 0.3)
+    default = (rng.random(n) < 1 / (1 + np.exp(-z))).astype(int)
+    df = pd.DataFrame({"age": age, "income_lakh": income, "loan_lakh": loan,
+                       "city": city, "job": job, "credit_score": score,
+                       "defaulted": default})
+    for col in ["income_lakh", "credit_score"]:
+        df.loc[rng.random(n) < 0.08, col] = np.nan      #- about 8 percent missing
+    df.loc[rng.random(n) < 0.05, "city"] = np.nan
+    return df
+
+df = make_loans()
+print(df.shape, round(df["defaulted"].mean(), 3))     #> (2000, 7) 0.323
+print(df.isna().sum().to_dict())
+#> {'age': 0, 'income_lakh': 156, 'loan_lakh': 0, 'city': 90, 'job': 0, 'credit_score': 163, 'defaulted': 0}
+```
+
+About 32% of borrowers defaulted. Income, credit score and city have gaps.
+
+### Building the pipeline
+```
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+
+X = df.drop(columns="defaulted")
+y = df["defaulted"]
+X_tr, X_te, y_tr, y_te = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y)
+
+num_cols = ["age", "income_lakh", "loan_lakh", "credit_score"]
+cat_cols = ["city", "job"]
+
+num_pipe = Pipeline([("impute", SimpleImputer(strategy="median")),
+                     ("scale", StandardScaler())])
+cat_pipe = Pipeline([("impute", SimpleImputer(strategy="most_frequent")),
+                     ("onehot", OneHotEncoder(handle_unknown="ignore"))])
+pre = ColumnTransformer([("num", num_pipe, num_cols),
+                         ("cat", cat_pipe, cat_cols)])
+
+model = Pipeline([("pre", pre), ("clf", LogisticRegression(max_iter=1000))])
+model.fit(X_tr, y_tr)
+print(round(model.score(X_te, y_te), 3))         #> 0.69
+```
+
+One fit call imputed, scaled, encoded and trained. The model takes the raw DataFrame with NaNs and text, which is exactly what new data will look like in production.
+
+### Looking inside
+Each step has a name, and you can reach it with named_steps.
+
+```
+print(model.named_steps["pre"].get_feature_names_out())
+#> ['num__age' 'num__income_lakh' 'num__loan_lakh' 'num__credit_score'
+#>  'cat__city_Delhi' 'cat__city_Jaipur' 'cat__city_Mumbai' 'cat__city_Patna'
+#>  'cat__city_Pune' 'cat__job_business' 'cat__job_salaried'
+#>  'cat__job_student']
+print(model.predict_proba(X_te.head(3))[:, 1].round(3))   #> [0.363 0.615 0.112]
+```
+
+The names show which transformer produced each column: num__ or cat__ followed by the original name.
+
+### Cross-validation with a pipeline is leak-free
+```
+print(cross_val_score(model, X_tr, y_tr, cv=5, scoring="roc_auc").round(3))
+#> [0.726 0.75  0.715 0.764 0.775]
+```
+
+In each of the 5 folds, cross_val_score clones the whole pipeline and fits it on four parts only. The imputer's medians, the scaler's means and the encoder's categories are all learned without seeing the held-out part. This is the main reason to use pipelines: they make honest evaluation automatic.
+
+### Handy shortcuts and options
+- make_pipeline(StandardScaler(), LogisticRegression()) names steps automatically (standardscaler, logisticregression).
+- make_column_transformer((num_pipe, num_cols), (cat_pipe, cat_cols)) does the same for ColumnTransformer.
+- make_column_selector(dtype_include="number") picks columns by type instead of by name list.
+- remainder="passthrough" keeps columns that no transformer mentions; the default remainder="drop" throws them away.
+- FunctionTransformer(func) turns any function that maps a DataFrame to a DataFrame into a pipeline step. The project lesson uses it to add a ratio feature.
+- Pipeline(..., memory="cache_dir") caches fitted transformers, which saves time during long searches.
+
+### Common mistakes
+- Leaving a column out of both lists, so it is silently dropped by remainder="drop".
+- Passing a NumPy array to a ColumnTransformer that uses column names. Names only work with a DataFrame.
+- Doing some preprocessing outside the pipeline (for example df.fillna on the full data) and the rest inside. Keep every learned step inside.
+- Using a step name with a double underscore. The double underscore is reserved for reaching parameters, as the next lesson shows.
+
+### Where it is used in real AI work
+In industry, the saved object is the whole pipeline, not just the model. The serving code calls pipeline.predict on raw input from a form or an API request. This avoids the classic bug where training and serving preprocess data differently, which is called training-serving skew.
+
+### Practice
+1. Rebuild the loan pipeline using make_pipeline and make_column_transformer. Check that the score is the same.
+2. Replace LogisticRegression with RandomForestClassifier(random_state=0) and remove the scaler. Compare cross-validated ROC AUC.
+3. Use make_column_selector(dtype_include=object) to pick the categorical columns instead of typing their names. Hint: from sklearn.compose import make_column_selector.
+4. Add remainder="passthrough" and a new numeric column that is not in num_cols. Print get_feature_names_out() and find it. Solution: it appears with the prefix remainder__.
+
+Q What must every step of a Pipeline except the last one provide? | fit and transform methods | fit and predict methods | only a predict method | a score method | All middle steps are transformers; the last step is usually the model. | M
+Q What is ColumnTransformer used for? | Applying different transformers to different columns and joining the results | Splitting data into train and test sets | Tuning hyperparameters | Saving a model to disk | It routes numeric and categorical columns to their own preprocessing. | E
+Q Why does cross_val_score on a pipeline avoid leakage? | Every preprocessing step is refitted on the training folds only | It shuffles the rows | It uses a fixed random seed | It removes the test set | The whole pipeline is cloned and fitted inside each fold. | M
+Q What happens by default to columns not listed in any transformer of a ColumnTransformer? | They are dropped | They are passed through unchanged | They are one-hot encoded | They cause an error | The default is remainder="drop". | M
+Q What is training-serving skew? | Training and live prediction preprocess the data differently | The training set is larger than the test set | Classes are imbalanced | The model is too slow | Saving the full pipeline makes serving use exactly the training preprocessing. | H
+
+## Hyperparameter tuning: grid search, random search and Optuna
+
+### Parameters versus hyperparameters
+A model's parameters are learned from data during fit, such as the coefficients of a logistic regression. Hyperparameters are settings you choose before training, such as C (the inverse of regularisation strength) in logistic regression and SVM, the number of trees in a random forest, or k in KNN. Tuning means searching for the hyperparameters that give the best validation score.
+
+The golden rule: never tune on the test set. If you try fifty settings and pick the one with the best test score, the test score is no longer an honest estimate; you have fitted the test set by selection. Tune with cross-validation on the training set, and touch the test set once at the very end.
+
+```diagram Honest tuning workflow
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 38 Split train and
+text 75 59 test
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 Cross-validated
+text 238 59 search on train
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 Refit best settings
+text 401 59 on all of train
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 Score once on
+text 564 59 test
+line 468 43 496 43 thick arrow
+```
+
+### Grid search
+GridSearchCV tries every combination in a grid you give it, scores each with cross-validation, and refits the best one on the whole training set (refit=True is the default). To tune a step inside a pipeline, write the step name, two underscores, then the parameter name.
+
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+import pandas as pd
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y)
+
+pipe = Pipeline([("scale", StandardScaler()), ("svm", SVC())])
+grid = {"svm__C": [0.1, 1, 10, 100],
+        "svm__gamma": [0.001, 0.01, 0.1]}         #- 4 x 3 = 12 combinations
+gs = GridSearchCV(pipe, grid, cv=5, scoring="accuracy", n_jobs=-1)
+gs.fit(X_tr, y_tr)                                #- 12 x 5 = 60 fits plus 1 refit
+print(gs.best_params_)          #> {'svm__C': 10, 'svm__gamma': 0.001}
+print(round(gs.best_score_, 3)) #> 0.977
+print(round(gs.score(X_te, y_te), 3))   #> 0.979
+
+res = pd.DataFrame(gs.cv_results_)[["param_svm__C", "param_svm__gamma",
+                                    "mean_test_score", "rank_test_score"]]
+print(res.sort_values("rank_test_score").head(3).round(3).to_string(index=False))
+#>  param_svm__C  param_svm__gamma  mean_test_score  rank_test_score
+#>          10.0             0.001            0.977                1
+#>           1.0             0.010            0.972                2
+#>         100.0             0.001            0.969                3
+```
+
+best_score_ is the mean cross-validated score of the best setting. The final test score of 97.9% is close, which suggests the search did not overfit. n_jobs=-1 uses all CPU cores.
+
+The weakness of grid search is cost. Five hyperparameters with five values each means 5 to the power 5 = 3,125 combinations, times 5 folds.
+
+### Random search
+RandomizedSearchCV samples a fixed number of combinations (n_iter) from distributions you give. Research by Bergstra and Bengio (2012) showed that random search usually finds good settings faster than a grid, because typically only a few hyperparameters really matter, and random sampling tries many more distinct values of each one.
+
+```
+from sklearn.model_selection import RandomizedSearchCV
+from sklearn.ensemble import RandomForestClassifier
+from scipy.stats import randint
+
+rf = RandomForestClassifier(random_state=0)
+dist = {"n_estimators": randint(100, 500),       #- any integer from 100 to 499
+        "max_depth": [None, 4, 8, 12],
+        "min_samples_leaf": randint(1, 10),
+        "max_features": ["sqrt", "log2", 0.5]}
+rs = RandomizedSearchCV(rf, dist, n_iter=20, cv=5, random_state=0, n_jobs=-1)
+rs.fit(X_tr, y_tr)
+print(rs.best_params_)
+#> {'max_depth': None, 'max_features': 'log2', 'min_samples_leaf': 1, 'n_estimators': 423}
+print(round(rs.best_score_, 3), round(rs.score(X_te, y_te), 3))   #> 0.962 0.958
+```
+
+For parameters like C or a learning rate, where 0.001 and 0.01 differ as much as 1 and 10, sample on a log scale with scipy.stats.loguniform(1e-3, 1e2).
+
+```diagram Search methods compared
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 88 32 Method
+text 269 32 How it picks settings
+text 500 32 Best for
+line 10 10 629 10
+text 88 66 GridSearchCV
+text 269 66 every combination
+text 500 66 1 to 3 hyperparameters, few values
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 88 100 RandomizedSearchCV
+text 269 100 random samples, fixed budget
+text 500 100 many hyperparameters
+line 10 78 629 78
+text 88 134 HalvingGridSearchCV
+text 269 134 drops weak settings early
+text 500 134 large grids, experimental in scikit-learn
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 88 168 Optuna
+text 269 168 learns from past trials
+text 500 168 expensive models, many settings
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 166 10 166 180
+line 371 10 371 180
+line 629 10 629 180
+```
+
+### Optuna: smarter search
+Optuna is a popular open-source library (pip install optuna) for Bayesian-style optimisation. Instead of sampling blindly, it looks at the scores of earlier trials and proposes settings in promising regions. Its default sampler is TPE (tree-structured Parzen estimator). It can also prune, which means stopping bad trials early.
+
+You write an objective function that receives a trial, asks it for values, trains and returns a score. Optuna calls it many times.
+
+```
+import optuna
+from sklearn.model_selection import cross_val_score
+
+def objective(trial):
+    c = trial.suggest_float("C", 1e-3, 1e3, log=True)
+    gamma = trial.suggest_float("gamma", 1e-4, 1e0, log=True)
+    model = Pipeline([("scale", StandardScaler()),
+                      ("svm", SVC(C=c, gamma=gamma))])
+    return cross_val_score(model, X_tr, y_tr, cv=5).mean()
+
+study = optuna.create_study(direction="maximize")
+study.optimize(objective, n_trials=40)
+print(study.best_params)       #- a dict like {'C': ..., 'gamma': ...}
+print(study.best_value)        #- best mean cross-validated accuracy
+```
+
+Your exact best values will vary from run to run unless you fix the sampler seed with optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=0)). Other suggest methods are trial.suggest_int("max_depth", 2, 12) and trial.suggest_categorical("kernel", ["rbf", "linear"]). After the search, build the final model with study.best_params, fit it on all training data, and score it once on the test set. As with any library, check the current Optuna documentation, since details change between versions.
+
+### Common mistakes
+- Tuning on the test set or picking the best of many test scores.
+- Writing a grid key without the step prefix, such as "C" instead of "svm__C" in a pipeline. scikit-learn raises an "Invalid parameter" error.
+- Searching C on a linear scale (1, 2, 3...) when the useful range covers powers of ten.
+- Tuning for hours to gain 0.1% that is smaller than the fold-to-fold spread. Check cv_results_ for std_test_score before celebrating.
+
+### Where it is used in real AI work
+Every Kaggle-style tabular competition and many production models use random search or Optuna on gradient boosting models. Deep learning teams tune learning rate, batch size and dropout in the same way, often with pruning because each trial is expensive.
+
+### Practice
+1. Use GridSearchCV to tune n_neighbors (1 to 15) of KNN inside a pipeline with StandardScaler on the breast cancer data. Hint: key "kneighborsclassifier__n_neighbors" with make_pipeline.
+2. Replace the SVM grid with RandomizedSearchCV and loguniform distributions for C and gamma, n_iter=20. Compare best_score_.
+3. Print pipe.get_params().keys() and find the full names of all tunable settings.
+4. If Optuna is installed, run the objective above with a fixed seed and 30 trials, then compare the best value with grid search.
+
+Q What is a hyperparameter? | A setting chosen before training, like C or the number of trees | A coefficient learned during fit | The target column | A row of the test set | Hyperparameters control training; parameters are learned by it. | E
+Q How do you name the C parameter of a step called svm inside a pipeline for GridSearchCV? | svm__C | svm.C | svm_C | C | Step name, two underscores, then the parameter. | E
+Q Why should the test set not be used to choose hyperparameters? | Choosing by test score makes the test estimate over-optimistic | The test set is too small to train on | GridSearchCV cannot read it | It would make training slower | Selection on the test set fits it indirectly. | M
+Q Why does random search often beat grid search for the same budget? | It tries more distinct values of the few hyperparameters that matter most | It always finds the global best | It uses the test set | It needs no cross-validation | Grids repeat the same few values; random samples spread them out. | H
+Q What does Optuna use to choose the next trial's settings? | The scores of previous trials | A fixed grid | The test set | Only random numbers with no memory | Optuna's samplers, such as TPE, learn from past trials. | M
+
+## Model evaluation in depth
+
+### One number is never enough
+Earlier modules used accuracy and a single train-test split. That is a start, but it can mislead in three ways. A single split can be lucky or unlucky. Accuracy hides which kind of mistakes the model makes. And the default 0.5 threshold may be the wrong business choice. This lesson builds a fuller evaluation habit.
+
+### Always compare with a baseline
+A baseline is the score of a trivial model. DummyClassifier(strategy="most_frequent") always predicts the most common class. If your model cannot clearly beat it, the model has learned nothing useful.
+
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y)
+dummy = DummyClassifier(strategy="most_frequent").fit(X_tr, y_tr)
+print("dummy", round(dummy.score(X_te, y_te), 3))    #> dummy 0.629
+```
+
+A model with 90% accuracy sounds good, but if 95% of emails are not spam, the do-nothing baseline gets 95%. Always report the baseline next to your model.
+
+### Cross-validation strategies
+- KFold splits rows into k parts; each part is the validation set once.
+- StratifiedKFold keeps the class ratio the same in every fold. Use it for classification, especially with imbalance. cross_val_score uses it by default for classifiers when you pass cv=5.
+- GroupKFold keeps all rows of one group (one patient, one customer) in the same fold, so the model is tested on new people, not new rows of known people.
+- TimeSeriesSplit always trains on the past and validates on the future, which is the only honest choice for time-ordered data.
+
+cross_validate returns several metrics at once, plus their spread.
+
+```
+from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+out = cross_validate(model, X_tr, y_tr, cv=cv,
+                     scoring=["accuracy", "roc_auc", "f1"])
+for k in ["test_accuracy", "test_roc_auc", "test_f1"]:
+    print(k, out[k].mean().round(3), out[k].std().round(3))
+#> test_accuracy 0.974 0.009
+#> test_roc_auc 0.994 0.006
+#> test_f1 0.98 0.007
+```
+
+Report the mean and the standard deviation. If two models differ by less than about one standard deviation, treat them as tied.
+
+```diagram Which split for which data
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 108 32 Data
+text 308 32 Splitter
+text 520 32 Why
+line 10 10 629 10
+text 108 66 Ordinary rows
+text 308 66 KFold or StratifiedKFold
+text 520 66 rows are independent
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 108 100 Imbalanced classes
+text 308 100 StratifiedKFold
+text 520 100 keeps class ratio per fold
+line 10 78 629 78
+text 108 134 Many rows per person
+text 308 134 GroupKFold
+text 520 134 tests on unseen people
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 108 168 Time ordered
+text 308 168 TimeSeriesSplit
+text 520 168 never trains on the future
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 205 10 205 180
+line 411 10 411 180
+line 629 10 629 180
+```
+
+### The confusion matrix and the report
+```
+from sklearn.metrics import confusion_matrix, classification_report
+
+model.fit(X_tr, y_tr)
+pred = model.predict(X_te)
+print(confusion_matrix(y_te, pred))
+#> [[52  1]
+#>  [ 1 89]]
+print(classification_report(y_te, pred, digits=3))
+#>               precision    recall  f1-score   support
+#>
+#>            0      0.981     0.981     0.981        53
+#>            1      0.989     0.989     0.989        90
+#>
+#>     accuracy                          0.986       143
+#>    macro avg      0.985     0.985     0.985       143
+#> weighted avg      0.986     0.986     0.986       143
+```
+
+Rows of the confusion matrix are the true classes, columns are the predictions. Precision for a class answers "when the model says this class, how often is it right?" Recall answers "of all real members of this class, how many did the model find?" F1 is the harmonic mean of the two. Macro avg treats each class equally; weighted avg weights them by support (the number of true rows).
+
+### Threshold-free metrics: ROC AUC and average precision
+A classifier usually outputs a probability. The ROC curve plots the true positive rate against the false positive rate for every possible threshold, and ROC AUC (area under that curve) is the chance that a random positive gets a higher score than a random negative. 0.5 is random guessing; 1.0 is perfect ranking. Average precision summarises the precision-recall curve and is more informative when positives are rare, as in fraud.
+
+```
+from sklearn.metrics import roc_auc_score, average_precision_score
+p = model.predict_proba(X_te)[:, 1]
+print(round(roc_auc_score(y_te, p), 3), round(average_precision_score(y_te, p), 3))
+#> 0.998 0.999
+```
+
+### Choosing the threshold
+predict uses 0.5. That is rarely the business optimum. Moving the threshold trades precision against recall.
+
+```
+from sklearn.metrics import precision_score, recall_score
+for t in [0.3, 0.5, 0.7, 0.9]:
+    pr = (p >= t).astype(int)
+    print(t, round(precision_score(y_te, pr), 3), round(recall_score(y_te, pr), 3))
+#> 0.3 0.968 1.0
+#> 0.5 0.989 0.989
+#> 0.7 0.988 0.933
+#> 0.9 1.0 0.878
+```
+
+A higher threshold makes the model more careful: fewer false alarms (higher precision) but more misses (lower recall). In a cancer screening tool a miss is far worse than a false alarm, so you would choose a low threshold. In a system that blocks bank accounts, a false alarm angers innocent customers, so you would choose a higher one. Choose the threshold on validation data, not the test set. scikit-learn 1.5 added TunedThresholdClassifierCV, which picks a threshold by cross-validation for a metric you choose.
+
+### Learning curves and overfitting checks
+Compare the training score with the validation score. A large gap (train 100%, validation 80%) means overfitting: add data, regularise, or simplify. Both low means underfitting: add features or use a more flexible model. sklearn.model_selection.learning_curve computes both scores for growing training sizes, which shows whether more data would help.
+
+### Regression metrics in brief
+For numeric targets: MAE (mean absolute error) is easy to explain in the target's units; RMSE (root mean squared error) punishes big errors more; R squared is the share of variance explained, where 0 means no better than predicting the mean. Always compare with DummyRegressor.
+
+### Common mistakes
+- Reporting accuracy on imbalanced data without a baseline.
+- Using plain KFold on time series, so the model trains on the future.
+- Rows from the same customer in both train and test, which inflates scores. Use GroupKFold.
+- Choosing the threshold on the test set.
+- Comparing models whose difference is smaller than the fold-to-fold noise.
+
+### Where it is used in real AI work
+Fraud and medical teams report precision-recall curves and choose thresholds with cost tables. Recommendation and search teams use ranking metrics built on the same ideas. Model review meetings almost always ask: what is the baseline, and how stable is the score across folds?
+
+### Practice
+1. Compute the confusion matrix for the threshold 0.3 above and explain the change from 0.5.
+2. Use cross_validate with return_train_score=True on a DecisionTreeClassifier() and compare train and validation accuracy. What do you conclude? Hint: an unlimited tree usually scores 1.0 on training data.
+3. Create 300 rows with 3 rows per customer and use GroupKFold(n_splits=5) with groups=customer_ids. Check that no customer appears in both parts of any fold.
+4. For a regression model on load_diabetes, compute MAE and R squared, and compare with DummyRegressor().
+
+Q What does DummyClassifier(strategy="most_frequent") give you? | A baseline score that any useful model must beat | The best possible model | A tuned random forest | A cross-validation splitter | It always predicts the majority class. | E
+Q Which splitter should you use for time-ordered sales data? | TimeSeriesSplit | KFold with shuffle=True | StratifiedKFold | LeaveOneOut on shuffled data | TimeSeriesSplit always validates on later data than it trains on. | M
+Q Raising the decision threshold from 0.5 to 0.9 usually does what? | Raises precision and lowers recall | Raises both precision and recall | Lowers precision and raises recall | Changes ROC AUC | Fewer positive predictions means fewer false alarms but more misses. | M
+Q What does a ROC AUC of 0.5 mean? | The model ranks positives no better than random | The model is perfect | Half the predictions are correct at threshold 0.5 | The data is balanced | 0.5 is the area under the diagonal of random guessing. | M
+Q Why use GroupKFold for patient data with many visits per patient? | So the model is tested on patients it has never seen | To keep class ratios equal | To use the future for training | To make training faster | Visits of one patient are similar, so splitting them inflates the score. | H
+
+## Explaining models: importance, permutation and SHAP
+
+### Why explain a model
+A bank must tell a customer why a loan was refused. A doctor wants to know which values drove a risk score. A data scientist wants to catch a model that relies on a leaky or unfair column. Explaining models, often called interpretability or explainable AI (XAI), answers two questions: globally, which features matter most to the model overall; and locally, why did the model give this prediction for this one row?
+
+### Coefficients of linear models
+For a linear or logistic regression on standardised features, the coefficient size shows how strongly the output moves per one standard deviation of a feature, and the sign shows the direction. This is the simplest explanation, but it is only trustworthy when features are scaled and not strongly correlated with each other.
+
+### Built-in tree importances
+Tree ensembles provide feature_importances_, based on how much each feature reduced impurity across all splits (called mean decrease in impurity, MDI).
+
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+import pandas as pd
+
+data = load_breast_cancer(as_frame=True)
+X_tr, X_te, y_tr, y_te = train_test_split(
+    data.data, data.target, test_size=0.25, random_state=42, stratify=data.target)
+rf = RandomForestClassifier(n_estimators=200, random_state=0).fit(X_tr, y_tr)
+imp = pd.Series(rf.feature_importances_, index=X_tr.columns).sort_values(ascending=False)
+print(imp.head(5).round(3))
+#> worst concave points    0.145
+#> worst perimeter         0.121
+#> worst radius            0.119
+#> worst area              0.109
+#> mean concave points     0.105
+#> dtype: float64
+```
+
+MDI is fast but has known biases: it is computed on training data, and it favours features with many distinct values (such as ids or continuous numbers) over binary ones.
+
+### Permutation importance
+Permutation importance asks a direct question: if I shuffle one column of the test set, breaking its link with the target, how much does the score drop? A big drop means the model relied on that column. It works for any model and is computed on held-out data.
+
+```
+from sklearn.inspection import permutation_importance
+
+r = permutation_importance(rf, X_te, y_te, n_repeats=10,
+                           random_state=0, scoring="accuracy")
+pi = pd.Series(r.importances_mean, index=X_te.columns).sort_values(ascending=False)
+print(pi.head(5).round(4))
+#> worst concave points    0.0035
+#> mean concave points     0.0028
+#> mean texture            0.0007
+#> mean radius             0.0000
+#> smoothness error        0.0000
+#> dtype: float64
+```
+
+The drops are tiny. Does that mean no feature matters? No. This dataset has many strongly correlated columns (radius, perimeter and area measure almost the same thing). When one is shuffled, the forest still has its twins, so accuracy barely moves. This is the main pitfall of permutation importance: correlated features share and hide importance. A common fix is to cluster correlated features and keep one per cluster, or to permute whole groups together.
+
+```diagram Explanation methods compared
+size 287
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 91 32 Method
+text 227 32 Scope
+text 330 32 Works for
+text 504 32 Main caution
+line 10 10 628 10
+text 91 77 Coefficients
+text 227 77 global
+text 330 66 linear
+text 330 87 models
+text 504 66 needs scaled, weakly correlated
+text 504 87 features
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,133 L10,133 Z
+text 91 121 MDI importance
+text 227 121 global
+text 330 121 tree models
+text 504 121 biased, computed on train data
+line 10 99 628 99
+text 91 155 Permutation
+text 91 176 importance
+text 227 166 global
+text 330 166 any model
+text 504 166 correlated features hide each other
+line 10 133 628 133
+curve cream fill M10,188 L628,188 L628,222 L10,222 Z
+text 91 210 Partial dependence
+text 227 210 global
+text 330 210 any model
+text 504 210 assumes features are independent
+line 10 188 628 188
+text 91 255 SHAP values
+text 227 244 local and
+text 227 265 global
+text 330 255 any model
+text 504 255 can be slow, still not causal
+line 10 222 628 222
+line 10 277 628 277
+line 10 10 10 277
+line 172 10 172 277
+line 281 10 281 277
+line 379 10 379 277
+line 628 10 628 277
+```
+
+### Partial dependence
+A partial dependence plot shows how the average prediction changes as one feature changes, holding the rest of the data as it is. It answers "what shape is the effect?": straight, rising then flat, U-shaped.
+
+```
+from sklearn.inspection import PartialDependenceDisplay
+import matplotlib.pyplot as plt
+
+PartialDependenceDisplay.from_estimator(rf, X_te, ["worst concave points", "mean texture"])
+plt.show()
+```
+
+### The SHAP idea
+SHAP (SHapley Additive exPlanations) explains one prediction by splitting it among the features. It borrows the Shapley value from game theory: imagine the features as players who cooperate to produce the prediction; each player's fair share is its average extra contribution over all possible orders of joining the team.
+
+The key property is additivity: base value + sum of all SHAP values for a row = the model's output for that row. The base value is the average model output. So a loan explanation could read: average default score 0.32, loan_to_income +0.25, credit_score +0.08, job salaried -0.04, giving 0.61 for this applicant. (These numbers are an illustration of the arithmetic, not real output.)
+
+The shap library (pip install shap) computes these values. The common pattern is shown below; check the library's current documentation because its plotting functions change between versions.
+
+```
+import shap
+explainer = shap.Explainer(rf, X_tr)        #- picks a fast tree method for tree models
+sv = explainer(X_te)                        #- SHAP values for every test row
+shap.plots.beeswarm(sv[:, :, 1])            #- global summary for class 1
+shap.plots.waterfall(sv[0, :, 1])           #- one row explained
+```
+
+For classifiers the values have one slice per class, which is why the code selects class 1.
+
+### Explanations are not causes
+Every method here explains the model, not the world. If the model learned that people with expensive phones repay more, SHAP will show phone price as important. That does not mean buying an expensive phone makes anyone repay. Causal questions need experiments or causal inference methods.
+
+### Common mistakes
+- Trusting MDI importance for a column like customer_id that has a unique value per row.
+- Concluding a feature is useless because its permutation importance is near zero, when a correlated twin does its job.
+- Reading coefficients of unscaled features as importance.
+- Treating explanations as causal proof.
+
+### Where it is used in real AI work
+Lenders use SHAP-style reason codes for loan decisions. Teams use permutation importance during model review to catch leakage: if a feature like "account closed date" tops the list for predicting churn, it probably leaks the answer.
+
+### Practice
+1. Compute permutation importance for the logistic regression pipeline on the loan data with scoring="roc_auc". Which column matters most?
+2. Drop all features whose name contains "perimeter" or "area" from the breast cancer data, retrain the forest and recompute permutation importance. Are the drops larger now? Explain.
+3. Add a column of random numbers to X_tr and X_te, retrain, and compare its MDI importance with its permutation importance. Hint: MDI often gives random continuous columns non-zero importance.
+4. Write down the additivity check for SHAP in your own words.
+
+Q What does permutation importance measure? | How much the score drops when one column is shuffled | How many times a feature is used in splits | The size of a coefficient | The correlation with the target | Shuffling breaks the link between that column and the target. | E
+Q Why were permutation importances on the breast cancer data so small? | Correlated twin features let the model cope when one is shuffled | The model was not trained | Accuracy cannot measure drops | The test set was empty | Radius, perimeter and area carry almost the same information. | H
+Q What is the additivity property of SHAP values? | Base value plus all SHAP values of a row equals the model output | All SHAP values sum to zero for every model | SHAP values equal the coefficients | SHAP values are always positive | Each prediction is split exactly among the features. | M
+Q Which bias is known for MDI tree importance? | It favours features with many distinct values | It favours binary features | It only works on test data | It ignores the target | High-cardinality features get more chances to split. | M
+Q A feature has high SHAP importance. What can you conclude? | The model relies on it, not that it causes the outcome | Changing it will change the real outcome | It must be removed | The model is unfair | Explanations describe the model, not cause and effect. | M
+
+## Saving and loading models with joblib
+
+### Why save a model
+Training can take minutes or days. Once you have a good pipeline, you want to use it later in a web app, a batch job or a teammate's notebook without retraining. Saving a Python object to a file is called serialisation (or persistence). For scikit-learn objects the standard tool is joblib, which is installed together with scikit-learn and handles the large NumPy arrays inside models efficiently.
+
+```
+import joblib
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+
+data = load_breast_cancer(as_frame=True)
+X_tr, X_te, y_tr, y_te = train_test_split(
+    data.data, data.target, test_size=0.25, random_state=42, stratify=data.target)
+rf = RandomForestClassifier(n_estimators=200, random_state=0).fit(X_tr, y_tr)
+
+joblib.dump(rf, "rf.joblib")              #- writes the fitted model to a file
+again = joblib.load("rf.joblib")          #- reads it back, ready to predict
+print((again.predict(X_te) == rf.predict(X_te)).all())    #> True
+```
+
+joblib.dump(obj, path, compress=3) makes the file smaller at the cost of slower saving and loading.
+
+### Save the whole pipeline
+Save the fitted pipeline, not the bare model. The pipeline contains the imputer medians, scaler means and encoder categories. If you save only the classifier, you must recreate every preprocessing step exactly, which is where bugs come from.
+
+```diagram From training to serving
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Fit pipeline on train
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 joblib.dump to a file
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Copy file to server
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 joblib.load once at start
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 pipeline.predict on new raw rows
+```
+
+### Store metadata next to the model
+A model file alone does not tell you what it is. Save a small JSON file with it.
+
+```
+import json, sklearn, datetime
+
+meta = {
+    "model_file": "rf.joblib",
+    "trained_on": datetime.date.today().isoformat(),
+    "sklearn_version": sklearn.__version__,
+    "features": list(X_tr.columns),
+    "test_accuracy": round(float(rf.score(X_te, y_te)), 4),
+}
+with open("rf_meta.json", "w") as f:
+    json.dump(meta, f, indent=2)
+```
+
+### Versions and safety
+- Load a model with the same scikit-learn version that saved it. Pickled objects depend on the library's internal code; loading in another version may warn, fail or, worse, behave slightly differently. Pin versions in requirements.txt (for example scikit-learn==1.5.2, whatever you trained with).
+- Never load a joblib or pickle file from an untrusted source. Loading can run arbitrary code hidden in the file. Treat model files like programs.
+- For sharing models across languages or for very fast serving, formats such as ONNX exist (via the skl2onnx package). The skops library offers a safer persistence format for scikit-learn. Both are optional and outside this module.
+
+### A tiny prediction service
+In real projects the loaded pipeline sits behind an API. Here is the shape of the code, using a plain function so it runs anywhere.
+
+```
+import joblib, pandas as pd
+
+model = joblib.load("rf.joblib")           #- load once, not per request
+
+def predict_one(record: dict) -> float:
+    row = pd.DataFrame([record])           #- one-row DataFrame with named columns
+    return float(model.predict_proba(row)[0, 1])
+
+sample = X_te.iloc[0].to_dict()
+print(round(predict_one(sample), 3))       #- probability of class 1
+```
+
+A web framework such as FastAPI would call predict_one inside a route. The deployment module later in this course covers that.
+
+### Common mistakes
+- Saving only the model and redoing preprocessing by hand at serving time.
+- Loading the model inside the request function, which reloads a big file on every call.
+- Mismatched scikit-learn versions between training and serving.
+- Sending a DataFrame with columns in a different order or with different names. A ColumnTransformer selects by name, so names must match; extra or missing columns cause errors or wrong results.
+
+### Where it is used in real AI work
+Model registries (such as the MLflow model registry) store model files with version numbers, metrics and metadata, exactly like the JSON idea above, so teams can roll back to an earlier model if a new one misbehaves.
+
+### Practice
+1. Save the loan pipeline from lesson 7 with compress=3 and compare the file size with an uncompressed save. Hint: os.path.getsize.
+2. Write a load_and_check function that loads a model and its JSON metadata and warns if sklearn.__version__ differs from the saved version.
+3. Call predict_one with a record that is missing one column. What happens? How would you validate input before predicting?
+4. Explain in two sentences why you must not load a model file downloaded from an unknown website.
+
+Q What should you save for deployment: the bare classifier or the whole fitted pipeline? | The whole fitted pipeline | Only the classifier | Only the training data | Only the hyperparameters | The pipeline carries every learned preprocessing value. | E
+Q Why is loading a joblib file from an untrusted source dangerous? | Loading can execute arbitrary code hidden in the file | The file may be too large | It always crashes Python | It deletes the training data | Pickle-based formats can run code while loading. | M
+Q Why record the scikit-learn version with a saved model? | Saved models may not load or behave the same in another version | joblib needs the version to compress files | The version is part of the predictions | It makes training faster | Serialised objects depend on library internals. | M
+Q Where should a web service load the model? | Once when the service starts | Inside every request | After every prediction | Never, it should retrain each time | Loading once avoids reading a large file per request. | E
+
+## Mini project: an end-to-end loan default model
+
+### The task
+A small lender in India wants a model that estimates the probability that a new borrower defaults. Loan officers will review high-risk applications by hand. They want: an honest estimate of model quality, a sensible threshold, a list of what drives the predictions, and a saved model that the app team can load. We will use the generated loan data from lesson 7, so you can reproduce every number.
+
+```diagram Project plan
+size 484
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Load and inspect data
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Split train and test
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Build pipeline with a new feature
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Compare models with CV
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Tune
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Pick threshold
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 Explain
+line 320 414 320 436 thick arrow
+curve mint fill M105,437 L535,437 L535,474 L105,474 Z
+curve M105,437 L535,437 L535,474 L105,474 Z
+text 320 461 Save and reuse
+```
+
+### Step 1: data and split
+Use make_loans exactly as defined in lesson 7 (paste the function into your notebook first). We keep 20% as a test set and stratify so both parts have the same default rate.
+
+```
+import numpy as np, pandas as pd, joblib
+from sklearn.model_selection import (train_test_split, cross_val_score,
+                                     RandomizedSearchCV, StratifiedKFold)
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder, FunctionTransformer
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import roc_auc_score, classification_report
+from sklearn.inspection import permutation_importance
+from scipy.stats import loguniform, randint
+
+df = make_loans()
+X = df.drop(columns="defaulted")
+y = df["defaulted"]
+X_tr, X_te, y_tr, y_te = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y)
+```
+
+### Step 2: a pipeline with a created feature
+Domain knowledge says the loan size compared with income matters. We add loan_to_income with a FunctionTransformer, so the feature is created inside the pipeline, both in training and when the app sends raw rows. A missing income gives a missing ratio, which the imputer then fills. add_indicator=True lets the model use "income was missing" as a signal.
+
+```
+def add_features(df):
+    df = df.copy()                                  #- never modify the caller's data
+    df["loan_to_income"] = df["loan_lakh"] / df["income_lakh"]
+    return df
+
+num_cols = ["age", "income_lakh", "loan_lakh", "credit_score", "loan_to_income"]
+cat_cols = ["city", "job"]
+pre = ColumnTransformer([
+    ("num", Pipeline([("impute", SimpleImputer(strategy="median", add_indicator=True)),
+                      ("scale", StandardScaler())]), num_cols),
+    ("cat", Pipeline([("impute", SimpleImputer(strategy="most_frequent")),
+                      ("onehot", OneHotEncoder(handle_unknown="ignore"))]), cat_cols)])
+
+def build(clf):
+    return Pipeline([("features", FunctionTransformer(add_features)),
+                     ("pre", pre), ("clf", clf)])
+```
+
+### Step 3: compare models with cross-validation
+We use ROC AUC because the officers care about ranking applicants by risk, and the classes are imbalanced (about 32% defaults).
+
+```
+cv = StratifiedKFold(5, shuffle=True, random_state=0)
+for name, clf in [("logreg", LogisticRegression(max_iter=1000)),
+                  ("hgb", HistGradientBoostingClassifier(random_state=0))]:
+    s = cross_val_score(build(clf), X_tr, y_tr, cv=cv, scoring="roc_auc")
+    print(name, s.mean().round(3), s.std().round(3))
+#> logreg 0.76 0.035
+#> hgb 0.72 0.03
+```
+
+The simple logistic regression beats untuned gradient boosting. The relationship in this data is close to linear once the ratio exists, and boosting with default settings overfits a little on 1,600 rows. Lesson: try a simple model first; complex is not automatically better.
+
+### Step 4: tune both
+```
+search = RandomizedSearchCV(build(LogisticRegression(max_iter=1000)),
+                            {"clf__C": loguniform(1e-3, 1e2)},
+                            n_iter=15, cv=cv, scoring="roc_auc", random_state=0)
+search.fit(X_tr, y_tr)
+print(search.best_params_, round(search.best_score_, 3))
+#> {'clf__C': np.float64(0.08264328927007726)} 0.761
+
+hs = RandomizedSearchCV(
+    build(HistGradientBoostingClassifier(random_state=0)),
+    {"clf__learning_rate": loguniform(0.01, 0.3),
+     "clf__max_depth": [None, 3, 5],
+     "clf__max_leaf_nodes": randint(8, 40),
+     "clf__min_samples_leaf": randint(10, 60)},
+    n_iter=15, cv=cv, scoring="roc_auc", random_state=0)
+hs.fit(X_tr, y_tr)
+print(round(hs.best_score_, 3))      #> 0.759
+```
+
+Tuning made boosting much better (0.72 to 0.759) by choosing shallow trees and a smaller learning rate, but it only ties logistic regression, whose score barely moved. When two models tie within the fold spread (about 0.03), prefer the simpler and more explainable one. We pick the tuned logistic regression.
+
+### Step 5: final test score and threshold
+Now, once, we score the test set.
+
+```
+best = search.best_estimator_                     #- already refitted on all of X_tr
+p = best.predict_proba(X_te)[:, 1]
+print("test auc", round(roc_auc_score(y_te, p), 3))    #> test auc 0.731
+print(classification_report(y_te, (p >= 0.5).astype(int), digits=3))
+#>               precision    recall  f1-score   support
+#>
+#>            0      0.734     0.867     0.795       271
+#>            1      0.550     0.341     0.421       129
+#>
+#>     accuracy                          0.698       400
+#>    macro avg      0.642     0.604     0.608       400
+#> weighted avg      0.675     0.698     0.675       400
+```
+
+The test AUC (0.731) is a little below the cross-validation estimate (0.761), within the normal range given the fold spread. At threshold 0.5 the model catches only 34% of defaulters. The lender would rather review more applications than miss defaulters, so we try a lower threshold. In a real project you would pick it on validation folds; here we show the effect.
+
+```
+print(classification_report(y_te, (p >= 0.35).astype(int), digits=3))
+#>               precision    recall  f1-score   support
+#>
+#>            0      0.811     0.727     0.767       271
+#>            1      0.529     0.643     0.580       129
+#>
+#>     accuracy                          0.700       400
+#>    macro avg      0.670     0.685     0.673       400
+#> weighted avg      0.720     0.700     0.707       400
+```
+
+At 0.35, recall for defaulters rises from 34% to 64% while precision stays near 53%, and overall accuracy hardly changes. For the lender this is a much more useful model.
+
+```diagram Threshold choice on the test set
+size 122
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 77 32 Threshold
+text 239 32 Defaulter precision
+text 418 32 Defaulter recall
+text 565 32 Accuracy
+line 10 10 628 10
+text 77 66 0.50
+text 239 66 0.550
+text 418 66 0.341
+text 565 66 0.698
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 77 100 0.35
+text 239 100 0.529
+text 418 100 0.643
+text 565 100 0.700
+line 10 78 628 78
+line 10 112 628 112
+line 10 10 10 112
+line 143 10 143 112
+line 334 10 334 112
+line 501 10 501 112
+line 628 10 628 112
+```
+
+### Step 6: explain
+Permutation importance on the whole pipeline shuffles raw input columns, so the result is in terms the loan officers understand.
+
+```
+r = permutation_importance(best, X_te, y_te, n_repeats=10,
+                           random_state=0, scoring="roc_auc")
+print(pd.Series(r.importances_mean, index=X_te.columns)
+        .sort_values(ascending=False).round(3))
+#> loan_lakh       0.164
+#> credit_score    0.098
+#> income_lakh     0.083
+#> job             0.010
+#> age            -0.002
+#> city           -0.002
+#> dtype: float64
+```
+
+Loan amount, credit score and income drive the model; loan and income matter partly through the ratio built from them. Age and city add nothing (tiny negative values are just noise). This matches how we generated the data, apart from a small Patna effect that the model cannot separate from noise with this much data, which is a good sanity check.
+
+### Step 7: save and reuse
+```
+joblib.dump(best, "loan_model.joblib")
+m = joblib.load("loan_model.joblib")
+new = pd.DataFrame([
+    {"age": 29, "income_lakh": 6.0, "loan_lakh": 21.0, "city": "Pune",
+     "job": "salaried", "credit_score": 640},
+    {"age": 45, "income_lakh": 12.0, "loan_lakh": 8.0, "city": "Delhi",
+     "job": "business", "credit_score": 760}])
+print(m.predict_proba(new)[:, 1].round(3))      #> [0.69 0.04]
+```
+
+The first applicant asks for 3.5 times their income with a below-average credit score: 69% estimated risk, above our 0.35 threshold, so the application goes to manual review. The second asks for less than their income with a strong score: 4%.
+
+One practical note: because add_features is a function you defined, the code that loads the model must be able to import add_features too. Put it in a module file (for example features.py) that both the training and serving code import.
+
+### What you practised
+- Created a domain feature inside the pipeline.
+- Handled missing values with imputation and indicators.
+- Encoded categories safely for unseen values.
+- Compared models fairly with cross-validation and a fixed splitter.
+- Tuned with random search and log-scale distributions.
+- Touched the test set once, then chose a business threshold.
+- Explained the model in the original column names.
+- Saved one object that turns raw rows into risk scores.
+
+### Practice
+1. Remove the loan_to_income feature and rerun step 3. How much does the logistic regression AUC drop? Explain why the ratio helped.
+2. Choose the threshold properly: use cross_val_predict(best, X_tr, y_tr, cv=cv, method="predict_proba") to get out-of-fold probabilities on the training set, then pick the threshold that gives defaulter recall of at least 0.6 with the best precision.
+3. Replace the city one-hot encoding with TargetEncoder and compare cross-validated AUC.
+4. Tune the logistic regression with Optuna (C on a log scale and class_weight in [None, "balanced"]) and compare with random search.
+5. Write a one-page model card: data, features, metric, threshold, important features, known limits (for example, the data is synthetic and the model was not checked for fairness across cities).
+
+Q Why was loan_to_income created inside the pipeline with FunctionTransformer? | So the same feature is built automatically for training and for new raw rows | Because pandas cannot divide columns | To make the model slower | To avoid using a test set | Feature creation inside the pipeline prevents training-serving skew. | M
+Q The tuned boosting model tied with logistic regression. Which did the project choose and why? | Logistic regression, because it is simpler and more explainable at equal score | Boosting, because complex models are always better | Neither, both were rejected | The one with the lower test score | When scores tie within the fold spread, prefer the simpler model. | M
+Q Why did lowering the threshold from 0.5 to 0.35 suit the lender? | It caught many more defaulters at similar precision | It raised ROC AUC | It made the model train faster | It removed missing values | Recall for defaulters rose from 0.34 to 0.64. | M
+Q Why must the serving code be able to import add_features? | The saved pipeline refers to that function and needs it when loading | joblib saves only numbers | The function retrains the model | It is needed for cross-validation only | Pickled pipelines store a reference to the function, not its code. | H
+Q How many times should the test set be used in this workflow? | Once, at the end, for the chosen model | Once per hyperparameter setting | In every cross-validation fold | Never | Repeated use of the test set turns it into a tuning set. | E

@@ -1,0 +1,1969 @@
+# dsa13 | Graphs: representation and traversal
+## What a graph is and the words we use
+Trees and linked lists are special shapes. A tree has one root and no loops. A linked list is a single chain. Many real problems do not fit these shapes. Cities are joined by roads in every direction. People follow each other on social media. Python packages depend on other packages. Web pages link to other pages. To model all of these we use a **graph**.
+### The definition
+A **graph** G is a pair (V, E). V is a set of **vertices** (also called **nodes**). E is a set of **edges**. Each edge joins two vertices. We write n = |V| for the number of vertices and m = |E| for the number of edges. Complexity in this module is always written using n and m, for example O(n + m).
+### The basic vocabulary
+- **Undirected graph:** an edge {u, v} can be walked both ways. Facebook-style friendship is undirected: if A is a friend of B, B is a friend of A.
+- **Directed graph (digraph):** an edge (u, v) goes only from u to v. Instagram-style "follows" is directed. A arrow from u to v does not mean there is one from v to u.
+- **Weighted graph:** every edge carries a number, such as distance in km or cost in rupees. This module is mostly about unweighted graphs; weighted shortest paths come in the next module.
+- **Adjacent / neighbours:** u and v are adjacent if an edge joins them.
+- **Degree:** in an undirected graph, the number of edges touching a vertex. In a directed graph we split it into **in-degree** (arrows coming in) and **out-degree** (arrows going out).
+- **Path:** a sequence of vertices where each next vertex is a neighbour of the previous one. A **simple path** repeats no vertex.
+- **Cycle:** a path that starts and ends at the same vertex, using at least one edge, and (for undirected graphs) at least three distinct vertices.
+- **Connected:** an undirected graph is connected if there is a path between every pair of vertices. A **connected component** is a largest piece that is connected on its own.
+- **DAG:** a directed acyclic graph, a directed graph with no directed cycle. Task dependencies form a DAG.
+- **Self-loop:** an edge from a vertex to itself. **Multi-edge:** two or more edges between the same pair. Most interview problems have neither, but read the problem statement.
+- **Sparse vs dense:** a graph is sparse when m is close to n (road maps, most real networks) and dense when m is close to n^2 (everyone connected to almost everyone).
+```diagram A small undirected graph with two components
+size 230
+circle 80 50 22 sky fill
+circle 80 50 22
+text 80 56 0
+circle 220 50 22 sky fill
+circle 220 50 22
+text 220 56 1
+circle 80 170 22 sky fill
+circle 80 170 22
+text 80 176 2
+circle 220 170 22 sky fill
+circle 220 170 22
+text 220 176 3
+circle 420 80 22 mint fill
+circle 420 80 22
+text 420 86 4
+circle 540 80 22 mint fill
+circle 540 80 22
+text 540 86 5
+circle 480 180 22 cream fill
+circle 480 180 22
+text 480 186 6
+line 102 50 198 50
+line 80 72 80 148
+line 220 72 220 148
+line 102 170 198 170
+line 442 80 518 80
+text 150 210 component A (has a cycle 0-1-3-2-0)
+text 450 130 component B
+text 480 220 a lone vertex
+```
+### Some counting facts that help
+- In an undirected graph, the sum of all degrees is 2m, because each edge adds 1 to the degree of both its ends. This is called the **handshake lemma**.
+- A simple undirected graph has at most n(n-1)/2 edges. A simple directed graph has at most n(n-1).
+- A tree with n vertices has exactly n - 1 edges and is connected with no cycle. A connected graph with n vertices and exactly n - 1 edges is a tree.
+These facts let you check answers fast. For example, if a problem says "n cities and n - 1 roads, all cities reachable", you know it is a tree and there is exactly one path between any two cities.
+### Where graphs appear in real work
+- **Maps and routing:** junctions are vertices, roads are edges. Ola and Uber style apps run shortest path algorithms on such graphs.
+- **Build systems and package managers:** pip and npm resolve dependencies, which is a directed graph. Installing in a valid order is a topological sort.
+- **AI and machine learning:** a neural network in PyTorch or TensorFlow is a computation graph (a DAG). Backpropagation walks that DAG in reverse topological order. Knowledge graphs and graph neural networks also model data as vertices and edges.
+- **Recommendation:** "people you may know" looks at friends of friends, which is a two-step BFS.
+- **Compilers:** the control flow graph of a program decides which code is unreachable.
+### Common mistakes
+- Mixing up directed and undirected. If the input says "a depends on b", the edge has a direction. Adding it both ways gives wrong answers in cycle and order problems.
+- Assuming vertices are 0 to n-1 when the input uses 1 to n. Always check, and size your arrays as n + 1 if needed.
+- Assuming the graph is connected. Many graphs given in problems have several components. A traversal from one vertex will miss the others.
+### Practice
+1. A graph has 7 vertices with degrees 3, 3, 2, 2, 2, 1, 1. How many edges does it have? Hint: the sum is 14, so m = 7.
+2. Can an undirected graph have degrees 3, 3, 3? Hint: the sum is 9, which is odd, so no.
+3. Name two real systems that are directed graphs and two that are undirected.
+4. A connected graph has 10 vertices and 9 edges. Does it have a cycle? Hint: no, it is a tree.
+Q In an undirected graph with m edges, what is the sum of all vertex degrees? | 2m | m | m squared | n + m | Each edge touches two vertices, so it adds 1 to two degrees, giving 2m in total. | E
+Q Which of these is naturally a directed graph? | Package A requires package B | Two people are classmates | Two cities are joined by a two-way road | Two atoms share a bond | Requires is one-way, so the edge has a direction; the others are symmetric. | E
+Q What does DAG stand for? | Directed acyclic graph | Dense adjacency graph | Directed adjacency graph | Dynamic acyclic graph | A DAG is a directed graph that has no directed cycle. | E
+Q A connected undirected graph has n vertices and n - 1 edges. What is it? | A tree | A complete graph | A graph with exactly one cycle | A bipartite graph that must have a cycle | Connected plus n - 1 edges means no cycle, which is the definition of a tree. | M
+Q What is the largest number of edges in a simple undirected graph with 6 vertices? | 15 | 30 | 36 | 12 | n(n-1)/2 = 6 * 5 / 2 = 15. | M
+## Storing a graph: edge list, adjacency matrix, adjacency list
+Before we can walk a graph we must store it in memory. There are three standard ways. Choosing well changes the speed of every algorithm in this module.
+### Edge list
+An **edge list** is just a list of pairs. Most problems give input in this form.
+```
+edges = [(0, 1), (0, 2), (1, 3), (2, 3), (4, 5)]
+n = 7
+print(len(edges))
+#> 5
+```
+It uses O(m) space. But asking "who are the neighbours of 3?" needs a full scan, O(m). So we usually convert it into one of the next two forms.
+### Adjacency matrix
+An **adjacency matrix** is an n by n table. `mat[u][v] = 1` if there is an edge from u to v, else 0. For weighted graphs we store the weight instead of 1.
+```
+def build_matrix(n, edges, directed=False):
+    mat = [[0] * n for _ in range(n)]  # n rows, each a fresh list
+    for u, v in edges:
+        mat[u][v] = 1
+        if not directed:
+            mat[v][u] = 1  # undirected: mirror it
+    return mat
+
+mat = build_matrix(4, [(0, 1), (0, 2), (1, 3), (2, 3)])
+for row in mat:
+    print(row)
+#> [0, 1, 1, 0]
+#> [1, 0, 0, 1]
+#> [1, 0, 0, 1]
+#> [0, 1, 1, 0]
+print(mat[1][3] == 1)  # is there an edge 1-3?
+#> True
+```
+A common Python mistake is writing `[[0] * n] * n`. That creates n references to the **same** inner list, so setting `mat[0][1] = 1` changes every row. Always use the list comprehension shown above.
+### Adjacency list
+An **adjacency list** keeps, for each vertex, a list of its neighbours. In Python we use a list of lists (when vertices are 0..n-1) or a `dict` of lists (when vertices are strings or arbitrary labels). `collections.defaultdict(list)` is handy for the second case.
+```
+from collections import defaultdict
+
+def build_list(n, edges, directed=False):
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+        if not directed:
+            adj[v].append(u)
+    return adj
+
+adj = build_list(7, [(0, 1), (0, 2), (1, 3), (2, 3), (4, 5)])
+for u, nbrs in enumerate(adj):
+    print(u, nbrs)
+#> 0 [1, 2]
+#> 1 [0, 3]
+#> 2 [0, 3]
+#> 3 [1, 2]
+#> 4 [5]
+#> 5 [4]
+#> 6 []
+
+g = defaultdict(list)  # labels instead of numbers
+for a, b in [("pandas", "numpy"), ("sklearn", "numpy"), ("sklearn", "scipy")]:
+    g[a].append(b)
+print(dict(g))
+#> {'pandas': ['numpy'], 'sklearn': ['numpy', 'scipy']}
+```
+### Comparing the three
+```diagram Edge list, adjacency matrix and adjacency list
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 86 32 Task
+text 237 32 Edge list
+text 386 32 Adjacency matrix
+text 544 32 Adjacency list
+line 10 10 628 10
+text 86 66 Space
+text 237 66 O(m)
+text 386 66 O(n^2)
+text 544 66 O(n + m)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 86 100 Is u-v an edge?
+text 237 100 O(m)
+text 386 100 O(1)
+text 544 100 O(deg u)
+line 10 78 628 78
+text 86 134 List neighbours of u
+text 237 134 O(m)
+text 386 134 O(n)
+text 544 134 O(deg u)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 86 168 Visit all edges
+text 237 168 O(m)
+text 386 168 O(n^2)
+text 544 168 O(n + m)
+line 10 146 628 146
+text 86 202 Best for
+text 237 202 input, sorting edges
+text 386 202 small dense graphs
+text 544 202 almost everything else
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 161 10 161 214
+line 313 10 313 214
+line 459 10 459 214
+line 628 10 628 214
+```
+Why does this matter? Suppose n = 1,00,000 and m = 2,00,000 (a typical road network). A matrix needs 10^10 cells, which is far more memory than any machine has. The adjacency list needs about 5,00,000 entries. So the default choice is the **adjacency list**. Use a matrix only when n is small (say up to a few thousand) and you need O(1) edge checks, as in Floyd-Warshall later.
+### A set-based variant
+If you need fast edge checks and the graph is large, store each neighbour collection as a `set`. Then `v in adj[u]` is O(1) on average, and duplicates (multi-edges) disappear automatically.
+```
+adj = [set() for _ in range(4)]
+for u, v in [(0, 1), (0, 1), (1, 2)]:  # note the repeated edge
+    adj[u].add(v)
+    adj[v].add(u)
+print(adj[0], 2 in adj[1])
+#> {1} True
+```
+The cost is more memory per entry and no fixed neighbour order, which makes output order harder to predict. In this module we use lists so that traces are repeatable.
+### C++ and Java notes
+In C++ the adjacency list is `vector<vector<int>> adj(n);` with `adj[u].push_back(v);`. In Java it is `List<List<Integer>> adj = new ArrayList<>();` filled with `n` empty `ArrayList`s. For a matrix of 10^4 by 10^4 booleans, C++ `vector<vector<bool>>` uses bits and fits, but a Python list of lists of ints would use hundreds of MB. Python programmers should stay with lists.
+### Common mistakes
+- Forgetting the mirror edge for an undirected graph. Your BFS will then miss half the connections.
+- Building `adj` with size n when labels go up to n (1-indexed). You get an `IndexError` on the last vertex.
+- Using an adjacency matrix for n = 10^5. It will run out of memory before your code even starts.
+### Practice
+1. Convert the edge list `[(1, 2), (2, 3), (3, 1)]` with 1-indexed vertices into an adjacency list of size 4. Hint: index 0 stays empty.
+2. Write `in_degrees(n, edges)` for a directed graph. Hint: `deg[v] += 1` for every `(u, v)`.
+3. Given an adjacency matrix, build the adjacency list. Hint: for every `u`, collect each `v` with `mat[u][v] == 1`; cost O(n^2).
+4. Why is "visit all edges" O(n + m) for an adjacency list and not just O(m)? Hint: we still loop over all n vertices, even those with no edges.
+Q What is the space used by an adjacency list for a graph with n vertices and m edges? | O(n + m) | O(n^2) | O(m^2) | O(n * m) | We store one list per vertex (n) and one entry per edge end (2m for undirected). | E
+Q Which representation gives an O(1) check for whether u and v are joined? | Adjacency matrix | Adjacency list of lists | Edge list | Sorted edge list scanned from the start | The matrix cell mat[u][v] can be read directly in constant time. | E
+Q What is wrong with mat = [[0] * n] * n in Python? | All rows are the same list object | It creates a 1D list | It is too slow to create | It only works for even n | Multiplying a list of lists copies references, so changing one row changes all rows. | M
+Q A graph has 1,00,000 vertices and 3,00,000 edges. Which storage should you choose for BFS? | Adjacency list | Adjacency matrix | Edge list scanned for every vertex | A 2D numpy array of size n by n | The graph is sparse; a list uses O(n + m) memory while a matrix needs 10^10 cells. | M
+Q For an undirected graph stored as an adjacency list, how many entries are stored in total across all lists? | 2m | m | n | n + m | Each edge u-v is stored twice, once in adj[u] and once in adj[v]. | M
+## Breadth-first search (BFS)
+**Breadth-first search** explores a graph in rings. First it visits the start vertex. Then every vertex one edge away. Then every vertex two edges away, and so on. Think of a stone dropped in a pond: the ripples spread outward one ring at a time. Because of this ring order, BFS finds the **shortest path in an unweighted graph**, measured in number of edges.
+### The idea in three rules
+1. Put the start vertex in a **queue** and mark it visited.
+2. Repeat: take the vertex at the front of the queue, look at each neighbour, and if a neighbour is not yet visited, mark it visited and add it to the back.
+3. Stop when the queue is empty.
+The queue is the key. A queue is first in, first out, so all vertices at distance d leave the queue before any vertex at distance d + 1. In Python use `collections.deque`, whose `popleft()` is O(1). A plain list's `pop(0)` is O(n) and makes BFS O(n^2) on big inputs.
+### Why mark when adding, not when removing
+We mark a vertex as visited **at the moment we put it in the queue**. If we waited until we took it out, the same vertex could be added many times by different neighbours. The answer would still be correct, but the queue could grow to O(m) entries and the code would slow down. Marking on push keeps each vertex in the queue at most once.
+### Clean code with distances and parents
+```
+from collections import deque
+
+def bfs(adj, start):
+    n = len(adj)
+    dist = [-1] * n  # -1 means not reached
+    parent = [-1] * n
+    dist[start] = 0
+    q = deque([start])
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in adj[u]:
+            if dist[v] == -1:  # not visited yet
+                dist[v] = dist[u] + 1
+                parent[v] = u
+                q.append(v)
+    return order, dist, parent
+
+def path_to(parent, target):
+    path = []
+    while target != -1:
+        path.append(target)
+        target = parent[target]
+    return path[::-1]
+
+edges = [(0, 1), (0, 2), (1, 3), (2, 4), (3, 5), (4, 5), (1, 4)]
+adj = [[] for _ in range(6)]
+for u, v in edges:
+    adj[u].append(v)
+    adj[v].append(u)
+order, dist, parent = bfs(adj, 0)
+print(order)
+#> [0, 1, 2, 3, 4, 5]
+print(dist)
+#> [0, 1, 1, 2, 2, 3]
+print(path_to(parent, 5))
+#> [0, 1, 3, 5]
+```
+Here the `dist` list doubles as the visited marker: `-1` means "not seen". This saves a separate `visited` list.
+### Dry run
+The adjacency lists are 0: [1, 2], 1: [0, 3, 4], 2: [0, 4], 3: [1, 5], 4: [2, 5, 1], 5: [3, 4].
+```diagram BFS from vertex 0, one row per popped vertex
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 55 32 Pop
+text 197 32 Neighbours checked
+text 391 32 Newly reached (dist)
+text 558 32 Queue after
+line 10 10 628 10
+text 55 66 0
+text 197 66 1, 2
+text 391 66 1 (1), 2 (1)
+text 558 66 [1, 2]
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 55 100 1
+text 197 100 0, 3, 4
+text 391 100 3 (2), 4 (2)
+text 558 100 [2, 3, 4]
+line 10 78 628 78
+text 55 134 2
+text 197 134 0, 4
+text 391 134 none
+text 558 134 [3, 4]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 55 168 3
+text 197 168 1, 5
+text 391 168 5 (3)
+text 558 168 [4, 5]
+line 10 146 628 146
+text 55 202 4
+text 197 202 2, 5, 1
+text 391 202 none
+text 558 202 [5]
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 55 236 5
+text 197 236 3, 4
+text 391 236 none
+text 558 236 []
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 100 10 100 248
+line 294 10 294 248
+line 487 10 487 248
+line 628 10 628 248
+```
+Vertex 5 was reached from 3, so `parent[5] = 3`. Following parents back from 5 gives 5, 3, 1, 0, and reversing gives the path 0, 1, 3, 5. There is another shortest path 0, 2, 4, 5 of the same length. BFS returns one of them, chosen by the order of the neighbour lists.
+### Complexity
+- **Time O(n + m):** every vertex enters the queue at most once (O(n)), and when it leaves we scan its adjacency list once. The total length of all lists is O(m). With an adjacency matrix the scan of each row costs O(n), so BFS becomes O(n^2).
+- **Space O(n):** for `dist`, `parent` and the queue.
+### Edge cases
+- Start vertex with no edges: the result is just `[start]`.
+- Unreachable vertices keep `dist = -1`. Always check this before printing a path.
+- Directed graph: the same code works; it follows arrows only.
+- Weighted edges: BFS is **wrong** for weighted shortest paths. Use Dijkstra (next module), or 0-1 BFS when weights are only 0 and 1.
+### Interview problem 1: shortest number of moves for a knight
+A knight stands on an 8 by 8 chessboard at a start square. Find the fewest knight moves to reach a target square. Each square is a vertex and each legal knight move is an edge. We never build the graph; we generate neighbours on the fly.
+```
+from collections import deque
+
+def knight_moves(start, target, size=8):
+    if start == target:
+        return 0
+    jumps = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
+    seen = {start}
+    q = deque([(start, 0)])
+    while q:
+        (r, c), d = q.popleft()
+        for dr, dc in jumps:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < size and 0 <= nc < size and (nr, nc) not in seen:
+                if (nr, nc) == target:
+                    return d + 1
+                seen.add((nr, nc))
+                q.append(((nr, nc), d + 1))
+    return -1
+
+print(knight_moves((0, 0), (7, 7)))
+#> 6
+print(knight_moves((0, 0), (1, 2)))
+#> 1
+```
+Time O(size^2) because each square is processed once with 8 neighbours. Space O(size^2).
+### Interview problem 2: word transformation ladder
+You get a start word, an end word and a dictionary. In one step you may change exactly one letter, and every middle word must be in the dictionary. Find the number of words in the shortest chain from start to end (0 if impossible). This is a well-known interview problem.
+Approach: words are vertices; two words are adjacent if they differ in one letter. Instead of comparing every pair (O(N^2 L)), we try all 26 letters at every position of the current word and check the set.
+```
+from collections import deque
+from string import ascii_lowercase
+
+def ladder_length(begin, end, words):
+    words = set(words)
+    if end not in words:
+        return 0
+    q = deque([(begin, 1)])
+    seen = {begin}
+    while q:
+        w, steps = q.popleft()
+        if w == end:
+            return steps
+        for i in range(len(w)):
+            for ch in ascii_lowercase:
+                nxt = w[:i] + ch + w[i + 1:]
+                if nxt in words and nxt not in seen:
+                    seen.add(nxt)
+                    q.append((nxt, steps + 1))
+    return 0
+
+print(ladder_length("cold", "warm", ["cord", "card", "ward", "warm", "word", "worm", "wore"]))
+#> 5
+```
+The chain is cold, cord, card, ward, warm. Time O(N * L * 26 * L): N words, each with L positions and 26 letters, and building each new string costs O(L). Space O(N * L).
+### Interview problem 3: people within k steps
+In a friendship graph, list everyone at distance exactly k from a given person (k = 2 gives "friends of friends" for suggestions). Run BFS but process the queue **level by level**: note the queue length at the start of each level and pop exactly that many.
+```
+from collections import deque
+
+def at_distance(adj, start, k):
+    seen = {start}
+    q = deque([start])
+    level = 0
+    while q and level < k:
+        for _ in range(len(q)):  # one full ring
+            u = q.popleft()
+            for v in adj[u]:
+                if v not in seen:
+                    seen.add(v)
+                    q.append(v)
+        level += 1
+    return sorted(q) if level == k else []
+
+adj = [[1, 2], [0, 3, 4], [0, 4], [1, 5], [2, 5, 1], [3, 4]]
+print(at_distance(adj, 0, 2))
+#> [3, 4]
+```
+This level-by-level pattern appears again and again: tree level order, rotting oranges, and minimum generations problems.
+### Where BFS is used in real work
+Web crawlers visit pages ring by ring from a seed list. Social networks compute degrees of separation. Garbage collectors in some runtimes mark reachable objects with a BFS-like sweep. In AI, BFS is the simplest uninformed search, and A* search is BFS with a priority queue and a heuristic.
+### C++ and Java notes
+C++ uses `std::queue<int>` with `push`, `front` and `pop`. Java uses `ArrayDeque<Integer>` with `offer` and `poll`. Avoid Java's `LinkedList` as a queue in tight loops; `ArrayDeque` is usually faster.
+### Practice
+1. Modify `bfs` to stop early as soon as a target vertex is reached. Hint: return when `v == target` inside the neighbour loop.
+2. Find the number of shortest paths from 0 to every vertex. Hint: keep `ways[v]`; when `dist[v] == dist[u] + 1` add `ways[u]` to `ways[v]`.
+3. On a directed graph, find all vertices that can reach vertex t. Hint: reverse every edge, then BFS from t.
+4. Why does BFS fail for weighted graphs? Draw a graph where the path with fewer edges is longer in km.
+Q Which data structure makes BFS visit vertices in increasing order of distance? | A FIFO queue | A stack | A min-heap of vertex labels | A sorted list of vertices | FIFO order ensures every vertex at distance d leaves before any at distance d + 1. | E
+Q What is the time complexity of BFS with an adjacency list? | O(n + m) | O(n^2) | O(m log n) | O(n * m) | Each vertex is queued once and each adjacency list is scanned once. | E
+Q Why should a vertex be marked visited when it is added to the queue? | So it is never added twice | So BFS becomes a DFS | To make the path longer | Because deque requires it | Marking on push stops several neighbours from queueing the same vertex. | M
+Q Why is list.pop(0) a poor choice for the BFS queue? | It is O(n) per call | It removes the last item | It raises an error on empty lists only in BFS | It sorts the list | Removing from the front of a Python list shifts all other items. | M
+Q BFS finds shortest paths correctly in which kind of graph? | Unweighted graphs | Graphs with any positive weights | Graphs with negative weights | Only trees | BFS counts edges, so it is correct only when every edge has the same cost. | M
+Q In the level-by-level BFS pattern, why do we store len(q) before the inner loop? | The queue grows while we process the current level | deque has no len function | To sort the queue | To reverse the order of the level | New vertices added during the loop belong to the next level and must not be counted now. | H
+## Depth-first search (DFS)
+**Depth-first search** goes as deep as possible before turning back. From a vertex it jumps to an unvisited neighbour, then to that one's unvisited neighbour, and so on. When it reaches a dead end it **backtracks** to the last vertex that still has an unvisited neighbour. Think of walking through a maze with one hand on the wall: you follow one corridor to its end before trying the next.
+### Recursive DFS
+Recursion gives DFS almost for free, because the call stack remembers where to come back to.
+```
+def dfs_recursive(adj, start):
+    visited = [False] * len(adj)
+    order = []
+
+    def go(u):
+        visited[u] = True
+        order.append(u)
+        for v in adj[u]:
+            if not visited[v]:
+                go(v)
+
+    go(start)
+    return order
+
+adj = [[1, 2], [0, 3, 4], [0, 4], [1, 5], [2, 5, 1], [3, 4]]
+print(dfs_recursive(adj, 0))
+#> [0, 1, 3, 5, 4, 2]
+```
+### Dry run
+```diagram Recursive DFS from 0 on the same six-vertex graph
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 43 32 Step
+text 165 32 Call stack (top at right)
+text 385 32 Action
+text 572 32 Order so far
+line 10 10 628 10
+text 43 66 1
+text 165 66 0
+text 385 66 visit 0, first unvisited neighbour is 1
+text 572 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 43 100 2
+text 165 100 0, 1
+text 385 100 visit 1, skip 0, go to 3
+text 572 100 0 1
+line 10 78 628 78
+text 43 134 3
+text 165 134 0, 1, 3
+text 385 134 visit 3, skip 1, go to 5
+text 572 134 0 1 3
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 43 168 4
+text 165 168 0, 1, 3, 5
+text 385 168 visit 5, skip 3, go to 4
+text 572 168 0 1 3 5
+line 10 146 628 146
+text 43 202 5
+text 165 202 0, 1, 3, 5, 4
+text 385 202 visit 4, go to 2
+text 572 202 0 1 3 5 4
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 43 236 6
+text 165 236 0, 1, 3, 5, 4, 2
+text 385 236 visit 2, both neighbours seen, return
+text 572 236 0 1 3 5 4 2
+line 10 214 628 214
+text 43 270 7
+text 165 270 0, 1, 3, 5, 4
+text 385 270 5 and 1 seen, return
+text 572 270 same
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 43 304 8
+text 165 304 back to 0
+text 385 304 everything visited, done
+text 572 304 0 1 3 5 4 2
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 75 10 75 316
+line 254 10 254 316
+line 516 10 516 316
+line 628 10 628 316
+```
+Compare with BFS order `[0, 1, 2, 3, 4, 5]`. BFS reached 2 second; DFS reached it last, through a long detour 0, 1, 3, 5, 4, 2. This is why DFS does **not** give shortest paths.
+### Iterative DFS with an explicit stack
+Python's default recursion limit is about 1000 frames. A path-shaped graph with 10^5 vertices will raise `RecursionError`. Raising the limit with `sys.setrecursionlimit` helps a little, but very deep recursion can still crash the interpreter. In contests and production code, prefer an explicit stack.
+```
+def dfs_iterative(adj, start):
+    visited = [False] * len(adj)
+    order = []
+    stack = [start]
+    while stack:
+        u = stack.pop()
+        if visited[u]:
+            continue  # a stale copy, already handled
+        visited[u] = True
+        order.append(u)
+        for v in reversed(adj[u]):  # reversed so the first neighbour is popped first
+            if not visited[v]:
+                stack.append(v)
+    return order
+
+adj = [[1, 2], [0, 3, 4], [0, 4], [1, 5], [2, 5, 1], [3, 4]]
+print(dfs_iterative(adj, 0))
+#> [0, 1, 3, 5, 4, 2]
+```
+Notice the difference from BFS: here we mark a vertex when we **pop** it, not when we push it. A vertex may sit in the stack several times, and the `continue` line skips stale copies. If we marked on push, the visiting order would no longer match recursive DFS. Pushing neighbours in reverse makes the order identical to the recursive version, which helps when a problem asks for a specific order.
+### Entry and exit times
+Many advanced algorithms need to know when DFS **enters** a vertex and when it **finishes** it (all descendants done). We keep a global clock.
+```
+def dfs_times(adj, start):
+    n = len(adj)
+    tin, tout = [-1] * n, [-1] * n
+    clock = 0
+
+    def go(u):
+        nonlocal clock
+        tin[u] = clock
+        clock += 1
+        for v in adj[u]:
+            if tin[v] == -1:
+                go(v)
+        tout[u] = clock
+        clock += 1
+
+    go(start)
+    return tin, tout
+
+adj = [[1, 2], [0, 3, 4], [0, 4], [1, 5], [2, 5, 1], [3, 4]]
+tin, tout = dfs_times(adj, 0)
+print(tin)
+#> [0, 1, 5, 2, 4, 3]
+print(tout)
+#> [11, 10, 6, 9, 7, 8]
+```
+In the DFS tree, u is an ancestor of v exactly when `tin[u] < tin[v]` and `tout[v] < tout[u]`. Exit times are the base of the DFS topological sort later in this module.
+### Complexity
+Time O(n + m) for the same reason as BFS: each vertex is visited once and each adjacency list is scanned once. Space O(n) for `visited`, plus the recursion depth or stack size, which can be O(n) for a long path (and O(m) for the iterative stack with stale copies).
+### BFS or DFS?
+```diagram Choosing between BFS and DFS
+size 321
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 119 32 Need
+text 293 32 Use
+text 494 32 Reason
+line 10 10 629 10
+text 119 66 Shortest path, unweighted
+text 293 66 BFS
+text 494 66 rings give the distance in edges
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 119 100 Visit everything, any order
+text 293 100 either
+text 494 100 both are O(n + m)
+line 10 78 629 78
+text 119 134 Cycle detection in a directed
+text 119 155 graph
+text 293 145 DFS
+text 494 145 needs the current path (colours)
+line 10 112 629 112
+curve cream fill M10,167 L629,167 L629,222 L10,222 Z
+text 119 200 Topological order
+text 293 200 either
+text 494 189 Kahn uses BFS, the other uses DFS exit
+text 494 210 times
+line 10 167 629 167
+text 119 255 Very deep graph in Python
+text 293 244 BFS or iterative
+text 293 265 DFS
+text 494 255 avoids the recursion limit
+line 10 222 629 222
+curve cream fill M10,277 L629,277 L629,311 L10,311 Z
+text 119 299 All paths or backtracking
+text 293 299 DFS
+text 494 299 it naturally builds one path at a time
+line 10 277 629 277
+line 10 311 629 311
+line 10 10 10 311
+line 227 10 227 311
+line 359 10 359 311
+line 629 10 629 311
+```
+### Interview problem 1: is there a path?
+Given an undirected graph with n vertices as an edge list, and two vertices s and t, report whether a path joins them.
+```
+def has_path(n, edges, s, t):
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    seen = [False] * n
+    stack = [s]
+    seen[s] = True
+    while stack:
+        u = stack.pop()
+        if u == t:
+            return True
+        for v in adj[u]:
+            if not seen[v]:
+                seen[v] = True
+                stack.append(v)
+    return False
+
+print(has_path(6, [(0, 1), (1, 2), (3, 4)], 0, 2))
+#> True
+print(has_path(6, [(0, 1), (1, 2), (3, 4)], 0, 4))
+#> False
+```
+Here we marked on push, since we only care about reachability, not the exact DFS order. Time O(n + m), space O(n).
+### Interview problem 2: all paths from source to target in a DAG
+Given a DAG as an adjacency list, list every path from vertex 0 to vertex n - 1. Because there is no cycle, we do not need a visited array; we just backtrack.
+```
+def all_paths(adj):
+    target = len(adj) - 1
+    result, path = [], [0]
+
+    def go(u):
+        if u == target:
+            result.append(path[:])  # copy, since path keeps changing
+            return
+        for v in adj[u]:
+            path.append(v)
+            go(v)
+            path.pop()  # undo the choice
+
+    go(0)
+    return result
+
+print(all_paths([[1, 2], [3], [3], []]))
+#> [[0, 1, 3], [0, 2, 3]]
+```
+Time is O(2^n * n) in the worst case, because a DAG can have exponentially many paths and each costs O(n) to copy. Nothing faster is possible when you must print them all.
+### Interview problem 3: copy a graph
+Given a dictionary graph where each key maps to a list of neighbour keys, return a deep copy that shares no list objects with the original. The trick is a map from old to new so that each vertex is created once, even with cycles.
+```
+def clone(graph):
+    copy = {}
+
+    def go(u):
+        if u in copy:
+            return
+        copy[u] = []
+        for v in graph[u]:
+            go(v)
+            copy[u].append(v)
+
+    for u in graph:
+        go(u)
+    return copy
+
+g = {"a": ["b"], "b": ["a", "c"], "c": []}
+h = clone(g)
+print(h == g, h["b"] is g["b"])
+#> True False
+```
+In the object version of this problem (node objects with a `neighbors` list), the map goes from old node to new node, and the same visited-map idea stops infinite loops on cycles.
+### Practice
+1. Write iterative DFS that also records `parent[v]`, and print the DFS tree edges.
+2. Count the number of vertices reachable from s in a directed graph. Hint: length of DFS order.
+3. Explain why marking on push in iterative DFS can change the visiting order. Try it on the six-vertex graph.
+4. Using `tin` and `tout`, answer "is 1 an ancestor of 2 in the DFS tree?" for the example. Hint: tin[1]=1 < tin[2]=5 and tout[2]=6 < tout[1]=10, so yes.
+Q What does DFS use to remember where to return after a dead end? | A stack, either the call stack or an explicit one | A FIFO queue | A hash map of distances | A priority queue | Backtracking means returning to the most recent vertex, which is last in, first out. | E
+Q Why can recursive DFS fail in Python on a path of 1,00,000 vertices? | It exceeds the recursion limit | DFS cannot handle paths | Python lists cannot hold that many items | The adjacency list becomes a matrix | Each vertex adds a call frame, and the default limit is about 1000 frames. | M
+Q Does DFS from s always find the shortest path to t in an unweighted graph? | No | Yes, always | Only in directed graphs | Only when the graph is dense | DFS may take a long detour first, as the dry run reached vertex 2 last. | E
+Q In the iterative DFS shown, why is the vertex marked when popped rather than when pushed? | To match the visiting order of recursive DFS | To make it run in O(n^2) | Because stacks cannot hold duplicates | To find shortest paths | A vertex can be pushed by several neighbours; visiting it only on pop follows true depth-first order. | H
+Q In a DFS tree, u is an ancestor of v when which condition holds? | tin[u] < tin[v] and tout[v] < tout[u] | tin[u] > tin[v] | tout[u] < tout[v] | tin[u] equals tin[v] | An ancestor is entered before and finished after every vertex in its subtree. | H
+## Connected components
+An undirected graph often falls into separate pieces. Each piece is a **connected component**: a group of vertices where every pair is joined by some path, and no vertex outside the group is joined to any vertex inside. Counting and labelling components is one of the most common graph tasks.
+### The idea
+Loop over all vertices. Whenever you find a vertex that is not yet visited, it must belong to a new component. Start a BFS or DFS from it; everything that traversal reaches is that component. Give all of them the same label. Continue the outer loop.
+```
+from collections import deque
+
+def components(n, edges):
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    comp = [-1] * n  # comp[v] = label of v's component
+    count = 0
+    for s in range(n):
+        if comp[s] != -1:
+            continue
+        comp[s] = count
+        q = deque([s])
+        while q:
+            u = q.popleft()
+            for v in adj[u]:
+                if comp[v] == -1:
+                    comp[v] = count
+                    q.append(v)
+        count += 1
+    return count, comp
+
+count, comp = components(7, [(0, 1), (0, 2), (1, 3), (2, 3), (4, 5)])
+print(count)
+#> 3
+print(comp)
+#> [0, 0, 0, 0, 1, 1, 2]
+```
+### Dry run
+```diagram Outer loop of components on 7 vertices
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 56 32 s
+text 184 32 Already labelled?
+text 381 32 Action
+text 562 32 Labels after
+line 10 10 628 10
+text 56 66 0
+text 184 66 no
+text 381 66 BFS reaches 0, 1, 2, 3, label 0
+text 562 66 0 0 0 0 - - -
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 56 100 1, 2, 3
+text 184 100 yes
+text 381 100 skip
+text 562 100 same
+line 10 78 628 78
+text 56 134 4
+text 184 134 no
+text 381 134 BFS reaches 4, 5, label 1
+text 562 134 0 0 0 0 1 1 -
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 56 168 5
+text 184 168 yes
+text 381 168 skip
+text 562 168 same
+line 10 146 628 146
+text 56 202 6
+text 184 202 no
+text 381 202 BFS reaches only 6, label 2
+text 562 202 0 0 0 0 1 1 2
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 101 10 101 214
+line 266 10 266 214
+line 496 10 496 214
+line 628 10 628 214
+```
+### Complexity
+The outer loop runs n times. Across all the inner BFS runs, every vertex is queued once and every edge is looked at twice. So the total is **O(n + m)**, not O(n * (n + m)). Beginners often think the nested loop makes it quadratic; it does not, because each inner BFS works only on unvisited vertices.
+### Edge cases
+- Isolated vertices are components of size 1. Forgetting them is the most common bug, and it happens when people build the graph only from vertices that appear in edges.
+- A graph with no edges has n components.
+- For a **directed** graph, "components" usually means **weakly connected** (ignore direction) unless the problem says **strongly connected** (every vertex reaches every other along arrows). Strongly connected components need Kosaraju or Tarjan, covered in a later module.
+### Interview problem 1: number of provinces
+You are given an n by n matrix where `m[i][j] = 1` means city i and city j are directly linked (the matrix is symmetric). A province is a group of cities linked directly or through others. Count the provinces. This is components on an adjacency matrix, so the cost is O(n^2).
+```
+def provinces(m):
+    n = len(m)
+    seen = [False] * n
+    count = 0
+    for s in range(n):
+        if seen[s]:
+            continue
+        count += 1
+        stack = [s]
+        seen[s] = True
+        while stack:
+            u = stack.pop()
+            for v in range(n):
+                if m[u][v] == 1 and not seen[v]:
+                    seen[v] = True
+                    stack.append(v)
+    return count
+
+print(provinces([[1, 1, 0], [1, 1, 0], [0, 0, 1]]))
+#> 2
+```
+### Interview problem 2: minimum cables to join a network
+There are n computers and a list of cables. You may unplug any cable and use it elsewhere. Find the fewest moves to connect every computer, or -1 if there are not enough cables. Two facts solve it: connecting n computers needs at least n - 1 cables, and if there are c components, we need exactly c - 1 moves (each move joins two components using a spare cable from inside a cycle).
+```
+def min_moves(n, cables):
+    if len(cables) < n - 1:
+        return -1
+    count, _ = components(n, cables)
+    return count - 1
+
+print(min_moves(4, [(0, 1), (0, 2), (1, 2)]))
+#> 1
+print(min_moves(6, [(0, 1), (0, 2), (0, 3), (1, 2)]))
+#> -1
+```
+Time O(n + m). The insight, not the code, is what the interviewer is checking.
+### Interview problem 3: size of the largest group
+Return the size of the largest component. Use `collections.Counter` on the labels.
+```
+from collections import Counter
+
+count, comp = components(7, [(0, 1), (0, 2), (1, 3), (2, 3), (4, 5)])
+print(max(Counter(comp).values()))
+#> 4
+```
+### Where it is used
+Image processing labels connected regions of pixels (the same idea as the islands problem in the next lesson). Fraud teams link accounts that share a phone number or device and look at the components. In clustering, single-linkage clustering at a distance threshold gives exactly the connected components of the "closer than threshold" graph.
+### Practice
+1. Return the components as lists of vertices instead of labels. Hint: append to `groups[count]` inside the BFS.
+2. Can a graph with 10 vertices and 3 edges be connected? Hint: it needs at least 9 edges.
+3. Count components where every vertex has even degree. Hint: label first, then check degrees per label.
+4. Given a list of pairs of equal strings ("a == b"), group the strings into classes. Hint: strings are vertices; use a dict adjacency list.
+Q What is the time to find all connected components with BFS on an adjacency list? | O(n + m) | O(n^2 + m) | O(n * m) | O(m log n) | Each vertex is processed by exactly one inner BFS, and each edge is seen twice overall. | M
+Q A graph has 8 vertices and no edges. How many components does it have? | 8 | 1 | 0 | 7 | Each isolated vertex is its own component. | E
+Q A network of n computers has c components and enough cables. How many cable moves join everything? | c - 1 | c | n - c | n - 1 | Each move can join two components, and c components need c - 1 joins. | M
+Q For a directed graph, what do we call groups where every vertex reaches every other along arrows? | Strongly connected components | Weakly connected components | Bipartite parts | Spanning trees | Strong connectivity respects direction; weak connectivity ignores it. | M
+## Grid graphs: islands, flood fill and multi-source BFS
+Many problems hide a graph inside a 2D grid. Each cell is a vertex. Each cell is joined to its 4 neighbours (up, down, left, right), or 8 neighbours if diagonals count. We never build an adjacency list; we compute neighbours using a list of direction offsets. For a grid of R rows and C columns, n = R * C and m is at most 4 * R * C, so BFS and DFS cost **O(R * C)**.
+### The neighbour pattern
+```
+DIRS = [(-1, 0), (1, 0), (0, -1), (0, 1)]  # up, down, left, right
+
+def neighbours(r, c, R, C):
+    for dr, dc in DIRS:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < R and 0 <= nc < C:  # stay inside the grid
+            yield nr, nc
+
+print(list(neighbours(0, 0, 3, 3)))
+#> [(1, 0), (0, 1)]
+```
+The bounds check must come **before** reading `grid[nr][nc]`. In Python a negative index like `grid[-1]` does not fail; it silently reads the last row. That bug gives wrong answers with no error message.
+### Interview problem 1: counting islands
+A grid has '1' for land and '0' for water. An island is a group of land cells joined up, down, left or right. Count the islands. It is exactly connected components on the grid.
+```
+from collections import deque
+
+def count_islands(grid):
+    R, C = len(grid), len(grid[0])
+    seen = [[False] * C for _ in range(R)]
+    islands = 0
+    for r in range(R):
+        for c in range(C):
+            if grid[r][c] == "1" and not seen[r][c]:
+                islands += 1
+                seen[r][c] = True
+                q = deque([(r, c)])
+                while q:
+                    x, y = q.popleft()
+                    for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < R and 0 <= ny < C and grid[nx][ny] == "1" and not seen[nx][ny]:
+                            seen[nx][ny] = True
+                            q.append((nx, ny))
+    return islands
+
+grid = ["11000",
+        "11010",
+        "00011",
+        "10000"]
+print(count_islands(grid))
+#> 3
+```
+```diagram The grid above: three islands, each in its own colour
+size 230
+curve sky fill M150,10 L190,10 L190,50 L150,50 Z
+curve sky fill M190,10 L230,10 L230,50 L190,50 Z
+curve sky fill M150,50 L190,50 L190,90 L150,90 Z
+curve sky fill M190,50 L230,50 L230,90 L190,90 Z
+curve mint fill M270,50 L310,50 L310,90 L270,90 Z
+curve mint fill M270,90 L310,90 L310,130 L270,130 Z
+curve mint fill M310,90 L350,90 L350,130 L310,130 Z
+curve pink fill M150,130 L190,130 L190,170 L150,170 Z
+line 150 10 350 10
+line 150 50 350 50
+line 150 90 350 90
+line 150 130 350 130
+line 150 170 350 170
+line 150 10 150 170
+line 190 10 190 170
+line 230 10 230 170
+line 270 10 270 170
+line 310 10 310 170
+line 350 10 350 170
+text 390 34 start 1 = land, 0 = water
+text 390 70 start island 1: four cells
+text 390 110 start island 2: three cells
+text 390 150 start island 3: one cell
+text 250 200 the grid has 4 rows and 5 columns
+```
+Time O(R * C), space O(R * C) for `seen`. If you may change the input, you can mark land as '0' when visited and skip the `seen` grid, but say so to the interviewer, because changing input is not always allowed. Python strings are immutable, so you would first convert each row to a list.
+### Interview problem 2: flood fill
+Given an image as a grid of colour numbers, a start cell and a new colour, repaint the start cell and every cell connected to it through cells of the **same original colour**. This is how the paint-bucket tool in image editors works.
+```
+def flood_fill(img, sr, sc, new):
+    old = img[sr][sc]
+    if old == new:
+        return img  # without this, the loop below never ends
+    R, C = len(img), len(img[0])
+    stack = [(sr, sc)]
+    img[sr][sc] = new
+    while stack:
+        r, c = stack.pop()
+        for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < R and 0 <= nc < C and img[nr][nc] == old:
+                img[nr][nc] = new  # the new colour is our visited mark
+                stack.append((nr, nc))
+    return img
+
+img = [[1, 1, 1], [1, 1, 0], [1, 0, 1]]
+print(flood_fill(img, 1, 1, 2))
+#> [[2, 2, 2], [2, 2, 0], [2, 0, 1]]
+```
+The bottom-right 1 is not repainted because it touches the region only diagonally. The early return when `old == new` is the classic trap: without it, every repainted cell still equals `old`, so cells get pushed forever.
+### Multi-source BFS
+Sometimes the spreading starts from **many cells at once**: fire from several sources, or rotting fruit that infects neighbours every minute. Put **all** sources in the queue at distance 0 before the loop starts. BFS then computes, for every cell, the distance to the **nearest** source, in one O(R * C) pass. Running a separate BFS from each source would cost O(sources * R * C).
+### Interview problem 3: minutes until all fruit rots
+Each cell is 0 (empty), 1 (fresh) or 2 (rotten). Every minute, fresh fruit next to rotten fruit becomes rotten. Return the minutes until nothing fresh remains, or -1 if some fruit can never rot.
+```
+from collections import deque
+
+def minutes_to_rot(grid):
+    R, C = len(grid), len(grid[0])
+    q = deque()
+    fresh = 0
+    for r in range(R):
+        for c in range(C):
+            if grid[r][c] == 2:
+                q.append((r, c, 0))  # every rotten cell is a source
+            elif grid[r][c] == 1:
+                fresh += 1
+    minutes = 0
+    while q:
+        r, c, t = q.popleft()
+        minutes = max(minutes, t)
+        for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < R and 0 <= nc < C and grid[nr][nc] == 1:
+                grid[nr][nc] = 2
+                fresh -= 1
+                q.append((nr, nc, t + 1))
+    return minutes if fresh == 0 else -1
+
+print(minutes_to_rot([[2, 1, 1], [1, 1, 0], [0, 1, 1]]))
+#> 4
+print(minutes_to_rot([[2, 1, 1], [0, 1, 1], [1, 0, 1]]))
+#> -1
+```
+```diagram Multi-source BFS rings for the first grid (minute at which each cell rots)
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 82 32 Row
+text 239 32 Col 0
+text 397 32 Col 1
+text 549 32 Col 2
+line 10 10 628 10
+text 82 66 0
+text 239 66 0 (start)
+text 397 66 1
+text 549 66 2
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 82 100 1
+text 239 100 1
+text 397 100 2
+text 549 100 empty
+line 10 78 628 78
+text 82 134 2
+text 239 134 empty
+text 397 134 3
+text 549 134 4
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 154 10 154 146
+line 323 10 323 146
+line 470 10 470 146
+line 628 10 628 146
+```
+In the second grid, the fruit at row 2, column 0 has only empty or out-of-grid neighbours, so it never rots and the answer is -1.
+### Interview problem 4: distance to the nearest zero
+For a 0/1 matrix, return a matrix with each cell's distance (in steps) to the nearest 0. Multi-source BFS from all zeros at once.
+```
+from collections import deque
+
+def nearest_zero(mat):
+    R, C = len(mat), len(mat[0])
+    dist = [[-1] * C for _ in range(R)]
+    q = deque()
+    for r in range(R):
+        for c in range(C):
+            if mat[r][c] == 0:
+                dist[r][c] = 0
+                q.append((r, c))
+    while q:
+        r, c = q.popleft()
+        for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < R and 0 <= nc < C and dist[nr][nc] == -1:
+                dist[nr][nc] = dist[r][c] + 1
+                q.append((nr, nc))
+    return dist
+
+print(nearest_zero([[0, 0, 0], [0, 1, 0], [1, 1, 1]]))
+#> [[0, 0, 0], [0, 1, 0], [1, 2, 1]]
+```
+### Where grids appear in real work
+Robots and game characters plan moves on occupancy grids. In computer vision, connected-component labelling on a binary mask counts objects such as cells under a microscope or cars in a segmentation output. Distance transforms (problem 4) are used to build features for segmentation models.
+### Common mistakes
+- Reading `grid[nr][nc]` before the bounds check (negative indices wrap around in Python).
+- Using `[[False] * C] * R` for the seen grid, which shares one row.
+- Mixing up rows and columns when the grid is not square. Name them `r` and `c` consistently.
+- Using DFS recursion on a 1000 by 1000 grid. One big island means a million nested calls. Use BFS or an explicit stack.
+### Practice
+1. Return the area of the largest island. Hint: count cells inside each BFS.
+2. Count islands with 8-direction connectivity. Hint: add the four diagonal offsets.
+3. In a maze grid with walls '#', find the shortest path length from 'S' to 'E'. Hint: single-source BFS with distances.
+4. Capture regions: flip every 'O' region that does not touch the border into 'X'. Hint: flood fill from all border 'O' cells first, then flip the rest.
+5. Count closed islands (land groups that do not touch the border). Hint: run the island BFS and note if any cell is on the edge.
+Q What is the time complexity of counting islands in an R by C grid? | O(R * C) | O((R * C)^2) | O(R + C) | O(R * C * log(R * C)) | Each cell is visited once and has at most four neighbours. | E
+Q In flood fill, what goes wrong if the new colour equals the old colour and there is no early return? | The loop never ends | Nothing changes and it returns quickly | Only the start cell changes | It raises an IndexError | Repainted cells still match the old colour, so they are pushed again and again. | M
+Q Why is multi-source BFS faster than running BFS from every source? | It finds every nearest distance in one pass | It skips the queue entirely | It uses a stack instead | It only visits the sources | All sources start at distance 0, so a single O(R * C) BFS gives distance to the nearest one. | M
+Q Why must the bounds check come before reading grid[nr][nc] in Python? | Negative indices silently read from the other end | Python lists have no index -1 | It is only a style rule | Reading out of range is always allowed | grid[-1] gives the last row, so a missing check gives wrong answers without an error. | M
+Q In the rotting fruit problem, when is the answer -1? | Some fresh fruit is still left after BFS ends | The grid has an empty cell | There is more than one rotten fruit | The grid is not square | If BFS cannot reach a fresh cell, that fruit never rots. | E
+## Cycle detection in undirected and directed graphs
+A **cycle** is a path that comes back to where it started. Detecting cycles answers practical questions: does this set of roads contain a loop, can these tasks be ordered, will this spreadsheet formula recalculate forever? The method is different for undirected and directed graphs, and mixing them up is a classic interview error.
+### Undirected graphs: the parent trick
+Run DFS. When we stand at u and see a neighbour v that is **already visited**, there are two cases. If v is the vertex we just came from (the parent of u), that is the same edge seen from the other side, not a cycle. If v is any other visited vertex, we have found a second route to v, so there is a cycle.
+```
+def has_cycle_undirected(n, edges):
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    seen = [False] * n
+    for s in range(n):  # every component
+        if seen[s]:
+            continue
+        seen[s] = True
+        stack = [(s, -1)]  # (vertex, parent)
+        while stack:
+            u, par = stack.pop()
+            for v in adj[u]:
+                if not seen[v]:
+                    seen[v] = True
+                    stack.append((v, u))
+                elif v != par:
+                    return True
+    return False
+
+print(has_cycle_undirected(4, [(0, 1), (1, 2), (2, 3)]))
+#> False
+print(has_cycle_undirected(4, [(0, 1), (1, 2), (2, 0), (2, 3)]))
+#> True
+```
+Why is this correct even with an iterative stack? In this code a vertex is marked when it is pushed, and each pushed vertex gets exactly one parent, the vertex that discovered it. So the visited vertices form a forest of discovery edges. Any edge from u to a visited vertex other than u's parent is an extra edge inside one component, and a tree plus one extra edge always has a cycle.
+### Dry run on the triangle 0-1-2 plus 2-3
+```diagram Iterative cycle check, undirected, from vertex 0
+size 122
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 74 32 Pop (u, parent)
+text 207 32 Neighbours of u
+text 399 32 Action
+text 575 32 Stack after
+line 10 10 629 10
+text 74 66 (0, -1)
+text 207 66 1, 2
+text 399 66 push (1, 0) and (2, 0)
+text 575 66 (1,0) (2,0)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 74 100 (2, 0)
+text 207 100 1, 0, 3
+text 399 100 1 already seen and not the parent
+text 575 100 cycle found
+line 10 78 629 78
+line 10 112 629 112
+line 10 10 10 112
+line 138 10 138 112
+line 276 10 276 112
+line 521 10 521 112
+line 629 10 629 112
+```
+At vertex 2, neighbour 1 was marked when 0 pushed it, and 1 is not 2's parent, so the edge 2-1 closes the loop 0-1-2-0.
+### A careful note on multi-edges
+If the input can contain the same edge twice (0-1 listed two times), the parent test treats the second copy as "just the parent" and misses a real 2-edge cycle. If the problem allows parallel edges and counts them as a cycle, track the **edge id** you came in on instead of the parent vertex. Union-find (a later module) also handles this cleanly: for each edge, if both ends already have the same root, the edge closes a cycle.
+### Directed graphs: three colours
+The parent trick fails for directed graphs. Look at edges 0 to 1, 0 to 2, 1 to 2. Vertex 2 is reached twice, but there is no directed cycle, because you cannot go from 2 back to 0. We need to know whether the visited vertex is **on the current DFS path**. We use three colours:
+- **WHITE (0):** not visited yet.
+- **GREY (1):** on the current recursion path; we entered it but have not finished.
+- **BLACK (2):** finished; all its descendants are explored.
+An edge u to v with v GREY is a **back edge**: it points to an ancestor on the current path, so there is a cycle. An edge to a BLACK vertex is harmless.
+```
+def has_cycle_directed(n, edges):
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+    color = [0] * n  # 0 white, 1 grey, 2 black
+
+    def go(u):
+        color[u] = 1
+        for v in adj[u]:
+            if color[v] == 1:
+                return True  # back edge
+            if color[v] == 0 and go(v):
+                return True
+        color[u] = 2
+        return False
+
+    return any(color[s] == 0 and go(s) for s in range(n))
+
+print(has_cycle_directed(3, [(0, 1), (0, 2), (1, 2)]))
+#> False
+print(has_cycle_directed(3, [(0, 1), (1, 2), (2, 0)]))
+#> True
+```
+```diagram Colours during DFS on 0 to 1, 0 to 2, 1 to 2
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 77 32 Step
+text 279 32 Event
+text 521 32 Colours of 0, 1, 2
+line 10 10 628 10
+text 77 66 1
+text 279 66 enter 0
+text 521 66 grey, white, white
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 77 100 2
+text 279 100 enter 1
+text 521 100 grey, grey, white
+line 10 78 628 78
+text 77 134 3
+text 279 134 enter 2 from 1
+text 521 134 grey, grey, grey
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 77 168 4
+text 279 168 finish 2 (no out-edges)
+text 521 168 grey, grey, black
+line 10 146 628 146
+text 77 202 5
+text 279 202 finish 1
+text 521 202 grey, black, black
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 77 236 6
+text 279 236 edge 0 to 2: 2 is black, fine
+text 521 236 grey, black, black
+line 10 214 628 214
+text 77 270 7
+text 279 270 finish 0, no cycle
+text 521 270 black, black, black
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 144 10 144 282
+line 413 10 413 282
+line 628 10 628 282
+```
+### An iterative three-colour version
+For deep graphs, we simulate the recursion. Each stack entry holds a vertex and the index of the next neighbour to try. When all neighbours are tried, the vertex turns black.
+```
+def has_cycle_directed_iter(n, adj):
+    color = [0] * n
+    for s in range(n):
+        if color[s]:
+            continue
+        stack = [(s, 0)]
+        color[s] = 1
+        while stack:
+            u, i = stack[-1]
+            if i < len(adj[u]):
+                stack[-1] = (u, i + 1)  # next time, try the next neighbour
+                v = adj[u][i]
+                if color[v] == 1:
+                    return True
+                if color[v] == 0:
+                    color[v] = 1
+                    stack.append((v, 0))
+            else:
+                color[u] = 2
+                stack.pop()
+    return False
+
+print(has_cycle_directed_iter(4, [[1], [2], [3], [1]]))
+#> True
+```
+This "stack of (vertex, next index)" pattern is worth memorising. It also gives exact entry and exit times without recursion.
+### Complexity
+Both methods are O(n + m) time and O(n) extra space.
+### Interview problem: find the vertices on a directed cycle
+Return one directed cycle as a list of vertices, or an empty list. Keep `parent` links; when a back edge u to v is found, walk parents from u back to v.
+```
+def find_cycle(n, adj):
+    color = [0] * n
+    parent = [-1] * n
+
+    def go(u):
+        color[u] = 1
+        for v in adj[u]:
+            if color[v] == 1:
+                cyc = []
+                x = u
+                while x != v:  # walk back up the current path
+                    cyc.append(x)
+                    x = parent[x]
+                cyc.append(v)
+                return cyc[::-1]  # now in arrow order
+            if color[v] == 0:
+                parent[v] = u
+                found = go(v)
+                if found:
+                    return found
+        color[u] = 2
+        return []
+
+    for s in range(n):
+        if color[s] == 0:
+            c = go(s)
+            if c:
+                return c
+    return []
+
+print(find_cycle(5, [[1], [2], [3], [1], []]))
+#> [1, 2, 3]
+```
+The back edge was 3 to 1. Walking parents from 3 gives 3, 2, then we add 1, and reversing gives 1, 2, 3. So the cycle is 1 to 2 to 3 and back to 1. Package managers print exactly this kind of "circular dependency" message.
+### Where it is used
+Spreadsheets refuse formulas with circular references. Deadlock detection in databases and operating systems looks for a cycle in the "waits-for" graph. Deep learning frameworks require the computation graph to be acyclic (loops are unrolled), and build tools like make report circular dependencies.
+### Practice
+1. Use the undirected method on a tree with 5 vertices and check it returns False.
+2. Why does the parent trick give a wrong answer on the directed graph 0 to 1, 0 to 2, 1 to 2? Trace it.
+3. A directed graph has a self-loop 3 to 3. Does the three-colour method catch it? Hint: yes, 3 is grey when the edge is seen.
+4. Detect a cycle in an undirected graph using BFS with parents. Hint: same rule, queue instead of stack.
+Q In an undirected DFS, a visited neighbour that is not the parent means what? | There is a cycle | The graph is disconnected | The graph is bipartite | Nothing, it is always safe | A second route to an already visited vertex closes a loop. | E
+Q Why does the undirected parent trick fail on directed graphs? | Reaching a vertex twice along arrows does not mean you can return | Directed graphs have no parents | It is too slow for directed graphs | It cannot handle self-loops | Two arrows into the same vertex form no directed cycle, as in 0 to 1, 0 to 2, 1 to 2. | M
+Q In three-colour DFS, which edge proves a directed cycle? | An edge to a grey vertex | An edge to a black vertex | An edge to a white vertex | Any edge to a visited vertex | A grey vertex is on the current path, so the edge returns to an ancestor. | M
+Q What does colour black mean in three-colour DFS? | The vertex and all its descendants are finished | The vertex has not been seen | The vertex is on the current path | The vertex is part of a cycle | Black is set when a vertex has explored every out-edge. | E
+Q Why can the undirected parent test miss a cycle when the same edge appears twice? | The second copy looks like the edge back to the parent | Multi-edges are ignored by Python lists | DFS skips repeated vertices | The graph becomes directed | Two parallel edges form a 2-edge cycle, but the check ignores any edge to the parent vertex. | H
+## Bipartite graphs and two-colouring
+A graph is **bipartite** if its vertices can be split into two groups so that **every edge goes between the groups**, never inside one. Think of students and courses: every "enrolled in" edge joins a student to a course, never two students. An equivalent statement is that we can colour every vertex red or blue so that no edge joins two vertices of the same colour.
+### The key fact
+A graph is bipartite **if and only if it has no cycle of odd length**. Walk around an odd cycle colouring red, blue, red, blue: after an odd number of steps you arrive back at the start needing the opposite colour, which is a contradiction. An even cycle is fine. Trees have no cycles, so every tree is bipartite.
+### The BFS colouring algorithm
+Give the start vertex colour 0. Every neighbour must get the opposite colour 1, their neighbours colour 0, and so on. If we ever find an edge whose two ends already have the same colour, the graph is not bipartite. Repeat from every uncoloured vertex, because the graph may have several components.
+```
+from collections import deque
+
+def is_bipartite(adj):
+    n = len(adj)
+    color = [-1] * n
+    for s in range(n):
+        if color[s] != -1:
+            continue
+        color[s] = 0
+        q = deque([s])
+        while q:
+            u = q.popleft()
+            for v in adj[u]:
+                if color[v] == -1:
+                    color[v] = 1 - color[u]  # opposite colour
+                    q.append(v)
+                elif color[v] == color[u]:
+                    return False, None
+    return True, color
+
+square = [[1, 3], [0, 2], [1, 3], [0, 2]]  # cycle of length 4
+triangle = [[1, 2], [0, 2], [0, 1]]  # cycle of length 3
+print(is_bipartite(square))
+#> (True, [0, 1, 0, 1])
+print(is_bipartite(triangle))
+#> (False, None)
+```
+### Dry run on the triangle
+```diagram BFS colouring of the triangle 0-1-2
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 44 32 Pop
+text 134 32 Neighbour
+text 259 32 Colours before
+text 478 32 Action
+line 10 10 628 10
+text 44 66 0
+text 134 66 1
+text 259 66 0, -, -
+text 478 66 colour 1 with 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 44 100 0
+text 134 100 2
+text 259 100 0, 1, -
+text 478 100 colour 2 with 1
+line 10 78 628 78
+text 44 134 1
+text 134 134 0
+text 259 134 0, 1, 1
+text 478 134 different colours, fine
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 44 168 1
+text 134 168 2
+text 259 168 0, 1, 1
+text 478 168 same colour 1 on both ends, not bipartite
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 78 10 78 180
+line 190 10 190 180
+line 327 10 327 180
+line 628 10 628 180
+```
+### Complexity and edge cases
+Time O(n + m), space O(n). An empty graph and a single vertex are bipartite. A self-loop makes a graph non-bipartite, because the vertex would need to differ from itself. A disconnected graph is bipartite only if every component is.
+### Interview problem 1: split people who dislike each other
+There are n people (numbered 1 to n) and a list of pairs who dislike each other. Can you split everyone into two groups so that no group contains a disliking pair? Build an undirected graph of dislikes and test bipartiteness. Note the 1-based labels.
+```
+def can_split(n, dislikes):
+    adj = [[] for _ in range(n + 1)]  # index 0 unused
+    for a, b in dislikes:
+        adj[a].append(b)
+        adj[b].append(a)
+    ok, _ = is_bipartite(adj)
+    return ok
+
+print(can_split(4, [(1, 2), (1, 3), (2, 4)]))
+#> True
+print(can_split(3, [(1, 2), (1, 3), (2, 3)]))
+#> False
+```
+The unused vertex 0 is just an isolated vertex and does not affect the answer.
+### Interview problem 2: DFS version with an odd cycle report
+Interviewers sometimes ask for DFS. The rule is the same: colour the child with the opposite colour; a same-colour neighbour means an odd cycle.
+```
+def bipartite_dfs(adj):
+    color = [-1] * len(adj)
+    for s in range(len(adj)):
+        if color[s] != -1:
+            continue
+        color[s] = 0
+        stack = [s]
+        while stack:
+            u = stack.pop()
+            for v in adj[u]:
+                if color[v] == -1:
+                    color[v] = 1 - color[u]
+                    stack.append(v)
+                elif color[v] == color[u]:
+                    return False
+    return True
+
+pentagon = [[1, 4], [0, 2], [1, 3], [2, 4], [3, 0]]  # cycle of length 5
+print(bipartite_dfs(pentagon))
+#> False
+```
+### Where it is used
+Matching problems (assigning jobs to workers, students to hostel rooms, ads to slots) work on bipartite graphs. Recommender systems model users and items as the two sides of a bipartite graph, and many graph-based recommendation models in machine learning start from this user-item graph. Exam timetabling uses two-colouring when only two slots exist.
+### Practice
+1. Is a cycle of length 6 bipartite? Of length 7? Hint: even yes, odd no.
+2. Return the two groups as lists when the graph is bipartite.
+3. Is every tree bipartite? Prove it with BFS levels. Hint: colour = depth mod 2.
+4. Show that a grid graph (cells joined up, down, left, right) is bipartite. Hint: colour by (r + c) mod 2, like a chessboard.
+Q A graph is bipartite exactly when it has no cycle of which kind? | Odd length | Even length | Length 4 | Any length | Walking an odd cycle forces a vertex to have both colours. | E
+Q Is every tree bipartite? | Yes | No | Only binary trees | Only if it has an even number of vertices | Trees have no cycles at all, so there is no odd cycle; colour by depth parity. | E
+Q During BFS colouring, what proves the graph is not bipartite? | An edge whose ends have the same colour | A vertex with degree 3 | A disconnected component | An uncoloured vertex | Both ends of every edge must differ in colour. | E
+Q Why must the bipartite check loop over every vertex as a start? | The graph may have several components | BFS must start at vertex 0 only | Colours must be reset | It makes the code O(n^2) | A BFS from one vertex colours only its own component. | M
+Q Which simple rule proves a 4-neighbour grid graph is bipartite? | Colour each cell by (r + c) mod 2 | Colour each cell by r mod 3 | Colour all border cells red | No rule works | Every move changes r + c by exactly 1, so neighbours always differ in parity. | H
+## Topological sort: Kahn's algorithm and the DFS method
+A **topological order** of a directed graph lists all vertices so that for every edge u to v, u comes **before** v. If edges mean "must happen before", a topological order is a valid schedule. Getting dressed is the usual picture: socks before shoes, shirt before tie, but socks and shirt can go in either order. That freedom means a graph can have many valid topological orders.
+### When does one exist?
+A topological order exists **if and only if the graph is a DAG**. If there were a cycle a to b to c to a, then a must come before b, b before c, and c before a, which is impossible. In the other direction, every DAG has at least one vertex with in-degree 0 (otherwise you could walk backwards forever and would have to repeat a vertex, giving a cycle). Remove it, and what remains is still a DAG, so we can repeat. That argument is exactly Kahn's algorithm.
+### Kahn's algorithm (BFS on in-degrees)
+1. Compute the in-degree of every vertex.
+2. Put every vertex with in-degree 0 into a queue. These have no unmet requirements.
+3. Pop a vertex, append it to the answer, and "remove" its out-edges by decreasing each target's in-degree. Any target that reaches 0 joins the queue.
+4. If the answer has all n vertices, it is a topological order. If it is shorter, the leftover vertices lie on or behind a cycle.
+```
+from collections import deque
+
+def kahn(n, edges):
+    adj = [[] for _ in range(n)]
+    indeg = [0] * n
+    for u, v in edges:
+        adj[u].append(v)
+        indeg[v] += 1
+    q = deque(v for v in range(n) if indeg[v] == 0)
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in adj[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    return order if len(order) == n else None  # None means a cycle
+
+edges = [(5, 2), (5, 0), (4, 0), (4, 1), (2, 3), (3, 1)]
+print(kahn(6, edges))
+#> [4, 5, 2, 0, 3, 1]
+print(kahn(3, [(0, 1), (1, 2), (2, 0)]))
+#> None
+```
+```diagram The DAG used in this lesson. Arrows point from a task to the tasks that depend on it.
+size 240
+circle 100 40 22 sky fill
+circle 100 40 22
+text 100 46 5
+circle 400 40 22 sky fill
+circle 400 40 22
+text 400 46 4
+circle 60 110 22 mint fill
+circle 60 110 22
+text 60 116 2
+circle 260 110 22 mint fill
+circle 260 110 22
+text 260 116 0
+circle 60 190 22 cream fill
+circle 60 190 22
+text 60 196 3
+circle 460 190 22 cream fill
+circle 460 190 22
+text 460 196 1
+line 89 59 71 91 arrow
+line 120 49 240 101 arrow
+line 380 50 280 100 arrow
+line 408 60 452 170 arrow
+line 60 132 60 168 arrow
+line 82 190 438 190 arrow
+text 545 46 in-degree 0: 4 and 5
+text 260 228 the edge 3 to 1 runs along the bottom
+```
+### Dry run
+```diagram Kahn's algorithm on edges 5-2, 5-0, 4-0, 4-1, 2-3, 3-1
+size 292
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 61 32 Pop
+text 219 32 In-degrees of 0..5 after
+text 400 32 Queue after
+text 550 32 Order
+line 10 10 627 10
+text 61 66 start
+text 219 66 2 2 1 1 0 0
+text 400 66 [4, 5]
+text 550 66 []
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 61 100 4
+text 219 100 1 1 1 1 0 0
+text 400 100 [5]
+text 550 100 [4]
+line 10 78 627 78
+text 61 134 5
+text 219 134 0 1 0 1 0 0
+text 400 134 [2, 0]
+text 550 134 [4, 5]
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 61 168 2
+text 219 168 0 1 0 0 0 0
+text 400 168 [0, 3]
+text 550 168 [4, 5, 2]
+line 10 146 627 146
+text 61 202 0
+text 219 202 0 1 0 0 0 0
+text 400 202 [3]
+text 550 202 [4, 5, 2, 0]
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 61 236 3
+text 219 236 0 0 0 0 0 0
+text 400 236 [1]
+text 550 236 [4, 5, 2, 0, 3]
+line 10 214 627 214
+text 61 270 1
+text 219 270 0 0 0 0 0 0
+text 400 270 []
+text 550 270 [4, 5, 2, 0, 3, 1]
+line 10 248 627 248
+line 10 282 627 282
+line 10 10 10 282
+line 112 10 112 282
+line 326 10 326 282
+line 473 10 473 282
+line 627 10 627 282
+```
+Check every edge: 5 is before 2 and 0, 4 before 0 and 1, 2 before 3, 3 before 1. All good.
+### The DFS method (reverse post-order)
+Run DFS. When a vertex **finishes** (all its descendants are done), append it to a list. Reverse the list at the end. Why does this work? When u finishes, every vertex reachable from u has already finished, so in the post-order list u appears after all of them. Reversing puts u before all of them, which is exactly what each edge u to v needs.
+```
+def topo_dfs(n, edges):
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+    color = [0] * n
+    post = []
+
+    def go(u):
+        color[u] = 1
+        for v in adj[u]:
+            if color[v] == 1:
+                raise ValueError("cycle found")
+            if color[v] == 0:
+                go(v)
+        color[u] = 2
+        post.append(u)  # u is finished
+
+    for s in range(n):
+        if color[s] == 0:
+            go(s)
+    return post[::-1]
+
+print(topo_dfs(6, [(5, 2), (5, 0), (4, 0), (4, 1), (2, 3), (3, 1)]))
+#> [5, 4, 2, 3, 1, 0]
+```
+The DFS gave a different order from Kahn, and both are valid. If a judge needs one particular answer, the problem will say which (often the lexicographically smallest).
+### Lexicographically smallest order
+Replace Kahn's queue with a min-heap. At each step we take the smallest available vertex. This costs O((n + m) log n).
+```
+import heapq
+
+def kahn_smallest(n, edges):
+    adj = [[] for _ in range(n)]
+    indeg = [0] * n
+    for u, v in edges:
+        adj[u].append(v)
+        indeg[v] += 1
+    heap = [v for v in range(n) if indeg[v] == 0]
+    heapq.heapify(heap)
+    order = []
+    while heap:
+        u = heapq.heappop(heap)
+        order.append(u)
+        for v in adj[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                heapq.heappush(heap, v)
+    return order if len(order) == n else None
+
+print(kahn_smallest(6, [(5, 2), (5, 0), (4, 0), (4, 1), (2, 3), (3, 1)]))
+#> [4, 5, 0, 2, 3, 1]
+```
+### Complexity
+Both methods are O(n + m) time and O(n + m) space for the graph, plus O(n) for degrees or colours. Kahn's method is iterative, so it is safe from Python's recursion limit, and it detects cycles for free by comparing the length of the answer with n.
+### Interview problem: order of letters in an unknown alphabet
+You get a list of words that is sorted according to an unknown alphabet. Work out an order of the letters that agrees with it, or return an empty string if the list is impossible. This is a well-known hard interview problem.
+Approach: compare each pair of neighbouring words. The first position where they differ tells us one letter comes before another, which is one edge. Then run Kahn. One trap: if a longer word comes before its own prefix (like "abc" before "ab"), no alphabet can explain it.
+```
+from collections import deque
+
+def alien_order(words):
+    letters = {}
+    for w in words:
+        for ch in w:
+            letters.setdefault(ch, None)  # dict keeps first-seen order
+    adj = {ch: set() for ch in letters}
+    indeg = {ch: 0 for ch in letters}
+    for a, b in zip(words, words[1:]):
+        for x, y in zip(a, b):
+            if x != y:
+                if y not in adj[x]:
+                    adj[x].add(y)
+                    indeg[y] += 1
+                break
+        else:
+            if len(a) > len(b):
+                return ""  # longer word before its prefix
+    q = deque(ch for ch in letters if indeg[ch] == 0)
+    out = []
+    while q:
+        ch = q.popleft()
+        out.append(ch)
+        for nxt in sorted(adj[ch]):  # sorted only to make output repeatable
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                q.append(nxt)
+    return "".join(out) if len(out) == len(letters) else ""
+
+print(alien_order(["bca", "bcd", "ad", "ac", "d"]))
+#> badc
+print(repr(alien_order(["abc", "ab"])))
+#> ''
+```
+The pairs give a before d, b before a, d before c, and a before d again (the `set` drops the duplicate edge so the in-degree is not counted twice). The only order is b, a, d, c. The second call returns an empty string, because a longer word came before its own prefix. Time O(total characters + 26^2) at most for the edges; space O(letters + edges).
+### Where it is used
+Build tools order compilation steps. Spreadsheet engines recalculate cells in topological order. In deep learning, frameworks evaluate the forward pass in topological order of the computation graph and run backpropagation in the reverse order. Data pipeline schedulers such as Apache Airflow model jobs as a DAG and run each task only after its upstream tasks finish.
+### C++ and Java notes
+In C++ use `queue<int>` for Kahn and `priority_queue<int, vector<int>, greater<int>>` for the smallest order. Java uses `ArrayDeque` and `PriorityQueue<Integer>` (a min-heap by default).
+### Practice
+1. List all topological orders of edges 0 to 1 and 0 to 2. Hint: 0 1 2 and 0 2 1.
+2. Prove the topological order is unique if and only if Kahn's queue never holds more than one vertex.
+3. Modify `kahn` to return the vertices that are left over when a cycle exists. Hint: those with `indeg > 0` at the end.
+4. Find the longest path (in edges) in a DAG. Hint: process vertices in topological order and relax `best[v] = max(best[v], best[u] + 1)`.
+Q A directed graph has a topological order exactly when it is what? | A DAG | Connected | Bipartite | A complete graph | A cycle makes the ordering impossible, and every DAG has an order. | E
+Q In Kahn's algorithm, which vertices enter the queue first? | Those with in-degree 0 | Those with out-degree 0 | The vertex with the largest label | Every vertex at once | In-degree 0 means no remaining prerequisite. | E
+Q Kahn's algorithm returns fewer than n vertices. What does that show? | The graph has a directed cycle | The graph is disconnected | The graph is bipartite | The input had duplicate vertices | Vertices on a cycle never reach in-degree 0, so they are never output. | M
+Q In the DFS method, how is the topological order formed? | Reverse of the finishing order | The order in which vertices are first entered | Sorted by in-degree | Sorted by label | A vertex finishes after all its descendants, so reversing finish order puts it before them. | M
+Q How do you get the lexicographically smallest topological order? | Use a min-heap instead of a queue in Kahn | Sort the edges and run DFS | Reverse the DFS entry order | Run BFS from vertex 0 | The heap always picks the smallest vertex whose requirements are met. | M
+Q In the unknown alphabet problem, which input is impossible regardless of order? | A word appears before its own proper prefix | Two words share a first letter | A letter appears only once | The list has one word | A prefix must always come first in any dictionary order. | H
+## Course schedule problems
+University course planning is the most popular way interviewers dress up topological sort. You have n courses numbered 0 to n-1 and a list of pairs `(a, b)` meaning "to take a you must first finish b". Draw the edge **b to a** (prerequisite to course). Getting the direction right is half the problem.
+```diagram From course rules to an answer
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Read pairs
+text 58 69 (a, b)
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 Add edge b
+text 188 69 to a
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 Count
+text 318 69 in-degrees
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 59 Run Kahn
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 Length n
+text 578 59 means
+text 578 80 possible
+line 499 53.5 527 53.5 thick arrow
+```
+### Problem 1: can you finish all courses?
+```
+from collections import deque
+
+def can_finish(n, prereqs):
+    adj = [[] for _ in range(n)]
+    indeg = [0] * n
+    for a, b in prereqs:
+        adj[b].append(a)  # b must come before a
+        indeg[a] += 1
+    q = deque(c for c in range(n) if indeg[c] == 0)
+    done = 0
+    while q:
+        c = q.popleft()
+        done += 1
+        for nxt in adj[c]:
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                q.append(nxt)
+    return done == n
+
+print(can_finish(2, [(1, 0)]))
+#> True
+print(can_finish(2, [(1, 0), (0, 1)]))
+#> False
+```
+Time O(n + m), space O(n + m). Courses with no rules at all have in-degree 0 and are counted, so isolated courses do not break the answer.
+### Problem 2: give one valid order
+Same code, but collect the popped courses and return `[]` if fewer than n.
+```
+def find_order(n, prereqs):
+    adj = [[] for _ in range(n)]
+    indeg = [0] * n
+    for a, b in prereqs:
+        adj[b].append(a)
+        indeg[a] += 1
+    q = deque(c for c in range(n) if indeg[c] == 0)
+    order = []
+    while q:
+        c = q.popleft()
+        order.append(c)
+        for nxt in adj[c]:
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                q.append(nxt)
+    return order if len(order) == n else []
+
+print(find_order(4, [(1, 0), (2, 0), (3, 1), (3, 2)]))
+#> [0, 1, 2, 3]
+```
+### Problem 3: fewest semesters
+Each semester you may take any number of courses whose prerequisites are all done. What is the fewest number of semesters? Run Kahn **level by level**: all courses in the queue now form one semester. The answer is the number of levels, which equals the number of vertices on the longest path in the DAG.
+```
+def min_semesters(n, prereqs):
+    adj = [[] for _ in range(n)]
+    indeg = [0] * n
+    for a, b in prereqs:
+        adj[b].append(a)
+        indeg[a] += 1
+    q = deque(c for c in range(n) if indeg[c] == 0)
+    taken, semesters = 0, 0
+    while q:
+        semesters += 1
+        for _ in range(len(q)):  # this whole level is one semester
+            c = q.popleft()
+            taken += 1
+            for nxt in adj[c]:
+                indeg[nxt] -= 1
+                if indeg[nxt] == 0:
+                    q.append(nxt)
+    return semesters if taken == n else -1
+
+print(min_semesters(4, [(1, 0), (2, 0), (3, 1), (3, 2)]))
+#> 3
+print(min_semesters(5, [(1, 0), (2, 1), (3, 2)]))
+#> 4
+```
+In the first call the semesters are {0}, {1, 2}, {3}. In the second, the chain 0, 1, 2, 3 needs four semesters, and course 4 (no rules) fits into the first one.
+```diagram Semesters for prerequisites 0 before 1, 0 before 2, 1 and 2 before 3
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 94 32 Semester
+text 275 32 Courses taken
+text 501 32 In-degrees left for 1, 2, 3
+line 10 10 628 10
+text 94 66 1
+text 275 66 0
+text 501 66 0, 0, 2
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 94 100 2
+text 275 100 1, 2
+text 501 100 0, 0, 0
+line 10 78 628 78
+text 94 134 3
+text 275 134 3
+text 501 134 done
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 177 10 177 146
+line 373 10 373 146
+line 628 10 628 146
+```
+### Problem 4: answering "is x a prerequisite of y?" many times
+With q queries, a BFS per query costs O(q * (n + m)). Better: precompute, for each course, the set of all its prerequisites (direct or indirect), in topological order. A neat Python trick is to store each set as an integer **bitmask**, where bit i is 1 if course i is a prerequisite. Combining sets is then a single `|` operation on big integers.
+```
+def prereq_queries(n, prereqs, queries):
+    adj = [[] for _ in range(n)]
+    indeg = [0] * n
+    for a, b in prereqs:
+        adj[b].append(a)
+        indeg[a] += 1
+    need = [0] * n  # need[c] is a bitmask of all prerequisites of c
+    q = deque(c for c in range(n) if indeg[c] == 0)
+    while q:
+        c = q.popleft()
+        for nxt in adj[c]:
+            need[nxt] |= need[c] | (1 << c)  # c and everything c needs
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                q.append(nxt)
+    return [bool(need[y] >> x & 1) for x, y in queries]
+
+print(prereq_queries(4, [(1, 0), (2, 1), (3, 2)], [(0, 3), (3, 0), (1, 2)]))
+#> [True, False, True]
+```
+The query `(x, y)` asks whether x is needed before y. Precomputation is O((n + m) * n / w), where w is the machine word size, because each `|` touches n bits. Each query is O(1) apart from the shift. In C++ the same idea uses `bitset<N>`; in Java, `java.util.BitSet`.
+### Common mistakes
+- Drawing the edge the wrong way (a to b instead of b to a). For "can finish" the answer is the same either way, because a cycle stays a cycle when every edge is reversed; but for "find order" you will output the reverse of a valid order.
+- Forgetting courses that appear in no rule.
+- Returning a partial order when a cycle exists. The problem usually wants an empty list.
+### Where it is used
+University timetabling systems, project planning (the critical path method finds the longest path in a task DAG, which is exactly problem 3 with durations), and CI systems that decide which jobs can run in parallel.
+### Practice
+1. With courses 0 to 4 and rules (1, 0), (2, 0), (3, 1), (4, 3), find the fewest semesters. Hint: 0, then 1 and 2, then 3, then 4, so 4 semesters.
+2. If each semester allows at most k courses, does the level method still give the minimum? Hint: no, this variant is much harder in general.
+3. Each course has a duration and courses can run in parallel. Find the earliest finish time of everything. Hint: `finish[a] = dur[a] + max(finish[b] for b in prereqs of a)`, in topological order.
+4. Rewrite `can_finish` using the three-colour DFS from the cycle lesson.
+Q For the rule "to take course a you must finish course b", which edge do we add? | b to a | a to b | both directions | no edge, only a count | The prerequisite must come first, so the arrow goes from b to the course that needs it. | E
+Q What does the level-by-level Kahn method compute for course schedules? | The fewest semesters with unlimited courses per semester | The number of courses with no rules | The largest in-degree | The number of cycles | Each level contains every course whose prerequisites are done, so the number of levels is the minimum. | M
+Q Why does reversing all edges not change whether all courses can be finished? | A cycle stays a cycle after reversing every edge | Reversed graphs are always acyclic | Kahn ignores direction | In-degrees stay the same | Reversing every edge of a directed cycle gives a directed cycle in the opposite direction. | H
+Q In the bitmask method, what does need[c] store? | All direct and indirect prerequisites of c as bits | The in-degree of c | The semester of c | The courses that need c | Bit i is set when course i must be finished before c. | M
+## Mini project: a package dependency resolver
+Let us join everything from this module into one small tool, the kind of logic that sits inside pip, npm or a build system. Given packages and what each one needs, the tool will:
+1. check that every required package is known,
+2. find a circular dependency and print it, if one exists,
+3. print a valid install order,
+4. group packages into **stages** that can be installed in parallel,
+5. list everything a chosen package pulls in (its full dependency set).
+```diagram How the resolver works
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Read requirements
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Validate names
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Build graph dep to package
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Detect cycle with colours
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Kahn by levels gives stages
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 BFS gives the full dependency set
+```
+### Step 1: the input and the graph
+Each key needs the packages in its list. An edge goes from a dependency to the package that needs it, because the dependency must be installed first. Packages that need nothing still appear as keys with an empty list.
+```
+from collections import deque
+
+REQS = {
+    "app": ["web", "ml"],
+    "web": ["http", "json"],
+    "ml": ["numpy", "json"],
+    "http": [],
+    "json": [],
+    "numpy": [],
+    "docs": [],
+}
+
+def build_graph(reqs):
+    missing = sorted({d for deps in reqs.values() for d in deps if d not in reqs})
+    if missing:
+        raise KeyError("unknown packages: " + ", ".join(missing))
+    users = {p: [] for p in reqs}  # dependency to the packages that use it
+    indeg = {p: 0 for p in reqs}
+    for pkg, deps in reqs.items():
+        for d in deps:
+            users[d].append(pkg)
+            indeg[pkg] += 1
+    return users, indeg
+
+users, indeg = build_graph(REQS)
+print(indeg)
+#> {'app': 2, 'web': 2, 'ml': 2, 'http': 0, 'json': 0, 'numpy': 0, 'docs': 0}
+```
+Using string keys in dictionaries rather than numbers keeps the tool readable. Every algorithm from this module works the same on a dictionary adjacency list.
+### Step 2: report a circular dependency
+We follow "needs" edges with the iterative three-colour DFS, keeping the current path so we can print the loop.
+```
+def find_cycle(reqs):
+    color = {p: 0 for p in reqs}  # 0 white, 1 grey, 2 black
+    for start in reqs:
+        if color[start]:
+            continue
+        path = [start]
+        stack = [(start, 0)]
+        color[start] = 1
+        while stack:
+            u, i = stack[-1]
+            deps = reqs[u]
+            if i < len(deps):
+                stack[-1] = (u, i + 1)
+                v = deps[i]
+                if color[v] == 1:
+                    return path[path.index(v):] + [v]  # the loop, closed
+                if color[v] == 0:
+                    color[v] = 1
+                    path.append(v)
+                    stack.append((v, 0))
+            else:
+                color[u] = 2
+                path.pop()
+                stack.pop()
+    return None
+
+print(find_cycle(REQS))
+#> None
+bad = {"a": ["b"], "b": ["c"], "c": ["a"], "d": []}
+print(" -> ".join(find_cycle(bad)))
+#> a -> b -> c -> a
+```
+The `path` list mirrors the stack, so it always holds the grey vertices in order. When we meet a grey vertex v, the loop is the part of the path from v to the end.
+### Step 3 and 4: install order and parallel stages
+Kahn by levels gives both at once. Each level is a stage: everything in it has all its dependencies installed in earlier stages, so the whole stage can be installed together. Sorting inside a stage makes the output stable.
+```
+def stages(reqs):
+    users, indeg = build_graph(reqs)
+    level = sorted(p for p in reqs if indeg[p] == 0)
+    out = []
+    while level:
+        out.append(level)
+        nxt = []
+        for p in level:
+            for u in users[p]:
+                indeg[u] -= 1
+                if indeg[u] == 0:
+                    nxt.append(u)
+        level = sorted(nxt)
+    if sum(len(s) for s in out) != len(reqs):
+        raise ValueError("cycle: " + " -> ".join(find_cycle(reqs)))
+    return out
+
+for i, s in enumerate(stages(REQS), 1):
+    print(i, s)
+#> 1 ['docs', 'http', 'json', 'numpy']
+#> 2 ['ml', 'web']
+#> 3 ['app']
+order = [p for s in stages(REQS) for p in s]
+print(order)
+#> ['docs', 'http', 'json', 'numpy', 'ml', 'web', 'app']
+```
+### Step 5: everything a package pulls in
+A BFS along "needs" edges from the chosen package lists its whole dependency set. The distance tells whether a dependency is direct (1) or indirect (2 or more), which is how tools display a dependency tree.
+```
+def pulls_in(reqs, pkg):
+    dist = {pkg: 0}
+    q = deque([pkg])
+    while q:
+        u = q.popleft()
+        for d in reqs[u]:
+            if d not in dist:
+                dist[d] = dist[u] + 1
+                q.append(d)
+    del dist[pkg]
+    return dist
+
+print(pulls_in(REQS, "app"))
+#> {'web': 1, 'ml': 1, 'http': 2, 'json': 2, 'numpy': 2}
+print(pulls_in(REQS, "docs"))
+#> {}
+```
+### Putting it together
+```
+def resolve(reqs, target=None):
+    cyc = find_cycle(reqs)
+    if cyc:
+        return "error: circular dependency " + " -> ".join(cyc)
+    if target is None:
+        plan = stages(reqs)
+    else:
+        need = set(pulls_in(reqs, target)) | {target}
+        sub = {p: [d for d in reqs[p] if d in need] for p in reqs if p in need}
+        plan = stages(sub)
+    return "\n".join(f"stage {i}: {', '.join(s)}" for i, s in enumerate(plan, 1))
+
+print(resolve(REQS, "ml"))
+#> stage 1: json, numpy
+#> stage 2: ml
+print(resolve(bad))
+#> error: circular dependency a -> b -> c -> a
+```
+Installing just "ml" needs only json and numpy, so the tool builds a smaller sub-graph and plans that.
+### Complexity
+Let P be the number of packages and D the total number of dependency links. Building the graph, finding a cycle, Kahn and BFS are each O(P + D). Sorting each stage adds O(P log P) overall. Memory is O(P + D).
+### Testing the edge cases
+- A package that lists an unknown name: `build_graph` raises a clear `KeyError`.
+- A self-dependency like `{"x": ["x"]}`: the DFS sees x grey and reports `x -> x`.
+- Many independent packages: they all land in stage 1.
+- A long chain of 10^5 packages: everything is iterative, so there is no recursion limit problem.
+### Ideas to extend it
+1. Add versions: a package needs `numpy>=1`. Store each version as a separate vertex and pick one per package; this turns into a much harder search problem, which is why real resolvers use backtracking or SAT solvers.
+2. Read the requirements from a text file, one line per package like `web: http json`.
+3. Print the dependency tree with indentation using DFS and the depth.
+4. Given install times, find the shortest total time with unlimited parallel workers (longest weighted path in the DAG).
+### Practice
+1. Run `resolve` on `{"a": ["b", "c"], "b": ["d"], "c": ["d"], "d": []}`. Hint: stages d, then b and c, then a.
+2. Add a function `who_needs(reqs, pkg)` that lists every package that would break if pkg were removed. Hint: BFS along `users` edges.
+3. Make `find_cycle` return the shortest cycle through a given package. Hint: BFS from the package along needs edges until you return to it.
+Q In the resolver, which direction do edges in the users graph point? | From a dependency to the package that needs it | From a package to its dependencies | Both ways | From each package to itself | The dependency must be installed first, so the arrow goes from it to its user. | E
+Q What does one level of the level-by-level Kahn method represent here? | A group of packages that can be installed in parallel | One circular dependency | The deepest dependency chain | Packages that nobody uses | Every package in a level has all its needs in earlier levels. | M
+Q Why does the cycle finder keep a separate path list? | To print the loop once a grey package is met | To speed up Kahn | To count in-degrees | To sort the stages | The path holds the grey vertices in order, so the loop is a slice of it. | M
+Q What is the time complexity of the whole resolver, ignoring sorting? | O(P + D) | O(P * D) | O(P^2) | O(D log D) | Each step visits each package and each dependency link a constant number of times. | M
+Q How does the resolver handle a package that depends on itself? | It reports a cycle like x -> x | It ignores the edge | It installs x twice | It crashes with RecursionError | The DFS finds x grey while scanning x's own needs, which is a back edge. | M

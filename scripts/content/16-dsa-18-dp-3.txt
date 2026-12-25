@@ -1,0 +1,1969 @@
+# dsa18 | Dynamic programming 3: advanced
+## DP on trees: states that live on nodes
+In the last two modules our DP tables were indexed by positions in an array or a grid. The subproblems were "the first i items" or "the cell (i, j)". Many real problems are shaped like a **tree** instead: a company hierarchy, a folder structure, a network of roads with no loops. In **tree DP**, the subproblem is "the subtree rooted at node v". The answer for v is built from the answers of its children.
+### The core idea
+Pick any node as the **root**. Now every node v has a **subtree**: v and everything below it. We define a state `dp[v]` (or a few states such as `dp[v][0]` and `dp[v][1]`) that describes the best answer inside the subtree of v. Children are solved first, then the parent combines them. This order, children before parent, is called **post-order**.
+Why does this work? A subtree of a child does not overlap with the subtree of another child. So the children are independent subproblems, and the parent only needs their summaries, not their full details. That is exactly the "optimal substructure" property you met in module 16.
+```diagram How a tree DP runs
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 59 Choose a
+text 58 80 root
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 38 Find a
+text 188 59 parent for
+text 188 80 every node
+text 188 101 (DFS or BFS)
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 48 Process
+text 318 69 nodes
+text 318 90 children-first
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 38 Combine
+text 448 59 child
+text 448 80 answers into
+text 448 101 dp[v]
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 48 Read the
+text 578 69 answer at
+text 578 90 the root
+line 499 64 527 64 thick arrow
+```
+### Avoiding Python's recursion limit
+A recursive DFS is the natural way to write tree DP. But Python stops at a recursion depth of about 1000 by default, and a tree can be a long chain of one lakh nodes. The safe habit is an **iterative** traversal: record the order in which nodes are discovered, then walk that order backwards. In the reversed discovery order every child appears before its parent.
+```
+def bfs_order(n, adj, root=0):
+    parent = [-1] * n
+    order = [root]
+    seen = [False] * n
+    seen[root] = True
+    for u in order:  # the list grows while we walk it
+        for v in adj[u]:
+            if not seen[v]:
+                seen[v] = True
+                parent[v] = u
+                order.append(v)
+    return order, parent
+
+adj = [[1, 2], [0, 3, 4], [0], [1], [1]]
+order, parent = bfs_order(5, adj)
+print(order, parent)
+#> [0, 1, 2, 3, 4] [-1, 0, 0, 1, 1]
+```
+Walking `reversed(order)` gives 4, 3, 2, 1, 0: the leaves come before their parents. We will use this helper in the rest of the lesson.
+### Problem 1: maximum weight independent set on a tree
+**Problem.** Each node of a tree has a value (think of houses on a tree-shaped street, each holding some money). You may pick any set of nodes, but no two picked nodes may be joined by an edge. Find the largest possible total. This is a well-known interview problem, often told as a thief who cannot rob two directly linked houses.
+**States.** For every node v keep two numbers:
+- `take[v]`: best total in the subtree of v when v **is** picked. Then no child may be picked, so we add `skip[c]` for each child c.
+- `skip[v]`: best total when v is **not** picked. Each child is free, so we add `max(take[c], skip[c])`.
+```
+def max_independent_set(n, edges, w):
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    order, parent = bfs_order(n, adj)
+    take = w[:]  # picking v gives its own value
+    skip = [0] * n
+    for u in reversed(order):  # children before parents
+        p = parent[u]
+        if p != -1:
+            take[p] += skip[u]
+            skip[p] += max(take[u], skip[u])
+    return max(take[0], skip[0])
+
+def bfs_order(n, adj, root=0):
+    parent = [-1] * n
+    order = [root]
+    seen = [False] * n
+    seen[root] = True
+    for u in order:
+        for v in adj[u]:
+            if not seen[v]:
+                seen[v] = True
+                parent[v] = u
+                order.append(v)
+    return order, parent
+
+edges = [(0, 1), (0, 2), (1, 3), (1, 4)]
+w = [3, 2, 1, 4, 5]
+print(max_independent_set(5, edges, w))
+#> 12
+```
+**Dry run.** Node 0 has children 1 and 2. Node 1 has children 3 and 4.
+```diagram Dry run of the independent set DP (children first)
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 57 32 Node
+text 170 32 take
+text 334 32 skip
+text 531 32 Reason
+line 10 10 628 10
+text 57 66 3 (leaf)
+text 170 66 4
+text 334 66 0
+text 531 66 only its own value
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 57 100 4 (leaf)
+text 170 100 5
+text 334 100 0
+text 531 100 only its own value
+line 10 78 628 78
+text 57 134 2 (leaf)
+text 170 134 1
+text 334 134 0
+text 531 134 only its own value
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 57 168 1
+text 170 168 2 + 0 + 0 = 2
+text 334 168 max(4,0) + max(5,0) = 9
+text 531 168 picking 1 blocks 3 and 4
+line 10 146 628 146
+text 57 202 0
+text 170 202 3 + 9 + 0 = 12
+text 334 202 max(2,9) + max(1,0) = 10
+text 531 202 best is take 0, 3, 4
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 104 10 104 214
+line 235 10 235 214
+line 433 10 433 214
+line 628 10 628 214
+```
+The answer is max(12, 10) = 12, from nodes 0, 3 and 4.
+**Complexity.** Each node is visited once and each edge is looked at twice, so time is O(n). Space is O(n) for the arrays.
+**Edge cases.** A single node (no edges) returns its own value. If values can be negative, `take[v]` may be worse than `skip[v]`, and the max handles it. An empty tree (n = 0) needs a separate check before calling the function.
+### Problem 2: diameter of a tree
+**Problem.** The **diameter** is the number of edges on the longest path between any two nodes. The longest path has a highest node, the place where it "turns". At that node the path goes down into two different children.
+**State.** `down[v]` = length of the longest downward path starting at v. Then `down[v] = 1 + max(down[c])` over children c, and 0 for a leaf. At each node, the best path turning there is the sum of its two largest `down[c] + 1` values.
+```
+def tree_diameter(n, edges):
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    order, parent = bfs_order(n, adj)
+    down = [0] * n
+    best1 = [0] * n  # longest arm below v
+    best2 = [0] * n  # second longest arm below v
+    answer = 0
+    for u in reversed(order):
+        answer = max(answer, best1[u] + best2[u])
+        down[u] = best1[u]
+        p = parent[u]
+        if p != -1:
+            arm = down[u] + 1
+            if arm > best1[p]:
+                best1[p], best2[p] = arm, best1[p]
+            elif arm > best2[p]:
+                best2[p] = arm
+    return answer
+
+def bfs_order(n, adj, root=0):
+    parent = [-1] * n
+    order = [root]
+    seen = [False] * n
+    seen[root] = True
+    for u in order:
+        for v in adj[u]:
+            if not seen[v]:
+                seen[v] = True
+                parent[v] = u
+                order.append(v)
+    return order, parent
+
+print(tree_diameter(6, [(0, 1), (1, 2), (1, 3), (3, 4), (0, 5)]))
+#> 4
+```
+The longest path is 5-0-1-3-4 with 4 edges. It turns at node 0: one arm goes down to 5 (length 1) and the other goes down through 1 and 3 to 4 (length 3). Time O(n), space O(n).
+**Common mistake.** Returning `down[root]` instead of the best turning value. The longest path does not have to pass through the root.
+### Problem 3: maximum path sum in a binary tree
+**Problem.** Each node of a binary tree holds an integer, maybe negative. A path is any chain of connected nodes, used at most once each. Find the largest path sum. This is a classic hard-tagged interview problem.
+**Idea.** The same "turning point" trick. `gain(v)` = best sum of a downward path that starts at v, where a child arm is used only if it is positive. At v, a full path is `v.val + max(0, gain(left)) + max(0, gain(right))`.
+```
+class Node:
+    def __init__(self, val, left=None, right=None):
+        self.val, self.left, self.right = val, left, right
+
+def max_path_sum(root):
+    best = float("-inf")
+    gain = {}
+    stack, order = [root], []
+    while stack:  # iterative pre-order, then reverse it
+        node = stack.pop()
+        order.append(node)
+        for child in (node.left, node.right):
+            if child:
+                stack.append(child)
+    for node in reversed(order):
+        left = max(0, gain.get(node.left, 0))
+        right = max(0, gain.get(node.right, 0))
+        best = max(best, node.val + left + right)
+        gain[node] = node.val + max(left, right)
+    return best
+
+root = Node(-10, Node(9), Node(20, Node(15), Node(7)))
+print(max_path_sum(root))
+#> 42
+```
+The best path is 15-20-7 = 42. Note `gain.get(None, 0)` gives 0 for a missing child. Starting `best` at minus infinity matters: if every value is negative, the answer is the largest single value, not 0.
+### C++ and Java note
+In C++ and Java recursion depth is limited by the thread stack (often around 1 MB by default in many setups), so a chain of 10^5 nodes can still crash a recursive DFS. Competitive programmers either use an explicit stack, as above, or raise the stack size. Path sums over many nodes can pass 2^31, so use `long long` in C++ and `long` in Java.
+### Where it is used
+Tree DP appears in compilers (choosing the cheapest instruction pattern for an expression tree), in network design (placing the fewest monitors on a tree network), in phylogenetics (scoring evolutionary trees) and in parse trees used by older NLP systems.
+### Practice
+- Count the number of nodes in every subtree with one pass. Hint: `size[v] = 1 + sum(size[c])`, processed in reversed BFS order.
+- Find the minimum number of nodes to pick so that every edge has at least one picked end (minimum vertex cover on a tree). Hint: `take[v] = 1 + sum(min(take[c], skip[c]))`, `skip[v] = sum(take[c])`.
+- Change `tree_diameter` to work with weighted edges. Hint: replace `down[u] + 1` with `down[u] + weight`.
+- For a binary tree, count the paths going downward whose node values sum to a target. Hint: prefix sums along the root-to-node path stored in a dictionary.
+Q In tree DP, what is the usual subproblem for node v? | The best answer inside the subtree rooted at v | The best answer for the whole tree | The answer for the parent of v only | The answer for nodes at the same depth as v | Subtrees of different children do not overlap, so each subtree is an independent subproblem. | E
+Q Why do we walk the BFS order in reverse for tree DP? | So every child is processed before its parent | So the root is processed first | To make the traversal faster than O(n) | Because BFS order is random | In BFS order a parent is always discovered before its child, so the reversed order puts children first. | M
+Q In the independent set DP, what is take[v]? | value of v plus the sum of skip over its children | value of v plus the sum of take over its children | the maximum of take and skip of the children | the number of nodes in the subtree | If v is picked, no child may be picked, so each child must contribute its skip value. | M
+Q Why can returning down[root] give a wrong tree diameter? | The longest path may turn at a node other than the root | down[root] counts nodes, not edges | down[root] is always zero | The root has no children | The diameter is the best "two arms" value over all turning nodes, which may lie deep inside the tree. | M
+Q In maximum path sum, why do we use max(0, gain(child))? | A negative arm only lowers the sum, so we drop it | To avoid recursion | To count nodes instead of values | Because values are always positive | A path does not have to extend into a child; dropping a negative arm is always at least as good. | H
+## Rerooting: answering for every root at once
+Sometimes a question asks for an answer **for every node as the root**. For example: "for each node, what is the sum of its distances to all other nodes?" Running a fresh tree DP from each of n roots costs O(n^2). For n = 10^5 that is 10^10 steps, far too slow. **Rerooting** (also called "all-roots DP" or "in-out DP") gets all n answers in O(n).
+### The two-pass idea
+- **Pass 1 (down, children first):** root the tree at 0. Compute `size[v]` (nodes in the subtree) and `sub[v]` (sum of distances from v to the nodes in its subtree).
+- **Pass 2 (up, parents first):** we know `ans[0] = sub[0]`. When the root moves from parent p to a child c, every node in the subtree of c gets one step closer (there are `size[c]` of them) and every other node gets one step farther (there are `n - size[c]` of them). So `ans[c] = ans[p] - size[c] + (n - size[c])`.
+```diagram Rerooting in two passes
+size 128
+curve pale fill M10,10 L139,10 L139,118 L10,118 Z
+curve M10,10 L139,10 L139,118 L10,118 Z
+text 75 69 Root at 0
+curve cream fill M173,10 L302,10 L302,118 L173,118 Z
+curve M173,10 L302,10 L302,118 L173,118 Z
+text 238 48 Pass 1
+text 238 69 children-first: size
+text 238 90 and sub
+line 142 64 170 64 thick arrow
+curve mint fill M336,10 L465,10 L465,118 L336,118 Z
+curve M336,10 L465,10 L465,118 L336,118 Z
+text 401 69 ans[0] = sub[0]
+line 305 64 333 64 thick arrow
+curve pink fill M499,10 L628,10 L628,118 L499,118 Z
+curve M499,10 L628,10 L628,118 L499,118 Z
+text 564 38 Pass 2
+text 564 59 parents-first:
+text 564 80 ans[c] = ans[p] + n
+text 564 101 - 2*size[c]
+line 468 64 496 64 thick arrow
+```
+### Code
+```
+def sum_of_distances(n, edges):
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    parent = [-1] * n
+    order = [0]
+    seen = [False] * n
+    seen[0] = True
+    for u in order:
+        for v in adj[u]:
+            if not seen[v]:
+                seen[v] = True
+                parent[v] = u
+                order.append(v)
+    size = [1] * n
+    sub = [0] * n
+    for u in reversed(order):  # pass 1
+        p = parent[u]
+        if p != -1:
+            size[p] += size[u]
+            sub[p] += sub[u] + size[u]  # every node below u is one step farther from p
+    ans = [0] * n
+    ans[0] = sub[0]
+    for u in order[1:]:  # pass 2, parents first
+        ans[u] = ans[parent[u]] + n - 2 * size[u]
+    return ans
+
+print(sum_of_distances(6, [(0, 1), (0, 2), (2, 3), (2, 4), (2, 5)]))
+#> [8, 12, 6, 10, 10, 10]
+```
+### Dry run
+Node 0 has children 1 and 2; node 2 has children 3, 4 and 5.
+```diagram Rerooting dry run, n = 6
+size 190
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 68 32 Node
+text 185 32 size
+text 341 32 sub
+text 532 32 ans
+line 10 10 627 10
+text 68 66 3, 4, 5
+text 185 66 1 each
+text 341 66 0 each
+text 532 66 6 + 6 - 2 = 10 each
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 68 100 1
+text 185 100 1
+text 341 100 0
+text 532 100 8 + 6 - 2 = 12
+line 10 78 627 78
+text 68 134 2
+text 185 134 4
+text 341 134 0 + 3*(0 + 1) = 3
+text 532 134 8 + 6 - 8 = 6
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 68 168 0
+text 185 168 6
+text 341 168 (0 + 1) + (3 + 4) = 8
+text 532 168 sub[0] = 8
+line 10 146 627 146
+line 10 180 627 180
+line 10 10 10 180
+line 125 10 125 180
+line 244 10 244 180
+line 437 10 437 180
+line 627 10 627 180
+```
+Check node 2 by hand: distances to 0, 1, 3, 4, 5 are 1, 2, 1, 1, 1, total 6. Correct.
+**Complexity.** Two linear passes: O(n) time and O(n) space.
+**Edge cases.** n = 1 gives `[0]`. A path graph (a chain) is the worst case for recursion, which is why both passes here are loops.
+### When rerooting applies
+Rerooting works when you can **undo** a child's contribution from the parent's answer. For sums and counts that is a subtraction. For a maximum it is harder, because you cannot "subtract" a max; the standard fix is to store the best and second-best child values, or prefix and suffix maxima of the children, so that "the best excluding child c" is available.
+### Interview problem: farthest node from every node
+**Problem.** For each node, find the distance to the farthest node. **Approach.** Pass 1 gives `down1[v]` and `down2[v]` (longest and second-longest downward arms, and which child gives the longest). Pass 2 gives `up[c]`, the longest path that starts at c and first goes to its parent: `up[c] = 1 + max(up[p], down arm of p that does not use c)`. The answer is `max(down1[v], up[v])`.
+```
+def farthest_from_each(n, edges):
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    parent, order, seen = [-1] * n, [0], [False] * n
+    seen[0] = True
+    for u in order:
+        for v in adj[u]:
+            if not seen[v]:
+                seen[v] = True
+                parent[v] = u
+                order.append(v)
+    d1, d2, via = [0] * n, [0] * n, [-1] * n
+    for u in reversed(order):
+        p = parent[u]
+        if p != -1:
+            arm = d1[u] + 1
+            if arm > d1[p]:
+                d2[p], d1[p], via[p] = d1[p], arm, u
+            elif arm > d2[p]:
+                d2[p] = arm
+    up = [0] * n
+    for u in order[1:]:
+        p = parent[u]
+        other = d2[p] if via[p] == u else d1[p]
+        up[u] = 1 + max(up[p], other)
+    return [max(d1[v], up[v]) for v in range(n)]
+
+print(farthest_from_each(6, [(0, 1), (0, 2), (2, 3), (2, 4), (2, 5)]))
+#> [2, 3, 2, 3, 3, 3]
+```
+Node 1 is 3 steps from nodes 3, 4 and 5, so its answer is 3. The largest value in the list (3) is the diameter.
+### C++ and Java note
+Sum of distances grows like n^2 in the worst case (a chain of 10^5 nodes gives about 5 * 10^9), which overflows a 32-bit int. Use `long long` or `long`.
+### Where it is used
+Choosing the best place for a warehouse or a server in a tree-shaped network (the node with the smallest total distance) is a direct use of rerooting. The node with the smallest farthest distance is the tree's **center**.
+### Practice
+- Using `sum_of_distances`, return the node with the smallest total distance. Hint: `min(range(n), key=ans.__getitem__)`.
+- Rerooting for counts: for every node, count nodes in its "upper part" (not in its subtree). Hint: `n - size[v]`.
+- Each node is black or white. For every node as root, find the size of the largest connected black area containing it. Hint: this is the classic "max over child arms, take only positive arms" plus a rerooting pass.
+- Prove that `ans[c] = ans[p] + n - 2*size[c]`. Hint: count which nodes move closer and which move farther.
+Q What does rerooting achieve? | Answers for every node as root in O(n) instead of O(n^2) | A faster single-root DP | Balancing an unbalanced tree | Finding cycles in a tree | It reuses the parent's full answer to get the child's answer in O(1) per edge. | E
+Q When the root moves from p to its child c, how does the sum of distances change? | It falls by size[c] and rises by n - size[c] | It stays the same | It rises by size[c] | It falls by n | Nodes in c's subtree get closer by one, all other nodes get farther by one. | M
+Q In which order does the second rerooting pass process nodes? | Parents before children | Children before parents | In sorted order of values | Leaves only | The child's answer is computed from the parent's final answer, so the parent must be done first. | M
+Q Why do we keep the second-longest arm in the farthest-node problem? | The best arm of p may go through c itself, so c needs the best arm that avoids it | To find the diameter twice | To break ties in sorting | To store the parent pointer | A maximum cannot be undone by subtraction, so the runner-up value is kept for the child that owns the best arm. | H
+Q Which data type is safe in C++ for the sum of distances with n = 100000? | long long | int | short | char | The total can reach about 5 * 10^9, more than a 32-bit int can hold. | E
+## DP on graphs and DAGs
+Here is a fact that makes many DP problems clear: **every DP is a walk over a DAG**. A **DAG** (directed acyclic graph) is a graph whose edges have a direction and which has no cycle. Draw each DP state as a node and draw an arrow from state A to state B when B uses A. Because a state never depends on itself, there is no cycle. Filling the table in a valid order is the same as visiting the DAG in **topological order**: an order in which every edge goes from an earlier node to a later node.
+### Why the "no cycle" rule matters
+If states could depend on each other in a loop, "solve the smaller one first" would have no meaning. That is why the longest path problem is easy on a DAG (O(V + E)) but very hard on a general graph with cycles: no polynomial-time algorithm is known for longest simple paths in general graphs. When you see a graph DP, the first question is: "is it acyclic?"
+### Topological order with Kahn's algorithm
+**Kahn's algorithm**: count the incoming edges (**in-degree**) of every node. Put all nodes with in-degree 0 in a queue. Repeatedly remove a node, append it to the order, and lower the in-degree of its neighbours; when one reaches 0, add it to the queue. If the final order is shorter than n, the graph has a cycle.
+```
+from collections import deque
+
+def topo_order(n, edges):
+    adj = [[] for _ in range(n)]
+    indeg = [0] * n
+    for u, v in edges:
+        adj[u].append(v)
+        indeg[v] += 1
+    q = deque(i for i in range(n) if indeg[i] == 0)
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in adj[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    return order if len(order) == n else None  # None means a cycle
+
+print(topo_order(4, [(0, 1), (0, 2), (1, 3), (2, 3)]))
+print(topo_order(3, [(0, 1), (1, 2), (2, 0)]))
+#> [0, 1, 2, 3]
+#> None
+```
+### Problem 1: longest path in a weighted DAG
+**Problem.** Tasks in a project depend on each other (an edge u to v with weight w means v can start w days after u starts). Find the longest path from any start; this is the length of the **critical path** in project planning.
+**State.** `dist[v]` = length of the longest path ending at v. Transition: for each edge u to v, `dist[v] = max(dist[v], dist[u] + w)`. Process u in topological order, so `dist[u]` is final before it is used.
+```
+from collections import deque
+
+def longest_path_dag(n, edges):
+    adj = [[] for _ in range(n)]
+    indeg = [0] * n
+    for u, v, w in edges:
+        adj[u].append((v, w))
+        indeg[v] += 1
+    q = deque(i for i in range(n) if indeg[i] == 0)
+    dist = [0] * n
+    prev = [-1] * n
+    while q:
+        u = q.popleft()
+        for v, w in adj[u]:
+            if dist[u] + w > dist[v]:
+                dist[v] = dist[u] + w
+                prev[v] = u
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    end = max(range(n), key=dist.__getitem__)
+    path = []
+    while end != -1:
+        path.append(end)
+        end = prev[end]
+    return max(dist), path[::-1]
+
+edges = [(0, 1, 3), (0, 2, 2), (1, 3, 4), (2, 3, 1), (3, 4, 2), (2, 4, 6)]
+print(longest_path_dag(5, edges))
+#> (9, [0, 1, 3, 4])
+```
+```diagram Dry run of longest path (topological order 0, 1, 2, 3, 4)
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 80 32 Node taken
+text 312 32 Updates
+text 552 32 dist after step
+line 10 10 629 10
+text 80 66 0
+text 312 66 dist[1] = 3, dist[2] = 2
+text 552 66 [0, 3, 2, 0, 0]
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 80 100 1
+text 312 100 dist[3] = 3 + 4 = 7
+text 552 100 [0, 3, 2, 7, 0]
+line 10 78 629 78
+text 80 134 2
+text 312 134 dist[3] stays 7 (2 + 1 = 3), dist[4] = 2 + 6 = 8
+text 552 134 [0, 3, 2, 7, 8]
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 80 168 3
+text 312 168 dist[4] = 7 + 2 = 9
+text 552 168 [0, 3, 2, 7, 9]
+line 10 146 629 146
+text 80 202 4
+text 312 202 no outgoing edges
+text 552 202 [0, 3, 2, 7, 9]
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 150 10 150 214
+line 474 10 474 214
+line 629 10 629 214
+```
+**Complexity.** O(V + E) time, O(V + E) space. For the **shortest** path in a DAG, use the same code with `min` and start values of infinity; it works even with negative weights, which Dijkstra cannot handle.
+### Problem 2: counting paths in a DAG
+**Problem.** Count the number of different paths from node s to node t. **State.** `ways[v]` = number of paths from s to v. `ways[s] = 1`, and for each edge u to v in topological order add `ways[u]` to `ways[v]`.
+```
+from collections import deque
+
+def count_paths(n, edges, s, t, mod=10**9 + 7):
+    adj = [[] for _ in range(n)]
+    indeg = [0] * n
+    for u, v in edges:
+        adj[u].append(v)
+        indeg[v] += 1
+    q = deque(i for i in range(n) if indeg[i] == 0)
+    ways = [0] * n
+    ways[s] = 1
+    while q:
+        u = q.popleft()
+        for v in adj[u]:
+            ways[v] = (ways[v] + ways[u]) % mod
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    return ways[t]
+
+print(count_paths(4, [(0, 1), (0, 2), (1, 3), (2, 3), (0, 3)], 0, 3))
+#> 3
+```
+The three paths are 0-1-3, 0-2-3 and 0-3. Path counts grow exponentially, so problems ask for the answer modulo a prime such as 10^9 + 7.
+### Problem 3: longest increasing path in a grid (memoised DFS)
+**Problem.** In a grid of numbers, find the longest path that moves up, down, left or right and always goes to a strictly larger number. **Key insight.** "Strictly larger" means you can never come back, so the moves form a DAG without us building it. We can use **memoised DFS**: `best(r, c)` = 1 + the best of its larger neighbours.
+```
+from functools import lru_cache
+
+def longest_increasing_path(grid):
+    if not grid:
+        return 0
+    rows, cols = len(grid), len(grid[0])
+
+    @lru_cache(maxsize=None)
+    def best(r, c):
+        result = 1
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] > grid[r][c]:
+                result = max(result, 1 + best(nr, nc))
+        return result
+
+    return max(best(r, c) for r in range(rows) for c in range(cols))
+
+grid = [[9, 9, 4], [6, 6, 8], [2, 1, 1]]
+print(longest_increasing_path(grid))
+#> 4
+```
+The path is 1, 2, 6, 9. Time O(rows * cols) because each cell is solved once and has 4 neighbours. Recursion depth can reach rows * cols, so for big grids either raise the limit with `sys.setrecursionlimit` (and be careful) or sort the cells by value and fill the table bottom-up, which is a topological order.
+### Common mistakes
+- Running DP on a graph that has a cycle. Check with Kahn's algorithm first.
+- Using BFS layers instead of topological order. BFS order is not a valid DP order in a DAG with paths of different lengths.
+- Forgetting to take the modulo at every addition when counting paths.
+### C++ and Java note
+In C++ `std::queue<int>` and in Java `ArrayDeque<Integer>` replace `deque`. Keep path counts in `long long` / `long` and reduce modulo 10^9 + 7 after each addition; the sum of two values below the modulus fits easily in 64 bits.
+### Where it is used
+Build systems (make, package managers) and spreadsheet engines order their work by topological sort. Deep learning frameworks treat a neural network as a DAG of operations; the forward pass runs in topological order and backpropagation runs in reverse topological order, which is a DP over the computation graph.
+### Practice
+- Find the shortest path from node 0 in a DAG that has negative edge weights. Hint: same code, start `dist` at infinity except `dist[0] = 0`, use `min`, skip nodes with infinite distance.
+- Course schedule: given prerequisites, decide if all courses can be finished. Hint: Kahn's algorithm; a cycle means no.
+- Count the number of ways to climb from the bottom-left of a grid to the top-right moving only up or right, with blocked cells. Hint: this is path counting on a grid DAG.
+- Longest path in a DAG where nodes have weights instead of edges. Hint: `dist[v] = w[v] + max(dist[u])` over incoming u.
+Q Why is longest path easy on a DAG but hard on a general graph? | A DAG has a topological order, so each state can be finalised before it is used | DAGs always have fewer edges | Longest path is always the shortest path reversed | Dijkstra solves it on DAGs | Without cycles, the DP has a valid filling order; with cycles, the subproblems depend on each other. | M
+Q What does Kahn's algorithm return on a graph with a cycle? | An order shorter than n nodes | All n nodes in sorted order | An infinite loop | Only the nodes inside the cycle | Nodes on a cycle never reach in-degree 0, so they are never added to the order. | M
+Q Shortest path in a DAG with negative edges can be solved by | relaxing edges in topological order | Dijkstra's algorithm only | BFS layers | it cannot be solved | Each node's distance is final once all its incoming edges are relaxed, which topological order guarantees. | H
+Q In the longest increasing grid path, why is memoised DFS safe without a visited set? | Moves only go to strictly larger values, so no cycle is possible | Python detects cycles automatically | The grid is always small | lru_cache prevents revisits | A strictly increasing walk can never return to a cell, so the move graph is a DAG. | H
+Q What is the time complexity of DP over a DAG with V nodes and E edges? | O(V + E) | O(V * E) | O(V^2 log V) | O(2^V) | Each node is dequeued once and each edge is relaxed once. | E
+## Bitmask DP and the travelling salesman idea
+Some problems ask about **subsets**: which cities are visited, which tasks are done, which people are already assigned. If there are at most about 20 items, a subset fits in one integer, where bit i is 1 when item i is in the set. This integer is called a **bitmask**. **Bitmask DP** uses the mask as part of the state.
+### Bit tricks you need (recap from module 2)
+```
+mask = 0b1011              # items 0, 1 and 3 are in the set
+print(mask >> 2 & 1)       # is item 2 in? 
+print(mask | 1 << 2)       # add item 2
+print(mask & ~(1 << 1))    # remove item 1
+print(bin(mask).count("1"))  # size of the set
+print((1 << 4) - 1)        # the full set of 4 items
+#> 0
+#> 15
+#> 9
+#> 3
+#> 15
+```
+In Python 3.10 and later, `mask.bit_count()` also returns the number of set bits.
+### The travelling salesman problem (TSP)
+**Problem.** There are n cities and a cost between every pair. Start at city 0, visit every city exactly once and return to 0. Find the cheapest tour. Trying all orders costs (n - 1)! which for n = 15 is about 8.7 * 10^10. The **Held-Karp** DP brings this down to O(2^n * n^2).
+**State.** `dp[mask][j]` = cheapest cost to start at 0, visit exactly the cities in `mask`, and stand at city j (j is in mask).
+**Transition.** From `dp[mask][j]`, go to a city k not in mask: `dp[mask | 1<<k][k] = min(..., dp[mask][j] + cost[j][k])`.
+**Answer.** `min(dp[full][j] + cost[j][0])` over all j.
+Why does this work? To continue a tour, we only need to know **which** cities are done and **where** we stand, not the order in which we visited them. Many different orders collapse into one state. That collapse is the whole saving.
+```
+def tsp(cost):
+    n = len(cost)
+    INF = float("inf")
+    full = (1 << n) - 1
+    dp = [[INF] * n for _ in range(1 << n)]
+    dp[1][0] = 0  # only city 0 visited, standing at 0
+    for mask in range(1 << n):  # masks only grow, so increasing order is valid
+        if not mask & 1:
+            continue
+        for j in range(n):
+            cur = dp[mask][j]
+            if cur == INF:
+                continue
+            for k in range(n):
+                if mask >> k & 1:
+                    continue
+                nxt = mask | 1 << k
+                if cur + cost[j][k] < dp[nxt][k]:
+                    dp[nxt][k] = cur + cost[j][k]
+    return min(dp[full][j] + cost[j][0] for j in range(1, n))
+
+cost = [
+    [0, 10, 15, 20],
+    [10, 0, 35, 25],
+    [15, 35, 0, 30],
+    [20, 25, 30, 0],
+]
+print(tsp(cost))
+#> 80
+```
+The best tour is 0-1-3-2-0 with cost 10 + 25 + 30 + 15 = 80.
+### Dry run on the small part
+```diagram Some Held-Karp states for the 4-city example
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 91 32 mask (binary)
+text 249 32 Cities visited
+text 402 32 Standing at
+text 552 32 dp value
+line 10 10 628 10
+text 91 66 0001
+text 249 66 {0}
+text 402 66 0
+text 552 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 91 100 0011
+text 249 100 {0, 1}
+text 402 100 1
+text 552 100 10
+line 10 78 628 78
+text 91 134 0101
+text 249 134 {0, 2}
+text 402 134 2
+text 552 134 15
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 91 168 1011
+text 249 168 {0, 1, 3}
+text 402 168 3
+text 552 168 10 + 25 = 35
+line 10 146 628 146
+text 91 202 1111
+text 249 202 {0, 1, 2, 3}
+text 402 202 2
+text 552 202 35 + 30 = 65
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 91 236 answer
+text 249 236 back to 0
+text 402 236 from 2
+text 552 236 65 + 15 = 80
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 171 10 171 248
+line 327 10 327 248
+line 476 10 476 248
+line 628 10 628 248
+```
+**Complexity.** There are 2^n masks and n end cities, and each state tries n next cities: O(2^n * n^2) time and O(2^n * n) memory. For n = 20 that is about 4 * 10^8 basic steps, fine in C++ but slow in pure Python. In Python, bitmask DP is comfortable up to about n = 15 or 16.
+**Edge cases.** n = 1: the tour is just city 0 with cost 0, and the `min` over an empty range would crash, so handle it first. If some pairs have no road, set their cost to infinity.
+### Interview problem 2: assignment with a bitmask
+**Problem.** n workers and n jobs; `cost[i][j]` is the cost when worker i does job j. Each worker takes exactly one job. Find the minimum total cost. **Approach.** Assign workers in order 0, 1, 2 and so on. The number of set bits in the mask tells which worker is next, so the state is just the mask. `dp[mask]` = min cost after assigning the jobs in mask to the first popcount(mask) workers.
+```
+def min_assignment(cost):
+    n = len(cost)
+    INF = float("inf")
+    dp = [INF] * (1 << n)
+    dp[0] = 0
+    for mask in range(1 << n):
+        if dp[mask] == INF:
+            continue
+        i = bin(mask).count("1")  # next worker to assign
+        if i == n:
+            continue
+        for j in range(n):
+            if not mask >> j & 1:
+                nxt = mask | 1 << j
+                dp[nxt] = min(dp[nxt], dp[mask] + cost[i][j])
+    return dp[(1 << n) - 1]
+
+print(min_assignment([[9, 2, 7], [6, 4, 3], [5, 8, 1]]))
+#> 9
+```
+Worker 0 takes job 1 (2), worker 1 takes job 0 (6), worker 2 takes job 2 (1): total 9. Time O(2^n * n). (For large n the Hungarian algorithm solves this in O(n^3), but the bitmask version is the one interviewers expect for small n.)
+### Interview problem 3: shortest path that visits every node
+**Problem.** In an unweighted connected graph, find the length of the shortest walk that visits every node at least once; you may start anywhere and revisit nodes. **Approach.** BFS over states `(node, mask)`, where mask is the set of nodes seen so far. Start from every node at once. The first time a state with the full mask is popped, its distance is the answer. There are n * 2^n states.
+```
+from collections import deque
+
+def shortest_visit_all(adj):
+    n = len(adj)
+    full = (1 << n) - 1
+    q = deque((v, 1 << v, 0) for v in range(n))
+    seen = {(v, 1 << v) for v in range(n)}
+    while q:
+        v, mask, d = q.popleft()
+        if mask == full:
+            return d
+        for u in adj[v]:
+            state = (u, mask | 1 << u)
+            if state not in seen:
+                seen.add(state)
+                q.append((u, state[1], d + 1))
+    return -1
+
+print(shortest_visit_all([[1, 2, 3], [0], [0], [0]]))
+#> 4
+```
+A star with centre 0: start at 1, go 1-0-2-0-3, which is 4 moves.
+### Spotting bitmask DP
+Look for a small limit (n up to 15, 16, 20) together with words like "visit all", "each exactly once", "assign", "choose a subset". An n of 20 with 2^n states is a strong hint; an n of 1000 rules it out.
+### C++ and Java note
+Use `1 << k` with `int` only while k < 31; for 64 items write `1LL << k` in C++ or `1L << k` in Java. `__builtin_popcount(mask)` in C++ and `Integer.bitCount(mask)` in Java count set bits.
+### Where it is used
+Delivery route planning for a small number of stops, scheduling with small sets of machines, and choosing small subsets of sensors or features all use subset DP. In machine learning, exact feature subset search is only possible for very few features, for the same 2^n reason.
+### Practice
+- Print the actual TSP tour, not only its cost. Hint: store `parent[mask][k] = j` when you improve a state, then walk back from the best end city.
+- Count the ways to split n people into teams where every pair inside a team is "compatible". Hint: iterate over submasks with `sub = (sub - 1) & mask`.
+- Can a set of n sticks (n at most 16) form a square? Hint: dp over masks storing the current partial side length.
+- Why is it valid to process masks in increasing numeric order? Answer: adding a bit always makes the number larger, so every predecessor state has a smaller mask.
+Q In Held-Karp TSP, what does dp[mask][j] store? | The cheapest cost to visit exactly the cities in mask, starting at 0 and ending at j | The cheapest full tour | The number of tours ending at j | The cost from j back to 0 | The state remembers which cities are done and where we stand, which is all the future needs. | M
+Q What is the time complexity of Held-Karp for n cities? | O(2^n * n^2) | O(n!) | O(n^3) | O(2^n) | 2^n masks times n end cities, each trying n next cities. | M
+Q Why can masks be processed in increasing numeric order? | Adding a city sets a bit, which always makes the mask larger | Masks are sorted by popcount | Python requires it | Because cost is symmetric | Every transition goes from a smaller integer to a larger one, so earlier masks are final. | M
+Q In the assignment DP, how do we know which worker to assign next? | The number of set bits in the mask | The highest set bit | The lowest unset bit of the worker list | A separate counter array | Workers are assigned in order, so after k jobs are taken, worker k is next. | H
+Q Which constraint most strongly suggests bitmask DP? | n is at most about 20 and the task involves subsets | n is up to 10^6 | the input is a sorted array | the graph is a tree | 2^20 is about a million, so subsets of up to about 20 items can be states. | E
+## Digit DP: counting numbers with a property
+**Digit DP** answers questions like "how many numbers from 1 to N have digit sum 10?" or "how many numbers up to N have no two equal neighbouring digits?" N can be as large as 10^18, so we cannot loop over the numbers. Instead we **build the number digit by digit**, from the left, and count.
+### The tight flag
+Write N as a list of digits, for example N = 352 gives [3, 5, 2]. While we place digits we must never go above N. We keep a flag called **tight**:
+- `tight = True` means every digit so far equals N's digit, so the next digit can be at most N's next digit.
+- `tight = False` means we already placed a smaller digit somewhere, so every later digit is free (0 to 9).
+Once tight becomes False it stays False. With 352: if the first digit is 2, the rest can be anything (2xx is always below 352). If the first digit is 3, the second digit can be at most 5.
+```diagram Digit DP state machine
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 48 Start at
+text 58 69 position 0,
+text 58 90 tight = True
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 48 Choose digit
+text 188 69 d from 0 to
+text 188 90 limit
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 48 New tight =
+text 318 69 tight and d
+text 318 90 == limit
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 38 Update extra
+text 448 59 state (sum,
+text 448 80 previous
+text 448 101 digit)
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 38 At the end,
+text 578 59 count 1 if the
+text 578 80 property
+text 578 101 holds
+line 499 64 527 64 thick arrow
+```
+The state is `(position, tight, extra)`, where **extra** is whatever the property needs: a running sum, the previous digit, a remainder. The number of states is small: about 19 positions times 2 times the size of extra.
+### Problem 1: count numbers with a given digit sum
+```
+from functools import lru_cache
+
+def count_digit_sum(n, s):
+    digits = list(map(int, str(n)))
+
+    @lru_cache(maxsize=None)
+    def go(pos, total, tight):
+        if total > s:
+            return 0  # prune: the sum can only grow
+        if pos == len(digits):
+            return 1 if total == s else 0
+        limit = digits[pos] if tight else 9
+        return sum(go(pos + 1, total + d, tight and d == limit) for d in range(limit + 1))
+
+    return go(0, 0, True)
+
+print(count_digit_sum(100, 5))
+print(count_digit_sum(10**18, 10))
+#> 6
+#> 8436267
+```
+The six numbers up to 100 are 5, 14, 23, 32, 41 and 50. The second call shows the power of digit DP: it counts over 10^18 numbers instantly. Numbers with fewer digits are covered because leading zeros are allowed: 014 is just 14, and leading zeros do not change a digit sum.
+**Complexity.** States: positions (at most 19) times sums (at most s + 1) times 2. Each state tries 10 digits. So about 19 * 2 * (s + 1) * 10 steps.
+### Answering a range [L, R]
+Count from 0 to R, subtract the count from 0 to L - 1: `f(R) - f(L - 1)`. This "prefix difference" trick is how almost every digit DP range question is solved.
+### Problem 2: no two adjacent digits are equal
+Now leading zeros **do** matter: in 0012 the zeros are not real digits, so "00" must not count as two equal neighbours. We add a flag `started` that becomes True at the first non-zero digit.
+```
+from functools import lru_cache
+
+def count_no_adjacent_equal(n):  # counts 1..n
+    digits = list(map(int, str(n)))
+
+    @lru_cache(maxsize=None)
+    def go(pos, prev, tight, started):
+        if pos == len(digits):
+            return 1 if started else 0
+        limit = digits[pos] if tight else 9
+        total = 0
+        for d in range(limit + 1):
+            if started and d == prev:
+                continue
+            now = started or d != 0
+            total += go(pos + 1, d if now else -1, tight and d == limit, now)
+        return total
+
+    return go(0, -1, True, False)
+
+print(count_no_adjacent_equal(100))
+brute = sum(1 for x in range(1, 101) if all(a != b for a, b in zip(str(x), str(x)[1:])))
+print(brute)
+#> 90
+#> 90
+```
+Up to 100: all nine 1-digit numbers, then 90 two-digit numbers minus 11, 22, ..., 99 (9 of them) = 81, and 100 fails. Total 90. **Always test a digit DP against a brute force loop on small N**, as we did here; off-by-one mistakes are very common.
+### Dry run for N = 23, digit sum 5
+```diagram Building numbers up to 23 with digit sum 5
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 75 32 First digit
+text 206 32 tight after
+text 371 32 Second digit allowed
+text 549 32 Valid numbers
+line 10 10 628 10
+text 75 66 0
+text 206 66 False
+text 371 66 0 to 9
+text 549 66 05
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 75 100 1
+text 206 100 False
+text 371 100 0 to 9
+text 549 100 14
+line 10 78 628 78
+text 75 134 2
+text 206 134 True
+text 371 134 0 to 3
+text 549 134 23
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 139 10 139 146
+line 272 10 272 146
+line 470 10 470 146
+line 628 10 628 146
+```
+So the answer is 3: the numbers 5, 14 and 23.
+### Common mistakes
+- Forgetting that `tight` must be part of the memo key. Without it, a tight state and a free state would share one answer.
+- Treating leading zeros as real digits when the property depends on them (adjacent digits, "contains digit 0", counting digits).
+- Computing `f(L)` instead of `f(L - 1)` for a range.
+### Interview-style problem 3: numbers divisible by k with digit sum also divisible by k
+Track two remainders: `rem` of the number and `sm` of the digit sum, both modulo k. New remainder: `(rem * 10 + d) % k`. The state is `(pos, rem, sm, tight)`, giving about 19 * k * k * 2 states, fine for k up to about 100.
+```
+from functools import lru_cache
+
+def count_div(n, k):  # counts 1..n
+    digits = list(map(int, str(n)))
+
+    @lru_cache(maxsize=None)
+    def go(pos, rem, sm, tight):
+        if pos == len(digits):
+            return 1 if rem == 0 and sm == 0 else 0
+        limit = digits[pos] if tight else 9
+        return sum(go(pos + 1, (rem * 10 + d) % k, (sm + d) % k, tight and d == limit)
+                   for d in range(limit + 1))
+
+    return go(0, 0, 0, True) - 1  # remove the number 0
+
+print(count_div(100, 3))
+#> 33
+```
+Every multiple of 3 also has a digit sum divisible by 3, so the answer matches 100 // 3 = 33.
+### C++ and Java note
+N up to 10^18 fits in `long long` / `long` (the limit is about 9.2 * 10^18). Read N as a string to get its digits. The counts themselves can also need 64 bits. The memo is usually an array `dp[pos][extra][tight]` filled with -1.
+### Where it is used
+Digit DP is mainly a competitive programming tool, but the same "build a string left to right while staying below a bound" idea appears in counting valid IDs or codes in a range and in constrained text generation, where a model may only produce tokens that keep the output valid.
+### Practice
+- Count numbers from 1 to N that contain the digit 7 at least once. Hint: count those without 7 and subtract from N.
+- Count numbers in [L, R] whose digits are in non-decreasing order. Hint: extra state is the previous digit.
+- Find the sum of digit sums of all numbers from 1 to N. Hint: return a pair (count, sum) from each state.
+- How many states does `count_digit_sum(10**18, 50)` have at most? Answer: about 19 * 51 * 2.
+Q What does the tight flag mean in digit DP? | All digits so far equal the bound's digits, so the next digit is limited | The number is already smaller than the bound | The number has leading zeros | The digit sum is too large | While tight, the prefix matches N, so the next digit cannot exceed N's digit at that position. | E
+Q How is a count over a range [L, R] usually computed? | f(R) - f(L - 1) | f(R) - f(L) | f(R) + f(L) | f(R - L) | Counting up to R and removing everything up to L - 1 leaves exactly the range. | E
+Q When do leading zeros need a separate started flag? | When the property depends on which digits are present or adjacent | Never | Only when N is a power of 10 | Only for digit sums | Leading zeros are not part of the number, so properties about digits or neighbours must ignore them. | M
+Q Why must tight be part of the memo key? | A tight state allows fewer digits than a free state, so their answers differ | It saves memory | Python needs three arguments | It makes the code faster but is not needed | Without tight in the key, results from a restricted state would be reused for an unrestricted one. | H
+Q Roughly how many positions does digit DP need for N up to 10^18? | 19 | 18 * 10 | 10^18 | 64 | 10^18 has 19 digits, so the DP has at most 19 positions. | E
+## Interval DP: solving on ranges
+In **interval DP** the state is a range `[i, j]` of the input. The answer for a long range is built from answers for shorter ranges inside it, usually by trying every **split point** k between i and j. So we fill the table by **increasing length**: first all ranges of length 1, then length 2, and so on.
+### The template
+```
+def interval_dp_template(n, base, combine):
+    dp = [[0] * n for _ in range(n)]
+    for i in range(n):
+        dp[i][i] = base(i)
+    for length in range(2, n + 1):
+        for i in range(n - length + 1):
+            j = i + length - 1
+            dp[i][j] = min(combine(dp, i, k, j) for k in range(i, j))
+    return dp[0][n - 1]
+```
+There are O(n^2) ranges and each tries O(n) splits, so most interval DPs are **O(n^3)** time and O(n^2) space. That means n up to about 500 in C++ and about 100 to 200 in plain Python.
+### Problem 1: matrix chain multiplication
+**Problem.** Multiplying a p x q matrix by a q x r matrix costs p * q * r multiplications. We have a chain of matrices; the order of multiplication (where the brackets go) does not change the result but changes the cost a lot. Find the cheapest bracketing.
+Example: A is 10 x 30, B is 30 x 5, C is 5 x 60. (AB)C costs 10*30*5 + 10*5*60 = 4500. A(BC) costs 30*5*60 + 10*30*60 = 27000. Six times more!
+**State.** With dimensions list `d` (matrix i is d[i] x d[i+1]), `dp[i][j]` = min cost to multiply matrices i to j. **Transition.** The last multiplication splits the chain at k: `dp[i][j] = min(dp[i][k] + dp[k+1][j] + d[i]*d[k+1]*d[j+1])`.
+```
+def matrix_chain(d):
+    n = len(d) - 1  # number of matrices
+    dp = [[0] * n for _ in range(n)]
+    split = [[0] * n for _ in range(n)]
+    for length in range(2, n + 1):
+        for i in range(n - length + 1):
+            j = i + length - 1
+            dp[i][j] = float("inf")
+            for k in range(i, j):
+                cost = dp[i][k] + dp[k + 1][j] + d[i] * d[k + 1] * d[j + 1]
+                if cost < dp[i][j]:
+                    dp[i][j], split[i][j] = cost, k
+
+    def show(i, j):
+        if i == j:
+            return "ABCDEFGHIJ"[i]
+        k = split[i][j]
+        return "(" + show(i, k) + show(k + 1, j) + ")"
+
+    return dp[0][n - 1], show(0, n - 1)
+
+print(matrix_chain([10, 30, 5, 60]))
+print(matrix_chain([40, 20, 30, 10, 30]))
+#> (4500, '((AB)C)')
+#> (26000, '((A(BC))D)')
+```
+```diagram Dry run for d = [40, 20, 30, 10, 30] (matrices A, B, C, D)
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 89 32 Range
+text 256 32 Best split
+text 487 32 Cost
+line 10 10 629 10
+text 89 66 AB
+text 256 66 A . B
+text 487 66 40*20*30 = 24000
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 89 100 BC
+text 256 100 B . C
+text 487 100 20*30*10 = 6000
+line 10 78 629 78
+text 89 134 CD
+text 256 134 C . D
+text 487 134 30*10*30 = 9000
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 89 168 ABC
+text 256 168 A . (BC)
+text 487 168 6000 + 40*20*10 = 14000
+line 10 146 629 146
+text 89 202 BCD
+text 256 202 (BC) . D
+text 487 202 6000 + 20*10*30 = 12000
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 89 236 ABCD
+text 256 236 (ABC) . D
+text 487 236 14000 + 40*10*30 = 26000
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 168 10 168 248
+line 344 10 344 248
+line 629 10 629 248
+```
+### Problem 2: bursting balloons
+**Problem.** A row of balloons has numbers. Bursting balloon i earns `left * value * right`, where left and right are its current neighbours (a missing neighbour counts as 1). Burst all of them in the best order to earn the most. This is a well-known hard interview problem.
+**The key trick: think about the LAST balloon.** If we think about the first balloon burst, its neighbours change afterwards, and the two sides get tangled. But if balloon k is the **last** one burst inside the open range (i, j), then while bursting everything else, the two sides i..k and k..j never touch each other, because k stands between them. When k finally bursts, its neighbours are exactly i and j.
+```
+def max_coins(nums):
+    vals = [1] + nums + [1]  # padding makes the borders count as 1
+    n = len(vals)
+    dp = [[0] * n for _ in range(n)]  # dp[i][j]: best for balloons strictly between i and j
+    for length in range(2, n):
+        for i in range(n - length):
+            j = i + length
+            for k in range(i + 1, j):
+                gain = dp[i][k] + vals[i] * vals[k] * vals[j] + dp[k][j]
+                if gain > dp[i][j]:
+                    dp[i][j] = gain
+    return dp[0][n - 1]
+
+print(max_coins([3, 1, 5, 8]))
+print(max_coins([]))
+#> 167
+#> 0
+```
+Time O(n^3), space O(n^2). The "choose the last action" idea is the standard way out when "the first action" creates dependent subproblems.
+### Problem 3: longest palindromic subsequence
+**Problem.** Find the length of the longest subsequence of a string that reads the same both ways. **State.** `dp[i][j]` for the substring s[i..j]. If `s[i] == s[j]`, then `dp[i][j] = dp[i+1][j-1] + 2`; otherwise `max(dp[i+1][j], dp[i][j-1])`. No split loop here, so it is O(n^2).
+```
+def longest_pal_subseq(s):
+    n = len(s)
+    if n == 0:
+        return 0
+    dp = [[0] * n for _ in range(n)]
+    for i in range(n - 1, -1, -1):  # i goes down so dp[i+1] is ready
+        dp[i][i] = 1
+        for j in range(i + 1, n):
+            if s[i] == s[j]:
+                dp[i][j] = dp[i + 1][j - 1] + 2
+            else:
+                dp[i][j] = max(dp[i + 1][j], dp[i][j - 1])
+    return dp[0][n - 1]
+
+print(longest_pal_subseq("bbbab"), longest_pal_subseq("character"))
+#> 4 5
+```
+"bbbb" in the first and "carac" in the second. Note the loop order: i from right to left, j from left to right. This is another valid order, because `dp[i][j]` uses only rows below and columns to the left. For j = i + 1 with equal letters, `dp[i+1][j-1]` is `dp[i+1][i]`, an empty range that holds 0, which is correct.
+### Common mistakes
+- Filling by `i` then `j` from the top-left, so `dp[k+1][j]` is not ready yet. Fill by length, or i from the bottom.
+- Off-by-one in the cost term of matrix chain: the shared dimension is `d[k+1]`.
+- In burst balloons, thinking about the first balloon instead of the last.
+### C++ and Java note
+Products like d[i]*d[k+1]*d[j+1] can exceed 2^31 when dimensions reach a few thousand; use 64-bit types. A 500 x 500 table of `long long` is only about 2 MB, which is fine.
+### Where it is used
+Matrix chain ordering is exactly what libraries do when they pick the order of many matrix products, for example in einsum-style tensor contractions in deep learning. The CYK parsing algorithm for context-free grammars is an interval DP over spans of a sentence, and RNA secondary structure prediction in biology is also interval DP.
+### Practice
+- Minimum cost to merge adjacent piles of stones into one, where merging costs the total of the two piles. Hint: `dp[i][j] = min(dp[i][k] + dp[k+1][j]) + sum(i..j)`, using prefix sums.
+- Minimum cuts to split a string into palindromes. Hint: precompute `is_pal[i][j]` by interval DP, then a 1D DP over prefixes.
+- Cutting a stick at given positions where each cut costs the current stick length. Hint: sort cut points, add the two ends, then it is the balloons pattern.
+- Print the bracketing of matrix chain for d = [5, 10, 3, 12, 5, 50, 6]. Hint: run `matrix_chain`; check the cost by hand for the top split.
+Q In interval DP, in what order are states usually filled? | By increasing range length | By decreasing range length | In random order | Only the diagonal | A range's answer uses shorter ranges inside it, so all shorter ranges must be ready first. | E
+Q What is the typical time complexity of interval DP with a split point? | O(n^3) | O(n^2) | O(n log n) | O(2^n) | O(n^2) ranges, each trying O(n) split points. | M
+Q For matrices with dimensions d, what is the cost of joining dp[i][k] and dp[k+1][j]? | d[i] * d[k+1] * d[j+1] | d[i] * d[k] * d[j] | d[k] * d[k+1] | d[i] + d[j] | The left result is d[i] x d[k+1] and the right is d[k+1] x d[j+1]. | H
+Q Why does burst balloons choose the last balloon k in a range? | The two sides of k then stay independent and k's neighbours are the fixed ends | It is the smallest balloon | It reduces the problem to sorting | It avoids padding the array | With k bursting last, nothing crosses k, so dp[i][k] and dp[k][j] are separate subproblems. | H
+Q In longest palindromic subsequence, what if s[i] equals s[j]? | dp[i][j] = dp[i+1][j-1] + 2 | dp[i][j] = dp[i+1][j] + 1 | dp[i][j] = 1 | dp[i][j] = max(dp[i+1][j], dp[i][j-1]) | Matching ends can both be used around the best palindrome of the inside. | M
+## DP with binary search
+Some DPs have a slow transition: "look back over all earlier items and take the best one". That costs O(n) per state and O(n^2) in total. When the earlier items can be kept **sorted** in a useful way, the look-back becomes a **binary search**, and the whole DP drops to O(n log n). Python's `bisect` module (from module 5) does the searching.
+### Problem 1: longest increasing subsequence in O(n log n)
+In module 17 we solved the **longest increasing subsequence** (LIS) in O(n^2): `dp[i] = 1 + max(dp[j])` for j < i with a[j] < a[i]. Now a faster idea.
+Keep a list `tails`, where `tails[L]` = the **smallest possible last value** of an increasing subsequence of length L + 1 seen so far. Why the smallest? A smaller tail is easier to extend later. The list `tails` is always strictly increasing, so we can binary search in it.
+For each new value x:
+- if x is larger than every tail, it extends the longest subsequence: append it;
+- otherwise, find the first tail that is greater than or equal to x and replace it with x (we found a length with a smaller tail).
+```
+from bisect import bisect_left
+
+def lis_length(a):
+    tails = []
+    for x in a:
+        i = bisect_left(tails, x)
+        if i == len(tails):
+            tails.append(x)
+        else:
+            tails[i] = x
+    return len(tails)
+
+print(lis_length([10, 9, 2, 5, 3, 7, 101, 18]))
+print(lis_length([]), lis_length([7, 7, 7]))
+#> 4
+#> 0 1
+```
+```diagram Dry run of tails for [10, 9, 2, 5, 3, 7, 101, 18]
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 94 32 x
+text 296 32 Position found
+text 522 32 tails after
+line 10 10 629 10
+text 94 66 10
+text 296 66 0 (append)
+text 522 66 [10]
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 94 100 9
+text 296 100 0 (replace 10)
+text 522 100 [9]
+line 10 78 629 78
+text 94 134 2
+text 296 134 0 (replace 9)
+text 522 134 [2]
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 94 168 5
+text 296 168 1 (append)
+text 522 168 [2, 5]
+line 10 146 629 146
+text 94 202 3
+text 296 202 1 (replace 5)
+text 522 202 [2, 3]
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 94 236 7
+text 296 236 2 (append)
+text 522 236 [2, 3, 7]
+line 10 214 629 214
+text 94 270 101
+text 296 270 3 (append)
+text 522 270 [2, 3, 7, 101]
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 94 304 18
+text 296 304 3 (replace 101)
+text 522 304 [2, 3, 7, 18]
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 177 10 177 316
+line 415 10 415 316
+line 629 10 629 316
+```
+**Warning.** `tails` is **not** itself an LIS in general; only its length is the answer. Here [2, 3, 7, 18] happens to be valid, but for [3, 4, 1] the final tails is [1, 4], which is not a subsequence in order.
+**Strict or non-strict.** `bisect_left` gives a strictly increasing subsequence. For a **non-decreasing** subsequence use `bisect_right`, so equal values extend instead of replace.
+**Complexity.** n binary searches on a list of at most n items: O(n log n) time, O(n) space.
+### Getting the actual subsequence
+Store, for each position, the index of the tail it replaced or extended, and a parent link.
+```
+from bisect import bisect_left
+
+def lis_sequence(a):
+    tails, tail_idx = [], []  # tail values and their indices in a
+    parent = [-1] * len(a)
+    for i, x in enumerate(a):
+        k = bisect_left(tails, x)
+        if k > 0:
+            parent[i] = tail_idx[k - 1]
+        if k == len(tails):
+            tails.append(x)
+            tail_idx.append(i)
+        else:
+            tails[k] = x
+            tail_idx[k] = i
+    out, i = [], tail_idx[-1] if tail_idx else -1
+    while i != -1:
+        out.append(a[i])
+        i = parent[i]
+    return out[::-1]
+
+print(lis_sequence([3, 4, 1, 8, 2, 9]))
+#> [3, 4, 8, 9]
+```
+### Problem 2: weighted job scheduling
+**Problem.** Each job has a start time, an end time and a profit. Choose jobs that do not overlap to get the most profit. A job ending at time t and another starting at t do not overlap. This is a classic interview problem.
+**Approach.** Sort jobs by end time. `dp[i]` = best profit using the first i jobs (in sorted order). For job i, either skip it (`dp[i-1]`) or take it and add the best answer among jobs that end at or before its start. Because ends are sorted, that last compatible job is found by binary search.
+```
+from bisect import bisect_right
+
+def job_scheduling(start, end, profit):
+    jobs = sorted(zip(end, start, profit))
+    ends = [e for e, _, _ in jobs]
+    dp = [0] * (len(jobs) + 1)  # dp[i]: best using the first i jobs
+    for i, (e, s, p) in enumerate(jobs, 1):
+        k = bisect_right(ends, s, 0, i - 1)  # jobs [0, k) end at or before s
+        dp[i] = max(dp[i - 1], dp[k] + p)
+    return dp[-1]
+
+print(job_scheduling([1, 2, 3, 3], [3, 4, 5, 6], [50, 10, 40, 70]))
+#> 120
+```
+Jobs (1, 3, 50) and (3, 6, 70) give 120. Time O(n log n) for the sort and the n binary searches.
+### Problem 3: nesting envelopes
+**Problem.** Envelopes have width and height. One fits inside another only if both its width and height are strictly smaller. What is the largest number of envelopes in a nested chain?
+**Approach.** Sort by width ascending, and for equal widths by height **descending**. Then run LIS on heights. The descending trick stops two envelopes of the same width from both being chosen, because their heights go down, never up.
+```
+from bisect import bisect_left
+
+def max_envelopes(env):
+    env.sort(key=lambda e: (e[0], -e[1]))
+    tails = []
+    for _, h in env:
+        i = bisect_left(tails, h)
+        if i == len(tails):
+            tails.append(h)
+        else:
+            tails[i] = h
+    return len(tails)
+
+print(max_envelopes([[5, 4], [6, 4], [6, 7], [2, 3]]))
+#> 3
+```
+The chain is [2, 3], [5, 4], [6, 7].
+### Common mistakes
+- Using `bisect_right` when strictness is needed, or the opposite.
+- In job scheduling, searching over all `ends` instead of only the earlier jobs; with `hi = i - 1` the search stays inside the prefix.
+- Sorting envelopes by height ascending for equal widths, which lets two equal-width envelopes chain wrongly.
+### C++ and Java note
+C++ `std::lower_bound` and `std::upper_bound` match `bisect_left` and `bisect_right`. Java has `Arrays.binarySearch`, but with duplicates it may return any matching index, so many people write their own lower-bound loop. Profits summed over 10^5 jobs can need 64 bits.
+### Where it is used
+LIS appears in comparing versions of files (patience diff, used by some version control tools, is built on this idea) and in tracking stable trends in time series. Weighted interval scheduling is used to book meeting rooms, ad slots and machine time on a cluster.
+### Practice
+- Count the number of longest increasing subsequences. Hint: the O(n^2) DP with a `count` array is easiest; keep both length and count per index.
+- Minimum number of deletions to make an array sorted (non-decreasing). Answer: n minus the longest non-decreasing subsequence, found with `bisect_right`.
+- Box stacking in 2D like envelopes but you may rotate each box. Hint: add both orientations, then sort and run LIS with care so one box is not used twice.
+- Maximum profit from non-overlapping meetings when each meeting has value 1. Hint: that is the greedy "earliest end time first" from the greedy module, a special case of job scheduling.
+Q What does tails[L] store in the O(n log n) LIS method? | The smallest possible last value of an increasing subsequence of length L + 1 | The actual longest subsequence | The count of subsequences of length L | The largest value seen so far | Keeping the smallest tail for each length gives the best chance to extend later. | M
+Q Is the final tails list always a valid increasing subsequence of the input? | No, only its length is guaranteed to be correct | Yes, always | Only when the input is sorted | Only when all values are distinct | Replacements can mix values from different subsequences, e.g. [3, 4, 1] ends with tails [1, 4]. | M
+Q For the longest non-decreasing subsequence, which bisect function should be used? | bisect_right | bisect_left | insort | sorted | bisect_right places equal values after existing ones, so equal values can extend a subsequence. | H
+Q In weighted job scheduling, why are jobs sorted by end time? | So the compatible earlier jobs form a prefix found by binary search | Because profit is sorted | To use a heap | Sorting by start time is never valid | With ends sorted, all jobs ending at or before a start time sit in one prefix of the list. | M
+Q Why sort equal-width envelopes by height descending? | It stops two envelopes of the same width from being chained | It makes the sort faster | It finds the widest envelope | It avoids binary search | With descending heights inside a width group, LIS cannot pick two from the same group. | H
+## The stock buy and sell family
+A famous group of interview problems gives you the price of a share on each day and asks for the best profit under some rule: one trade, unlimited trades, at most k trades, a rest day after selling, a fee per trade. They look different, but **one idea solves all of them**: a small **state machine**. Each day you are in one of a few states (holding a share or not, how many trades used, resting), and the DP tracks the best cash for each state.
+### The state machine
+```diagram States for the unlimited trades version
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 38 cash (no
+text 58 59 share)
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 buy: cash -
+text 188 59 price
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 hold (own a
+text 318 59 share)
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 38 sell: hold +
+text 448 59 price
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 48 cash
+line 499 43 527 43 thick arrow
+```
+- `hold` = best money you can have at the end of today **while owning** one share.
+- `cash` = best money at the end of today **without** a share.
+- Transitions: `hold = max(hold, cash - price)` (keep holding, or buy today) and `cash = max(cash, hold + price)` (keep waiting, or sell today).
+Start with `hold = -infinity` (you cannot own a share before day 0) and `cash = 0`. The answer is `cash` at the end, because ending with a share is never better than having sold it.
+### Version 1: one transaction
+Buy once, sell once later. The best sell day profit is `price - lowest price before it`.
+```
+def one_trade(prices):
+    best, low = 0, float("inf")
+    for p in prices:
+        low = min(low, p)
+        best = max(best, p - low)
+    return best
+
+print(one_trade([7, 1, 5, 3, 6, 4]), one_trade([7, 6, 4, 3, 1]))
+#> 5 0
+```
+Buy at 1, sell at 6. If prices only fall, do nothing and earn 0. In state machine form: `hold = max(hold, -p)` (only one buy, so it starts from 0 cash).
+### Version 2: unlimited transactions
+```
+def unlimited(prices):
+    hold, cash = float("-inf"), 0
+    for p in prices:
+        hold = max(hold, cash - p)
+        cash = max(cash, hold + p)
+    return cash
+
+print(unlimited([7, 1, 5, 3, 6, 4]))
+#> 7
+```
+Buy 1 sell 5 (+4), buy 3 sell 6 (+3) = 7. Updating `hold` first and then using the new `hold` in `cash` means "buy and sell on the same day", which earns 0 and does no harm.
+```diagram Dry run of the unlimited version for [7, 1, 5, 3, 6, 4]
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 123 32 Day price
+text 334 32 hold
+text 530 32 cash
+line 10 10 628 10
+text 123 66 7
+text 334 66 -7
+text 530 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 123 100 1
+text 334 100 -1
+text 530 100 0
+line 10 78 628 78
+text 123 134 5
+text 334 134 -1
+text 530 134 4
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 123 168 3
+text 334 168 1
+text 530 168 4
+line 10 146 628 146
+text 123 202 6
+text 334 202 1
+text 530 202 7
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 123 236 4
+text 334 236 3
+text 530 236 7
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 236 10 236 248
+line 432 10 432 248
+line 628 10 628 248
+```
+### Version 3: a cooldown day after each sale
+After you sell, you must wait one day before buying again. Now a buy must use the cash from **two days ago**, the day before the cooldown.
+```
+def with_cooldown(prices):
+    hold, cash, prev_cash = float("-inf"), 0, 0
+    for p in prices:
+        new_hold = max(hold, prev_cash - p)  # buy using cash from before yesterday's sale
+        prev_cash = cash
+        cash = max(cash, hold + p)
+        hold = new_hold
+    return cash
+
+print(with_cooldown([1, 2, 3, 0, 2]))
+#> 3
+```
+Selling at 3 earns only 2, because the next day (price 0) is a cooldown day and the cheap share cannot be bought. The best plan is buy at 1, sell at 2 (+1), rest on the day with price 3, buy at 0, sell at 2 (+2), total 3. The order of updates matters: `new_hold` is computed from the old values, then `cash` uses yesterday's `hold`.
+### Version 4: a fee per transaction
+Pay a fixed fee every time you sell. Just subtract it in the sell step.
+```
+def with_fee(prices, fee):
+    hold, cash = float("-inf"), 0
+    for p in prices:
+        hold = max(hold, cash - p)
+        cash = max(cash, hold + p - fee)
+    return cash
+
+print(with_fee([1, 3, 2, 8, 4, 9], 2))
+#> 8
+```
+Buy 1 sell 8 (7 - 2 = 5), buy 4 sell 9 (5 - 2 = 3), total 8. Trading on every small rise would pay the fee too often.
+### Version 5: at most k transactions
+Now the state also needs **how many trades are used**. `hold[j]` and `cash[j]` for j = 1..k, where j counts the buys made so far.
+```
+def at_most_k(prices, k):
+    if not prices or k == 0:
+        return 0
+    if k >= len(prices) // 2:  # k is so large it does not limit us
+        return sum(max(0, b - a) for a, b in zip(prices, prices[1:]))
+    hold = [float("-inf")] * (k + 1)
+    cash = [0] * (k + 1)
+    for p in prices:
+        for j in range(1, k + 1):
+            hold[j] = max(hold[j], cash[j - 1] - p)  # the j-th buy uses cash after j-1 sales
+            cash[j] = max(cash[j], hold[j] + p)
+    return cash[k]
+
+print(at_most_k([3, 3, 5, 0, 0, 3, 1, 4], 2))
+print(at_most_k([2, 4, 1], 2))
+#> 6
+#> 2
+```
+For the first input: buy 0 sell 3 (+3), buy 1 sell 4 (+3) = 6. Time O(n * k), space O(k). The shortcut for big k matters: a test with k = 10^9 would otherwise create a huge list. With n prices you can make at most n // 2 useful trades, so any k at or above that is the same as unlimited.
+### One table for the whole family
+```diagram Stock problems as one state machine
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 78 32 Rule
+text 256 32 Extra state
+text 497 32 Change from the basic version
+line 10 10 628 10
+text 78 66 One trade
+text 256 66 none
+text 497 66 buy from 0 cash only
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 78 100 Unlimited
+text 256 100 none
+text 497 100 basic hold and cash
+line 10 78 628 78
+text 78 134 Cooldown
+text 256 134 cash from two days ago
+text 497 134 buy uses prev_cash
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 78 168 Fee
+text 256 168 none
+text 497 168 subtract fee when selling
+line 10 146 628 146
+text 78 202 At most k
+text 256 202 trade count j
+text 497 202 hold[j] uses cash[j - 1]
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 146 10 146 214
+line 366 10 366 214
+line 628 10 628 214
+```
+### Common mistakes
+- Starting `hold` at 0, which pretends you got a free share.
+- In the cooldown version, updating `prev_cash` in the wrong order. Save the new values in temporary variables first.
+- Forgetting the large-k shortcut, which causes memory or time trouble.
+### C++ and Java note
+Use `LLONG_MIN / 2` (C++) or `Long.MIN_VALUE / 2` (Java) for minus infinity, not the minimum itself: adding a price to the true minimum is fine, but subtracting from it overflows and wraps around to a large positive number.
+### Where it is used
+This "states over time" pattern is the same as a **hidden Markov model** or a finite automaton in a DP: speech recognition, the Viterbi algorithm in NLP tagging and simple trading backtests all keep the best score per state per time step.
+### Practice
+- Add both a cooldown and a fee. Hint: combine the two changes; nothing else changes.
+- Return the actual buy and sell days for the one-trade version. Hint: remember the day of `low` when you update it.
+- Suppose you may hold up to 2 shares at once with unlimited trades. Hint: three states: own 0, 1 or 2 shares.
+- Show that the unlimited answer equals the sum of all positive day-to-day rises. Hint: any rising run can be split into one-day trades with the same total.
+Q In the stock state machine, what does hold mean at the end of a day? | The best money you can have while owning one share | The number of shares owned | The price you bought at | The total profit so far without a share | hold is a money value: cash spent on the share is already subtracted. | M
+Q Why does hold start at minus infinity? | You cannot own a share before the first day | So the first buy is free | To make cash negative | It makes no difference | Starting at 0 would mean owning a share at zero cost, which is not allowed. | M
+Q What changes in the cooldown version? | A buy uses the cash value from two days earlier | Selling costs a fee | Only one trade is allowed | hold uses cash from the same day | After a sale the next day is a rest day, so a buy must come from cash before that sale. | H
+Q When k is at least n // 2 in the at-most-k version, what is the answer? | The unlimited-trades answer | Always 0 | The one-trade answer | k times the one-trade answer | With n days there are at most n // 2 useful trades, so k no longer limits anything. | H
+Q What is the time complexity of the at most k transactions DP? | O(n * k) | O(n^2) | O(n log k) | O(2^k) | For each of the n days we update k pairs of states. | E
+## Game DP and minimax
+In a **two-player game** both players move in turns, both see everything, and there is no luck: think of picking coins from a row or removing stones from a pile. We assume both play **optimally**, which means each player makes the move that is best for themself. **Game DP** finds the result of optimal play.
+### Winning and losing positions
+A position is **winning** if the player to move can force a win, and **losing** if every move leads to a position where the opponent wins. This gives the rule:
+- a position is **winning** if **at least one** move leads to a losing position for the opponent;
+- a position is **losing** if **all** moves lead to winning positions for the opponent (or there are no moves, when "no move" means you lose).
+### Problem 1: the take-away game
+**Problem.** A pile has n stones. Players take 1, 2 or 3 stones in turn. Whoever takes the last stone wins. Who wins with n stones?
+```
+def first_player_wins(n):
+    win = [False] * (n + 1)  # win[0] is False: no stones, you cannot move, you lost
+    for i in range(1, n + 1):
+        win[i] = any(not win[i - t] for t in (1, 2, 3) if t <= i)
+    return win
+
+w = first_player_wins(9)
+print([i for i in range(10) if not w[i]])
+#> [0, 4, 8]
+```
+The losing positions are the multiples of 4. Seeing such a pattern in the DP table and then proving it is a common way to find an O(1) formula. (Proof sketch: from a multiple of 4, any take of 1 to 3 leaves a non-multiple; from a non-multiple you can always take enough to reach a multiple.)
+### Minimax as a score difference
+When the game has scores, not just win or lose, the cleanest state is the **difference**: `best(state)` = (my total) minus (opponent's total) from here on, if both play optimally and I am to move. Then the rule is simply
+`best(state) = max over moves of (gain of the move - best(next state))`.
+Why minus? After my move it is the opponent's turn, and `best(next)` is **their** advantage over me. My advantage is the gain minus their advantage. This one-line form is called **negamax**; it is the same as minimax, where one player maximises and the other minimises, written for both sides at once.
+### Problem 2: picking from either end of a row
+**Problem.** Numbers lie in a row. Players take turns removing one number from either end and adding it to their score. Can the first player end with a score at least as big as the second? This is a well-known interview problem.
+**State.** `dp[i][j]` = best score difference for the player to move when the numbers i..j remain. This is interval DP again.
+```
+def first_player_can_win(nums):
+    n = len(nums)
+    dp = [[0] * n for _ in range(n)]
+    for i in range(n - 1, -1, -1):
+        dp[i][i] = nums[i]
+        for j in range(i + 1, n):
+            dp[i][j] = max(nums[i] - dp[i + 1][j], nums[j] - dp[i][j - 1])
+    return dp[0][n - 1] >= 0, dp[0][n - 1]
+
+print(first_player_can_win([1, 5, 2]))
+print(first_player_can_win([1, 5, 233, 7]))
+#> (False, -2)
+#> (True, 222)
+```
+```diagram Dry run for [1, 5, 2]
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 92 32 Range
+text 332 32 Options for the mover
+text 560 32 dp
+line 10 10 629 10
+text 92 66 [5, 2]
+text 332 66 take 5: 5 - 2 = 3, take 2: 2 - 5 = -3
+text 560 66 3
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 92 100 [1, 5]
+text 332 100 take 1: 1 - 5 = -4, take 5: 5 - 1 = 4
+text 560 100 4
+line 10 78 629 78
+text 92 134 [1, 5, 2]
+text 332 134 take 1: 1 - 3 = -2, take 2: 2 - 4 = -2
+text 560 134 -2
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 174 10 174 146
+line 490 10 490 146
+line 629 10 629 146
+```
+Whatever the first player does, the second player gets the 5. So the first player loses by 2.
+**Common mistake.** A greedy "always take the bigger end" fails. In [1, 5, 233, 7], greedy takes 7 first and lets the opponent grab 233. The DP takes 1 first; now whichever end the opponent takes, 233 becomes reachable for the first player.
+### Problem 3: taking 1 to 3 stones from the front, with values
+**Problem.** Stones with values (possibly negative) are in a row. Each turn a player takes 1, 2 or 3 stones from the **front**, adding their values. Who has more at the end, or is it a tie?
+```
+def stone_game_front(values):
+    n = len(values)
+    dp = [0] * (n + 1)  # dp[i]: best difference for the mover when stones i.. remain
+    for i in range(n - 1, -1, -1):
+        best, taken = float("-inf"), 0
+        for t in range(3):
+            if i + t < n:
+                taken += values[i + t]
+                best = max(best, taken - dp[i + t + 1])
+        dp[i] = best
+    if dp[0] > 0:
+        return "first"
+    return "second" if dp[0] < 0 else "tie"
+
+print(stone_game_front([1, 2, 3, 7]))
+print(stone_game_front([1, 2, 3, -9]))
+print(stone_game_front([1, 2, 3, 6]))
+#> second
+#> first
+#> tie
+```
+Time O(n), space O(n) (it can be cut to O(1) by keeping only the next three values).
+### A taste of Nim and Grundy numbers
+In **Nim** there are several piles; on a turn a player takes any positive number of stones from one pile, and whoever takes the last stone wins. The famous result (Bouton's theorem) is that the first player loses exactly when the **XOR** of all pile sizes is 0. For more general games that split into independent parts, each part gets a **Grundy number** (the smallest non-negative integer not among the Grundy numbers of its moves), and the whole game is lost exactly when the XOR of the parts' Grundy numbers is 0. This is called the Sprague-Grundy theorem.
+```
+from functools import reduce
+from operator import xor
+
+def nim_first_wins(piles):
+    return reduce(xor, piles, 0) != 0
+
+print(nim_first_wins([3, 4, 5]), nim_first_wins([1, 2, 3]))
+#> True False
+```
+### Memoised minimax for small games
+When the state is not a simple index, use a dictionary or `lru_cache` keyed by the state. Here is a game: numbers 1 to m, each can be chosen once; players add the chosen number to a shared total, and whoever makes the total reach at least `goal` wins. The state is the set of used numbers, a bitmask (from the bitmask lesson).
+```
+from functools import lru_cache
+
+def can_first_win(m, goal):
+    if goal <= 0:
+        return True
+    if m * (m + 1) // 2 < goal:
+        return False  # even all numbers together cannot reach the goal
+
+    @lru_cache(maxsize=None)
+    def win(used, remaining):
+        for x in range(1, m + 1):
+            bit = 1 << x
+            if used & bit:
+                continue
+            if x >= remaining or not win(used | bit, remaining - x):
+                return True
+        return False
+
+    return win(0, goal)
+
+print(can_first_win(10, 11), can_first_win(10, 0), can_first_win(10, 40))
+#> False True False
+```
+The remaining total is decided by the used set, so it is not really extra state, but passing it keeps the code simple. There are at most 2^m states.
+### C++ and Java note
+Score differences can be negative, so use signed types; with values up to 10^9 and 10^5 moves, use 64-bit. Recursive minimax on deep game trees should be turned into a loop, as here, to avoid stack overflow.
+### Where it is used
+Minimax with memoisation and pruning (alpha-beta) was the heart of classic chess and checkers programs. Modern game-playing AI such as AlphaZero-style systems replace the exact table with a neural network's value estimate, but the idea of "my value is the best of the negated values of the positions I can move to" is the same.
+### Practice
+- In the take-away game allow taking 1, 3 or 4 stones. Find the losing positions up to 20 with the DP. Hint: you should see a period of 7.
+- In the "pick from either end" game, return the actual first move. Hint: compare the two options at `dp[0][n-1]`.
+- Prove that in the even-length "pick from either end" game the first player can never lose. Hint: they can take all even-indexed or all odd-indexed numbers.
+- Compute Grundy numbers for a pile where you may remove 1 or 2 stones. Hint: they repeat 0, 1, 2.
+Q When is a game position winning for the player to move? | When at least one move leads to a losing position for the opponent | When every move leads to a winning position for the opponent | When the pile is even | When the player moved last | It is enough to have one move that puts the opponent in a losing position. | E
+Q In the take 1 to 3 stones game, which pile sizes are losing for the player to move? | Multiples of 4 | Odd numbers | Prime numbers | Multiples of 3 | From a multiple of 4 every move leaves a non-multiple, and from a non-multiple you can restore a multiple. | M
+Q What does best(state) = max(gain - best(next)) compute? | The mover's best score difference with optimal play on both sides | The total score of both players | The greedy choice | The number of moves left | After the move, best(next) is the opponent's advantage, so it is subtracted from the gain. | H
+Q When does the first player lose in Nim? | When the XOR of the pile sizes is 0 | When the sum of the piles is even | When there is one pile | When the largest pile is odd | Bouton's theorem: XOR zero positions are exactly the losing ones. | M
+Q Why does greedy fail in the pick-from-either-end game? | Taking the larger end can open up a much larger number for the opponent | Greedy is too slow | Greedy always takes the left end | The scores are negative | The game requires looking ahead, which the DP does over all ranges. | M
+## How to recognise DP in interviews
+Knowing many DP patterns is only half the skill. In an interview nobody says "this is interval DP". You must **spot** it, **design** the state, and **explain** your thinking clearly. This lesson gives a repeatable method.
+### Signals that a problem is DP
+- The question asks for a **count** ("how many ways"), an **optimum** ("minimum cost", "maximum profit", "longest"), or a **yes/no** ("is it possible").
+- Choices are made step by step, and a later choice depends only on a **summary** of earlier choices, not the full history.
+- A brute force recursion would solve the **same subproblem many times**.
+- Greedy feels tempting but you can build a small counter-example.
+Signals **against** DP: the answer needs the full history (then backtracking), the input is huge and the states would be too many, or a known greedy rule is provably correct.
+```diagram Constraint size as a hint
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 104 32 Input size n
+text 289 32 Likely complexity
+text 504 32 Typical technique
+line 10 10 628 10
+text 104 66 up to 20
+text 289 66 O(2^n * n)
+text 504 66 bitmask DP
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 104 100 up to 500
+text 289 100 O(n^3)
+text 504 100 interval DP
+line 10 78 628 78
+text 104 134 up to 5000
+text 289 134 O(n^2)
+text 504 134 2D DP over pairs
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 104 168 up to 10^5 or 10^6
+text 289 168 O(n) or O(n log n)
+text 504 168 1D DP, DP with binary search
+line 10 146 628 146
+text 104 202 up to 10^18
+text 289 202 O(log n) digits
+text 504 202 digit DP or a formula
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 198 10 198 214
+line 379 10 379 214
+line 628 10 628 214
+```
+### The five-step method
+```diagram From problem to DP solution
+size 149
+curve pale fill M10,10 L106,10 L106,139 L10,139 Z
+curve M10,10 L106,10 L106,139 L10,139 Z
+text 58 59 Write a
+text 58 80 brute force
+text 58 101 recursion
+curve cream fill M140,10 L236,10 L236,139 L140,139 Z
+curve M140,10 L236,10 L236,139 L140,139 Z
+text 188 38 Name the
+text 188 59 state: what
+text 188 80 must the
+text 188 101 future
+text 188 122 know?
+line 109 74.5 137 74.5 thick arrow
+curve mint fill M270,10 L366,10 L366,139 L270,139 Z
+curve M270,10 L366,10 L366,139 L270,139 Z
+text 318 48 Write the
+text 318 69 recurrence
+text 318 90 and base
+text 318 111 cases
+line 239 74.5 267 74.5 thick arrow
+curve pink fill M400,10 L496,10 L496,139 L400,139 Z
+curve M400,10 L496,10 L496,139 L400,139 Z
+text 448 48 Add memo
+text 448 69 or fill a table
+text 448 90 in a valid
+text 448 111 order
+line 369 74.5 397 74.5 thick arrow
+curve sky fill M530,10 L626,10 L626,139 L530,139 Z
+curve M530,10 L626,10 L626,139 L530,139 Z
+text 578 38 Reduce
+text 578 59 space if a
+text 578 80 row only
+text 578 101 needs the
+text 578 122 previous row
+line 499 74.5 527 74.5 thick arrow
+```
+1. **Brute force first.** Write the plain recursion that tries every choice. This is easy to get right and you can say it out loud.
+2. **Find the state.** Ask: "what does the rest of the problem need to know about what happened so far?" That summary is the state: an index, a remaining capacity, a mask, a previous digit, a tight flag, a holding flag.
+3. **Recurrence and base cases.** Write how one state uses smaller ones, and what the smallest states return.
+4. **Memoise or tabulate.** Add `lru_cache`, or fill an array in an order where every needed state is ready (increasing index, increasing length, increasing mask, topological order).
+5. **Optimise.** Often only the last row or last few values are needed, so space falls from O(n^2) to O(n), or from O(n) to O(1).
+### A worked example: decoding a digit string
+**Problem.** Letters are coded as A = 1, B = 2, ..., Z = 26. Given a string of digits, count the ways to decode it. For "226" the decodings are 2-2-6, 22-6 and 2-26, so 3.
+**Step 1, brute force.** At position i, either take one digit (if it is not '0') or two digits (if they form 10 to 26).
+**Step 2, state.** The future only needs the position i. So `ways(i)` = number of decodings of `s[i:]`.
+**Step 3, recurrence.** `ways(i) = ways(i+1) [if s[i] != '0'] + ways(i+2) [if 10 <= int(s[i:i+2]) <= 26]`, with `ways(n) = 1`.
+**Steps 4 and 5.** Fill from the right; only two values are needed.
+```
+def decode_ways(s):
+    nxt, nxt2 = 1, 0  # ways(i+1) and ways(i+2), starting at i = n
+    for i in range(len(s) - 1, -1, -1):
+        cur = 0
+        if s[i] != "0":
+            cur = nxt
+            if i + 1 < len(s) and 10 <= int(s[i:i + 2]) <= 26:
+                cur += nxt2
+        nxt, nxt2 = cur, nxt
+    return nxt
+
+print(decode_ways("226"), decode_ways("06"), decode_ways("11106"))
+#> 3 0 2
+```
+"06" cannot start with 0, so 0 ways. "11106" decodes as 1-1-10-6 and 11-10-6, so 2. Time O(n), space O(1).
+### Which pattern? A quick map
+```diagram Pattern by the shape of the problem
+size 360
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 126 32 The problem talks about
+text 351 32 State shape
+text 544 32 Lesson or module
+line 10 10 628 10
+text 126 66 a sequence, prefixes
+text 351 66 dp[i]
+text 544 66 module 16
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 126 100 two strings or a grid
+text 351 100 dp[i][j]
+text 544 100 module 17
+line 10 78 628 78
+text 126 134 a tree, subtrees
+text 351 134 dp[node][flag]
+text 544 134 this module, lesson 1
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 126 168 dependencies with no cycles
+text 351 168 dp[node] in topological order
+text 544 168 this module, lesson 3
+line 10 146 628 146
+text 126 202 visiting or assigning a small set
+text 351 202 dp[mask][last]
+text 544 202 this module, lesson 4
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 126 236 counting numbers up to N
+text 351 236 dp[pos][extra][tight]
+text 544 236 this module, lesson 5
+line 10 214 628 214
+text 126 270 merging or splitting ranges
+text 351 270 dp[i][j] by length
+text 544 270 this module, lesson 6
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 126 304 holding or not, over days
+text 351 304 a few states per day
+text 544 304 this module, lesson 8
+line 10 282 628 282
+text 126 338 two players taking turns
+text 351 338 score difference
+text 544 338 this module, lesson 9
+line 10 316 628 316
+line 10 350 628 350
+line 10 10 10 350
+line 241 10 241 350
+line 460 10 460 350
+line 628 10 628 350
+```
+### How to talk in the interview
+- Say the brute force and its cost first ("this is O(2^n) because each item is in or out").
+- Point out the repeated subproblems ("ways(3) is reached from both ways(1) and ways(2)").
+- State the meaning of dp in one sentence before writing code. Most DP bugs come from a fuzzy meaning.
+- Dry run on a tiny example on the whiteboard, then give time and space complexity with reasons.
+- Mention the space optimisation even if you do not code it.
+### Common mistakes
+- Defining the state but not its exact meaning, then mixing "ending at i" and "up to i" in the same recurrence.
+- Wrong base cases, especially the empty case (empty string, zero capacity).
+- A filling order where some needed value is not ready yet.
+- Choosing a state that is too big (the full history) when a summary would do.
+### C++ and Java note
+Memo arrays in C++ are often `vector<vector<long long>> dp(n, vector<long long>(m, -1))` with -1 meaning "not computed"; in Java, `long[][] dp` plus `Arrays.fill(row, -1)` for each row. Be careful when -1 is also a valid answer; then use a separate boolean "computed" array.
+### Where it is used
+DP thinking appears all through AI: the Viterbi algorithm for the best tag sequence, the forward algorithm for sequence probabilities, beam search approximations of exact DP in text generation, dynamic time warping for comparing speech or sensor signals, and value iteration in reinforcement learning, which is DP on the states of a decision process (the **Bellman equation**).
+### Practice
+- Word break: can a string be split into words from a dictionary? Hint: `ok[i]` = can the prefix of length i be split; try every last word.
+- Minimum number of perfect squares that sum to n. Hint: `dp[x] = 1 + min(dp[x - k*k])`.
+- Paint n houses with 3 colours so that neighbours differ, at minimum cost. Hint: state is (house, colour of this house).
+- For each problem above, say which signals told you it was DP, the state, and the complexity.
+Q Which question type is a strong signal for DP? | Counting the ways or finding a minimum or maximum over many choice sequences | Sorting a list | Finding a value in a hash map | Reversing a string | These questions combine answers of subproblems, which DP does efficiently. | E
+Q For n up to about 20 with subsets of items, which technique is most likely? | Bitmask DP | Digit DP | Interval DP | Two pointers | 2^20 subsets is about a million, which is manageable. | E
+Q What is the most important question when choosing a DP state? | What does the rest of the problem need to know about the past? | How many loops will the code have? | Which language is used? | Is the input sorted? | The state is the smallest summary of the past that the future depends on. | M
+Q In decode ways, why is "06" decoded in 0 ways? | A code cannot start with 0, and 06 is not between 10 and 26 | 06 is too short | Only letters A to J are allowed | Leading zeros are dropped automatically | Neither the single digit 0 nor the pair 06 maps to a letter. | M
+Q Which is the best first step in an interview DP question? | Write a clear brute force recursion | Write the space-optimised table at once | Guess a greedy rule | Ask for the answer | A correct brute force exposes the choices and the repeated subproblems, which lead to the state. | M
+## Mini project: a delivery route planner
+Let us join several ideas of this module into one small, useful program. A delivery rider in a city starts at a shop, must visit a few customer stops, and returns to the shop. We want:
+1. the cheapest full route (bitmask DP, the TSP idea), **with the actual order of stops**;
+2. a check against brute force, so we trust the DP;
+3. a second mode: with a limited fuel budget, visit as many stops as possible and return (bitmask DP with a different answer rule).
+### Step 1: the travel-time matrix
+`t[i][j]` is the travel time in minutes from place i to place j. Place 0 is the shop. Real times are not always symmetric (one-way streets), and the DP does not need symmetry.
+```
+T = [
+    [0, 12, 10, 19, 8],
+    [12, 0, 3, 7, 2],
+    [10, 4, 0, 6, 20],
+    [19, 7, 6, 0, 4],
+    [8, 2, 18, 4, 0],
+]
+print(len(T), "places, shop is place 0")
+#> 5 places, shop is place 0
+```
+### Step 2: the DP with route reconstruction
+`dp[mask][j]` is the cheapest time to start at the shop, visit exactly the places in mask, and stand at j. `par[mask][j]` remembers the previous place, so we can walk the route backwards.
+```
+def plan_route(t):
+    n = len(t)
+    if n == 1:
+        return 0, [0]
+    INF = float("inf")
+    size = 1 << n
+    dp = [[INF] * n for _ in range(size)]
+    par = [[-1] * n for _ in range(size)]
+    dp[1][0] = 0
+    for mask in range(size):
+        if not mask & 1:
+            continue
+        for j in range(n):
+            cur = dp[mask][j]
+            if cur == INF:
+                continue
+            for k in range(1, n):
+                if mask >> k & 1:
+                    continue
+                nxt = mask | 1 << k
+                if cur + t[j][k] < dp[nxt][k]:
+                    dp[nxt][k] = cur + t[j][k]
+                    par[nxt][k] = j
+    full = size - 1
+    best, last = min((dp[full][j] + t[j][0], j) for j in range(1, n))
+    route, mask = [], full
+    while last != -1:  # walk the parent links back to the shop
+        route.append(last)
+        prev = par[mask][last]
+        mask ^= 1 << last
+        last = prev
+    return best, route[::-1] + [0]
+
+T = [
+    [0, 12, 10, 19, 8],
+    [12, 0, 3, 7, 2],
+    [10, 4, 0, 6, 20],
+    [19, 7, 6, 0, 4],
+    [8, 2, 18, 4, 0],
+]
+print(plan_route(T))
+#> (32, [0, 4, 3, 1, 2, 0])
+```
+How the walk-back works: when we step back from place `last`, we remove its bit from the mask, because the previous state did not include it yet. The shop's parent is -1, which ends the loop. Check the route by hand: 0 to 4 (8), 4 to 3 (4), 3 to 1 (7), 1 to 2 (3), 2 to 0 (10), total 32. Note the route uses the one-way time 1 to 2 = 3; the reverse direction 2 to 1 costs 4.
+### Step 3: test against brute force
+For small inputs, trying every order of stops with `itertools.permutations` is slow but obviously correct. Random tests that compare the two are the best way to catch DP bugs. This habit is called **stress testing**.
+```
+import random
+from itertools import permutations
+
+def plan_route(t):
+    n = len(t)
+    if n == 1:
+        return 0, [0]
+    INF = float("inf")
+    size = 1 << n
+    dp = [[INF] * n for _ in range(size)]
+    dp[1][0] = 0
+    for mask in range(size):
+        if not mask & 1:
+            continue
+        for j in range(n):
+            cur = dp[mask][j]
+            if cur == INF:
+                continue
+            for k in range(1, n):
+                if not mask >> k & 1:
+                    nxt = mask | 1 << k
+                    dp[nxt][k] = min(dp[nxt][k], cur + t[j][k])
+    return min(dp[size - 1][j] + t[j][0] for j in range(1, n)), None
+
+def brute(t):
+    n = len(t)
+    best = float("inf")
+    for order in permutations(range(1, n)):
+        route = (0,) + order + (0,)
+        best = min(best, sum(t[a][b] for a, b in zip(route, route[1:])))
+    return best
+
+random.seed(7)
+for trial in range(200):
+    n = random.randint(2, 7)
+    t = [[0 if i == j else random.randint(1, 30) for j in range(n)] for i in range(n)]
+    assert plan_route(t)[0] == brute(t), t
+print("200 random tests passed")
+#> 200 random tests passed
+```
+For n = 7 the brute force tries 6! = 720 orders, while the DP touches 2^7 * 7 * 7 = 6272 transitions. The brute force grows like a factorial: at n = 13 it is already 12! = 479,001,600 orders. The DP at n = 13 needs about 2^13 * 13 * 13, roughly 1.4 million steps.
+### Step 4: as many stops as possible within a fuel budget
+New rule: the rider has only `budget` minutes. She need not visit everyone, but must return to the shop in time. Maximise the number of stops visited. The same table works; only the answer changes. For every mask and end city with `dp[mask][j] + t[j][0] <= budget`, the mask is a feasible set of stops, and we want the one with the most bits.
+```
+def most_stops(t, budget):
+    n = len(t)
+    INF = float("inf")
+    size = 1 << n
+    dp = [[INF] * n for _ in range(size)]
+    dp[1][0] = 0
+    best_count, best_mask = 0, 1
+    for mask in range(size):
+        if not mask & 1:
+            continue
+        for j in range(n):
+            cur = dp[mask][j]
+            if cur == INF:
+                continue
+            if cur + t[j][0] <= budget:
+                count = bin(mask).count("1") - 1  # do not count the shop
+                if count > best_count:
+                    best_count, best_mask = count, mask
+            for k in range(1, n):
+                if not mask >> k & 1:
+                    nxt = mask | 1 << k
+                    dp[nxt][k] = min(dp[nxt][k], cur + t[j][k])
+    stops = [k for k in range(1, n) if best_mask >> k & 1]
+    return best_count, stops
+
+T = [
+    [0, 12, 10, 19, 8],
+    [12, 0, 3, 7, 2],
+    [10, 4, 0, 6, 20],
+    [19, 7, 6, 0, 4],
+    [8, 2, 18, 4, 0],
+]
+print(most_stops(T, 25))
+print(most_stops(T, 5))
+#> (3, [1, 2, 4])
+#> (0, [])
+```
+With 25 minutes the rider can do shop, 4, 1, 2, shop: 8 + 2 + 3 + 10 = 23 minutes. With 5 minutes she cannot even reach the nearest stop and come back.
+### What the project used
+```diagram Ideas from this module used in the project
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 134 32 Part of the project
+text 371 32 Idea
+text 556 32 Lesson
+line 10 10 629 10
+text 134 66 Set of visited stops
+text 371 66 bitmask state
+text 556 66 bitmask DP
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 134 100 Cheapest full route
+text 371 100 Held-Karp recurrence
+text 556 100 bitmask DP
+line 10 78 629 78
+text 134 134 Printing the route
+text 371 134 parent links, walked backwards
+text 556 134 all DP lessons
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 134 168 Masks in increasing order
+text 371 168 a valid topological order of states
+text 556 168 DP on DAGs
+line 10 146 629 146
+text 134 202 Most stops in a budget
+text 371 202 same table, new answer rule
+text 556 202 how to recognise DP
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 134 236 Random comparison with brute force
+text 371 236 stress testing
+text 556 236 how to recognise DP
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 258 10 258 248
+line 483 10 483 248
+line 629 10 629 248
+```
+### Complexity and limits
+Time O(2^n * n^2) and memory O(2^n * n). In Python, n up to about 15 runs in a few seconds; for 20 or more stops, real systems switch to heuristics (nearest neighbour, 2-opt improvement, or solver libraries) that give good but not always optimal routes. Knowing **where the exact DP stops being practical** is as important as knowing the DP.
+### Extensions to try
+- **Time windows:** each customer must be reached before a deadline. Add a check `cur + t[j][k] <= deadline[k]` before relaxing a state.
+- **Open route:** the rider does not return to the shop. Drop the `+ t[j][0]` in the answer.
+- **Several riders:** split the stops into groups with submask enumeration, solve each group with the table you already have, and combine. Hint: `best_split[mask] = min(cost[sub] + best_split[mask ^ sub])`.
+### C++ and Java note
+For n = 20 the table has 2^20 * 20, about 2 * 10^7 entries. As 32-bit ints that is about 80 MB, which may be over a judge's memory limit. A common fix is to leave the start city out of the mask, since it is always visited, which halves the table. In Python the same table as nested lists would use far more memory, another reason the Python version is for small n.
+### Where it is used
+Food and parcel delivery apps, field technician scheduling and warehouse picking robots all solve routing problems. The exact DP is used for small sub-routes and as a benchmark to judge the quality of faster heuristic or learned planners; research on neural combinatorial optimisation often compares its results against exact solutions on small instances.
+### Practice
+- Add the time windows extension and test it with a deadline that makes some routes impossible. Hint: if no full route is feasible, return infinity and an empty route.
+- Change `most_stops` to break ties by the smaller total time. Hint: compare `(count, -time)` pairs.
+- Write a stress test for `most_stops` using `itertools.permutations` of every subset. Hint: `itertools.combinations` picks the subset first.
+- Measure how long `plan_route` takes for n = 10, 12 and 14 with `time.perf_counter()`. Hint: each extra place should roughly double the time and then some, because of the n^2 factor.
+Q In the route planner, what does par[mask][k] store? | The place visited just before k in the best way to reach state (mask, k) | The total time of the route | The next place after k | The number of stops in mask | Parent links let us walk the best route backwards from the final state. | M
+Q When walking the route backwards, why is the bit of the current place removed from the mask? | The previous state did not yet include that place | To reset the table | To mark the shop as unvisited | It is not needed | State (mask, k) came from (mask without k, j), so the mask must shrink as we go back. | H
+Q What is the purpose of the random brute force comparison? | To catch bugs by checking the DP against an obviously correct slow method | To make the DP faster | To pick random routes for riders | To replace the DP in production | Stress testing on small random inputs finds wrong recurrences and edge cases quickly. | E
+Q How does the budget mode differ from the full route mode? | It uses the same table but picks the feasible mask with the most stops | It needs a new DP with three dimensions | It uses a greedy nearest stop rule | It ignores the return to the shop | Every state already gives the cheapest time for its set of stops, so only the answer rule changes. | M
+Q Why do real delivery systems switch to heuristics for many stops? | The exact DP grows like 2^n * n^2 and becomes too slow and large | The DP gives wrong answers for big n | Heuristics are always optimal | Python cannot store masks above 20 | Exponential growth makes exact search impractical beyond a few dozen stops at most. | E

@@ -1,0 +1,2879 @@
+# dsa10 | Trees and binary trees
+
+## Tree vocabulary and the binary tree node
+
+Lists, stacks and queues are linear. Every item has at most one item before it and one after it. Many real things are not shaped like a line. A folder holds folders, which hold more folders. A company has a CEO, managers under the CEO, and engineers under each manager. A web page is a tag that holds tags. A decision tree model in machine learning asks a question, then goes left or right, then asks another question. All of these are trees.
+
+A **tree** is a set of nodes joined by edges, with one special node at the top called the **root**, and with no cycles. "No cycles" means you can never walk along edges and come back to where you started without going back over an edge you already used. Because of this, there is exactly one path between any two nodes.
+
+### The words you must know
+
+- **Node**: one item in the tree. It stores a value and links to its children.
+- **Edge**: the link between a parent and a child. A tree with n nodes always has exactly n - 1 edges, because every node except the root has exactly one edge going up to its parent.
+- **Root**: the only node with no parent.
+- **Parent and child**: if an edge goes from A down to B, A is the parent of B and B is a child of A.
+- **Siblings**: nodes with the same parent.
+- **Leaf**: a node with no children. Also called an external node. A node with at least one child is an internal node.
+- **Ancestor and descendant**: A is an ancestor of B if A lies on the path from the root to B. Then B is a descendant of A. Many books count a node as an ancestor of itself; this matters for the lowest common ancestor problem later.
+- **Subtree**: a node together with all of its descendants. Every node is the root of its own subtree. This one idea is why recursion fits trees so well.
+- **Depth of a node**: the number of edges from the root down to that node. The root has depth 0.
+- **Height of a node**: the number of edges on the longest path from that node down to a leaf. A leaf has height 0.
+- **Height of the tree**: the height of the root. Warning: some books and many interview problems count nodes instead of edges, so a single node has height 1. Always say which one you mean. In this module, code named `height` counts nodes (so an empty tree has height 0 and a single node has height 1), because it makes the recursion cleanest, and we say "edges" when we mean edges.
+- **Level**: all nodes with the same depth. Level 0 is the root.
+- **Degree**: the number of children of a node.
+
+### Binary trees
+
+A **binary tree** is a tree in which every node has at most two children, called the **left child** and the **right child**. Left and right are different: a node with only a left child is not the same tree as a node with only a right child.
+
+Some special shapes have names:
+
+- **Full binary tree** (also called proper or strict): every node has 0 or 2 children, never 1.
+- **Complete binary tree**: every level is completely filled except possibly the last, and the last level is filled from the left. A binary heap is stored as a complete binary tree inside an array.
+- **Perfect binary tree**: all internal nodes have two children and all leaves are on the same level. A perfect tree of height h (in edges) has 2^(h+1) - 1 nodes.
+- **Balanced binary tree**: for every node, the heights of its left and right subtrees differ by at most 1. Its height is O(log n).
+- **Degenerate (skewed) tree**: every node has only one child. It is really a linked list, and its height is n.
+
+The shape matters because most tree operations cost O(h), where h is the height. For a balanced tree h is about log2(n), so a million nodes give a height of about 20. For a skewed tree h is n, so the same million nodes give a height of a million. Same data, very different speed.
+
+### The sample tree used in this module
+
+We use one tree again and again, so you can compare every algorithm on the same input.
+
+```diagram Sample tree T used in every lesson
+size 280
+line 320 30 180 100
+line 320 30 460 100
+line 180 100 110 170
+line 180 100 250 170
+line 460 100 530 170
+line 250 170 210 240
+circle 320 30 20 pale fill
+circle 320 30 20
+text 320 36 1
+circle 180 100 20 pale fill
+circle 180 100 20
+text 180 106 2
+circle 460 100 20 pale fill
+circle 460 100 20
+text 460 106 3
+circle 110 170 20 mint fill
+circle 110 170 20
+text 110 176 4
+circle 250 170 20 pale fill
+circle 250 170 20
+text 250 176 5
+circle 530 170 20 mint fill
+circle 530 170 20
+text 530 176 6
+circle 210 240 20 mint fill
+circle 210 240 20
+text 210 246 7
+text 40 36 start muted depth 0
+text 40 106 start muted depth 1
+text 40 176 start muted depth 2
+text 40 246 start muted depth 3
+```
+
+Read it carefully. Node 1 is the root. Node 2 has left child 4 and right child 5. Node 3 has no left child and right child 6. Node 5 has left child 7 and no right child. The leaves (green) are 4, 6 and 7. The tree has 7 nodes and 6 edges. Its height is 3 edges, or 4 if you count nodes.
+
+### The node class
+
+A binary tree node needs three things: a value, a link to the left child and a link to the right child. A missing child is `None`.
+
+```
+class Node:
+    def __init__(self, val, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+    def __repr__(self):
+        return f"Node({self.val})"
+
+root = Node(1,
+            Node(2, Node(4), Node(5, Node(7))),
+            Node(3, None, Node(6)))
+print(root, root.left, root.right.right)
+print(root.left.right.left.val)
+#> Node(1) Node(2) Node(6)
+#> 7
+```
+
+Writing nested constructors by hand is slow and easy to get wrong. Interview platforms describe a tree as a **level-order list**: the values level by level, left to right, with `None` for a missing child. Missing children of a missing node are not written. Our tree T becomes `[1, 2, 3, 4, 5, None, 6, None, None, 7]`.
+
+Here is a builder for that format. It uses a queue (from the earlier module on stacks and queues): take a parent off the queue, give it the next two values as children, and put any real children on the queue.
+
+```
+from collections import deque
+
+def build(values):
+    if not values or values[0] is None:
+        return None
+    root = Node(values[0])
+    q = deque([root])
+    i = 1
+    while q and i < len(values):
+        node = q.popleft()
+        if i < len(values) and values[i] is not None:
+            node.left = Node(values[i])
+            q.append(node.left)
+        i += 1
+        if i < len(values) and values[i] is not None:
+            node.right = Node(values[i])
+            q.append(node.right)
+        i += 1
+    return root
+
+T = build([1, 2, 3, 4, 5, None, 6, None, None, 7])
+print(T.left.right.left, T.right.left, T.right.right)
+#> Node(7) None Node(6)
+```
+
+Every later code block in this module assumes `Node`, `build` and `deque` are already defined as above, and that `T` is the sample tree.
+
+### A first recursive function: counting nodes
+
+The key habit with trees is to think "what do I need from my left subtree and my right subtree, and how do I combine them?" The number of nodes in a tree is 1 (for the root) plus the nodes on the left plus the nodes on the right. An empty tree has 0 nodes. That empty case is the **base case**.
+
+```
+def count(node):
+    if node is None:
+        return 0
+    return 1 + count(node.left) + count(node.right)
+
+def leaves(node):
+    if node is None:
+        return 0
+    if node.left is None and node.right is None:
+        return 1
+    return leaves(node.left) + leaves(node.right)
+
+print(count(T), leaves(T), count(None))
+#> 7 3 0
+```
+
+Each node is visited once, so time is O(n). The recursion goes as deep as the tree is tall, so the extra space is O(h) for the call stack. For a skewed tree with 10,000 nodes, Python's default recursion limit (about 1000) is hit and you get `RecursionError`. You can raise it with `sys.setrecursionlimit`, but the safer fix for very deep trees is an iterative version, which we build in lesson 3.
+
+### Common mistakes
+
+- Forgetting the base case `if node is None`. You then call `.left` on `None` and get `AttributeError: 'NoneType' object has no attribute 'left'`.
+- Mixing up height in edges and height in nodes. An off-by-one here fails half the test cases.
+- Treating a binary tree as a binary search tree. A plain binary tree has no ordering rule. Binary search trees come in the next module.
+
+### C++ and Java note
+
+In C++ a node is usually `struct Node { int val; Node* left; Node* right; };` with `nullptr` for a missing child, and you must `delete` nodes yourself (or use `unique_ptr`). In Java it is a class with `Node left, right;` and `null`; the garbage collector frees memory. Java's default thread stack also overflows on very deep recursion, so the same advice about iterative code applies.
+
+### Where trees appear in real work
+
+File systems, the HTML DOM, JSON documents, compilers (abstract syntax trees), database indexes (B-trees), decision trees and random forests, the tree of moves in game search, and the parse trees used in classic NLP are all trees. Python's own `ast` module turns your source code into a tree you can walk.
+
+### Practice
+
+1. Write `sum_tree(node)` that returns the sum of all values. Hint: same shape as `count`, but add `node.val` instead of 1. For T the answer is 28.
+2. Write `max_value(node)` for a non-empty tree. Hint: return the largest of `node.val` and the results from the non-empty children. For T it is 7.
+3. Count the internal nodes of T by hand and then with code. Answer: 4 (nodes 1, 2, 3, 5), which is `count - leaves`.
+4. How many edges does a tree with 50 nodes have? Answer: 49.
+5. Draw the tree for `[10, 20, None, 30, None, 40]`. Answer: a left-skewed chain 10, 20, 30, 40; its height is 3 edges.
+
+Q A tree has 40 nodes. How many edges does it have? | 39 | 40 | 41 | It depends on the shape | Every node except the root has exactly one edge to its parent, so there are n - 1 edges. | E
+Q In a binary tree, what is a leaf? | A node with no children | The root node | A node with exactly one child | Any node at the last level of a complete tree only | A leaf has no children at all; leaves can be at different depths. | E
+Q What is the depth of the root? | 0 | 1 | The height of the tree | It is undefined | Depth counts edges from the root, and the root is zero edges from itself. | E
+Q Most binary tree operations cost O(h). What is h for a skewed tree of n nodes? | About n | About log n | About square root of n | Always 2 | A skewed tree is a chain, so its height grows with the number of nodes. | M
+Q Which tree is a complete binary tree? | Every level full except maybe the last, which is filled from the left | Every node has 0 or 2 children | All leaves are at the same depth and every internal node has 2 children | Every node has exactly one child | That is the definition of complete; the other options describe full, perfect and skewed trees. | M
+Q Why do recursive tree functions use extra space even without new lists? | The call stack holds one frame per level of recursion, up to the height | Python copies the whole tree on each call | Each node is stored twice | Recursion always needs O(n squared) memory | The deepest chain of pending calls equals the height, so space is O(h). | M
+
+## Depth-first traversals: preorder, inorder, postorder
+
+A **traversal** visits every node exactly once in some order. For a list there is only one natural order. For a tree there are several, and each one is useful for different jobs.
+
+**Depth-first** traversals go as deep as possible down one branch before coming back. At each node you do three things: visit the node itself (N), traverse the left subtree (L) and traverse the right subtree (R). The three classic orders differ only in where N goes:
+
+- **Preorder**: N, L, R. Visit the node before its children.
+- **Inorder**: L, N, R. Visit the node between its two subtrees.
+- **Postorder**: L, R, N. Visit the node after both children.
+
+A memory trick: the name tells you where the node (the "order") goes, pre = first, in = middle, post = last. Left always comes before right.
+
+### Code
+
+```
+def preorder(node, out):
+    if node is None:
+        return
+    out.append(node.val)
+    preorder(node.left, out)
+    preorder(node.right, out)
+
+def inorder(node, out):
+    if node is None:
+        return
+    inorder(node.left, out)
+    out.append(node.val)
+    inorder(node.right, out)
+
+def postorder(node, out):
+    if node is None:
+        return
+    postorder(node.left, out)
+    postorder(node.right, out)
+    out.append(node.val)
+
+for f in (preorder, inorder, postorder):
+    res = []
+    f(T, res)
+    print(f.__name__, res)
+#> preorder [1, 2, 4, 5, 7, 3, 6]
+#> inorder [4, 2, 7, 5, 1, 3, 6]
+#> postorder [4, 7, 5, 2, 6, 3, 1]
+```
+
+We pass one shared list `out` instead of building and joining new lists at every call. Joining lists like `[node.val] + preorder(left) + preorder(right)` looks neat but copies lists at every level, which costs O(n * h) time in total, so O(n^2) for a skewed tree.
+
+### Dry run of inorder on T
+
+Follow the calls. Each time we reach a node we first go fully left, then record the node, then go right.
+
+```diagram Inorder dry run on T
+size 394
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 51 32 Step
+text 145 32 Call is at
+text 339 32 Action
+text 554 32 Output so far
+line 10 10 628 10
+text 51 66 1
+text 145 66 1
+text 339 66 go left to 2
+text 554 66 []
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 51 100 2
+text 145 100 2
+text 339 100 go left to 4
+text 554 100 []
+line 10 78 628 78
+text 51 134 3
+text 145 134 4
+text 339 134 left is empty, record 4, right is empty
+text 554 134 [4]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 51 168 4
+text 145 168 2
+text 339 168 left done, record 2, go right to 5
+text 554 168 [4, 2]
+line 10 146 628 146
+text 51 202 5
+text 145 202 5
+text 339 202 go left to 7
+text 554 202 [4, 2]
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 51 236 6
+text 145 236 7
+text 339 236 record 7
+text 554 236 [4, 2, 7]
+line 10 214 628 214
+text 51 270 7
+text 145 270 5
+text 339 270 record 5, right is empty
+text 554 270 [4, 2, 7, 5]
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 51 304 8
+text 145 304 1
+text 339 304 left done, record 1, go right to 3
+text 554 304 [4, 2, 7, 5, 1]
+line 10 282 628 282
+text 51 338 9
+text 145 338 3
+text 339 338 left is empty, record 3, go right to 6
+text 554 338 [4, 2, 7, 5, 1, 3]
+line 10 316 628 316
+curve cream fill M10,350 L628,350 L628,384 L10,384 Z
+text 51 372 10
+text 145 372 6
+text 339 372 record 6
+text 554 372 [4, 2, 7, 5, 1, 3, 6]
+line 10 350 628 350
+line 10 384 628 384
+line 10 10 10 384
+line 92 10 92 384
+line 198 10 198 384
+line 480 10 480 384
+line 628 10 628 384
+```
+
+### A picture that makes all three easy
+
+Imagine walking around the outside of the tree, starting at the root and keeping the tree on your left hand, like tracing its outline with a pencil. You pass every node three times: once on its left side (on the way down), once underneath it (between its children) and once on its right side (on the way back up). Preorder writes a node the first time you pass it, inorder the second time and postorder the third time. Try it on T with a finger and you will get exactly the three lists above.
+
+### Which traversal for which job
+
+- **Preorder** is used to copy a tree, to print a folder structure (folder name before its contents) and to serialise a tree so it can be rebuilt (lesson 9). The root always comes first in preorder.
+- **Inorder** of a binary search tree gives the values in sorted order. That is its main use and you will see it constantly in the next module.
+- **Postorder** is used when a node needs results from its children first: deleting a tree (free children before the parent), computing folder sizes (a folder's size is the sum of its children), and evaluating an expression tree. The root always comes last in postorder.
+
+### Example: an expression tree
+
+The expression (3 + 4) * (5 - 2) can be stored as a tree whose internal nodes are operators and whose leaves are numbers. Postorder evaluation computes both children, then applies the operator. Postorder printing gives Reverse Polish notation; inorder printing with brackets gives the normal form.
+
+```
+def evaluate(node):
+    if node.left is None and node.right is None:
+        return node.val
+    a = evaluate(node.left)
+    b = evaluate(node.right)
+    if node.val == '+': return a + b
+    if node.val == '-': return a - b
+    if node.val == '*': return a * b
+    return a / b
+
+def infix(node):
+    if node.left is None and node.right is None:
+        return str(node.val)
+    return "(" + infix(node.left) + " " + node.val + " " + infix(node.right) + ")"
+
+expr = Node('*', Node('+', Node(3), Node(4)), Node('-', Node(5), Node(2)))
+out = []
+postorder(expr, out)
+print(evaluate(expr), infix(expr), out)
+#> 21 ((3 + 4) * (5 - 2)) [3, 4, '+', 5, 2, '-', '*']
+```
+
+### Complexity
+
+Each traversal visits each node once and does O(1) work there, so time is O(n). The extra space is the recursion stack, O(h): O(log n) for a balanced tree and O(n) for a skewed one. The output list itself is O(n), but that is the answer, not working space.
+
+### Common mistakes
+
+- Putting `out = []` as a default argument: `def preorder(node, out=[])`. Python creates that default list once, so the second call keeps the values from the first. Use `out=None` and create the list inside, or pass it explicitly.
+- Thinking inorder is sorted for every binary tree. It is sorted only for binary search trees. For T, inorder is 4, 2, 7, 5, 1, 3, 6, which is not sorted.
+- Returning inside the base case but forgetting to also handle a node that has one child. The `None` check at the top handles both missing children automatically; do not add extra `if node.left` checks unless you need them.
+
+### Interview problem: are two trees identical?
+
+Problem: given two binary trees, decide whether they have the same shape and the same values at the same places.
+
+Approach: two empty trees are identical. If only one is empty, they differ. Otherwise the roots must have equal values and both pairs of subtrees must be identical. This is a preorder comparison.
+
+```
+def same(a, b):
+    if a is None and b is None:
+        return True
+    if a is None or b is None:
+        return False
+    return a.val == b.val and same(a.left, b.left) and same(a.right, b.right)
+
+U = build([1, 2, 3, 4, 5, None, 6, None, None, 7])
+V = build([1, 2, 3, 4, 5, 6])
+print(same(T, U), same(T, V))
+#> True False
+```
+
+Time O(n) where n is the size of the smaller tree (we stop at the first difference), space O(h).
+
+### Interview problem: mirror (invert) a tree
+
+Problem: turn a tree into its mirror image, so every left child becomes a right child and the other way round.
+
+Approach: swap the two children of every node. Any order works, as long as every node is visited once. Here we use postorder: mirror both children, then swap them.
+
+```
+def mirror(node):
+    if node is None:
+        return None
+    left = mirror(node.left)
+    right = mirror(node.right)
+    node.left, node.right = right, left
+    return node
+
+M = mirror(build([1, 2, 3, 4, 5, None, 6, None, None, 7]))
+res = []
+inorder(M, res)
+print(res)
+#> [6, 3, 1, 5, 7, 2, 4]
+```
+
+The inorder of a mirror is the reverse of the original inorder. Time O(n), space O(h).
+
+### Practice
+
+1. Write the preorder, inorder and postorder of the tree `[8, 3, 10, 1, 6, None, 14]` by hand. Answer: pre 8 3 1 6 10 14; in 1 3 6 8 10 14; post 1 6 3 14 10 8. (This one is a BST, which is why inorder is sorted.)
+2. Write `copy_tree(node)` that returns a new, separate tree with the same values. Hint: preorder; make the new node, then set its left and right to copies of the children.
+3. The first value of preorder and the last value of postorder are always the same node. Which one, and why? Answer: the root, because preorder visits N first and postorder visits N last.
+4. Compute folder sizes: each node stores the size of its own files; return the total for every subtree. Hint: postorder, return `node.val + left_total + right_total`.
+
+Q Which traversal visits the root first? | Preorder | Inorder | Postorder | Level order is the only one | Preorder is N, L, R, so the node comes before its subtrees. | E
+Q For the sample tree T, what is the postorder? | 4 7 5 2 6 3 1 | 4 2 7 5 1 3 6 | 1 2 4 5 7 3 6 | 7 4 5 2 6 3 1 | Postorder visits left, right, then the node, so the root 1 comes last. | M
+Q Which traversal of a binary search tree gives the values in sorted order? | Inorder | Preorder | Postorder | None of them | Inorder visits all smaller values on the left before the node and larger values after it. | E
+Q Why is postorder used to evaluate an expression tree? | An operator needs the values of both operands first | It is the only traversal that visits leaves | It uses less memory than the others | It visits nodes in sorted order | In postorder both children are finished before the parent operator is applied. | M
+Q What is wrong with def walk(node, out=[]) in Python? | The default list is created once and shared between calls | Lists cannot be passed to functions | It makes the traversal O(n squared) | Python does not allow default arguments in recursion | A mutable default is built once at definition time, so results pile up across calls. | H
+
+## Iterative traversals with an explicit stack
+
+Recursion hides a stack: Python's call stack remembers where to come back to. We can manage that stack ourselves with a plain list. There are three good reasons to learn this:
+
+1. Very deep trees (say 100,000 nodes in a chain) crash recursive code with `RecursionError`. Iterative code only uses heap memory, which is much larger.
+2. Interviewers often ask for it directly: "now do it without recursion".
+3. Iterative traversals can be paused and resumed. That is exactly what a tree iterator (like a BST iterator) needs.
+
+### Iterative preorder
+
+Preorder visits a node, then its left subtree, then its right subtree. With a stack: pop a node, record it, then push its right child and then its left child. We push right first because a stack is last in, first out, so the left child, pushed last, is popped first.
+
+```
+def preorder_iter(root):
+    if root is None:
+        return []
+    out, stack = [], [root]
+    while stack:
+        node = stack.pop()
+        out.append(node.val)
+        if node.right:
+            stack.append(node.right)
+        if node.left:
+            stack.append(node.left)
+    return out
+
+print(preorder_iter(T))
+#> [1, 2, 4, 5, 7, 3, 6]
+```
+
+```diagram Iterative preorder dry run on T (top of stack on the right)
+size 292
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 76 32 Pop
+text 218 32 Record
+text 372 32 Push
+text 539 32 Stack after
+line 10 10 627 10
+text 76 66 1
+text 218 66 1
+text 372 66 3, 2
+text 539 66 [3, 2]
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 76 100 2
+text 218 100 2
+text 372 100 5, 4
+text 539 100 [3, 5, 4]
+line 10 78 627 78
+text 76 134 4
+text 218 134 4
+text 372 134 nothing
+text 539 134 [3, 5]
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 76 168 5
+text 218 168 5
+text 372 168 7
+text 539 168 [3, 7]
+line 10 146 627 146
+text 76 202 7
+text 218 202 7
+text 372 202 nothing
+text 539 202 [3]
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 76 236 3
+text 218 236 3
+text 372 236 6
+text 539 236 [6]
+line 10 214 627 214
+text 76 270 6
+text 218 270 6
+text 372 270 nothing
+text 539 270 []
+line 10 248 627 248
+line 10 282 627 282
+line 10 10 10 282
+line 142 10 142 282
+line 293 10 293 282
+line 451 10 451 282
+line 627 10 627 282
+```
+
+### Iterative inorder
+
+Inorder is trickier because a node is recorded only after its whole left subtree. The pattern is: keep going left, pushing every node on the way. When you cannot go left any more, pop a node, record it, then move to its right child and repeat.
+
+```
+def inorder_iter(root):
+    out, stack = [], []
+    node = root
+    while node or stack:
+        while node:
+            stack.append(node)
+            node = node.left
+        node = stack.pop()
+        out.append(node.val)
+        node = node.right
+    return out
+
+print(inorder_iter(T))
+#> [4, 2, 7, 5, 1, 3, 6]
+```
+
+Why it works: the stack holds exactly the ancestors whose left subtree we are still inside. When we pop one, its left side is finished, so it is its turn. Then its right subtree is handled in the same way. Learn this pattern by heart; it is the most asked of the three.
+
+### Iterative postorder, two ways
+
+**Way 1: reverse a modified preorder.** Preorder is N, L, R. If we push left before right we get N, R, L. Reverse that and we get L, R, N, which is postorder. Simple and safe, but it builds the whole answer before reversing, so it cannot be used as a lazy iterator.
+
+```
+def postorder_iter(root):
+    if root is None:
+        return []
+    out, stack = [], [root]
+    while stack:
+        node = stack.pop()
+        out.append(node.val)
+        if node.left:
+            stack.append(node.left)
+        if node.right:
+            stack.append(node.right)
+    return out[::-1]
+
+print(postorder_iter(T))
+#> [4, 7, 5, 2, 6, 3, 1]
+```
+
+**Way 2: one stack and a "last visited" pointer.** Go left as in inorder. Look at the top node without popping. If it has a right child that we have not visited yet, go right. Otherwise its children are both done, so record it, pop it and remember it as `last`.
+
+```
+def postorder_iter2(root):
+    out, stack = [], []
+    node, last = root, None
+    while node or stack:
+        while node:
+            stack.append(node)
+            node = node.left
+        top = stack[-1]
+        if top.right and top.right is not last:
+            node = top.right
+        else:
+            out.append(top.val)
+            last = stack.pop()
+    return out
+
+print(postorder_iter2(T))
+#> [4, 7, 5, 2, 6, 3, 1]
+```
+
+### One loop for all three: the colour (visited flag) trick
+
+Push pairs `(node, seen)`. When a node is popped the first time (`seen` is False), push it back with `seen=True` together with its children, in the reverse of the wanted order. When it is popped with `seen=True`, record it. Changing only the push order gives any of the three traversals. This is easy to remember in an interview.
+
+```
+def traverse(root, order):
+    out, stack = [], [(root, False)]
+    while stack:
+        node, seen = stack.pop()
+        if node is None:
+            continue
+        if seen:
+            out.append(node.val)
+        elif order == "pre":
+            stack += [(node.right, False), (node.left, False), (node, True)]
+        elif order == "in":
+            stack += [(node.right, False), (node, True), (node.left, False)]
+        else:
+            stack += [(node, True), (node.right, False), (node.left, False)]
+    return out
+
+print(traverse(T, "pre"), traverse(T, "in"), traverse(T, "post"))
+#> [1, 2, 4, 5, 7, 3, 6] [4, 2, 7, 5, 1, 3, 6] [4, 7, 5, 2, 6, 3, 1]
+```
+
+### Morris inorder traversal: O(1) extra space
+
+Every method so far uses O(h) extra space for a stack. **Morris traversal** uses no stack at all. It temporarily changes the tree: for a node with a left subtree, it finds the node's **inorder predecessor** (the rightmost node of the left subtree) and points that node's empty right link back to the current node. This "thread" tells us how to come back up later. When we come back and see the thread, we remove it, record the node, and go right.
+
+```
+def morris_inorder(root):
+    out, cur = [], root
+    while cur:
+        if cur.left is None:
+            out.append(cur.val)
+            cur = cur.right
+        else:
+            pred = cur.left
+            while pred.right and pred.right is not cur:
+                pred = pred.right
+            if pred.right is None:
+                pred.right = cur  # make the thread
+                cur = cur.left
+            else:
+                pred.right = None  # remove the thread
+                out.append(cur.val)
+                cur = cur.right
+    return out
+
+print(morris_inorder(T), inorder_iter(T))
+#> [4, 2, 7, 5, 1, 3, 6] [4, 2, 7, 5, 1, 3, 6]
+```
+
+The second print shows the tree is restored afterwards. Time is still O(n): each edge is walked at most a few times while finding predecessors. Space is O(1). Do not use Morris when other threads may read the tree at the same time, since the tree is changed during the walk.
+
+### Complexity summary
+
+```diagram Traversal methods compared
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 69 32 Method
+text 161 32 Time
+text 256 32 Extra space
+text 473 32 Notes
+line 10 10 628 10
+text 69 66 Recursive
+text 161 66 O(n)
+text 256 66 O(h) call stack
+text 473 66 shortest code, RecursionError on deep trees
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 69 100 Explicit stack
+text 161 100 O(n)
+text 256 100 O(h) list
+text 473 100 safe for deep trees, can be paused
+line 10 78 628 78
+text 69 134 Colour flag
+text 161 134 O(n)
+text 256 134 O(h)
+text 473 134 one pattern for all three orders
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 69 168 Morris
+text 161 168 O(n)
+text 256 168 O(1)
+text 473 168 changes the tree for a while
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 127 10 127 180
+line 194 10 194 180
+line 317 10 317 180
+line 628 10 628 180
+```
+
+### Common mistakes
+
+- In iterative preorder, pushing left before right. You then get N, R, L.
+- In iterative inorder, writing `while node:` instead of `while node or stack:`. The loop stops as soon as the right child is empty, even though ancestors are still waiting on the stack.
+- Comparing nodes with `==` instead of `is` for the "last visited" check. If you ever define `__eq__` on nodes by value, two different nodes with the same value look equal. Identity (`is`) is what you mean.
+
+### C++ and Java note
+
+In C++ use `std::stack<Node*>` (or `std::vector<Node*>` with `push_back` and `pop_back`). In Java prefer `ArrayDeque<Node>` with `push` and `pop`; the old `Stack` class is synchronised and slower. Note that `ArrayDeque` does not accept `null`, so check children before pushing.
+
+### Interview problem: kth smallest in a BST, lazily
+
+Problem: in a binary search tree, find the kth smallest value without visiting the whole tree.
+
+Approach: iterative inorder gives values in sorted order. Stop after recording k values. Time O(h + k), space O(h).
+
+```
+def kth_smallest(root, k):
+    stack, node = [], root
+    while node or stack:
+        while node:
+            stack.append(node)
+            node = node.left
+        node = stack.pop()
+        k -= 1
+        if k == 0:
+            return node.val
+        node = node.right
+    return None
+
+bst = build([8, 3, 10, 1, 6, None, 14, None, None, 4, 7])
+print([kth_smallest(bst, k) for k in range(1, 8)])
+#> [1, 3, 4, 6, 7, 8, 10]
+```
+
+### Interview problem: an inorder iterator
+
+Problem: design a class with `next()` (return the next value in inorder) and `has_next()`, each in O(1) average time and O(h) memory.
+
+Approach: keep the iterative inorder stack between calls. `next()` pops one node and then pushes the left spine of its right child.
+
+```
+class InorderIterator:
+    def __init__(self, root):
+        self.stack = []
+        self._push_left(root)
+
+    def _push_left(self, node):
+        while node:
+            self.stack.append(node)
+            node = node.left
+
+    def has_next(self):
+        return bool(self.stack)
+
+    def next(self):
+        node = self.stack.pop()
+        self._push_left(node.right)
+        return node.val
+
+it = InorderIterator(T)
+vals = []
+while it.has_next():
+    vals.append(it.next())
+print(vals)
+#> [4, 2, 7, 5, 1, 3, 6]
+```
+
+Each node is pushed and popped once over the whole run, so n calls cost O(n) in total, which is O(1) per call on average (amortised).
+
+### Practice
+
+1. Write iterative preorder for an **n-ary** tree where each node has a list `children`. Hint: push the children in reverse order.
+2. Run the iterative inorder by hand on `[8, 3, 10, 1, 6]` and write the stack after each pop. Answer: the output is 1, 3, 6, 8, 10.
+3. Make a chain of 50,000 nodes (each the left child of the previous one). Show that the recursive inorder fails and `inorder_iter` works. Hint: build it in a loop; recursion raises `RecursionError`.
+4. Change the colour-flag function to produce reverse inorder (R, N, L). Hint: push in the order left, node, right.
+
+Q In iterative preorder with a stack, why is the right child pushed before the left child? | So that the left child is popped and visited first | Because the right child is always larger | To save memory | It does not matter which is pushed first | A stack is last in, first out, so the child pushed last comes out first. | E
+Q What is the loop condition in the standard iterative inorder? | while node or stack | while stack | while node | while node and stack | We must continue while there is a node to explore or ancestors still waiting on the stack. | M
+Q Reversing which order gives postorder? | Node, right, left | Node, left, right | Left, node, right | Right, left, node | Reversing N, R, L gives L, R, N, which is postorder. | M
+Q What extra space does Morris inorder traversal use? | O(1) | O(h) | O(n) | O(log n) always | It uses temporary threads in empty right links instead of a stack. | M
+Q An inorder iterator over a BST of n nodes is called n times. What is the total time? | O(n) | O(n log n) | O(n squared) | O(h) | Each node is pushed and popped exactly once overall, so the amortised cost per call is O(1). | H
+
+## Level order traversal (breadth-first)
+
+Depth-first traversals dive down a branch. **Breadth-first search (BFS)**, also called **level order traversal**, visits the tree level by level: the root, then all nodes at depth 1 from left to right, then depth 2, and so on. For T that is 1; 2, 3; 4, 5, 6; 7.
+
+The tool for BFS is a **queue** (first in, first out). Put the root in. Repeatedly take the front node, record it, and add its children at the back. Children always join behind everything already waiting, so a whole level is finished before the next one starts.
+
+### Code: flat and grouped by level
+
+Most problems need the levels separately. The trick is to read the queue length at the start of each level. Exactly that many nodes belong to the current level, because the queue holds exactly one level at that moment.
+
+```
+def level_order(root):
+    if root is None:
+        return []
+    levels, q = [], deque([root])
+    while q:
+        level = []
+        for _ in range(len(q)):
+            node = q.popleft()
+            level.append(node.val)
+            if node.left:
+                q.append(node.left)
+            if node.right:
+                q.append(node.right)
+        levels.append(level)
+    return levels
+
+print(level_order(T))
+#> [[1], [2, 3], [4, 5, 6], [7]]
+```
+
+```diagram Level order dry run on T (front of queue on the left)
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 70 32 Level
+text 220 32 Queue at start
+text 383 32 Taken off
+text 542 32 Queue at end
+line 10 10 628 10
+text 70 66 0
+text 220 66 [1]
+text 383 66 1
+text 542 66 [2, 3]
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 70 100 1
+text 220 100 [2, 3]
+text 383 100 2, 3
+text 542 100 [4, 5, 6]
+line 10 78 628 78
+text 70 134 2
+text 220 134 [4, 5, 6]
+text 383 134 4, 5, 6
+text 542 134 [7]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 70 168 3
+text 220 168 [7]
+text 383 168 7
+text 542 168 []
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 130 10 130 180
+line 310 10 310 180
+line 455 10 455 180
+line 628 10 628 180
+```
+
+Time O(n), each node is added and removed once. Space O(w), where w is the largest number of nodes on one level (the **width**). For a perfect tree the last level holds about n/2 nodes, so BFS can use O(n) memory even when the tree is balanced. Compare with DFS, which uses O(h). Choose DFS when the tree is wide and shallow, and BFS when you need levels or the nearest answer.
+
+### Why use deque and not a list
+
+`list.pop(0)` shifts every remaining element one place to the left, so it costs O(n). Using it in BFS makes the whole traversal O(n^2) in the worst case. `collections.deque.popleft()` is O(1). Always use a deque for queues in Python. In Java use `ArrayDeque` with `offer` and `poll`; in C++ use `std::queue`.
+
+### Variant 1: zigzag (spiral) order
+
+Problem: return levels alternately left to right and right to left. For T: [1], [3, 2], [4, 5, 6], [7].
+
+Approach: do normal BFS, and reverse every second level before saving it. Reversing costs O(level size), so the total is still O(n).
+
+```
+def zigzag(root):
+    out = []
+    for i, level in enumerate(level_order(root)):
+        out.append(level[::-1] if i % 2 else level)
+    return out
+
+print(zigzag(T))
+#> [[1], [3, 2], [4, 5, 6], [7]]
+```
+
+### Variant 2: level averages and level maximums
+
+The same loop answers many questions about levels. Here we compute the average and the largest value at each depth.
+
+```
+levels = level_order(T)
+print([sum(l) / len(l) for l in levels])
+print([max(l) for l in levels])
+#> [1.0, 2.5, 5.0, 7.0]
+#> [1, 3, 6, 7]
+```
+
+### Variant 3: minimum depth
+
+Problem: find the number of nodes on the shortest path from the root to any leaf. For T it is 3 (1, 3, 6 or 1, 2, 4).
+
+BFS is the natural fit: the first leaf we meet is the nearest one, so we can stop early without visiting the whole tree. A DFS answer must look at every path.
+
+```
+def min_depth(root):
+    if root is None:
+        return 0
+    q = deque([(root, 1)])
+    while q:
+        node, d = q.popleft()
+        if node.left is None and node.right is None:
+            return d
+        if node.left:
+            q.append((node.left, d + 1))
+        if node.right:
+            q.append((node.right, d + 1))
+
+print(min_depth(T), min_depth(build([1, 2])))
+#> 3 2
+```
+
+Common mistake: the recursive version `1 + min(min_depth(left), min_depth(right))` is wrong for a node with one child. For `[1, 2]` it returns 1, because the empty right side has depth 0, but an empty side is not a leaf. The correct answer is 2.
+
+### Variant 4: maximum width with positions
+
+Problem: the width of a level is the distance between its leftmost and rightmost nodes, counting the empty spots in between as if the tree were complete. Find the largest width.
+
+Approach: give each node a position like in a heap array: the root is 0, the left child of position p is 2p + 1 and the right child is 2p + 2. The width of a level is last position - first position + 1. To keep numbers small on deep trees, subtract the first position of the level from each position (Python integers never overflow, but in C++ and Java these numbers overflow 64 bits on deep skewed trees, so the subtraction is required there).
+
+```
+def max_width(root):
+    if root is None:
+        return 0
+    best, q = 0, deque([(root, 0)])
+    while q:
+        first = q[0][1]
+        last = first
+        for _ in range(len(q)):
+            node, pos = q.popleft()
+            pos -= first
+            last = pos
+            if node.left:
+                q.append((node.left, 2 * pos + 1))
+            if node.right:
+                q.append((node.right, 2 * pos + 2))
+        best = max(best, last + 1)
+    return best
+
+print(max_width(T))
+#> 4
+```
+
+At depth 2 the nodes 4, 5, 6 sit at relative positions 0, 1 and 3 (the empty spot under node 3 on the left is counted), so the width is 4.
+
+### Variant 5: connect next pointers
+
+A well-known problem gives each node an extra `next` field and asks you to point it to the node on its right in the same level (or `None` for the last). With level-grouped BFS it is a few lines: inside each level, link each node to the one taken after it. There is also an O(1) space method for perfect trees that walks each level using the `next` links already set on the level above.
+
+```
+def connect(root):
+    if root is None:
+        return root
+    q = deque([root])
+    while q:
+        prev = None
+        for _ in range(len(q)):
+            node = q.popleft()
+            if prev:
+                prev.next = node
+            prev = node
+            if node.left:
+                q.append(node.left)
+            if node.right:
+                q.append(node.right)
+        prev.next = None
+    return root
+
+R = connect(build([1, 2, 3, 4, 5, None, 6, None, None, 7]))
+n = R.left.left
+row = []
+while n:
+    row.append(n.val)
+    n = n.next
+print(row)
+#> [4, 5, 6]
+```
+
+Python lets us add the `next` attribute to our objects on the fly. In Java or C++ the node class would declare the field.
+
+### Where BFS on trees appears in real work
+
+Rendering a UI tree level by level, finding the nearest matching element, processing an organisation chart one management layer at a time, and the beam search used to decode text in language models (which keeps the best few candidates at each step, level by level) all follow this pattern.
+
+### Practice
+
+1. Return the levels from the bottom up: [[7], [4, 5, 6], [2, 3], [1]] for T. Hint: reverse the result of `level_order`.
+2. Count the nodes at depth k. Hint: run BFS and return `len(levels[k])` if it exists. For T and k = 2 the answer is 3.
+3. Find the level with the largest sum (levels numbered from 1). For T the sums are 1, 5, 15, 7, so the answer is level 3.
+4. Check whether a tree is complete. Hint: in BFS, once you see a missing child, no real node may appear after it. Push children even if they are `None` and watch for a node after a `None`.
+5. Why does BFS find the minimum depth faster than DFS on a tree where one leaf is near the root and the rest is huge? Answer: BFS stops at the first leaf it reaches, which is the near one; DFS may explore the huge part first.
+
+Q Which data structure drives level order traversal? | Queue | Stack | Heap | Hash set | Children join at the back, so each level is finished before the next begins. | E
+Q How does the grouped BFS know where one level ends? | It reads the queue length at the start of the level | It checks whether a node is a leaf | It counts edges from the root for every node | It sorts the queue | At the start of a level the queue holds exactly that level, so its length tells how many nodes to take. | M
+Q Why is list.pop(0) a bad choice for a BFS queue in Python? | It is O(n) because it shifts all other elements | It raises an error on empty lists only | It removes the last element | It is slower than recursion | Removing from the front of a list moves every element, so BFS can become O(n squared). | M
+Q What is the extra space of BFS on a perfect binary tree with n nodes? | O(n) | O(log n) | O(1) | O(h) where h is log n | The last level holds about half the nodes, and they can all be in the queue at once. | H
+Q For the tree [1, 2], what is the minimum depth counted in nodes? | 2 | 1 | 0 | 3 | The root is not a leaf, so the shortest root-to-leaf path is 1 then 2. | M
+
+## Height, depth and diameter
+
+Many tree problems are solved by one pattern: a recursive function that returns some information about a subtree, and that the parent combines. This is sometimes called "tree DP" (dynamic programming on trees) or bottom-up recursion. Height is the simplest example, and diameter is the first problem where the pattern really shines.
+
+### Height
+
+The height of a tree (in nodes) is 0 for an empty tree, and otherwise 1 plus the larger of the heights of the two subtrees.
+
+```
+def height(node):
+    if node is None:
+        return 0
+    return 1 + max(height(node.left), height(node.right))
+
+print(height(T), height(T) - 1, height(None))
+#> 4 3 0
+```
+
+The first number counts nodes, the second counts edges. Time O(n), space O(h).
+
+```diagram Height computed bottom-up on T (in nodes)
+size 292
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 76 32 Node
+text 226 32 Left height
+text 398 32 Right height
+text 557 32 Height
+line 10 10 627 10
+text 76 66 4
+text 226 66 0
+text 398 66 0
+text 557 66 1
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 76 100 7
+text 226 100 0
+text 398 100 0
+text 557 100 1
+line 10 78 627 78
+text 76 134 5
+text 226 134 1
+text 398 134 0
+text 557 134 2
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 76 168 2
+text 226 168 1
+text 398 168 2
+text 557 168 3
+line 10 146 627 146
+text 76 202 6
+text 226 202 0
+text 398 202 0
+text 557 202 1
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 76 236 3
+text 226 236 0
+text 398 236 1
+text 557 236 2
+line 10 214 627 214
+text 76 270 1
+text 226 270 3
+text 398 270 2
+text 557 270 4
+line 10 248 627 248
+line 10 282 627 282
+line 10 10 10 282
+line 142 10 142 282
+line 310 10 310 282
+line 486 10 486 282
+line 627 10 627 282
+```
+
+The order of rows is postorder, because each node needs its children's answers first.
+
+### Height without recursion
+
+With level order, the height is simply the number of levels, `len(level_order(root))`. That uses O(width) memory and no recursion, so it is safe for deep trees.
+
+### Depth of a given value
+
+Depth is measured from the top, so it is passed down instead of returned up. Pass the current depth as a parameter.
+
+```
+def depth_of(node, target, d=0):
+    if node is None:
+        return -1
+    if node.val == target:
+        return d
+    left = depth_of(node.left, target, d + 1)
+    if left != -1:
+        return left
+    return depth_of(node.right, target, d + 1)
+
+print(depth_of(T, 7), depth_of(T, 3), depth_of(T, 99))
+#> 3 1 -1
+```
+
+This shows the two directions of information in tree recursion:
+
+- **Top-down**: pass values down as parameters (depth, the path so far, a running sum).
+- **Bottom-up**: return values up (height, size, "is it balanced").
+
+Many hard problems need both.
+
+### Diameter
+
+The **diameter** of a tree is the number of edges on the longest path between any two nodes. The path does not have to pass through the root. For T the longest path is 7, 5, 2, 1, 3, 6, which has 5 edges.
+
+**Intuition.** Every path has one highest node, the place where it turns from going up to going down. If the highest node is X, the longest such path goes down the tallest branch on X's left and down the tallest branch on X's right. Its length in edges is height(left of X) + height(right of X), with heights counted in nodes. So the diameter is the largest value of left height plus right height over all nodes.
+
+**The naive way** calls `height` at every node: O(n) work per node, so O(n^2) in total for a skewed tree.
+
+**The good way** computes height and updates the best diameter in the same postorder pass. Each function call returns the height of its subtree and, as a side effect, updates the answer using its two child heights.
+
+```
+def diameter(root):
+    best = 0
+
+    def h(node):
+        nonlocal best
+        if node is None:
+            return 0
+        lh = h(node.left)
+        rh = h(node.right)
+        best = max(best, lh + rh)
+        return 1 + max(lh, rh)
+
+    h(root)
+    return best
+
+print(diameter(T), diameter(build([1])), diameter(build([1, 2, None, 3, None, 4])))
+#> 5 0 3
+```
+
+```diagram Diameter dry run on T
+size 292
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 72 32 Node
+text 185 32 lh
+text 288 32 rh
+text 406 32 lh + rh
+text 549 32 best so far
+line 10 10 627 10
+text 72 66 4
+text 185 66 0
+text 288 66 0
+text 406 66 0
+text 549 66 0
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 72 100 7
+text 185 100 0
+text 288 100 0
+text 406 100 0
+text 549 100 0
+line 10 78 627 78
+text 72 134 5
+text 185 134 1
+text 288 134 0
+text 406 134 1
+text 549 134 1
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 72 168 2
+text 185 168 1
+text 288 168 2
+text 406 168 3
+text 549 168 3
+line 10 146 627 146
+text 72 202 6
+text 185 202 0
+text 288 202 0
+text 406 202 0
+text 549 202 3
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 72 236 3
+text 185 236 0
+text 288 236 1
+text 406 236 1
+text 549 236 3
+line 10 214 627 214
+text 72 270 1
+text 185 270 3
+text 288 270 2
+text 406 270 5
+text 549 270 5
+line 10 248 627 248
+line 10 282 627 282
+line 10 10 10 282
+line 134 10 134 282
+line 236 10 236 282
+line 340 10 340 282
+line 471 10 471 282
+line 627 10 627 282
+```
+
+Time O(n), space O(h). `nonlocal best` lets the inner function change a variable of the outer function. Without it, `best = ...` would create a new local variable and the answer would stay 0. In Java you would use an `int[] best = new int[1]` or a field; in C++ pass an `int&`.
+
+### Edge cases
+
+- Empty tree: diameter 0 (some problems say undefined; check the statement).
+- One node: diameter 0.
+- A chain of k nodes: diameter k - 1, and the longest path starts at the root.
+- If the problem asks for the diameter in nodes, add 1.
+
+### Interview problem: diameter of an n-ary tree
+
+Problem: each node has a list of children. Find the longest path in edges.
+
+Approach: the same idea. At each node keep the two largest child heights. The path through the node uses those two.
+
+```
+class NNode:
+    def __init__(self, val, children=None):
+        self.val = val
+        self.children = children or []
+
+def nary_diameter(root):
+    best = 0
+
+    def h(node):
+        nonlocal best
+        top1 = top2 = 0
+        for c in node.children:
+            ch = h(c)
+            if ch > top1:
+                top1, top2 = ch, top1
+            elif ch > top2:
+                top2 = ch
+        best = max(best, top1 + top2)
+        return 1 + top1
+
+    h(root)
+    return best
+
+r = NNode(1, [NNode(2, [NNode(5), NNode(6, [NNode(9)])]), NNode(3), NNode(4, [NNode(7, [NNode(8)])])])
+print(nary_diameter(r))
+#> 6
+```
+
+The longest path is 9, 6, 2, 1, 4, 7, 8: six edges. At node 1 the child heights are 3 (through 2), 1 (node 3) and 3 (through 4); the two largest add up to 6. Time O(n), because every node and every child link is handled once.
+
+### Interview problem: maximum depth of an n-ary tree and the deepest leaves sum
+
+Problem: return the sum of the values of the leaves on the deepest level. For T, the deepest level holds only 7, so the answer is 7.
+
+Approach: BFS and keep the sum of the last level seen. Or DFS that tracks the maximum depth and resets the sum when a deeper level appears.
+
+```
+def deepest_sum(root):
+    levels = level_order(root)
+    return sum(levels[-1]) if levels else 0
+
+print(deepest_sum(T), deepest_sum(build([1, 2, 3, 4, 5, 6, 7])))
+#> 7 22
+```
+
+### Common mistakes
+
+- Returning the diameter from the recursive function instead of the height. The parent needs the height of the child, not the child's diameter. Return one thing (height) and keep the other (best) outside.
+- Assuming the diameter passes through the root. In `[1, 2, None, 3, 4, 5, None, None, 6]` the longest path is 5, 3, 2, 4, 6 (4 edges), and it lies completely inside the left subtree; the best path through the root has only 3 edges.
+- Mixing edges and nodes in the final answer.
+
+### Where it is used
+
+The diameter of a network tree tells the worst-case number of hops between two machines. In phylogenetic trees (evolution trees used in biology and in clustering) the longest path shows the two most distant species. Hierarchical clustering in machine learning produces a tree called a dendrogram, and the same height and depth ideas describe it.
+
+### Practice
+
+1. Find the depth of the deepest leaf and list all leaves at that depth. Hint: BFS, last level. For T: depth 3, leaves [7].
+2. Return the diameter in nodes instead of edges. Answer: diameter + 1, so 6 for T.
+3. Write `is_perfect(root)`. Hint: a tree of height h (in nodes) is perfect when it has exactly 2^h - 1 nodes.
+4. For each node of T, write its depth and its height (edges). Answer for node 5: depth 2, height 1.
+5. Prove that a tree with n nodes has height at least floor(log2 n) edges. Hint: level d has at most 2^d nodes, so a tree of height h holds at most 2^(h+1) - 1 nodes.
+
+Q For the sample tree T, what is the diameter in edges? | 5 | 4 | 6 | 3 | The path 7, 5, 2, 1, 3, 6 has five edges. | M
+Q What does the efficient diameter function return from each recursive call? | The height of the subtree | The diameter of the subtree | The number of leaves | The value of the deepest node | Height is returned up; the best diameter is kept in an outer variable and updated at each node. | M
+Q Why does Python need nonlocal in the diameter helper? | Without it, assigning best inside creates a new local variable | It makes the recursion faster | It allows the function to return two values | It is needed for every nested function | Assignment inside a nested function makes a local name unless it is declared nonlocal. | H
+Q What is the time complexity of computing the diameter by calling height at every node? | O(n squared) in the worst case | O(n) | O(log n) | O(n log n) always | Height is O(n) and is called for each of n nodes; a skewed tree reaches the worst case. | M
+Q Depth of a node is most naturally computed by | Passing a counter down from the root | Returning values up from the leaves | Sorting the nodes | Using a hash map of heights | Depth is measured from the top, so it flows downward as a parameter. | E
+
+## Balanced, symmetric and subtree checks
+
+This lesson collects short yes-or-no questions about a tree's shape. Each one is a small twist on the bottom-up pattern, and together they appear in a large share of first-round interviews.
+
+### Is the tree height-balanced?
+
+A tree is **height-balanced** if, at every node, the heights of the left and right subtrees differ by at most 1. Checking only the root is not enough: a root can have two subtrees of equal height that are each badly unbalanced inside.
+
+**Naive approach.** At every node, compute both heights with `height()` and recurse. This is O(n^2) on a skewed tree.
+
+**Good approach.** Compute height bottom-up, and use a special value, -1, to mean "this subtree is already unbalanced". As soon as any child reports -1, pass -1 straight up. This is O(n) and stops early.
+
+```
+def is_balanced(root):
+    def check(node):
+        if node is None:
+            return 0
+        lh = check(node.left)
+        if lh == -1:
+            return -1
+        rh = check(node.right)
+        if rh == -1 or abs(lh - rh) > 1:
+            return -1
+        return 1 + max(lh, rh)
+    return check(root) != -1
+
+print(is_balanced(T))
+print(is_balanced(build([1, 2, 2, 3, None, None, 3, 4, None, None, 4])))
+#> True
+#> False
+```
+
+In T, node 2 has heights 1 and 2 (difference 1) and node 1 has heights 3 and 2 (difference 1), so T is balanced. In the second tree the root has two subtrees of height 3, but node 2 on the left has a left subtree of height 2 and an empty right subtree, a difference of 2.
+
+```diagram Balance check on T, values returned by check
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 72 32 Node
+text 184 32 lh
+text 286 32 rh
+text 414 32 Difference
+text 560 32 Returns
+line 10 10 629 10
+text 72 66 4
+text 184 66 0
+text 286 66 0
+text 414 66 0
+text 560 66 1
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 72 100 7
+text 184 100 0
+text 286 100 0
+text 414 100 0
+text 560 100 1
+line 10 78 629 78
+text 72 134 5
+text 184 134 1
+text 286 134 0
+text 414 134 1
+text 560 134 2
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 72 168 2
+text 184 168 1
+text 286 168 2
+text 414 168 1
+text 560 168 3
+line 10 146 629 146
+text 72 202 6
+text 184 202 0
+text 286 202 0
+text 414 202 0
+text 560 202 1
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 72 236 3
+text 184 236 0
+text 286 236 1
+text 414 236 1
+text 560 236 2
+line 10 214 629 214
+text 72 270 1
+text 184 270 3
+text 286 270 2
+text 414 270 1
+text 560 270 4
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 133 10 133 282
+line 234 10 234 282
+line 337 10 337 282
+line 491 10 491 282
+line 629 10 629 282
+```
+
+Why it matters: self-balancing search trees such as AVL trees and red-black trees keep a rule like this true after every insert and delete, so their height stays O(log n). You will build them in the next module.
+
+### Is the tree symmetric?
+
+A tree is **symmetric** if it is a mirror image of itself around its centre. Compare the left subtree with the right subtree as mirrors: two trees are mirrors if their roots are equal, the left of one mirrors the right of the other, and the right of one mirrors the left of the other.
+
+```
+def is_mirror(a, b):
+    if a is None and b is None:
+        return True
+    if a is None or b is None or a.val != b.val:
+        return False
+    return is_mirror(a.left, b.right) and is_mirror(a.right, b.left)
+
+def is_symmetric(root):
+    return root is None or is_mirror(root.left, root.right)
+
+print(is_symmetric(build([1, 2, 2, 3, 4, 4, 3])), is_symmetric(T))
+#> True False
+```
+
+An iterative version puts pairs into a queue: start with `(root.left, root.right)`, and for each pair push `(a.left, b.right)` and `(a.right, b.left)`.
+
+```
+def is_symmetric_iter(root):
+    if root is None:
+        return True
+    q = deque([(root.left, root.right)])
+    while q:
+        a, b = q.popleft()
+        if a is None and b is None:
+            continue
+        if a is None or b is None or a.val != b.val:
+            return False
+        q.append((a.left, b.right))
+        q.append((a.right, b.left))
+    return True
+
+print(is_symmetric_iter(build([1, 2, 2, None, 3, None, 3])))
+#> False
+```
+
+### Is one tree a subtree of another?
+
+Problem: given trees S and T2, decide whether T2 appears inside S as a complete subtree (some node of S together with all its descendants is identical to T2).
+
+**Approach 1.** For every node of S, test `same(node, T2)` from lesson 2. Time O(m * n) in the worst case, where m and n are the sizes. Fine for small inputs.
+
+```
+def is_subtree(s, t):
+    if t is None:
+        return True
+    if s is None:
+        return False
+    return same(s, t) or is_subtree(s.left, t) or is_subtree(s.right, t)
+
+print(is_subtree(T, build([5, 7])), is_subtree(T, build([2, 4, 5])))
+#> True False
+```
+
+`[2, 4, 5]` is not a subtree of T because in T node 5 has a child 7, so the full subtree at 2 is different.
+
+**Approach 2, O(m + n).** Serialise both trees with markers for empty children (lesson 9) and check whether one string contains the other. The empty markers are essential: without them, different shapes can give the same string. Put a separator before every value too, so that value 2 does not falsely match the end of value 12.
+
+```
+def ser(node):
+    parts = []
+    def go(n):
+        if n is None:
+            parts.append(",#")
+            return
+        parts.append("," + str(n.val))
+        go(n.left)
+        go(n.right)
+    go(node)
+    return "".join(parts)
+
+print(ser(build([5, 7])) in ser(T), ser(build([2, 4, 5])) in ser(T))
+#> True False
+```
+
+Python's `in` on strings is fast in practice; for a guaranteed linear bound you would use KMP or Z-algorithm string matching from the strings module.
+
+### Interview problem: flip equivalent trees
+
+Problem: two trees are flip equivalent if you can make them identical by swapping the left and right children of any number of nodes. Decide whether two trees are flip equivalent.
+
+Approach: roots must match; then either the children match directly, or they match crosswise.
+
+```
+def flip_equiv(a, b):
+    if a is None or b is None:
+        return a is b
+    if a.val != b.val:
+        return False
+    return (flip_equiv(a.left, b.left) and flip_equiv(a.right, b.right)) or \
+           (flip_equiv(a.left, b.right) and flip_equiv(a.right, b.left))
+
+print(flip_equiv(build([1, 2, 3]), build([1, 3, 2])), flip_equiv(build([1, 2, 3]), build([1, 2, 4])))
+#> True False
+```
+
+`a is b` is a neat trick: when at least one is `None`, they are equal only if both are `None`. With unique values, the time is O(n), because at each node at most one of the two pairings can match.
+
+### Common mistakes
+
+- Checking balance only at the root.
+- Checking symmetry by comparing `left.left` with `right.left`. A mirror compares outer with outer (`left.left` with `right.right`) and inner with inner.
+- In serialisation-based subtree checks, forgetting the empty markers or the separators.
+
+### Practice
+
+1. Is `[1, 2, 3, 4, None, None, None, 5]` balanced? Answer: no; node 2 has left height 2 and right height 0.
+2. Write `is_complete(root)` using BFS that pushes `None` children. Hint: after the first `None` is popped, every later item must also be `None`.
+3. Write `is_univalued(root)`: are all values equal? Hint: compare each node with the root's value in any traversal.
+4. Count the number of subtrees whose nodes all have the same value. Hint: bottom-up; return whether the subtree is univalued and add 1 when it is.
+
+Q Why is checking balance only at the root not enough? | Subtrees can be badly unbalanced inside even when the root looks fine | The root is always balanced | Balance is only defined for leaves | It gives a wrong height | Balance must hold at every node, not only at the top. | E
+Q In the O(n) balance check, what does returning -1 mean? | The subtree is already known to be unbalanced | The subtree is empty | The subtree has one node | The left side is taller | -1 is a sentinel that stops further work and flows up to the root. | M
+Q Two subtrees a and b are mirrors when their roots match and | a.left mirrors b.right and a.right mirrors b.left | a.left equals b.left and a.right equals b.right | a has more nodes than b | both are leaves | A mirror swaps sides, so outer pairs and inner pairs are compared. | M
+Q Why do serialisation-based subtree checks need markers for empty children? | Different shapes can otherwise give the same string | To make the string shorter | Because Python strings cannot hold numbers | Markers are not needed | Without empty markers, for example a left child and a right child with the same value serialise the same. | H
+Q What is the worst-case time of checking every node of S with same against T2? | O(m times n) | O(m plus n) | O(log m) | O(n squared times m) | Each of the m nodes may start a comparison that walks up to n nodes. | M
+
+## Lowest common ancestor
+
+The **lowest common ancestor (LCA)** of two nodes p and q is the deepest node that has both p and q as descendants. Here a node counts as a descendant of itself, so if p is an ancestor of q, the LCA is p. In T: LCA(4, 7) = 2, LCA(7, 6) = 1 and LCA(5, 7) = 5.
+
+Uses: in a file system, the LCA of two files is their deepest shared folder. In a family tree it is the closest shared ancestor. In a taxonomy (like the WordNet hierarchy used in NLP) the LCA of "dog" and "cat" is a category such as "carnivore", and the depth of the LCA is used to measure how similar two words are.
+
+### Approach 1: store both root-to-node paths
+
+Find the path from the root to p and the path from the root to q, then walk both paths together; the last node they share is the LCA. Easy to explain, O(n) time, O(h) extra space for the paths.
+
+```
+def path_to(node, target, path):
+    if node is None:
+        return False
+    path.append(node)
+    if node.val == target:
+        return True
+    if path_to(node.left, target, path) or path_to(node.right, target, path):
+        return True
+    path.pop()
+    return False
+
+def lca_paths(root, p, q):
+    a, b = [], []
+    if not path_to(root, p, a) or not path_to(root, q, b):
+        return None
+    ans = None
+    for x, y in zip(a, b):
+        if x is not y:
+            break
+        ans = x
+    return ans
+
+print(lca_paths(T, 4, 7), lca_paths(T, 7, 6), lca_paths(T, 5, 7))
+#> Node(2) Node(1) Node(5)
+```
+
+The `path.pop()` line is **backtracking**: if the target is not under this node, remove the node before returning, so the path stays correct.
+
+### Approach 2: one recursive pass
+
+This is the classic answer. Ask each subtree: "did you find p or q?"
+
+- If the current node is `None`, return `None`.
+- If the current node is p or q, return it. (Even if the other one is below it, this node is the answer for this subtree.)
+- Otherwise ask the left and right subtrees. If both return something, p is on one side and q on the other, so this node is the split point: the LCA. If only one side returns something, pass it up.
+
+```
+def lca(node, p, q):
+    if node is None or node.val == p or node.val == q:
+        return node
+    left = lca(node.left, p, q)
+    right = lca(node.right, p, q)
+    if left and right:
+        return node
+    return left or right
+
+print(lca(T, 4, 7), lca(T, 7, 6), lca(T, 5, 7))
+#> Node(2) Node(1) Node(5)
+```
+
+```diagram Dry run of lca(T, 4, 7)
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 60 32 Call at
+text 181 32 Left returns
+text 347 32 Right returns
+text 536 32 Returns
+line 10 10 628 10
+text 60 66 4
+text 181 66 not explored
+text 347 66 not explored
+text 536 66 4 (it is p)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 60 100 7
+text 181 100 not explored
+text 347 100 not explored
+text 536 100 7 (it is q)
+line 10 78 628 78
+text 60 134 5
+text 181 134 7
+text 347 134 None
+text 536 134 7
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 60 168 2
+text 181 168 4
+text 347 168 7
+text 536 168 2 (both sides found)
+line 10 146 628 146
+text 60 202 3
+text 181 202 None
+text 347 202 None (6 has nothing)
+text 536 202 None
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 60 236 1
+text 181 236 2
+text 347 236 None
+text 536 236 2
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 110 10 110 248
+line 251 10 251 248
+line 443 10 443 248
+line 628 10 628 248
+```
+
+Time O(n), space O(h). The assumption is that both p and q exist in the tree. If one might be missing, the function above returns the one that exists, which is wrong. Fix: count how many of p and q were actually found during the walk, and return the answer only if the count is 2.
+
+```
+def lca_safe(root, p, q):
+    found = 0
+    def go(node):
+        nonlocal found
+        if node is None:
+            return None
+        left = go(node.left)
+        right = go(node.right)
+        if node.val == p or node.val == q:
+            found += 1
+            return node
+        if left and right:
+            return node
+        return left or right
+    ans = go(root)
+    return ans if found == 2 else None
+
+print(lca_safe(T, 4, 7), lca_safe(T, 4, 99))
+#> Node(2) None
+```
+
+Here we search the children before checking the node itself, so we never stop early and both targets are always counted.
+
+### Approach 3: parent pointers
+
+If every node knows its parent (common in real systems such as the DOM), store all ancestors of p in a set, then walk up from q until you hit a node in the set. O(h) time and space. With no extra memory, the trick from the "intersection of two linked lists" problem also works: walk up from both, and when one pointer reaches the top, restart it at the other start node; they meet at the LCA.
+
+```
+def add_parents(node, parent=None):
+    if node:
+        node.parent = parent
+        add_parents(node.left, node)
+        add_parents(node.right, node)
+
+def find(node, v):
+    if node is None or node.val == v:
+        return node
+    return find(node.left, v) or find(node.right, v)
+
+def lca_parent(a, b):
+    seen = set()
+    while a:
+        seen.add(id(a))
+        a = a.parent
+    while id(b) not in seen:
+        b = b.parent
+    return b
+
+P = build([1, 2, 3, 4, 5, None, 6, None, None, 7])
+add_parents(P)
+print(lca_parent(find(P, 7), find(P, 4)), lca_parent(find(P, 6), find(P, 7)))
+#> Node(2) Node(1)
+```
+
+We store `id(node)` because our `Node` class does not define hashing by value; the default hash is by identity anyway, so `seen.add(a)` would also work.
+
+### Many queries: binary lifting (preview)
+
+If you must answer thousands of LCA queries on the same big tree, O(n) per query is too slow. **Binary lifting** stores, for every node, its 1st, 2nd, 4th, 8th ... ancestor. Building the table costs O(n log n); each query then costs O(log n). The idea in short: first lift the deeper node up to the same depth as the other using powers of two, then lift both together as long as their ancestors differ. You will meet it again in the graphs and advanced modules; competitive programmers use it often.
+
+```
+import math
+
+def build_lift(root):
+    nodes, depth, up = [], {}, {}
+    q = deque([(root, None, 0)])
+    while q:
+        node, par, d = q.popleft()
+        nodes.append(node)
+        depth[node] = d
+        up[node] = [par]
+        for c in (node.left, node.right):
+            if c:
+                q.append((c, node, d + 1))
+    LOG = max(1, math.ceil(math.log2(len(nodes) + 1)))
+    for k in range(1, LOG):
+        for v in nodes:
+            mid = up[v][k - 1]
+            up[v].append(up[mid][k - 1] if mid else None)
+    return depth, up, LOG
+
+def lca_lift(a, b, depth, up, LOG):
+    if depth[a] < depth[b]:
+        a, b = b, a
+    diff = depth[a] - depth[b]
+    for k in range(LOG):
+        if diff >> k & 1:
+            a = up[a][k]
+    if a is b:
+        return a
+    for k in range(LOG - 1, -1, -1):
+        if up[a][k] is not up[b][k]:
+            a, b = up[a][k], up[b][k]
+    return up[a][0]
+
+D, U, L = build_lift(P)
+print(lca_lift(find(P, 7), find(P, 4), D, U, L), lca_lift(find(P, 6), find(P, 7), D, U, L))
+#> Node(2) Node(1)
+```
+
+Nodes are used as dictionary keys here; that works because the default hash is by identity. BFS is used so that a parent's table is complete before any child needs it.
+
+### Interview problem: distance between two nodes
+
+Problem: find the number of edges on the path between nodes with values a and b.
+
+Approach: distance = depth(a) + depth(b) - 2 * depth(LCA). The path goes up from a to the LCA, then down to b.
+
+```
+def distance(root, a, b):
+    anc = lca(root, a, b)
+    return depth_of(anc, a) + depth_of(anc, b)
+
+print(distance(T, 4, 7), distance(T, 7, 6), distance(T, 5, 7))
+#> 3 5 1
+```
+
+Measuring depths from the LCA itself saves the subtraction.
+
+### Common mistakes
+
+- Returning the LCA when only one of the nodes exists.
+- Comparing node values when values can repeat. If duplicates are possible, the problem should give you node references; compare with `is`.
+- For a binary search tree, the general method works but is wasteful. In a BST you can walk down from the root: if both values are smaller go left, if both are larger go right, otherwise you are at the LCA. That is O(h) and is covered in the next module.
+
+### Practice
+
+1. Find LCA(4, 6), LCA(2, 7) and LCA(3, 6) in T by hand. Answers: 1, 2, 3.
+2. Write the LCA of a list of k values. Hint: in the one-pass method, return the node if its value is in a set of targets.
+3. Return the full path (as values) between two nodes. Hint: path from LCA to a reversed, then path from LCA to b without repeating the LCA. For 4 and 7: [4, 2, 5, 7].
+4. Find all nodes at distance k from a given node. Hint: add parent links, then BFS from the node over left, right and parent links, with a visited set. For node 5 and k = 2 in T: 1 and 4.
+
+Q In the sample tree T, what is the LCA of 5 and 7? | 5 | 2 | 1 | 7 | 7 is a child of 5, and a node counts as its own descendant, so 5 is the LCA. | M
+Q In the one-pass LCA function, what does it mean when both left and right return a node? | The current node is the LCA | Neither target exists | The tree is unbalanced | The targets are siblings only | One target is in each subtree, so the current node is the deepest point that covers both. | M
+Q What goes wrong with the basic one-pass LCA if q is not in the tree? | It returns p instead of reporting that there is no answer | It loops forever | It raises an error | It always returns the root | It passes up whichever target it found, so a missing target is not detected without a count. | H
+Q How do you get the distance between nodes a and b using the LCA? | depth(a) plus depth(b) minus 2 times depth(LCA) | depth(a) minus depth(b) | depth(LCA) times 2 | depth(a) plus depth(b) | The path rises from a to the LCA and then goes down to b. | M
+Q With binary lifting, what is the cost of one LCA query after preprocessing? | O(log n) | O(n) | O(1) always | O(n log n) | Each query lifts nodes by powers of two, taking about log n steps. | H
+
+## Tree views: left, right, top and bottom
+
+A **view** is the set of nodes you would see if you looked at the tree from one side. These problems are very popular in Indian service and product company interviews, and they are a nice test of whether you can pick the right traversal.
+
+For T:
+
+- **Left view** (one node per level, the first from the left): 1, 2, 4, 7.
+- **Right view** (the last node of each level): 1, 3, 6, 7. Note that 7 is visible from the right even though it is in the left half, because nothing on its level is to its right.
+- **Top view**: 4, 2, 1, 3, 6.
+- **Bottom view**: 4, 7, 5, 3, 6.
+
+### Left and right view
+
+**BFS method.** Run level order; the first node of each level is in the left view and the last is in the right view.
+
+```
+def left_right_view(root):
+    levels = level_order(root)
+    return [l[0] for l in levels], [l[-1] for l in levels]
+
+print(left_right_view(T))
+#> ([1, 2, 4, 7], [1, 3, 6, 7])
+```
+
+**DFS method.** Preorder visits the leftmost node of each level first. Pass the depth down; when the depth equals the size of the answer list, this is the first node seen on a new level. For the right view, visit the right child before the left.
+
+```
+def right_view(root):
+    out = []
+    def go(node, d):
+        if node is None:
+            return
+        if d == len(out):
+            out.append(node.val)
+        go(node.right, d + 1)
+        go(node.left, d + 1)
+    go(root, 0)
+    return out
+
+print(right_view(T))
+#> [1, 3, 6, 7]
+```
+
+Both are O(n) time. BFS uses O(width) space and DFS uses O(h).
+
+### Horizontal distance
+
+Top and bottom views need a second coordinate. Give the root **horizontal distance** (hd) 0. A left child has hd one less than its parent, and a right child has hd one more. Nodes with the same hd are in the same vertical column.
+
+```diagram Horizontal distance and depth of each node in T
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 116 32 Node
+text 318 32 hd
+text 521 32 depth
+line 10 10 628 10
+text 116 66 1
+text 318 66 0
+text 521 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 116 100 2
+text 318 100 -1
+text 521 100 1
+line 10 78 628 78
+text 116 134 3
+text 318 134 1
+text 521 134 1
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 116 168 4
+text 318 168 -2
+text 521 168 2
+line 10 146 628 146
+text 116 202 5
+text 318 202 0
+text 521 202 2
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 116 236 6
+text 318 236 2
+text 521 236 2
+line 10 214 628 214
+text 116 270 7
+text 318 270 -1
+text 521 270 3
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 221 10 221 282
+line 414 10 414 282
+line 628 10 628 282
+```
+
+Columns: hd -2 holds 4; hd -1 holds 2 and 7; hd 0 holds 1 and 5; hd 1 holds 3; hd 2 holds 6.
+
+### Top view
+
+The top view shows the **first** node in each column when looking down, which is the one with the smallest depth. BFS reaches shallower nodes first, so the first node BFS sees in a column is the top one. (Plain DFS can be wrong here: it may reach a deep node of a column before a shallow one, unless it also records depths.)
+
+```
+def top_view(root):
+    if root is None:
+        return []
+    first = {}
+    q = deque([(root, 0)])
+    while q:
+        node, hd = q.popleft()
+        if hd not in first:
+            first[hd] = node.val
+        if node.left:
+            q.append((node.left, hd - 1))
+        if node.right:
+            q.append((node.right, hd + 1))
+    return [first[k] for k in sorted(first)]
+
+print(top_view(T))
+#> [4, 2, 1, 3, 6]
+```
+
+### Bottom view
+
+The bottom view shows the **last** node in each column, the deepest one. Same BFS, but overwrite the dictionary every time, so the last one seen stays. When two nodes share both column and depth, the convention is usually that the later one in level order (the one on the right) wins; read the problem statement.
+
+```
+def bottom_view(root):
+    if root is None:
+        return []
+    last = {}
+    q = deque([(root, 0)])
+    while q:
+        node, hd = q.popleft()
+        last[hd] = node.val
+        if node.left:
+            q.append((node.left, hd - 1))
+        if node.right:
+            q.append((node.right, hd + 1))
+    return [last[k] for k in sorted(last)]
+
+print(bottom_view(T))
+#> [4, 7, 5, 3, 6]
+```
+
+Sorting the keys costs O(k log k) for k columns. You can avoid it by tracking the smallest and largest hd and reading the columns from min to max, which makes the whole thing O(n).
+
+### Vertical order traversal
+
+Problem: list every column from left to right, and inside a column list nodes from top to bottom. Two nodes at the same column and same depth are ordered by value (this is the stricter version of the problem).
+
+```
+from collections import defaultdict
+
+def vertical_order(root):
+    cols = defaultdict(list)
+    q = deque([(root, 0, 0)])
+    while q:
+        node, hd, d = q.popleft()
+        if node is None:
+            continue
+        cols[hd].append((d, node.val))
+        q.append((node.left, hd - 1, d + 1))
+        q.append((node.right, hd + 1, d + 1))
+    return [[v for _, v in sorted(cols[k])] for k in sorted(cols)]
+
+print(vertical_order(T))
+#> [[4], [2, 7], [1, 5], [3], [6]]
+```
+
+Sorting the pairs `(depth, value)` sorts by depth first and then by value. Time O(n log n) because of sorting.
+
+### Boundary traversal (bonus)
+
+The **boundary** of a tree, anticlockwise from the root, is: the root, the left boundary going down (excluding leaves), all leaves from left to right, and the right boundary going up (excluding leaves). For T: 1, 2, then leaves 4, 7, 6, then the right boundary upward: 3. So 1, 2, 4, 7, 6, 3.
+
+```
+def boundary(root):
+    if root is None:
+        return []
+    def is_leaf(n):
+        return n.left is None and n.right is None
+    out = [root.val]
+    node = root.left
+    while node:
+        if not is_leaf(node):
+            out.append(node.val)
+        node = node.left if node.left else node.right
+    def leaves(n):
+        if n is None:
+            return
+        if is_leaf(n) and n is not root:
+            out.append(n.val)
+        leaves(n.left)
+        leaves(n.right)
+    leaves(root)
+    right, node = [], root.right
+    while node:
+        if not is_leaf(node):
+            right.append(node.val)
+        node = node.right if node.right else node.left
+    return out + right[::-1]
+
+print(boundary(T))
+#> [1, 2, 4, 7, 6, 3]
+```
+
+### Common mistakes
+
+- Using DFS for the top view without tracking depth. A deep node can claim a column before the true top node is visited.
+- Forgetting that the right view is not "the right subtree". Node 7 in T proves it.
+- Using a plain dict and expecting the keys in hd order. Python dicts keep insertion order, not sorted order; sort the keys or track the range.
+
+### C++ and Java note
+
+C++ solutions often use `std::map<int, int>` keyed by hd because it keeps keys sorted. Java uses `TreeMap<Integer, Integer>` for the same reason. In Python, sort the keys at the end or track min and max hd.
+
+### Practice
+
+1. Find the left, right, top and bottom views of `[1, 2, 3, None, 4, None, None, None, 5, None, 6]`. Hint: draw it first. It is a zigzag: 2 is left of 1, 4 is right of 2, 5 is right of 4, 6 is right of 5. Answer: left 1, 2, 4, 5, 6; right 1, 3, 4, 5, 6.
+2. Return the sum of each vertical column. For T: [4, 9, 6, 3, 6].
+3. Write the left view with DFS. Hint: same as `right_view` but visit left before right.
+4. Explain why the top view of a complete tree of height 3 (edges) has 7 nodes. Hint: count columns from -3 to 3.
+
+Q For the sample tree T, what is the right view? | 1 3 6 7 | 1 3 6 | 1 2 4 7 | 6 3 1 | The last node of each level is seen from the right, and 7 is alone on its level. | M
+Q What does horizontal distance of a right child equal? | The parent's horizontal distance plus 1 | The parent's horizontal distance minus 1 | The depth of the node | Zero | Going right moves one column to the right. | E
+Q Why is BFS the safe choice for the top view? | It reaches shallower nodes of each column before deeper ones | It uses less memory than DFS | It visits nodes in sorted order | DFS cannot compute horizontal distance | The top view needs the shallowest node per column, and BFS meets it first. | M
+Q For the sample tree T, what is the bottom view? | 4 7 5 3 6 | 4 2 1 3 6 | 4 7 6 | 7 5 6 | The deepest node in each column from hd -2 to hd 2 is 4, 7, 5, 3, 6. | H
+Q In Java, which structure keeps columns sorted by horizontal distance automatically? | TreeMap | HashMap | ArrayList | HashSet | TreeMap is a sorted map, like std::map in C++. | E
+
+## Serialise and deserialise a binary tree
+
+**Serialising** means turning a data structure in memory into a string (or bytes) so it can be saved to a file, sent over a network or stored in a database. **Deserialising** is the reverse: rebuilding the same structure from the string. Pointers mean nothing outside the running program, so a tree must be flattened into a sequence that still captures its exact shape.
+
+The key fact: **one traversal with markers for empty children is enough** to rebuild a tree. Without markers you need two traversals (next lesson).
+
+### Method 1: preorder with null markers
+
+Write the value of each node in preorder, and write `#` for every empty child. For T this gives `1,2,4,#,#,5,7,#,#,#,3,#,6,#,#`. There are 7 values and 8 markers: a binary tree with n nodes always has n + 1 empty child links.
+
+To rebuild, read the tokens in the same order. The first token is the root (preorder starts with the node); then build its left subtree from the following tokens, then its right subtree. A `#` means "no node here", which ends that branch. An iterator makes "the next token" easy.
+
+```
+def serialize(root):
+    out = []
+    def go(node):
+        if node is None:
+            out.append("#")
+            return
+        out.append(str(node.val))
+        go(node.left)
+        go(node.right)
+    go(root)
+    return ",".join(out)
+
+def deserialize(data):
+    tokens = iter(data.split(","))
+    def go():
+        t = next(tokens)
+        if t == "#":
+            return None
+        node = Node(int(t))
+        node.left = go()
+        node.right = go()
+        return node
+    return go()
+
+s = serialize(T)
+print(s)
+print(serialize(deserialize(s)) == s, same(deserialize(s), T))
+#> 1,2,4,#,#,5,7,#,#,#,3,#,6,#,#
+#> True True
+```
+
+```diagram Deserialising the first tokens
+size 394
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 87 32 Token
+text 307 32 Action
+text 539 32 Building
+line 10 10 629 10
+text 87 66 1
+text 307 66 make node 1, build its left
+text 539 66 1
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 87 100 2
+text 307 100 make node 2, build its left
+text 539 100 1 then 2
+line 10 78 629 78
+text 87 134 4
+text 307 134 make node 4, build its left
+text 539 134 2 then 4
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 87 168 #
+text 307 168 left of 4 is empty
+text 539 168 4
+line 10 146 629 146
+text 87 202 #
+text 307 202 right of 4 is empty, 4 is done
+text 539 202 back to 2
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 87 236 5
+text 307 236 right of 2 is node 5, build its left
+text 539 236 2 then 5
+line 10 214 629 214
+text 87 270 7
+text 307 270 left of 5 is node 7
+text 539 270 5 then 7
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 87 304 #, #
+text 307 304 7 has no children
+text 539 304 back to 5
+line 10 282 629 282
+text 87 338 #
+text 307 338 right of 5 is empty
+text 539 338 back to 1
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 87 372 3, #, 6, #, #
+text 307 372 right subtree of 1
+text 539 372 1 then 3 then 6
+line 10 350 629 350
+line 10 384 629 384
+line 10 10 10 384
+line 164 10 164 384
+line 449 10 449 384
+line 629 10 629 384
+```
+
+Time O(n) for both directions. Space O(n) for the string and O(h) for recursion.
+
+### Method 2: level order (the format used by interview sites)
+
+This is the format of the `build` function from lesson 1. Serialising: BFS that also records `None` for missing children, then trim the trailing `None` values.
+
+```
+def serialize_level(root):
+    out, q = [], deque([root])
+    while q:
+        node = q.popleft()
+        if node is None:
+            out.append(None)
+            continue
+        out.append(node.val)
+        q.append(node.left)
+        q.append(node.right)
+    while out and out[-1] is None:
+        out.pop()
+    return out
+
+print(serialize_level(T))
+print(same(build(serialize_level(T)), T))
+#> [1, 2, 3, 4, 5, None, 6, None, None, 7]
+#> True
+```
+
+This version never recurses, so it is safe for very deep trees. Use `build` from lesson 1 to read it back.
+
+### Choosing a format in practice
+
+- Use a separator (comma) so multi-digit and negative numbers are safe. "12" and "1, 2" must not look alike.
+- If values are strings that may contain commas, escape them, or use JSON. Python's `json` module can store a tree as nested lists or dictionaries.
+- For very large trees, binary formats are smaller, but text is easier to debug.
+
+```
+import json
+
+def to_dict(node):
+    if node is None:
+        return None
+    return {"v": node.val, "l": to_dict(node.left), "r": to_dict(node.right)}
+
+def from_dict(d):
+    if d is None:
+        return None
+    return Node(d["v"], from_dict(d["l"]), from_dict(d["r"]))
+
+text = json.dumps(to_dict(build([1, 2, 3])))
+print(text)
+print(serialize(from_dict(json.loads(text))))
+#> {"v": 1, "l": {"v": 2, "l": null, "r": null}, "r": {"v": 3, "l": null, "r": null}}
+#> 1,2,#,#,3,#,#
+```
+
+### Where it is used in AI work
+
+A trained decision tree or gradient boosted model is a set of trees. Libraries save them to disk as text or binary files (often JSON-like), and load them back at prediction time. That is exactly serialise and deserialise. The `ast` module can also dump a parsed Python program as text.
+
+### Interview problem: serialise a BST compactly
+
+Problem: serialise a binary search tree with no null markers at all.
+
+Approach: write the preorder only. To rebuild, read values in order and use the BST rule: a value belongs in the current subtree only if it lies inside the allowed range (low, high). Each value is read once, so the time is O(n).
+
+```
+def bst_from_preorder(pre):
+    i = 0
+    def go(low, high):
+        nonlocal i
+        if i == len(pre) or not (low < pre[i] < high):
+            return None
+        node = Node(pre[i])
+        i += 1
+        node.left = go(low, node.val)
+        node.right = go(node.val, high)
+        return node
+    return go(float("-inf"), float("inf"))
+
+b = bst_from_preorder([8, 3, 1, 6, 4, 7, 10, 14])
+print(serialize_level(b))
+#> [8, 3, 10, 1, 6, None, 14, None, None, 4, 7]
+```
+
+This works only because a BST's ordering tells us where every value goes. For a general tree the markers are required.
+
+### Common mistakes
+
+- Leaving out null markers in a general tree. The trees `[1, 2]` and `[1, None, 2]` have the same preorder `1, 2` but different shapes.
+- Splitting on a comma and forgetting to convert tokens back with `int`.
+- Using a global index variable across calls, so a second deserialise starts in the middle. Keep the index (or iterator) inside the function.
+
+### Practice
+
+1. Serialise `[5, 3, None, 2]` in preorder with markers. Answer: `5,3,2,#,#,#,#`.
+2. How many `#` markers does a tree of 100 nodes produce? Answer: 101.
+3. Write serialise and deserialise using postorder with markers. Hint: when reading, go from the end of the token list: the last token is the root, then build the right subtree, then the left.
+4. Serialise an n-ary tree. Hint: write each value followed by its number of children, in preorder.
+
+Q How many empty child links does a binary tree with n nodes have? | n plus 1 | n | n minus 1 | 2n | There are 2n child slots and n minus 1 edges fill some of them, leaving n plus 1 empty. | H
+Q Why is one preorder with null markers enough to rebuild a tree? | The markers show exactly where every branch ends | Preorder is always sorted | The root is last | It is not enough; two traversals are always needed | Markers record the shape, and preorder tells which node comes first in each subtree. | M
+Q Which two trees have the same preorder without markers? | [1, 2] and [1, None, 2] | [1, 2] and [2, 1] | [1, 2, 3] and [1, 3, 2] | Any two trees with different roots | Both give preorder 1, 2, though 2 is a left child in one and a right child in the other. | M
+Q What lets a BST be rebuilt from preorder alone? | The ordering rule decides where every value must go | BSTs have no empty children | BST values are unique strings | Preorder of a BST includes null markers | Each value can only fit in one place given the ranges from its ancestors. | M
+
+## Building a tree from two traversals
+
+Without null markers, one traversal is not enough to fix a tree's shape. But two traversals are enough, **if one of them is inorder** and all values are distinct. This is a classic interview problem.
+
+### Preorder and inorder
+
+The key observations:
+
+1. The first value of preorder is the root.
+2. In inorder, everything to the left of the root is in the left subtree and everything to the right is in the right subtree.
+3. So if the root is at index k in the inorder list (counting from the start of the current range), the left subtree has k values. In preorder, the root is followed by exactly those k left-subtree values and then the right-subtree values.
+
+For T: preorder 1 2 4 5 7 3 6, inorder 4 2 7 5 1 3 6. The root is 1. In inorder, 1 is at index 4, so the left subtree has 4 values: inorder [4, 2, 7, 5] and preorder [2, 4, 5, 7]. The right subtree has inorder [3, 6] and preorder [3, 6]. Repeat on each part.
+
+```diagram Splitting the left part of T step by step
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Root 1 from
+text 58 69 preorder
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Left part has
+text 188 59 inorder 4 2 7
+text 188 80 5
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 59 Root 2, left 4
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 Right part
+text 448 69 inorder 7 5
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 59 Root 5, left 7
+line 499 53.5 527 53.5 thick arrow
+```
+
+The naive version slices lists and searches with `index`, which is O(n^2). The good version stores each value's inorder position in a dictionary and works with index ranges instead of slices, giving O(n).
+
+```
+def build_pre_in(pre, ino):
+    pos = {v: i for i, v in enumerate(ino)}
+    it = iter(pre)
+    def go(lo, hi):
+        if lo > hi:
+            return None
+        v = next(it)
+        node = Node(v)
+        k = pos[v]
+        node.left = go(lo, k - 1)
+        node.right = go(k + 1, hi)
+        return node
+    return go(0, len(ino) - 1)
+
+R1 = build_pre_in([1, 2, 4, 5, 7, 3, 6], [4, 2, 7, 5, 1, 3, 6])
+print(serialize_level(R1), same(R1, T))
+#> [1, 2, 3, 4, 5, None, 6, None, None, 7] True
+```
+
+Why the iterator works: preorder visits a node, then its whole left subtree, then its whole right subtree. Our recursion builds in exactly the same order (node, then left, then right), so the next preorder value is always the root of the range we are about to build.
+
+Time O(n), space O(n) for the dictionary plus O(h) for recursion.
+
+### Postorder and inorder
+
+Postorder ends with the root. Read postorder **from the end**: the last value is the root, then come the right subtree's values (in reverse), then the left subtree's. So build the **right** subtree before the left one.
+
+```
+def build_post_in(post, ino):
+    pos = {v: i for i, v in enumerate(ino)}
+    it = iter(reversed(post))
+    def go(lo, hi):
+        if lo > hi:
+            return None
+        v = next(it)
+        node = Node(v)
+        k = pos[v]
+        node.right = go(k + 1, hi)
+        node.left = go(lo, k - 1)
+        return node
+    return go(0, len(ino) - 1)
+
+R2 = build_post_in([4, 7, 5, 2, 6, 3, 1], [4, 2, 7, 5, 1, 3, 6])
+print(same(R2, T))
+#> True
+```
+
+### Preorder and postorder: not always unique
+
+Preorder and postorder together **cannot** always decide the shape. For a node with one child, both traversals look the same whether that child is on the left or the right. `[1, 2]` and `[1, None, 2]` both have preorder 1 2 and postorder 2 1. If the tree is known to be full (every node has 0 or 2 children), the pair is enough. A common convention is to put a single child on the left:
+
+```
+def build_pre_post(pre, post):
+    pos = {v: i for i, v in enumerate(post)}
+    def go(a, b, c):
+        if a > b:
+            return None
+        node = Node(pre[a])
+        if a == b:
+            return node
+        k = pos[pre[a + 1]]
+        size = k - c + 1
+        node.left = go(a + 1, a + size, c)
+        node.right = go(a + size + 1, b, k + 1)
+        return node
+    return go(0, len(pre) - 1, 0)
+
+R3 = build_pre_post([1, 2, 4, 5, 3, 6, 7], [4, 5, 2, 6, 7, 3, 1])
+print(serialize_level(R3))
+#> [1, 2, 3, 4, 5, 6, 7]
+```
+
+Here `pre[a + 1]` is the root of the left subtree, and its position in postorder tells us how big that subtree is, because a subtree's postorder ends with its own root.
+
+```diagram Which pairs of traversals fix the tree
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 111 32 Pair
+text 286 32 Unique tree?
+text 495 32 Condition
+line 10 10 629 10
+text 111 66 preorder + inorder
+text 286 66 yes
+text 495 66 values distinct
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 111 100 postorder + inorder
+text 286 100 yes
+text 495 100 values distinct
+line 10 78 629 78
+text 111 134 level order + inorder
+text 286 134 yes
+text 495 134 values distinct
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 111 168 preorder + postorder
+text 286 168 not always
+text 495 168 unique only for full binary trees
+line 10 146 629 146
+text 111 202 preorder alone
+text 286 202 no
+text 495 202 unless null markers are included
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 211 10 211 214
+line 360 10 360 214
+line 629 10 629 214
+```
+
+### Edge cases
+
+- Duplicated values break the dictionary lookup; with duplicates the tree may not be unique at all.
+- Empty input gives `None`.
+- Mismatched inputs (different value sets) raise a `KeyError`; validate if input is untrusted.
+
+### Common mistakes
+
+- In the postorder version, building the left subtree first. Reading postorder backwards gives right-subtree values first.
+- Slicing lists at every step and calling `ino.index(v)`: correct but O(n^2), which times out on large inputs.
+
+### Interview problem: build a tree from a parent array
+
+Problem: you are given an array where `parent[i]` is the parent of node i, and -1 marks the root. Build the tree (first child seen goes left, second goes right) and return its height.
+
+Approach: make all nodes first, then link each one to its parent in one pass. O(n) time.
+
+```
+def from_parent_array(parent):
+    nodes = [Node(i) for i in range(len(parent))]
+    root = None
+    for i, p in enumerate(parent):
+        if p == -1:
+            root = nodes[i]
+        elif nodes[p].left is None:
+            nodes[p].left = nodes[i]
+        else:
+            nodes[p].right = nodes[i]
+    return root
+
+r = from_parent_array([-1, 0, 0, 1, 1, 3, 5])
+print(serialize_level(r), height(r))
+#> [0, 1, 2, 3, 4, None, None, 5, None, None, None, 6] 5
+```
+
+### Practice
+
+1. Build the tree from preorder [3, 9, 20, 15, 7] and inorder [9, 3, 15, 20, 7] by hand. Answer: root 3, left 9, right 20 with children 15 and 7.
+2. Show two different trees with preorder [1, 2, 3] and postorder [3, 2, 1]. Hint: a chain going left, or a chain going right.
+3. Write the version for level order + inorder. Hint: the first level-order value of a range is its root; filter the level-order list for each side (O(n^2), acceptable here).
+4. Explain why the dictionary turns O(n^2) into O(n). Answer: finding the root's inorder position becomes O(1) instead of a linear search.
+
+Q Which pair of traversals cannot always decide a unique binary tree? | Preorder and postorder | Preorder and inorder | Postorder and inorder | Level order and inorder | For a node with one child, preorder and postorder do not show whether the child is left or right. | M
+Q When building from preorder and inorder, what tells the size of the left subtree? | The position of the root in the inorder range | The second value of preorder | The last value of inorder | The height of the tree | All inorder values before the root belong to the left subtree. | M
+Q When building from postorder and inorder by reading postorder backwards, which subtree is built first? | The right subtree | The left subtree | Either order works | Neither, the root is built last | Reversed postorder is node, right, left, so the right side comes next. | H
+Q Why store inorder positions in a dictionary? | To find the root's position in O(1) instead of O(n) | To sort the values | To allow duplicate values | To save memory | A linear search at each node makes the method O(n squared). | E
+
+## Path sum problems
+
+A **path** in a tree is a sequence of nodes where each pair of neighbours is joined by an edge, and no node repeats. Path problems come in three families, and recognising the family is most of the work:
+
+1. **Root to leaf**: the path starts at the root and ends at a leaf. Solve top-down, passing the running sum.
+2. **Downward**: the path starts anywhere and goes only downward. Solve with prefix sums.
+3. **Any to any**: the path may go up and then down, turning at one highest node. Solve bottom-up, like the diameter.
+
+For T the root-to-leaf paths are 1-2-4 (sum 7), 1-2-5-7 (sum 15) and 1-3-6 (sum 10).
+
+### Family 1: does a root-to-leaf path have sum S?
+
+Subtract the node's value from the target as you go down. At a leaf, check whether what is left is zero.
+
+```
+def has_path_sum(node, target):
+    if node is None:
+        return False
+    target -= node.val
+    if node.left is None and node.right is None:
+        return target == 0
+    return has_path_sum(node.left, target) or has_path_sum(node.right, target)
+
+print(has_path_sum(T, 10), has_path_sum(T, 8), has_path_sum(None, 0))
+#> True False False
+```
+
+Note the edge case: an empty tree has no paths, so even target 0 gives False.
+
+### Family 1: list all root-to-leaf paths with sum S
+
+Use backtracking: add the node to the path, recurse, then remove it. Copy the path only when you save an answer.
+
+```
+def all_path_sums(root, target):
+    res, path = [], []
+    def go(node, remain):
+        if node is None:
+            return
+        path.append(node.val)
+        remain -= node.val
+        if node.left is None and node.right is None and remain == 0:
+            res.append(path[:])
+        go(node.left, remain)
+        go(node.right, remain)
+        path.pop()
+    go(root, target)
+    return res
+
+print(all_path_sums(T, 15), all_path_sums(build([5, 4, 8, 11, None, 13, 4, 7, 2, None, None, 5, 1]), 22))
+#> [[1, 2, 5, 7]] [[5, 4, 11, 2], [5, 8, 4, 5]]
+```
+
+Time: O(n) visits, but copying a path costs O(h), so O(n * h) in the worst case. `path[:]` makes a copy; appending `path` itself would save a reference that later becomes empty.
+
+### Family 1: sum of root-to-leaf numbers
+
+Problem: each root-to-leaf path spells a number (digits from the root down). Return the sum of these numbers. For T: 124 + 1257 + 136 = 1517.
+
+```
+def sum_numbers(node, cur=0):
+    if node is None:
+        return 0
+    cur = cur * 10 + node.val
+    if node.left is None and node.right is None:
+        return cur
+    return sum_numbers(node.left, cur) + sum_numbers(node.right, cur)
+
+print(sum_numbers(T))
+#> 1517
+```
+
+In C++ or Java, long paths overflow `int` quickly; use `long long` or `long`, or the problem will promise the answer fits. Python integers grow as needed.
+
+### Family 2: count downward paths with sum S (prefix sums)
+
+Problem: count paths that go downward (parent to child), may start and end at any node, and add up to S.
+
+**Brute force**: start a downward walk at every node: O(n * h), which is O(n^2) for a skewed tree.
+
+**Prefix sum method.** This is the same idea as "count subarrays with sum k" from the arrays and hashing modules, but on the root-to-node path. Keep the running sum from the root to the current node and a dictionary counting how many times each running sum appeared on the current path. If the running sum is `cur` and an earlier ancestor had running sum `cur - S`, then the path just below that ancestor down to here adds up to S. When leaving a node, decrease its count, so that sums from other branches do not leak in.
+
+```
+def count_paths(root, target):
+    seen = defaultdict(int)
+    seen[0] = 1
+    def go(node, cur):
+        if node is None:
+            return 0
+        cur += node.val
+        total = seen[cur - target]
+        seen[cur] += 1
+        total += go(node.left, cur) + go(node.right, cur)
+        seen[cur] -= 1
+        return total
+    return go(root, 0)
+
+print(count_paths(T, 7))
+#> 3
+```
+
+```diagram Prefix sums along the path 1, 2, 5, 7 with S = 7
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 55 32 Node
+text 168 32 Running sum
+text 300 32 Looking for
+text 434 32 Found?
+text 566 32 Path found
+line 10 10 628 10
+text 55 66 1
+text 168 66 1
+text 300 66 -6
+text 434 66 no
+text 566 66 none
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 55 100 2
+text 168 100 3
+text 300 100 -4
+text 434 100 no
+text 566 100 none
+line 10 78 628 78
+text 55 134 5
+text 168 134 8
+text 300 134 1
+text 434 134 yes, at node 1
+text 566 134 2, 5
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 55 168 7
+text 168 168 15
+text 300 168 8
+text 434 168 yes, at node 5
+text 566 168 7
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 99 10 99 180
+line 236 10 236 180
+line 363 10 363 180
+line 504 10 504 180
+line 628 10 628 180
+```
+
+The third path, 1-2-4, is found on the other branch, where the running sum at node 4 is 7 and `seen[0] = 1` stands for "start at the root". Time O(n), space O(h) for the dictionary along one path plus recursion.
+
+### Family 3: maximum path sum between any two nodes
+
+Problem: values may be negative. Find the largest sum of any path (at least one node).
+
+This is the diameter pattern with sums. Each call returns the best **downward** sum starting at this node (it may use one child, because a path that continues to the parent can only go down one side). While at the node, also try the path that turns here: node value plus the best gains from both sides. A negative gain is replaced by 0, meaning "do not go that way".
+
+```
+def max_path_sum(root):
+    best = float("-inf")
+    def gain(node):
+        nonlocal best
+        if node is None:
+            return 0
+        lg = max(gain(node.left), 0)
+        rg = max(gain(node.right), 0)
+        best = max(best, node.val + lg + rg)
+        return node.val + max(lg, rg)
+    gain(root)
+    return best
+
+print(max_path_sum(T), max_path_sum(build([-10, 9, 20, None, None, 15, 7])), max_path_sum(build([-3])))
+#> 24 42 -3
+```
+
+For T all values are positive, so the best path is the diameter path 7-5-2-1-3-6 with sum 24. In the second tree it is 15-20-7 = 42, which avoids the negative root. For a single negative node the answer is that node itself; starting `best` at negative infinity (not 0) is what makes this right.
+
+```diagram Gains in the tree [-10, 9, 20, None, None, 15, 7]
+size 224
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 72 32 Node
+text 184 32 lg
+text 287 32 rg
+text 414 32 Turn here
+text 558 32 Returns
+line 10 10 627 10
+text 72 66 9
+text 184 66 0
+text 287 66 0
+text 414 66 9
+text 558 66 9
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 72 100 15
+text 184 100 0
+text 287 100 0
+text 414 100 15
+text 558 100 15
+line 10 78 627 78
+text 72 134 7
+text 184 134 0
+text 287 134 0
+text 414 134 7
+text 558 134 7
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 72 168 20
+text 184 168 15
+text 287 168 7
+text 414 168 42
+text 558 168 35
+line 10 146 627 146
+text 72 202 -10
+text 184 202 9
+text 287 202 35
+text 414 202 34
+text 558 202 25
+line 10 180 627 180
+line 10 214 627 214
+line 10 10 10 214
+line 133 10 133 214
+line 235 10 235 214
+line 339 10 339 214
+line 489 10 489 214
+line 627 10 627 214
+```
+
+Time O(n), space O(h).
+
+### Choosing the method
+
+```diagram Path problem families
+size 219
+curve sky fill M10,10 L628,10 L628,65 L10,65 Z
+text 85 43 Problem type
+text 213 32 Direction of
+text 213 53 info
+text 391 43 Tool
+text 571 43 Time
+line 10 10 628 10
+text 85 87 root to leaf, check or
+text 85 108 list
+text 213 98 top-down
+text 391 98 running sum, backtracking
+text 571 87 O(n), O(n h) to
+text 571 108 list
+line 10 65 628 65
+curve cream fill M10,120 L628,120 L628,154 L10,154 Z
+text 85 142 downward, any start
+text 213 142 top-down
+text 391 142 prefix sums in a dict
+text 571 142 O(n)
+line 10 120 628 120
+text 85 187 any to any, best value
+text 213 187 bottom-up
+text 391 176 return best one-sided value, update
+text 391 197 global
+text 571 187 O(n)
+line 10 154 628 154
+line 10 209 628 209
+line 10 10 10 209
+line 159 10 159 209
+line 267 10 267 209
+line 514 10 514 209
+line 628 10 628 209
+```
+
+### Common mistakes
+
+- Checking `remain == 0` at any node instead of only at leaves for root-to-leaf problems.
+- In prefix-sum counting, forgetting `seen[0] = 1` (misses paths that start at the root) or forgetting to decrease the count when going back up (counts paths across branches).
+- In the max path sum, returning `node.val + lg + rg` to the parent. A path that goes through both children cannot also continue up.
+- Starting `best` at 0 when all values can be negative.
+
+### Where it is used
+
+Decision trees make a prediction by walking one root-to-leaf path. Explaining a prediction ("why did the model say yes?") means listing the conditions on that path, which is a root-to-leaf path problem. In game trees, the best line of play is a path with the best score. Network routing on tree-shaped networks uses the same ideas for the cheapest route.
+
+### Practice
+
+1. Return the largest root-to-leaf sum. For T it is 15. Hint: `node.val + max(left, right)`, careful with missing children.
+2. Return all root-to-leaf paths as strings like "1->2->4". Hint: backtracking; join with "->" at each leaf.
+3. Count downward paths with sum 6 in T. Answer: 2 (node 6 alone, and 2-4).
+4. Find the maximum sum of a path from any node to any leaf below it. Hint: bottom-up best downward sum, ending only at leaves.
+5. Explain in one sentence why the max path sum returns `node.val + max(lg, rg)` but records `node.val + lg + rg`. Answer: the parent can extend only a one-sided path, while a path turning here may use both sides.
+
+Q For the sample tree T, which root-to-leaf path has sum 15? | 1, 2, 5, 7 | 1, 3, 6 | 1, 2, 4 | 2, 5, 7 | 1 + 2 + 5 + 7 = 15; the other root-to-leaf paths add to 10 and 7. | E
+Q In the prefix sum method, why is seen[0] set to 1 before starting? | So that paths starting at the root are counted | To avoid division by zero | Because the root always has value 0 | It is not needed | A running sum equal to the target means the path from the root itself works, which needs a match for 0. | M
+Q Why does the max path sum helper return only one side to its parent? | A path that continues to the parent can go down only one child | Two sides would be counted twice in the global answer | Returning both is slower | The right side is always negative | A path cannot branch; once it goes up to the parent, it uses at most one child below. | H
+Q What should the best value start at in the max path sum problem? | Negative infinity | 0 | The root value times 2 | The number of nodes | If all values are negative, starting at 0 would wrongly report 0. | M
+Q Why must the prefix count be decreased when the recursion returns from a node? | So sums from one branch do not match paths in another branch | To save memory only | Because Python dictionaries cannot grow | It makes the answer larger | A valid downward path lies on a single root-to-node path, so only ancestors may be counted. | H
+
+## Mini project: a decision tree toolkit
+
+This project ties the whole module together. A trained **decision tree** model (the kind used in scikit-learn, and the building block of random forests and gradient boosting) is a binary tree. Each internal node asks a question like "is income <= 50?". The answer "yes" goes left and "no" goes right. Each leaf holds a prediction. We will build such a tree by hand (no training, no libraries) and write tools for it using the algorithms from this module:
+
+- predict for one example (a root-to-leaf walk),
+- explain a prediction (the path of conditions),
+- print the tree (preorder with indentation),
+- tree statistics: depth, number of leaves, balance (bottom-up recursion),
+- list the rules for each leaf (backtracking over root-to-leaf paths),
+- save and load as JSON (serialise and deserialise),
+- show the tree level by level (BFS).
+
+### The data model
+
+```
+class DNode:
+    def __init__(self, feature=None, threshold=None, left=None, right=None, label=None):
+        self.feature = feature
+        self.threshold = threshold
+        self.left = left
+        self.right = right
+        self.label = label
+
+    def is_leaf(self):
+        return self.label is not None
+
+loan_tree = DNode("income", 50,
+    left=DNode("age", 25, left=DNode(label="reject"), right=DNode(label="review")),
+    right=DNode("debt", 20,
+        left=DNode(label="approve"),
+        right=DNode("age", 40, left=DNode(label="review"), right=DNode(label="reject"))))
+print(loan_tree.feature, loan_tree.right.right.feature, loan_tree.left.left.label)
+#> income age reject
+```
+
+The tree reads: if income is at most 50, then young applicants (age at most 25) are rejected and others go to review. If income is above 50, low debt is approved; with high debt, applicants up to 40 go to review and older ones are rejected.
+
+```diagram The loan decision tree
+size 300
+line 320 35 170 115
+line 320 35 470 115
+line 170 115 90 195
+line 170 115 250 195
+line 470 115 390 195
+line 470 115 550 195
+line 550 195 470 270
+line 550 195 620 270
+curve pale fill M250,18 L390,18 L390,52 L250,52 Z
+curve M250,18 L390,18 L390,52 L250,52 Z
+text 320 40 income <= 50
+curve pale fill M110,98 L230,98 L230,132 L110,132 Z
+curve M110,98 L230,98 L230,132 L110,132 Z
+text 170 120 age <= 25
+curve pale fill M410,98 L530,98 L530,132 L410,132 Z
+curve M410,98 L530,98 L530,132 L410,132 Z
+text 470 120 debt <= 20
+curve cream fill M40,180 L140,180 L140,212 L40,212 Z
+text 90 201 reject
+curve mint fill M200,180 L300,180 L300,212 L200,212 Z
+text 250 201 review
+curve mint fill M340,180 L440,180 L440,212 L340,212 Z
+text 390 201 approve
+curve pale fill M495,178 L605,178 L605,212 L495,212 Z
+curve M495,178 L605,178 L605,212 L495,212 Z
+text 550 200 age <= 40
+curve mint fill M425,256 L515,256 L515,288 L425,288 Z
+text 470 277 review
+curve cream fill M575,256 L638,256 L638,288 L575,288 Z
+text 606 277 reject
+text 228 70 muted yes
+text 412 70 muted no
+```
+
+### Predict and explain
+
+Prediction walks from the root to one leaf, so it costs O(h). This is why decision trees are fast at prediction time, and why limiting `max_depth` is the standard way to keep them small.
+
+```
+def predict(node, x):
+    while not node.is_leaf():
+        node = node.left if x[node.feature] <= node.threshold else node.right
+    return node.label
+
+def explain(node, x):
+    steps = []
+    while not node.is_leaf():
+        if x[node.feature] <= node.threshold:
+            steps.append(f"{node.feature}={x[node.feature]} <= {node.threshold}")
+            node = node.left
+        else:
+            steps.append(f"{node.feature}={x[node.feature]} > {node.threshold}")
+            node = node.right
+    return node.label, steps
+
+a = {"income": 70, "debt": 30, "age": 35}
+print(predict(loan_tree, a))
+print(explain(loan_tree, a))
+print([predict(loan_tree, p) for p in ({"income": 40, "age": 22}, {"income": 90, "debt": 5, "age": 50})])
+#> review
+#> ('review', ['income=70 > 50', 'debt=30 > 20', 'age=35 <= 40'])
+#> ['reject', 'approve']
+```
+
+Note that the first person in the last line has no "debt" key and it does not matter: only the features on the path are read.
+
+### Print the tree
+
+Preorder with depth gives an indented outline, the same layout as `tree` printing a folder.
+
+```
+def show(node, depth=0, prefix=""):
+    pad = "    " * depth
+    if node.is_leaf():
+        print(pad + prefix + "-> " + node.label)
+        return
+    print(pad + prefix + f"{node.feature} <= {node.threshold}?")
+    show(node.left, depth + 1, "yes: ")
+    show(node.right, depth + 1, "no: ")
+
+show(loan_tree)
+#> income <= 50?
+#>     yes: age <= 25?
+#>         yes: -> reject
+#>         no: -> review
+#>     no: debt <= 20?
+#>         yes: -> approve
+#>         no: age <= 40?
+#>             yes: -> review
+#>             no: -> reject
+```
+
+### Statistics in one bottom-up pass
+
+One postorder function returns a tuple for each subtree: (height in nodes, number of leaves, balanced or not). This is the "return several facts at once" style that solves many tree problems in one pass.
+
+```
+def stats(node):
+    if node.is_leaf():
+        return 1, 1, True
+    lh, ll, lb = stats(node.left)
+    rh, rl, rb = stats(node.right)
+    return 1 + max(lh, rh), ll + rl, lb and rb and abs(lh - rh) <= 1
+
+h, leaves_count, balanced = stats(loan_tree)
+print("depth (edges):", h - 1, "leaves:", leaves_count, "balanced:", balanced)
+#> depth (edges): 3 leaves: 5 balanced: True
+```
+
+Every internal node of a decision tree has two children, so it is a full binary tree, and a full binary tree with L leaves always has L - 1 internal nodes. Here there are 5 leaves and 4 questions.
+
+### Extract rules (all root-to-leaf paths)
+
+Backtracking over all root-to-leaf paths turns the model into readable if-then rules. This is a real technique for explaining tree models to business users.
+
+```
+def rules(node):
+    out, conds = [], []
+    def go(n):
+        if n.is_leaf():
+            out.append(" and ".join(conds) + " => " + n.label)
+            return
+        conds.append(f"{n.feature} <= {n.threshold}")
+        go(n.left)
+        conds[-1] = f"{n.feature} > {n.threshold}"
+        go(n.right)
+        conds.pop()
+    go(node)
+    return out
+
+for r in rules(loan_tree):
+    print(r)
+#> income <= 50 and age <= 25 => reject
+#> income <= 50 and age > 25 => review
+#> income > 50 and debt <= 20 => approve
+#> income > 50 and debt > 20 and age <= 40 => review
+#> income > 50 and debt > 20 and age > 40 => reject
+```
+
+### Save and load as JSON
+
+```
+def to_json(node):
+    if node.is_leaf():
+        return {"label": node.label}
+    return {"f": node.feature, "t": node.threshold, "l": to_json(node.left), "r": to_json(node.right)}
+
+def from_json(d):
+    if "label" in d:
+        return DNode(label=d["label"])
+    return DNode(d["f"], d["t"], from_json(d["l"]), from_json(d["r"]))
+
+saved = json.dumps(to_json(loan_tree))
+loaded = from_json(json.loads(saved))
+print(len(saved) > 0, rules(loaded) == rules(loan_tree), predict(loaded, a))
+#> True True review
+```
+
+We do not need null markers here because every node is either a leaf (with a label) or has exactly two children, so the shape is never ambiguous.
+
+### Level by level
+
+```
+def levels_of(root):
+    out, q = [], deque([root])
+    while q:
+        row = []
+        for _ in range(len(q)):
+            n = q.popleft()
+            row.append(n.label if n.is_leaf() else n.feature)
+            if not n.is_leaf():
+                q.append(n.left)
+                q.append(n.right)
+        out.append(row)
+    return out
+
+print(levels_of(loan_tree))
+#> [['income'], ['age', 'debt'], ['reject', 'review', 'approve', 'age'], ['review', 'reject']]
+```
+
+### Extensions to try
+
+1. **Feature usage count**: count how many nodes use each feature. Hint: any traversal plus a `Counter`.
+2. **Prune**: if both children of a node are leaves with the same label, replace the node with one leaf. Repeat bottom-up (postorder) so that pruning can cascade.
+3. **Batch predict**: predict for a list of 10,000 examples and measure the time with `time.perf_counter`. The cost is O(h) per example.
+4. **Lowest common question**: for two leaves, find their LCA. It is the last question on which the two outcomes differ.
+5. **Iterative everything**: rewrite `show` and `rules` with an explicit stack so very deep trees do not hit the recursion limit.
+
+### What you practised
+
+Root-to-leaf walks (predict, explain), preorder (show, serialise), postorder (stats), backtracking (rules), BFS (levels), and the fact that full binary trees have one fewer internal node than leaves. These are exactly the tools used inside real tree-based machine learning libraries.
+
+### Practice
+
+1. Add a node to the tree so that applicants with income above 50, low debt and age above 60 go to review. Then re-run `rules`. Hint: replace the "approve" leaf with an `age <= 60` question.
+2. Write `count_label(node, label)`: how many leaves predict "reject"? Answer: 2.
+3. Write `path_to_leaf(node, x)` that returns the list of nodes visited, and check that its length is at most the depth plus 1.
+4. Explain why the JSON format needs no null markers here, while a general binary tree does. Answer: every internal node has exactly two children, so the presence of a label alone decides the shape.
+
+Q A decision tree predicts by walking from the root to one leaf. What is the cost of one prediction? | O(h), the height of the tree | O(n), all nodes | O(log n) always | O(1) | Only the nodes on one root-to-leaf path are visited. | E
+Q A full binary tree has 6 leaves. How many internal nodes does it have? | 5 | 6 | 7 | 12 | In a full binary tree, internal nodes are always one fewer than leaves. | M
+Q Which traversal produces the indented printout of the tree? | Preorder with depth | Postorder | Level order | Reverse inorder | Each question is printed before its yes and no branches, which is preorder. | E
+Q Why can the stats function compute height, leaf count and balance in one pass? | Each call returns a tuple of facts that the parent combines | It uses a global list | It runs BFS three times | It sorts the nodes first | Bottom-up recursion can return several values per subtree. | M
+Q Extracting if-then rules from a decision tree is an example of | Listing all root-to-leaf paths with backtracking | Computing the diameter | Level order traversal | Morris traversal | Every leaf is reached by one path of conditions, collected while going down and undone while going back. | M

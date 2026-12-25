@@ -1,0 +1,1628 @@
+# dsa01 | DSA: how to think about algorithms
+## What data structures and algorithms are
+### Two words, one idea
+A **data structure** is a way of keeping data in memory so that the operations you need are cheap. A Python list, a dictionary, a set, a queue and a tree are all data structures. Each one makes some operations fast and others slow.
+An **algorithm** is a finite list of clear steps that turns an input into the correct output. "Sort these marks", "find the shortest road from Jaipur to Delhi" and "check if this word is in the dictionary" are all problems, and the steps that solve them are algorithms.
+The two always go together. The right algorithm on the wrong data structure is slow. A good data structure with a careless algorithm is also slow. DSA is the skill of choosing both well.
+### A small story: finding a roll number
+Suppose a school has 2,000 students and you want to know if roll number 1734 exists.
+- If the roll numbers sit in an unsorted list, you look at each one. In the worst case that is 2,000 checks.
+- If the list is sorted, you can open the middle, decide which half to keep, and repeat. That takes about 11 checks.
+- If the roll numbers are in a set, Python jumps almost straight to the answer. That takes about 1 check on average.
+Same question, same data, three very different costs. That difference is what this course is about.
+```
+roll_list = list(range(1, 2001))      # 1 to 2000
+roll_set = set(roll_list)
+
+print(1734 in roll_list)              # scans the list from the start
+print(1734 in roll_set)               # hashes 1734 and looks in one bucket
+#> True
+#> True
+```
+Both lines print True. On 2,000 items you will not feel the difference. On 2 crore items, the list scan takes a noticeable time on every query, and the set still answers at once.
+### Why companies test DSA
+Product companies (the ones that build their own software, such as search, e-commerce, payments and food delivery apps) ask DSA questions in interviews for a few honest reasons:
+- **It shows how you think.** A DSA problem is small enough to solve in 45 minutes, yet it needs you to understand the problem, try ideas, reject bad ones and write correct code.
+- **Scale is real.** An app with crores of users cannot afford an O(n²) step inside a request. Engineers must notice that before it reaches production.
+- **It is a common language.** Words like "hash map", "heap" and "O(n log n)" let engineers discuss designs quickly.
+- **It is fair to compare.** Every candidate gets problems of similar difficulty, whatever college they come from.
+DSA is also used outside interviews. Competitive programming contests are pure DSA. Day-to-day backend work uses hash maps, queues and caching constantly. Machine learning code depends on it too.
+### Where DSA shows up in real AI work
+- **Nearest neighbour search:** finding the most similar embedding vectors among millions needs clever structures (trees, graphs, hashing), not a plain loop.
+- **Tokenisers:** turning text into tokens uses tries, hash maps and greedy merging.
+- **Beam search:** generating text keeps the best k partial answers using a heap or sorting.
+- **Data pipelines:** deduplicating a crore records uses sets or hashing; joining two tables uses sorting or hash maps.
+- **Graphs:** knowledge graphs, recommendation systems and route planning are graph algorithms.
+### How this course works
+Each module builds on the earlier ones. This first module gives you the tools to judge any algorithm: how to read a problem, how to count work, Big-O and its relatives, space, amortised cost, the real cost of Python's built-ins, and a fixed method for solving interview problems. Every later module uses these tools.
+```diagram What changes when the structure changes
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 89 32 Question
+text 240 32 Unsorted list
+text 400 32 Sorted list
+text 557 32 Set
+line 10 10 628 10
+text 89 66 Is x present?
+text 240 66 Look at every item
+text 400 66 Binary search
+text 557 66 Hash lookup
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 89 100 Checks for n = 2,000
+text 240 100 up to 2,000
+text 400 100 about 11
+text 557 100 about 1
+line 10 78 628 78
+text 89 134 Insert a new item
+text 240 134 Append, cheap
+text 400 134 Must keep order, costly
+text 557 134 Cheap on average
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 89 168 Keeps order?
+text 240 168 Insertion order
+text 400 168 Sorted order
+text 557 168 No order
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 167 10 167 180
+line 313 10 313 180
+line 486 10 486 180
+line 628 10 628 180
+```
+### Common mistakes
+- Thinking DSA means memorising 500 problems. It means learning about 20 patterns well and spotting which one fits.
+- Thinking Python is "too slow for DSA". Python is fine for learning and for most interviews. Where the language matters, this course gives a C++ or Java note.
+- Ignoring the data structure and trying to make a loop faster. The big wins usually come from changing the structure.
+### Practice
+1. Name three data structures you have already used in Python. Hint: list, dict, set, tuple, str.
+2. Write the steps (in plain English) for finding the largest number in a list. Is it an algorithm? Solution: yes; start with the first item as the best, compare each later item, keep the larger one, report the best at the end. It is finite, clear and correct.
+3. A phone book is sorted by name. Why is it fast to find a name but slow to find who owns a given phone number? Solution: the order helps only for the key it is sorted by. For phone numbers you must scan every entry.
+4. Think of one app you use daily. Guess one data structure it needs. Hint: a chat app keeps messages in order (a list or queue); a contacts app maps names to numbers (a dictionary).
+Q What is an algorithm? | A finite set of clear steps that turns input into correct output | Any Python program that runs | A way of storing data in memory | A type of computer hardware | An algorithm is defined by its steps and correctness, not by language or storage. | E
+Q Which structure answers "is x present?" fastest on average for large n? | A set | An unsorted list | A sorted list scanned from the start | A string | A set uses hashing, so a lookup is about one step on average. | E
+Q Binary search on a sorted list of 2,000 items needs roughly how many checks? | About 11 | About 2,000 | About 1,000 | Exactly 1 | Each check halves the range, and 2 to the power 11 is 2,048. | M
+Q Why do product companies ask DSA questions? | They show problem-solving and awareness of cost at scale | They only want people who memorise answers | Because Python is slow | Because real code never uses data structures | Interviews use DSA to see thinking, trade-offs and correct coding. | E
+Q In AI work, finding the most similar embeddings among millions is a problem of | Nearest neighbour search | Sorting strings | Printing output | Integer overflow | Similarity search over vectors is nearest neighbour search and needs good data structures. | M
+## Reading a problem properly
+### Why reading comes first
+Most wrong answers in interviews and contests are not caused by bad coding. They come from solving a slightly different problem from the one asked. Before you think of any algorithm, read the problem three times: once for the story, once for the exact input and output, and once for the limits.
+### The five things to pull out
+1. **Input:** what you are given, its type and its shape. "A list of n integers", "a string s", "a grid of r rows and c columns".
+2. **Output:** exactly what to return. An index? The value? A count? True or False? Any valid answer or the smallest one?
+3. **Constraints:** the limits on n and on values. "1 ≤ n ≤ 10^5", "values between -10^9 and 10^9". These tell you how fast your algorithm must be.
+4. **Special conditions:** "the array is sorted", "all values are distinct", "there is exactly one answer". Each one is a hint.
+5. **Edge cases:** empty input, a single element, all items equal, negative numbers, very large numbers, duplicates.
+### Example: rewriting a problem in your own words
+Story version: "A shopkeeper has a list of daily sales for n days. Find the best stretch of consecutive days, where best means the largest total."
+Precise version:
+- Input: a list `sales` of n integers, n at least 1. Values can be negative (loss days).
+- Output: one integer, the largest sum of a non-empty contiguous part of the list.
+- Constraints: suppose n up to 10^5.
+- Edge cases: all negative values (answer is the largest single value, not 0), n = 1.
+Writing it like this immediately raises a question you must ask: "Can the stretch be empty?" If yes, the answer is never below 0. If no, an all-negative list gives a negative answer. Asking this one question can save the whole interview.
+### Constraints tell you the target complexity
+A typical judge or computer does roughly 10^8 simple operations per second in C++, and Python is often 10 to 50 times slower for plain loops. So the size of n hints at the complexity you need. This table is a rule of thumb, not a law.
+```diagram Rule of thumb: n versus the complexity you can afford
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 85 32 Largest n
+text 247 32 Usually fine
+text 481 32 Typical ideas
+line 10 10 628 10
+text 85 66 up to 10 to 12
+text 247 66 O(n!) or O(2^n · n)
+text 481 66 Try all orders, all subsets
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 85 100 up to 20 to 25
+text 247 100 O(2^n)
+text 481 100 Subsets, bitmask
+line 10 78 628 78
+text 85 134 up to 500
+text 247 134 O(n³)
+text 481 134 Three nested loops, Floyd style
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 85 168 up to 5,000
+text 247 168 O(n²)
+text 481 168 Two nested loops, simple DP
+line 10 146 628 146
+text 85 202 up to 10^6
+text 247 202 O(n log n) or O(n)
+text 481 202 Sorting, heaps, two pointers, hashing
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 85 236 up to 10^18
+text 247 236 O(log n) or O(1)
+text 481 236 Binary search, maths, fast power
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 160 10 160 248
+line 334 10 334 248
+line 628 10 628 248
+```
+So if a problem says n can be 10^5, an O(n²) solution does about 10^10 steps and will be too slow. You should look for O(n log n) or O(n) from the start.
+### A worked reading exercise
+Problem (in our words): "Given a list of n distinct integers and a target, return the indices of two different items that add up to the target. Exactly one pair works."
+Pulling out the parts:
+- Input: list `a` of n distinct integers, integer `target`.
+- Output: two indices i and j, i different from j. Any order? Ask. Usually yes.
+- Guarantee: exactly one answer exists, so you never need to handle "no answer".
+- Constraint guess: n up to 10^4 or 10^5, so an O(n²) double loop might be too slow; aim for O(n).
+- Edge cases: negative numbers, target equal to twice one value (you must not use the same index twice).
+That last edge case is the classic trap. With a = [3, 5] and target = 6, the answer is not (0, 0).
+### Common mistakes
+- Not asking whether the input can be empty.
+- Returning the value when the index was asked, or a 1-based index when a 0-based one was asked.
+- Assuming values are positive. Many sums, products and window tricks break with negatives.
+- Ignoring the value range: in C++ or Java, a sum of 10^5 numbers each up to 10^9 is up to 10^14, which overflows a 32-bit int. Use `long long` in C++ or `long` in Java. Python integers never overflow, so you do not see this bug in Python.
+### Where this matters in real work
+In data and AI work the "problem statement" is often a vague request from a manager: "find duplicate customers". Pulling out exact input, output and edge cases (Are "Ram Kumar" and "ram kumar" the same? What about missing phone numbers?) is the same skill.
+### Practice
+1. Rewrite this story precisely: "Find how many times the most common word appears in a paragraph." Hint: input is a string; decide on case, punctuation and empty text; output is an integer.
+2. n is up to 2 × 10^5. Which of O(n²), O(n log n) and O(n) are safe? Solution: O(n log n) and O(n). O(n²) is 4 × 10^10, far too slow.
+3. List four edge cases for "return the second largest value in a list". Solution: empty list, one item, all items equal, largest value repeated (is [5, 5, 3] answer 5 or 3? ask).
+4. A problem says values fit in 10^9 and n is 10^5. In Java, what type should a running sum use? Solution: `long`, because the sum can reach 10^14.
+Q When n can be as large as 10^5, which complexity is usually too slow? | O(n²) | O(n log n) | O(n) | O(log n) | 10^10 operations is far beyond about 10^8 per second. | E
+Q Which of these is an edge case for "find the maximum subarray sum"? | All values negative | All values between 1 and 10 | The list is long | The list has even length | With all negatives, the answer is negative, and some code wrongly returns 0. | M
+Q Why must a running sum of 10^5 values up to 10^9 use long long in C++? | The sum can reach 10^14, beyond a 32-bit int | long long is faster | int cannot hold negative numbers | C++ has no int type | A 32-bit int holds about 2.1 × 10^9 at most. | M
+Q The statement "exactly one valid answer exists" helps you because | You need not handle the no-answer case | You can skip reading the input | The array must be sorted | The answer is always index 0 | Guarantees remove cases and simplify the code. | E
+Q For n up to 20, which approach is often acceptable? | Trying all 2^n subsets | Only O(1) maths | Nothing, n is too large | O(n!) for n up to 10^6 | 2^20 is about 10^6, which is small. | M
+## Counting operations and Big-O
+### Why not just measure seconds?
+You could time your code with a stopwatch. But seconds depend on the machine, the language, other programs running and even the room temperature. We want a measure that depends only on the algorithm. So we count **basic operations**: an assignment, a comparison, an addition, an index read. Each one takes roughly a fixed time, whatever the input.
+### Counting by hand
+```
+def total(a):
+    s = 0              # 1 operation
+    for x in a:        # the loop body runs n times
+        s += x         # 1 addition and 1 assignment each time
+    return s           # 1 operation
+
+print(total([4, 1, 7]))
+#> 12
+```
+If the list has n items, the work is about 1 + 2n + 1 = 2n + 2 operations. For n = 10 that is 22, for n = 1,000 it is 2,002. The exact number is not important. What matters is that **doubling n roughly doubles the work**. We say the function grows **linearly**.
+Now a nested loop.
+```
+def count_equal_pairs(a):
+    n = len(a)
+    c = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            if a[i] == a[j]:
+                c += 1
+    return c
+
+print(count_equal_pairs([1, 2, 1, 1]))
+#> 3
+```
+The inner loop runs n-1 times, then n-2, and so on down to 0. The total is (n-1) + (n-2) + ... + 1 + 0 = n(n-1)/2. For n = 4 that is 6 comparisons; for n = 1,000 it is 499,500. Doubling n makes the work about four times larger. This is **quadratic** growth.
+### Dry run of the nested loop
+```diagram Dry run of count_equal_pairs on [1, 2, 1, 1]
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 63 32 i
+text 204 32 j values tried
+text 375 32 Pairs equal
+text 543 32 c after this i
+line 10 10 628 10
+text 63 66 0
+text 204 66 1, 2, 3
+text 375 66 (0,2), (0,3)
+text 543 66 2
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 63 100 1
+text 204 100 2, 3
+text 375 100 none
+text 543 100 2
+line 10 78 628 78
+text 63 134 2
+text 204 134 3
+text 375 134 (2,3)
+text 543 134 3
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 63 168 3
+text 204 168 none
+text 375 168 none
+text 543 168 3
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 115 10 115 180
+line 292 10 292 180
+line 457 10 457 180
+line 628 10 628 180
+```
+Six comparisons in total, which matches 4 × 3 / 2 = 6.
+### The idea of Big-O
+**Big-O notation** describes an upper bound on how the work grows as n gets large. We write f(n) = O(g(n)) when, from some size onwards, f(n) is at most a constant times g(n).
+Formally: f(n) = O(g(n)) if there are positive constants c and n0 such that f(n) ≤ c · g(n) for every n ≥ n0.
+For total(), f(n) = 2n + 2. Pick c = 3 and n0 = 2: then 2n + 2 ≤ 3n whenever n ≥ 2. So f(n) = O(n).
+For count_equal_pairs(), f(n) = n(n-1)/2 ≤ n² for every n ≥ 1, so f(n) = O(n²).
+### The three simplification rules
+1. **Drop constant factors.** 5n and n/2 are both O(n). Constants depend on the machine and language, not on the algorithm's shape.
+2. **Keep only the fastest-growing term.** n² + 100n + 7 is O(n²), because for large n the n² term dominates. At n = 10,000, n² is 10^8 while 100n is only 10^6.
+3. **Different inputs keep different letters.** A loop over a list of size n inside a loop over a list of size m is O(n · m), not O(n²). Do not merge letters that are not the same quantity.
+### Sequence and nesting
+- Two blocks one after another: add their costs. O(n) + O(n) = O(n). O(n) + O(n²) = O(n²).
+- A block inside a loop: multiply. A loop of n steps whose body costs O(log n) is O(n log n).
+### Interview problem 1: does the list have a duplicate?
+Problem: given a list of n integers, return True if any value appears at least twice.
+Brute force: compare every pair. O(n²) time, O(1) extra space.
+Better: sort, then any duplicates sit next to each other. O(n log n) time.
+Best on average: put values in a set as you go. O(n) time, O(n) space.
+```
+def has_duplicate(a):
+    seen = set()
+    for x in a:
+        if x in seen:          # average O(1) lookup
+            return True
+        seen.add(x)            # average O(1) insert
+    return False
+
+print(has_duplicate([3, 8, 1, 8]))
+print(has_duplicate([3, 8, 1]))
+#> True
+#> False
+```
+Complexity: one loop of n steps, each step O(1) on average, so O(n) time. The set can hold up to n values, so O(n) space. Edge cases: empty list gives False; one item gives False.
+### Interview problem 2: two items that add to a target
+The problem from the previous lesson. For each value x we need to know whether target - x appeared earlier. A dictionary from value to index answers that in O(1) on average.
+```
+def two_sum(a, target):
+    index_of = {}                       # value -> index where we saw it
+    for i, x in enumerate(a):
+        need = target - x
+        if need in index_of:
+            return index_of[need], i
+        index_of[x] = i                 # store after checking, so we never pair x with itself
+    return None
+
+print(two_sum([2, 7, 11, 15], 9))
+print(two_sum([3, 3], 6))
+print(two_sum([3, 5], 6))
+#> (0, 1)
+#> (0, 1)
+#> None
+```
+Dry run on [2, 7, 11, 15] with target 9: at i = 0, need = 7, not in the dict, store 2 → 0. At i = 1, need = 2, found at index 0, return (0, 1).
+Complexity: O(n) time, O(n) space. Storing after the check is what handles the [3, 5] trap correctly.
+### Common mistakes
+- Saying "two loops means O(n²)" without checking. Two loops one after the other are O(n). Two nested loops where the inner one runs a fixed 3 times are O(n).
+- Forgetting the hidden cost of a built-in call. `x in some_list` inside a loop is a hidden inner loop: O(n) per check.
+- Thinking O(n) is always faster than O(n²). For n = 5, a simple O(n²) loop can beat an O(n) solution with a big constant. Big-O is about large n.
+### C++ and Java note
+The counting is the same in every language. Only the constants change: a C++ loop over 10^8 simple steps runs in about a second, while the same pure-Python loop may take a minute. That is why contest limits are often set with C++ in mind, and why Python solutions must have the right complexity with little room to spare.
+### Practice
+1. Count the operations of a loop that prints every item twice. What is its Big-O? Solution: about 2n prints, O(n).
+2. Simplify: 3n³ + 2n² log n + 50. Solution: O(n³).
+3. A function loops over a list of n words and, for each word, loops over its k letters. What is the cost? Solution: O(n · k), or O(L) where L is the total number of letters.
+4. Rewrite has_duplicate using sorting. Hint: sort a copy, then check `b[i] == b[i + 1]` for each i. Cost O(n log n) time.
+5. Prove 4n + 9 = O(n) by giving c and n0. Solution: c = 5 and n0 = 9, since 4n + 9 ≤ 5n when n ≥ 9.
+Q What is the Big-O of n² + 500n + 1000? | O(n²) | O(n) | O(500n) | O(n² + n) | Keep only the fastest-growing term and drop constants. | E
+Q Two separate loops over the same list of n items, one after the other, cost | O(n) | O(n²) | O(2n²) | O(log n) | Sequential blocks add: n + n = 2n, which is O(n). | E
+Q A loop over a list of n items with a check "x in other_list" inside, where other_list has m items, costs | O(n · m) | O(n + m) | O(n) | O(1) | Membership in a list scans it, so each check is O(m). | M
+Q In two_sum, why is the value stored in the dict after the check? | So an item is never paired with itself | To save memory | Because dicts cannot be updated before a lookup | It makes the code O(n²) | Storing first would match x with itself when target is 2x. | M
+Q f(n) = O(g(n)) means | f(n) ≤ c · g(n) for all n beyond some n0 | f(n) equals g(n) exactly | f(n) ≥ g(n) for every n | g(n) is always smaller | Big-O is an upper bound that holds for large enough n. | M
+Q The nested loop in count_equal_pairs performs how many comparisons for n = 10? | 45 | 100 | 10 | 90 | n(n-1)/2 = 10 × 9 / 2 = 45. | M
+## Big-Omega, Big-Theta and the three cases
+### Upper, lower and tight bounds
+Big-O says "grows **no faster** than". We also need words for "grows at least as fast as" and "grows exactly like".
+- **Big-O (upper bound):** f(n) = O(g(n)) if f(n) ≤ c · g(n) for large n.
+- **Big-Omega (lower bound):** f(n) = Omega(g(n)) if f(n) ≥ c · g(n) for large n, for some positive c.
+- **Big-Theta (tight bound):** f(n) = Theta(g(n)) if it is both O(g(n)) and Omega(g(n)). It grows exactly like g(n), up to constant factors.
+For f(n) = 2n + 2: it is O(n) (also O(n²), which is true but loose), it is Omega(n) (also Omega(1)), and it is Theta(n). Theta is the most informative statement.
+### An everyday picture
+Think of the travel time from home to college. "At most 2 hours" is an upper bound. "At least 20 minutes" is a lower bound. "Between 40 and 50 minutes" is tight. Interviewers usually say "Big-O" but mean the tight bound. When they ask "what is the complexity?", give the tightest bound you can justify.
+### Best, average and worst case
+These are a different idea from O, Omega and Theta. A **case** fixes which inputs we look at; a **bound** describes how the cost grows for those inputs.
+- **Worst case:** the input of size n that makes the algorithm do the most work.
+- **Best case:** the input of size n that makes it do the least work.
+- **Average case:** the expected work over all inputs of size n, under some assumption about how inputs are chosen (for example, every order equally likely).
+### Example: linear search
+```
+def linear_search(a, x):
+    for i, v in enumerate(a):
+        if v == x:
+            return i
+    return -1
+
+data = [9, 4, 7, 1, 5]
+print(linear_search(data, 9))   # found at the first position
+print(linear_search(data, 5))   # found at the last position
+print(linear_search(data, 8))   # not present
+#> 0
+#> 4
+#> -1
+```
+```diagram Linear search: the three cases for n items
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 60 32 Case
+text 253 32 When it happens
+text 461 32 Comparisons
+text 578 32 Bound
+line 10 10 628 10
+text 60 66 Best
+text 253 66 x is the first item
+text 461 66 1
+text 578 66 Theta(1)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 60 100 Worst
+text 253 100 x is last or absent
+text 461 100 n
+text 578 100 Theta(n)
+line 10 78 628 78
+text 60 134 Average
+text 253 134 x present, every position equally likely
+text 461 134 about (n+1)/2
+text 578 134 Theta(n)
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 110 10 110 146
+line 395 10 395 146
+line 527 10 527 146
+line 628 10 628 146
+```
+The average is (1 + 2 + ... + n)/n = (n + 1)/2, which is still linear. Halving the work does not change the class.
+### Example: insertion sort
+Insertion sort takes items one at a time and slides each one left into its place among the already sorted items.
+```
+def insertion_sort(a):
+    a = a[:]                       # work on a copy
+    for i in range(1, len(a)):
+        key = a[i]
+        j = i - 1
+        while j >= 0 and a[j] > key:
+            a[j + 1] = a[j]        # shift a larger item right
+            j -= 1
+        a[j + 1] = key
+    return a
+
+print(insertion_sort([5, 2, 4, 1]))
+#> [1, 2, 4, 5]
+```
+- Best case (already sorted): the while loop stops at once each time, so about n comparisons: Theta(n).
+- Worst case (reverse sorted): item i shifts past all i earlier items, total about n²/2: Theta(n²).
+- Average case (random order): each item shifts past about half of the earlier ones, about n²/4: Theta(n²).
+So the statement "insertion sort is O(n²)" is true for every input, while "insertion sort is Theta(n²)" is true only for the worst and average case.
+### Dry run of insertion sort
+```diagram Insertion sort on [5, 2, 4, 1]
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 75 32 Step
+text 200 32 key
+text 376 32 List after placing key
+text 560 32 Shifts
+line 10 10 628 10
+text 75 66 i = 1
+text 200 66 2
+text 376 66 [2, 5, 4, 1]
+text 560 66 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 75 100 i = 2
+text 200 100 4
+text 376 100 [2, 4, 5, 1]
+text 560 100 1
+line 10 78 628 78
+text 75 134 i = 3
+text 200 134 1
+text 376 134 [1, 2, 4, 5]
+text 560 134 3
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 139 10 139 146
+line 261 10 261 146
+line 491 10 491 146
+line 628 10 628 146
+```
+### Why worst case is the default
+In interviews and in production, people usually quote the worst case, because it is a guarantee. A server that is fast "on average" but occasionally takes a minute per request is a bad server. When you quote an average, say so: "O(1) average for a dict lookup, O(n) worst case".
+### A lower bound for a whole problem
+Omega can also describe a **problem**, not just one algorithm. For example, any algorithm that finds the maximum of an unsorted list must look at every item at least once (otherwise the unseen item might be the maximum). So the problem is Omega(n), and a simple loop that is O(n) is optimal. Similarly, it is a known result that any sorting algorithm that only compares items needs Omega(n log n) comparisons in the worst case. This is why merge sort's O(n log n) cannot be beaten by comparison sorts.
+### Common mistakes
+- Mixing up "worst case" with "Big-O". You can have the Big-O of the best case (insertion sort best case is O(n)).
+- Saying "the average case of quicksort is O(n²)". Its average is O(n log n); n² is its worst case.
+- Giving a loose bound like O(n³) for a linear loop. It is technically true but tells the interviewer nothing.
+### Where it is used in real work
+In ML systems you care about **tail latency**: the slowest 1 percent of requests. That is a worst-case style question. When you choose a hash-based cache, you accept good average cost with a rare bad case, and you design around that.
+### Practice
+1. Give best and worst case of finding whether a list contains a negative number. Solution: best Theta(1) (first item negative), worst Theta(n).
+2. Is 3n² + n = Omega(n)? Is it Theta(n)? Solution: yes it is Omega(n); no, it is not Theta(n), because it grows faster than any c · n.
+3. For bubble sort with an early exit when no swaps happen, what are the best and worst cases? Solution: best Theta(n) on sorted input; worst Theta(n²).
+4. Explain in one sentence why finding the minimum of an unsorted list cannot be done in less than n - 1 comparisons. Hint: each comparison can eliminate at most one candidate.
+Q Big-Theta means the bound is | Both an upper and a lower bound | Only an upper bound | Only a lower bound | The best case | Theta is tight: the function is sandwiched between two multiples of g(n). | E
+Q The best case of linear search on n items is | Theta(1) | Theta(n) | Theta(log n) | Theta(n²) | If the first item matches, one comparison suffices. | E
+Q Insertion sort on an already sorted list of n items takes | Theta(n) | Theta(n²) | Theta(log n) | Theta(n log n) | Each new item needs only one comparison and no shifts. | M
+Q Which statement is correct? | Any comparison-based sort needs Omega(n log n) comparisons in the worst case | Comparison sorts can always run in O(n) | Merge sort is Omega(n²) | Insertion sort is Theta(n log n) on average | This is a classic lower bound for comparison sorting. | H
+Q The average number of comparisons for linear search when x is present at a uniformly random position is | (n + 1)/2 | n | 1 | log n | Average of 1, 2, ..., n is (n + 1)/2. | M
+## Common complexity classes and how fast they grow
+### The ladder of growth
+Almost every algorithm you will meet falls into one of a small set of classes. From fastest to slowest:
+- **O(1), constant:** the work does not depend on n. Reading `a[5]`, pushing onto a stack, a dict lookup on average.
+- **O(log n), logarithmic:** each step throws away a constant fraction of the input. Binary search, climbing a balanced tree, fast power.
+- **O(sqrt n):** checking divisors up to the square root, as in a simple prime test.
+- **O(n), linear:** look at each item a constant number of times. Sum, max, a single scan, two pointers.
+- **O(n log n), linearithmic:** sorting by merge sort or heap sort, many divide and conquer algorithms.
+- **O(n²), quadratic:** all pairs, simple sorts like insertion and bubble sort, a 2D table of size n by n.
+- **O(n³), cubic:** all triples, naive matrix multiplication, Floyd-Warshall shortest paths.
+- **O(2^n), exponential:** all subsets, naive recursion for Fibonacci.
+- **O(n!), factorial:** all orderings (permutations), brute-force travelling salesman.
+### What log n really means
+In DSA, log n almost always means log base 2: **how many times you can halve n until you reach 1**. log2(8) = 3 because 8 → 4 → 2 → 1. log2(1,024) = 10, log2(10^6) is about 20 and log2(10^9) is about 30. The base does not matter inside Big-O, because log base a and log base b differ only by a constant factor.
+This is why logarithmic algorithms feel magical: for a billion items, binary search needs about 30 steps.
+### Growth table
+```diagram Approximate number of steps for each class
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 58 32 n
+text 151 32 log n
+text 277 32 n log n
+text 408 32 n²
+text 544 32 2^n
+line 10 10 628 10
+text 58 66 10
+text 151 66 3
+text 277 66 33
+text 408 66 100
+text 544 66 1,024
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 58 100 100
+text 151 100 7
+text 277 100 664
+text 408 100 10,000
+text 544 100 about 1.3 × 10^30
+line 10 78 628 78
+text 58 134 1,000
+text 151 134 10
+text 277 134 about 10^4
+text 408 134 10^6
+text 544 134 far too large
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 58 168 10^5
+text 151 168 17
+text 277 168 about 1.7 × 10^6
+text 408 168 10^10
+text 544 168 far too large
+line 10 146 628 146
+text 58 202 10^6
+text 151 202 20
+text 277 202 about 2 × 10^7
+text 408 202 10^12
+text 544 202 far too large
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 105 10 105 214
+line 197 10 197 214
+line 356 10 356 214
+line 460 10 460 214
+line 628 10 628 214
+```
+Read the table row by row. At n = 10 everything is fine. At n = 10^5, n² is already 10^10 steps, which is many seconds even in C++ and far longer in Python. At n = 100, 2^n is bigger than the number of seconds since the universe began.
+### Doubling test
+Another way to feel the classes is to ask: **if I double n, what happens to the time?**
+```diagram What doubling the input does
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 139 32 Class
+text 448 32 Time when n doubles
+line 10 10 629 10
+text 139 66 O(1)
+text 448 66 stays the same
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 139 100 O(log n)
+text 448 100 grows by one extra step
+line 10 78 629 78
+text 139 134 O(n)
+text 448 134 doubles
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 139 168 O(n log n)
+text 448 168 slightly more than doubles
+line 10 146 629 146
+text 139 202 O(n²)
+text 448 202 becomes 4 times
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 139 236 O(n³)
+text 448 236 becomes 8 times
+line 10 214 629 214
+text 139 270 O(2^n)
+text 448 270 gets squared
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 267 10 267 282
+line 629 10 629 282
+```
+This test is also how you can guess the complexity of code you did not write: run it on n and 2n and look at the ratio of times. The mini project at the end of this module does exactly that.
+### Small examples of each class
+```
+import math
+
+def constant(a):              # O(1)
+    return a[0] if a else None
+
+def logarithmic(n):           # O(log n): count halvings
+    steps = 0
+    while n > 1:
+        n //= 2
+        steps += 1
+    return steps
+
+def square_root_divisors(n):  # O(sqrt n)
+    d = []
+    for i in range(1, math.isqrt(n) + 1):
+        if n % i == 0:
+            d.append(i)
+            if i != n // i:
+                d.append(n // i)
+    return sorted(d)
+
+def subsets(items):           # O(2^n · n): build every subset
+    result = [[]]
+    for x in items:
+        result += [s + [x] for s in result]
+    return result
+
+print(constant([7, 8]))
+print(logarithmic(1_000_000))
+print(square_root_divisors(36))
+print(len(subsets([1, 2, 3, 4])))
+#> 7
+#> 19
+#> [1, 2, 3, 4, 6, 9, 12, 18, 36]
+#> 16
+```
+logarithmic(10^6) prints 19 because 2^19 = 524,288 and 2^20 = 1,048,576, so a million can be halved 19 times before falling to 1 with integer division.
+### Polynomial versus exponential
+Classes like n, n² and n³ are called **polynomial**. 2^n and n! are **exponential or worse**. The jump from polynomial to exponential is the biggest one on the ladder. Many famous hard problems (like the general travelling salesman problem) have no known polynomial algorithm, so in practice people use approximations or limit n.
+### Common mistakes
+- Thinking O(log n) and O(1) are the same. They are close for practical n, but a heap push is O(log n), not O(1).
+- Writing O(n log n) for a loop that halves n inside another loop that also halves n. That is O(log² n), much smaller.
+- Forgetting that the size measure matters. For a number n, a loop from 1 to n is O(n) in the value, but the input has only about log10(n) digits. This is why trial division is called slow for very large numbers.
+### Where it is used in real AI work
+Self-attention in a transformer compares every token with every other token, so its cost grows as O(n²) in the sequence length n. This single fact explains why long contexts are expensive and why many research ideas try to reduce it. A vector database search that is O(log n) or close to it, instead of O(n), is what makes searching millions of documents practical.
+### Practice
+1. Order these from slowest-growing to fastest: n², log n, 2^n, n log n, 1, n. Solution: 1, log n, n, n log n, n², 2^n.
+2. About how many halvings take 10^9 down to 1? Solution: about 30.
+3. Code runs in 2 seconds for n = 10^4 and 8 seconds for n = 2 × 10^4. Guess the class. Solution: time quadrupled when n doubled, so O(n²).
+4. What is the cost of a loop `while n > 0: n //= 10`? Solution: O(number of digits), that is O(log n) in base 10.
+Q log2 of 1,024 is | 10 | 2 | 100 | 512 | 2 to the power 10 is 1,024. | E
+Q If n doubles, an O(n²) algorithm takes about | 4 times as long | Twice as long | The same time | 8 times as long | (2n)² = 4n². | E
+Q Which class is the fastest growing? | O(n!) | O(2^n) | O(n³) | O(n² log n) | Factorial grows faster than any exponential with a fixed base. | M
+Q Why does the base of the logarithm not matter inside Big-O? | Logs in different bases differ only by a constant factor | All logarithms are equal | Big-O ignores logarithms | The base is always 10 | log_a n = log_b n / log_b a, and constants are dropped. | M
+Q Self-attention over a sequence of n tokens grows roughly as | O(n²) | O(log n) | O(n) | O(1) | Every token attends to every other token. | M
+Q A loop that repeatedly does n //= 2 until n is 1, nested inside another loop of the same kind, costs | O(log² n) | O(n log n) | O(n²) | O(n) | Each loop runs about log n times, and nested loops multiply. | H
+## Analysing loops and recursion
+### Loops: count how many times the body runs
+For loops, the question is always "how many times does the body run, and what does each run cost?".
+```
+def loop_patterns(n):
+    a = 0
+    for i in range(n):            # n times
+        a += 1
+    b = 0
+    i = 1
+    while i < n:                  # i = 1, 2, 4, 8, ... : about log n times
+        b += 1
+        i *= 2
+    c = 0
+    for i in range(n):            # n times
+        j = 1
+        while j < n:              # about log n times for each i
+            c += 1
+            j *= 2
+    return a, b, c
+
+print(loop_patterns(16))
+#> (16, 4, 64)
+```
+The three counts match n, log2 n and n log2 n for n = 16: 16, 4 and 64.
+### A subtle loop: the harmonic sum
+```
+def harmonic_loop(n):
+    count = 0
+    for i in range(1, n + 1):
+        for j in range(0, n, i):   # runs about n / i times
+            count += 1
+    return count
+
+print(harmonic_loop(10))
+#> 33
+```
+The inner loop runs n/1 + n/2 + n/3 + ... + n/n times. The sum 1 + 1/2 + ... + 1/n is the **harmonic series**, which grows like ln n. So the total is O(n log n), not O(n²). This pattern appears in the sieve of Eratosthenes and in many number theory problems (Module 2).
+### Loops where the inner bound depends on a pointer
+```
+def two_pointer_style(a):
+    j = 0
+    pairs = 0
+    for i in range(len(a)):
+        while j < len(a) and a[j] - a[i] <= 3:
+            j += 1                   # j only moves forward, never back
+        pairs += j - i - 1
+    return pairs
+
+print(two_pointer_style([1, 2, 4, 7, 8]))
+#> 5
+```
+It looks like a nested loop, but j moves forward at most n times in total across the whole run. So the total work is O(n) for i plus O(n) for j: O(n). Always ask, "how many times in total can the inner pointer move?" This kind of argument is called **counting total moves** and it is the heart of the two pointer and sliding window patterns.
+### Recursion: write a recurrence
+A **recursive function** calls itself on smaller inputs. To find its cost, write a **recurrence relation**: an equation that gives T(n), the cost for size n, in terms of the cost on smaller sizes.
+```
+def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+
+print(factorial(5))
+#> 120
+```
+T(n) = T(n - 1) + O(1), with T(1) = O(1). Unrolling: T(n) = c + c + ... + c (n times) = O(n). The call stack also holds n frames, so the space is O(n).
+### Binary search as a recurrence
+```
+def binary_search(a, x, lo=0, hi=None):
+    if hi is None:
+        hi = len(a) - 1
+    if lo > hi:
+        return -1
+    mid = (lo + hi) // 2
+    if a[mid] == x:
+        return mid
+    if a[mid] < x:
+        return binary_search(a, x, mid + 1, hi)
+    return binary_search(a, x, lo, mid - 1)
+
+print(binary_search([1, 3, 5, 7, 9, 11], 9))
+#> 4
+```
+T(n) = T(n/2) + O(1). Each call halves the range, so there are about log2 n calls: O(log n) time.
+```diagram Dry run: binary_search for 9 in [1, 3, 5, 7, 9, 11]
+size 122
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 56 32 Call
+text 141 32 lo
+text 222 32 hi
+text 309 32 mid
+text 410 32 a[mid]
+text 546 32 Decision
+line 10 10 627 10
+text 56 66 1
+text 141 66 0
+text 222 66 5
+text 309 66 2
+text 410 66 5
+text 546 66 5 < 9, go right
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 56 100 2
+text 141 100 3
+text 222 100 5
+text 309 100 4
+text 410 100 9
+text 546 100 found, return 4
+line 10 78 627 78
+line 10 112 627 112
+line 10 10 10 112
+line 101 10 101 112
+line 181 10 181 112
+line 262 10 262 112
+line 355 10 355 112
+line 464 10 464 112
+line 627 10 627 112
+```
+### The recursion tree method
+Draw each call as a node, write the work done in that call, and add up each level.
+Merge sort splits the list into two halves, sorts each half recursively, then merges them in O(n). T(n) = 2T(n/2) + O(n).
+- Level 0: one call doing n work.
+- Level 1: two calls doing n/2 each, total n.
+- Level 2: four calls doing n/4 each, total n.
+- There are about log2 n levels.
+Total: n per level times log n levels = O(n log n).
+```diagram Merge sort recursion tree: every level costs n
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 Level 0: one
+text 58 59 list of n,
+text 58 80 merge cost n
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Level 1: two
+text 188 59 lists of n/2,
+text 188 80 total n
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 Level 2: four
+text 318 59 lists of n/4,
+text 318 80 total n
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 ... about log
+text 448 69 n levels ...
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Leaves: n
+text 578 69 lists of size 1
+line 499 53.5 527 53.5 thick arrow
+```
+### Naive Fibonacci: an exponential trap
+```
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+print(fib(10))
+#> 55
+```
+T(n) = T(n - 1) + T(n - 2) + O(1). The recursion tree branches into two at each level and is about n levels deep, so the number of calls grows exponentially (roughly 1.6^n). fib(40) makes over 300 million calls. The fix is to remember answers (memoisation), which makes it O(n). You will study this in the dynamic programming modules.
+```
+from functools import lru_cache
+
+@lru_cache(maxsize=None)
+def fib_fast(n):
+    if n < 2:
+        return n
+    return fib_fast(n - 1) + fib_fast(n - 2)
+
+print(fib_fast(90))
+#> 2880067194370816120
+```
+### The Master Theorem, simply
+Many divide and conquer recurrences look like T(n) = a · T(n/b) + O(n^d): a subproblems, each of size n/b, plus n^d work to split and combine. Compare a with b^d:
+```diagram Master Theorem shortcut for T(n) = a T(n/b) + n^d
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 74 32 Condition
+text 214 32 Result
+text 459 32 Example
+line 10 10 628 10
+text 74 66 a < b^d
+text 214 66 O(n^d)
+text 459 66 T(n) = T(n/2) + n gives O(n)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 74 100 a = b^d
+text 214 100 O(n^d log n)
+text 459 100 Merge sort: a = 2, b = 2, d = 1 gives O(n log n)
+line 10 78 628 78
+text 74 134 a > b^d
+text 214 134 O(n^(log_b a))
+text 459 134 T(n) = 4T(n/2) + n gives O(n²)
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 137 10 137 146
+line 290 10 290 146
+line 628 10 628 146
+```
+Binary search: a = 1, b = 2, d = 0. b^d = 1 = a, so O(n^0 log n) = O(log n). It matches what we found by hand.
+### Common mistakes
+- Forgetting the cost of slicing in recursion. `binary_search(a[mid+1:], x)` copies half the list at every call, making it O(n) instead of O(log n). Pass indices instead.
+- Forgetting recursion depth. Python's default recursion limit is around 1,000 calls, so a recursive factorial(5000) fails with RecursionError. You can raise it with `sys.setrecursionlimit`, but an iterative version is often safer.
+- Treating every nested loop as O(n²). Check the total number of inner moves.
+### C++ and Java note
+C++ and Java also use a call stack, and very deep recursion (say 10^6 levels) can crash with a stack overflow. In contests, deep DFS is often rewritten with an explicit stack for this reason.
+### Practice
+1. Give the cost: `for i in range(n): for j in range(i, i + 5): ...` Solution: the inner loop is 5 steps, so O(n).
+2. Solve T(n) = T(n/2) + O(n). Solution: n + n/2 + n/4 + ... is at most 2n, so O(n).
+3. Solve T(n) = 2T(n/2) + O(1) using the Master Theorem. Solution: a = 2, b = 2, d = 0; a > b^d, so O(n^1) = O(n).
+4. Write an iterative factorial and state its time and space. Solution: a loop multiplying 1 to n; O(n) time, O(1) extra space (ignoring the size of the big integer).
+5. Why does slicing in recursive binary search hurt? Solution: each slice copies up to n/2 items, adding O(n) total work and memory.
+Q T(n) = 2T(n/2) + O(n) solves to | O(n log n) | O(n) | O(n²) | O(log n) | This is merge sort; each of the log n levels does n work. | M
+Q The loop "for i in range(1, n+1): for j in range(0, n, i)" costs | O(n log n) | O(n²) | O(n) | O(log n) | The inner counts n/1 + n/2 + ... + n/n form a harmonic sum. | H
+Q Naive recursive Fibonacci has running time that is | Exponential in n | Linear in n | Logarithmic in n | Constant | Each call makes two more calls, so the tree grows exponentially. | E
+Q In a two pointer loop where j only moves forward, the total cost is | O(n), because j moves at most n times overall | O(n²), because it has a nested loop | O(log n) | O(n³) | Count total moves of j, not moves per i. | M
+Q Using the Master Theorem, T(n) = 4T(n/2) + n gives | O(n²) | O(n log n) | O(n) | O(n³) | a = 4 > b^d = 2, so O(n^(log_2 4)) = O(n²). | H
+## Space complexity
+### What counts as space
+**Space complexity** measures how much extra memory an algorithm needs as n grows. We usually count **auxiliary space**: memory used beyond the input itself. Some books include the input; interviewers almost always mean auxiliary space, so say which one you mean.
+Things that use memory:
+- New lists, dicts, sets or strings you create.
+- The **call stack**: each active recursive call keeps a frame with its local variables.
+- The output, if it is large (some people count it, some do not; say which).
+### Examples
+```
+def sum_list(a):              # O(1) extra space: two variables only
+    s = 0
+    for x in a:
+        s += x
+    return s
+
+def squares(a):               # O(n) extra space: a new list of n items
+    return [x * x for x in a]
+
+def make_grid(n):             # O(n²) extra space: n lists of n items
+    return [[0] * n for _ in range(n)]
+
+def depth_sum(n):             # O(n) space through the call stack
+    if n == 0:
+        return 0
+    return n + depth_sum(n - 1)
+
+print(sum_list([1, 2, 3]), squares([1, 2, 3]), len(make_grid(4)), depth_sum(4))
+#> 6 [1, 4, 9] 4 10
+```
+depth_sum has no list at all, yet it needs O(n) space, because n frames are alive on the stack at the deepest point.
+### In-place algorithms
+An algorithm is **in place** if it uses only O(1) extra space (sometimes O(log n) is allowed for recursion). Reversing a list with two pointers is in place:
+```
+def reverse_in_place(a):
+    i, j = 0, len(a) - 1
+    while i < j:
+        a[i], a[j] = a[j], a[i]
+        i += 1
+        j -= 1
+
+nums = [1, 2, 3, 4, 5]
+reverse_in_place(nums)
+print(nums)
+#> [5, 4, 3, 2, 1]
+```
+`nums[::-1]` gives the same result but builds a new list: O(n) extra space.
+### The time-space trade-off
+Often you can buy speed with memory. The duplicate check is the classic case.
+```diagram Duplicate check: time versus space
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 129 32 Approach
+text 310 32 Time
+text 500 32 Extra space
+line 10 10 628 10
+text 129 66 Compare all pairs
+text 310 66 O(n²)
+text 500 66 O(1)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 129 100 Sort, then compare neighbours
+text 310 100 O(n log n)
+text 500 100 O(1) to O(n) depending on the sort
+line 10 78 628 78
+text 129 134 Hash set of seen values
+text 310 134 O(n) average
+text 500 134 O(n)
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 248 10 248 146
+line 371 10 371 146
+line 628 10 628 146
+```
+None of these is "the" answer. If memory is tight (an embedded device, or 10^9 items that do not fit in RAM), sorting may be better. In an interview, state the trade-off and let the interviewer choose.
+### How much memory is n items?
+Rough sizes help you sanity-check. A C++ `int` is 4 bytes, so 10^7 ints are about 40 MB. A Python list of 10^7 small integers takes much more, because each slot holds an 8-byte pointer to an integer object (small integers from -5 to 256 are shared, but most are separate objects of about 28 bytes). So Python data can need several times the memory of C++ for the same numbers. The `array` module or NumPy arrays store raw numbers compactly when this matters.
+```
+import sys
+a = list(range(1000))
+print(sys.getsizeof(a) > 8000)        # the list's own slot array, without the int objects
+#> True
+```
+`sys.getsizeof` reports only the container itself, not the objects it points to; the exact number varies between Python versions, so do not memorise it.
+### Interview problem: find the missing number
+A well-known interview problem: a list holds n distinct numbers taken from 0 to n, so exactly one number in that range is missing. Find it using O(1) extra space.
+Approach 1, a set: O(n) time, O(n) space. Works, but uses memory.
+Approach 2, sum formula: the numbers 0 to n add to n(n+1)/2. Subtract the actual sum.
+```
+def missing_number(a):
+    n = len(a)
+    expected = n * (n + 1) // 2
+    return expected - sum(a)
+
+print(missing_number([3, 0, 1]))
+print(missing_number([0, 1, 2, 4, 5]))
+#> 2
+#> 3
+```
+O(n) time, O(1) extra space. In C++ or Java, n(n+1)/2 can overflow an int when n is large; use a 64-bit type, or use the XOR trick from Module 2, which never overflows.
+### Common mistakes
+- Saying a recursive function is O(1) space because it creates no lists. The stack counts.
+- Forgetting that slicing (`a[1:]`), `sorted(a)` and string concatenation create new objects.
+- Claiming `a.sort()` uses O(1) space. Python's sort (Timsort) is in place for the list, but can use up to O(n) temporary memory while merging.
+### Where it is used in real AI work
+Training a neural network is often limited by GPU memory, not time. Techniques like gradient checkpointing deliberately recompute values instead of storing them: a direct time-for-space trade. Streaming data loaders read one batch at a time so that a dataset larger than RAM can still be processed with O(batch) memory.
+### Practice
+1. What is the extra space of `"".join(reversed(s))` for a string of length n? Solution: O(n), a new string.
+2. Give an O(1) extra space way to check whether a list is a palindrome. Solution: two pointers from both ends comparing items.
+3. A recursive function goes 20 levels deep and each frame stores a list of size n. What is the peak space? Solution: O(20 · n) = O(n) if all frames hold their lists at once.
+4. Find the missing number in [0, 1, 3]. Solution: expected 6, actual 4, answer 2.
+Q Auxiliary space means | Extra memory used beyond the input | The size of the input | Disk space | Memory of the operating system | Interviewers usually ask about memory the algorithm adds. | E
+Q A recursive function with depth n and O(1) work per frame uses | O(n) space | O(1) space | O(log n) space | O(n²) space | Each of the n active calls keeps a stack frame. | M
+Q Reversing a list with two pointers swapping ends uses | O(1) extra space | O(n) extra space | O(n²) extra space | O(log n) extra space | Only two index variables are needed. | E
+Q For the missing number problem with numbers 0 to n, the sum formula approach needs | O(n) time and O(1) extra space | O(n²) time | O(n) extra space | O(log n) time | One pass to sum, and a constant number of variables. | M
+Q Why can a Python list of numbers need more memory than a C++ int array? | Each slot holds a pointer to a separate integer object | Python stores numbers as strings | C++ compresses arrays | Python lists are always sorted | Python lists store references, and integers are full objects. | H
+## Amortised analysis
+### The problem with "worst case per operation"
+Python's `list.append` usually takes a tiny constant time. But sometimes the list is full, and Python must allocate a bigger block of memory and copy every item across. That one append costs O(n). So is append O(n)? If we say yes, then n appends would look like O(n²), which is far from what really happens. **Amortised analysis** gives the honest answer.
+### The idea
+**Amortised cost** is the total cost of a sequence of operations divided by the number of operations, taken over the worst possible sequence. It is still a guarantee (not an average over random inputs). It says: "however you use it, n operations cost at most n times this".
+### Doubling arrays: the dry run
+Imagine a dynamic array that starts with capacity 1 and doubles its capacity whenever it is full. Copying k items costs k.
+```diagram Cost of appends when capacity doubles
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 87 32 Append number
+text 239 32 Capacity before
+text 384 32 Copy needed?
+text 541 32 Cost of this append
+line 10 10 628 10
+text 87 66 1
+text 239 66 1
+text 384 66 no
+text 541 66 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 87 100 2
+text 239 100 1
+text 384 100 yes, copy 1
+text 541 100 1 + 1 = 2
+line 10 78 628 78
+text 87 134 3
+text 239 134 2
+text 384 134 yes, copy 2
+text 541 134 1 + 2 = 3
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 87 168 4
+text 239 168 4
+text 384 168 no
+text 541 168 1
+line 10 146 628 146
+text 87 202 5
+text 239 202 4
+text 384 202 yes, copy 4
+text 541 202 1 + 4 = 5
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 87 236 6, 7, 8
+text 239 236 8
+text 384 236 no
+text 541 236 1 each
+line 10 214 628 214
+text 87 270 9
+text 239 270 8
+text 384 270 yes, copy 8
+text 541 270 1 + 8 = 9
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 164 10 164 282
+line 314 10 314 282
+line 454 10 454 282
+line 628 10 628 282
+```
+After 9 appends, the total cost is 9 (one write each) plus copies 1 + 2 + 4 + 8 = 15, total 24, which is under 3 × 9 = 27.
+In general, for n appends the copies are 1 + 2 + 4 + ... up to below n, which is less than 2n. Total work is under n + 2n = 3n. So **each append is O(1) amortised**, even though a single append can be O(n).
+### A simulation you can run
+```
+def simulate_appends(n):
+    capacity, size, copies = 1, 0, 0
+    for _ in range(n):
+        if size == capacity:
+            copies += size          # move every item to the new block
+            capacity *= 2
+        size += 1
+    return copies
+
+for n in (10, 100, 1000, 10**6):
+    print(n, simulate_appends(n), simulate_appends(n) / n)
+#> 10 15 1.5
+#> 100 127 1.27
+#> 1000 1023 1.023
+#> 1000000 1048575 1.048575
+```
+The copies per append stay below 2 for every n. That ratio staying bounded is exactly what O(1) amortised means.
+### Why doubling and not adding a fixed amount
+If the array grew by a fixed 10 slots each time, there would be n/10 resizes copying 10, 20, 30, ... items. That sum is about n²/20: O(n) per append amortised, which is terrible. Growing by a **constant factor** (2, or 1.5, or Python's smaller factor) is what makes the cost amortised O(1). CPython grows lists by roughly an eighth plus a bit each time rather than doubling; any constant factor above 1 gives the same O(1) amortised result, with a different constant.
+### Other amortised examples
+- **A queue made of two stacks:** each item is moved from the input stack to the output stack at most once, so each operation is O(1) amortised.
+- **Union-Find with path compression** (a later module) has a nearly constant amortised cost per operation.
+- **Monotonic stack algorithms** (like "next greater element"): each item is pushed once and popped at most once, so a loop that looks nested is O(n) total.
+### Interview problem: queue using two stacks
+A well-known design question: build a first-in-first-out queue using only two stacks (Python lists with append and pop from the end).
+```
+class TwoStackQueue:
+    def __init__(self):
+        self.inbox = []
+        self.outbox = []
+
+    def push(self, x):
+        self.inbox.append(x)
+
+    def pop(self):
+        if not self.outbox:                 # refill only when empty
+            while self.inbox:
+                self.outbox.append(self.inbox.pop())
+        return self.outbox.pop()
+
+q = TwoStackQueue()
+for x in (1, 2, 3):
+    q.push(x)
+print(q.pop(), q.pop())
+q.push(4)
+print(q.pop(), q.pop())
+#> 1 2
+#> 3 4
+```
+A single pop can cost O(n) when it refills. But each item enters inbox once, moves to outbox once and leaves once: at most three steps per item over its whole life. So push and pop are both O(1) amortised. Edge case: pop on an empty queue raises IndexError; in an interview, ask what should happen.
+### Common mistakes
+- Confusing amortised with average case. Average case depends on random inputs; amortised is a guarantee over any sequence.
+- Assuming amortised O(1) means every operation is fast. In real-time systems (like a game frame or audio), one slow resize can still cause a visible hiccup.
+- Popping from the front of a Python list in a loop: `a.pop(0)` is O(n) every time, not amortised O(1). Use `collections.deque`.
+### C++ and Java note
+C++ `std::vector::push_back` and Java `ArrayList.add` are also amortised O(1) through geometric growth. If you know the final size, `vector::reserve(n)` in C++ or `new ArrayList<>(n)` in Java avoids the resizes entirely.
+### Practice
+1. In the doubling table, what is the total cost of 16 appends? Solution: 16 writes plus copies 1 + 2 + 4 + 8 = 15, total 31.
+2. If capacity grows by 3 times when full, is append still O(1) amortised? Solution: yes; any constant factor above 1 gives a geometric sum.
+3. Explain why "next greater element" with a stack is O(n). Hint: count pushes and pops per item.
+4. In TwoStackQueue, what happens if you never pop? Solution: inbox just grows; each push is O(1).
+Q Amortised O(1) for list append means | Any n appends together cost O(n) | Every append is O(1) | Appends are O(1) only on random input | Append never resizes | It bounds the total over any sequence of operations. | M
+Q Why must a dynamic array grow by a constant factor rather than a constant amount? | Growing by a fixed amount makes appends O(n) amortised | A constant factor uses less memory | Fixed growth is not allowed in Python | It does not matter | Fixed growth leads to about n²/k total copying. | H
+Q In a queue built from two stacks, each item is moved between stacks at most | Once | n times | log n times | Twice per pop | Items go from inbox to outbox once and never return. | M
+Q Which is the correct way to pop from the front of a long sequence many times in Python? | Use collections.deque and popleft | Use list.pop(0) | Use list.remove | Sort first | deque.popleft is O(1); list.pop(0) shifts every item. | E
+Q Amortised analysis differs from average-case analysis because | It needs no assumption about random inputs | It is always slower | It only applies to sorting | It ignores the worst case | Amortised cost is a worst-case guarantee over sequences. | H
+## What Python's lists, dicts, sets and strings really cost
+### Why you must know these costs
+In Python, one short line can hide a loop. `x in a`, `a.insert(0, x)`, `s = s + t` and `sorted(a)` all look like single steps, but some of them touch every element. Many "my solution is too slow" problems come from one such line inside a loop. This lesson lists the costs you need, and explains each one from how the structure is built.
+### Lists: a dynamic array of references
+A Python list stores pointers to objects in one block of memory, with some spare room at the end. So:
+- Reading or writing `a[i]` is O(1): the address is start + i × slot size.
+- `append` and `pop()` from the end are O(1) amortised: only the end changes.
+- `insert(0, x)`, `pop(0)` and `del a[0]` are O(n): every later item shifts one place.
+- `x in a`, `a.index(x)`, `a.count(x)` and `a.remove(x)` are O(n): they scan.
+- Slicing `a[i:j]` is O(j - i): it copies.
+- `a.sort()` and `sorted(a)` are O(n log n).
+```diagram Python list operations
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 110 32 Operation
+text 323 32 Cost
+text 533 32 Why
+line 10 10 629 10
+text 110 66 a[i], a[i] = v
+text 323 66 O(1)
+text 533 66 direct address calculation
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 110 100 append(x), pop()
+text 323 100 O(1) amortised
+text 533 100 changes only the end
+line 10 78 629 78
+text 110 134 insert(0, x), pop(0)
+text 323 134 O(n)
+text 533 134 shifts every later item
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 110 168 x in a, index, count, remove
+text 323 168 O(n)
+text 533 168 scans the list
+line 10 146 629 146
+text 110 202 a[i:j], copy
+text 323 202 O(j - i), O(n)
+text 533 202 copies items
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 110 236 a + b, extend(b)
+text 323 236 O(len a + len b), O(len b)
+text 533 236 copies or appends items
+line 10 214 629 214
+text 110 270 sort, sorted, min, max
+text 323 270 O(n log n), O(n log n), O(n), O(n)
+text 533 270 full passes or sorting
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 210 10 210 282
+line 436 10 436 282
+line 629 10 629 282
+```
+### Dicts and sets: hash tables
+A dict or set computes a **hash** (a number) from the key and uses it to pick a slot. If two keys land in the same place (a **collision**), Python probes other slots. With a good hash function and spare room, this is O(1) on average.
+- `d[k]`, `d[k] = v`, `k in d`, `del d[k]`: O(1) average, O(n) in the rare worst case when many keys collide.
+- Sets: `add`, `discard`, `x in s`: O(1) average.
+- `s | t` (union) is O(len s + len t); `s & t` (intersection) is O(min(len s, len t)) on average.
+- Iterating over a dict or set: O(n).
+- Since Python 3.7, dicts keep insertion order. Sets do not promise any order.
+Keys must be **hashable**: ints, strings, tuples of hashable items. Lists and dicts cannot be keys, because they can change after being stored, which would break the hash.
+```
+d = {}
+d[(2, 3)] = "tuple key works"
+print(d[(2, 3)])
+try:
+    d[[2, 3]] = "list key"
+except TypeError:
+    print("TypeError: a list is unhashable")
+#> tuple key works
+#> TypeError: a list is unhashable
+```
+The exact wording of Python's own error message changes between versions, so the example prints its own message.
+### Strings: immutable sequences
+A Python string cannot change after it is made. So every "change" builds a new string.
+- `s[i]` is O(1), `len(s)` is O(1).
+- `s + t` is O(len s + len t): a new string is built.
+- `t in s` (substring search) is O(len s · len t) in the worst case, usually much faster in practice.
+- Building a string in a loop with `+=` can be O(n²) in total. CPython sometimes optimises this in place, but you should not rely on it. Collect pieces in a list and call `"".join(parts)` once: O(total length).
+```
+def build_slow(n):
+    s = ""
+    for i in range(n):
+        s += str(i % 10)        #- may copy the whole string each time
+    return s
+
+def build_fast(n):
+    parts = []
+    for i in range(n):
+        parts.append(str(i % 10))
+    return "".join(parts)       #- one pass at the end
+
+print(build_slow(12) == build_fast(12), build_fast(12))
+#> True 012345678901
+```
+### deque, heapq and Counter
+- `collections.deque`: append and pop at **both ends** in O(1). Indexing in the middle is O(n). Use it for queues and sliding windows.
+- `heapq`: a binary heap on a plain list. `heappush` and `heappop` are O(log n), reading the smallest `h[0]` is O(1), `heapify` is O(n).
+- `collections.Counter`: a dict that counts. Building it from n items is O(n). `most_common(k)` uses a heap and is about O(n log k).
+- `bisect`: binary search on a sorted list in O(log n); `insort` finds the place in O(log n) but inserting is O(n) because of shifting.
+### Interview problem: first unique character
+A well-known problem: return the index of the first character in a string that appears only once, or -1 if none does.
+Brute force: for each position, count that character in the whole string with `s.count`. That is O(n²).
+Better: count once with a dict, then scan again.
+```
+from collections import Counter
+
+def first_unique(s):
+    freq = Counter(s)                 # O(n)
+    for i, ch in enumerate(s):        # O(n)
+        if freq[ch] == 1:
+            return i
+    return -1
+
+print(first_unique("leetcode"))
+print(first_unique("aabb"))
+print(first_unique("swiss"))
+#> 0
+#> -1
+#> 1
+```
+O(n) time. Extra space is O(k) where k is the number of different characters; for lowercase English letters k ≤ 26, so it is O(1).
+### Interview problem: group words that are anagrams
+Two words are anagrams if they have the same letters in a different order ("listen", "silent"). Given a list of words, group the anagrams together.
+Key idea: words in a group share a **signature**. The sorted letters work as a signature, and a tuple of counts is even faster for long words.
+```
+from collections import defaultdict
+
+def group_anagrams(words):
+    groups = defaultdict(list)
+    for w in words:
+        key = "".join(sorted(w))      # O(k log k) for a word of length k
+        groups[key].append(w)
+    return list(groups.values())
+
+print(group_anagrams(["eat", "tea", "tan", "ate", "nat", "bat"]))
+#> [['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]
+```
+For n words of length up to k: O(n · k log k) time, O(n · k) space. Dry run: "eat" → "aet", "tea" → "aet" (same group), "tan" → "ant", "ate" → "aet", "nat" → "ant", "bat" → "abt".
+### C++ and Java equivalents
+```diagram Python structures and their C++ and Java partners
+size 300
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 68 32 Python
+text 258 32 C++
+text 510 32 Java
+line 10 10 628 10
+text 68 66 list
+text 258 66 vector
+text 510 66 ArrayList
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 68 111 dict
+text 258 100 unordered_map (hash), map (sorted
+text 258 121 tree)
+text 510 111 HashMap, TreeMap
+line 10 78 628 78
+text 68 155 set
+text 258 155 unordered_set, set
+text 510 155 HashSet, TreeSet
+line 10 133 628 133
+curve cream fill M10,167 L628,167 L628,201 L10,201 Z
+text 68 189 deque
+text 258 189 deque
+text 510 189 ArrayDeque
+line 10 167 628 167
+text 68 234 heapq
+text 258 234 priority_queue (max-heap by default)
+text 510 223 PriorityQueue (min-heap by
+text 510 244 default)
+line 10 201 628 201
+curve cream fill M10,256 L628,256 L628,290 L10,290 Z
+text 68 278 str (immutable)
+text 258 278 string (mutable)
+text 510 278 String (immutable), StringBuilder
+line 10 256 628 256
+line 10 290 628 290
+line 10 10 10 290
+line 125 10 125 290
+line 391 10 391 290
+line 628 10 628 290
+```
+Notes: C++ `map` and Java `TreeMap` keep keys sorted with O(log n) operations, which Python's dict does not do. Java `String` is immutable like Python's, so build strings with `StringBuilder`. In C++, `priority_queue` gives the **largest** item first, the opposite of Python's heapq.
+### Common mistakes
+- `if x in my_list` inside a loop when a set would do. This single change often turns a timeout into a pass.
+- `my_list.pop(0)` for BFS queues. Use deque.
+- Using a list as a dict key. Convert it to a tuple.
+- Assuming a set keeps insertion order. It does not.
+### Where it is used in real AI work
+Building a vocabulary for a tokenizer is a dict from token to id. Deduplicating a dataset of crores of text lines uses a set of hashes. Batching variable-length requests in a serving system often uses a deque or a priority queue. Choosing the wrong one costs real money on servers.
+### Practice
+1. What is the cost of `for x in a: if x in b: ...` with b a list of size m, and how do you fix it? Solution: O(n · m); convert b to a set first for O(n + m) average.
+2. Why is `heapq` faster than sorting when you need only the 10 largest of 10^6 items? Solution: `heapq.nlargest(10, a)` is about O(n log 10), close to O(n), versus O(n log n).
+3. Count the words in a sentence and print them by frequency. Hint: `Counter(sentence.split()).most_common()`.
+4. A program does `s = s + ch` 10^5 times. What would you change? Solution: append to a list and join once at the end.
+5. Which Java class matches Python's set, and which matches a sorted set? Solution: HashSet; TreeSet.
+Q The cost of x in a for a Python list a of size n is | O(n) | O(1) | O(log n) | O(n log n) | Membership in a list scans the items one by one. | E
+Q Which operation on a Python list is O(n)? | insert(0, x) | append(x) | a[i] | pop() | Inserting at the front shifts every other item. | E
+Q Average cost of k in d for a Python dict is | O(1) | O(n) | O(log n) | O(n²) | Dicts are hash tables. | E
+Q Why can a list not be a dict key? | It is mutable, so its hash could change | It is too large | Lists are always sorted | Dicts only accept strings | Keys must be hashable and stable. | M
+Q The best way to build a long string from many pieces in Python is | Collect pieces in a list and use join | Use += in a loop | Use s = t + s | Convert to a set | join builds the result once in O(total length). | M
+Q C++ priority_queue by default returns | The largest item first | The smallest item first | Items in insertion order | Random items | It is a max-heap, unlike Python's heapq which is a min-heap. | M
+## The interview problem-solving framework
+### Why a fixed method helps
+Under pressure, people jump straight into code, get stuck halfway and panic. A fixed method gives you something to do at every moment, and it shows the interviewer how you think, which is what they are scoring. Use these six steps on every problem, even easy ones, until they become a habit.
+```diagram The six-step framework
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Clarify
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Examples
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Brute force
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Optimise
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Code
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Test
+```
+### Step 1: Clarify
+Restate the problem in your own words and ask questions. Good questions:
+- What is the input size? What range can values take? Can they be negative or zero?
+- Can the input be empty? Are there duplicates?
+- What should I return if there is no answer?
+- Is the input sorted? Can I change it in place?
+- Do you want any valid answer, or a specific one (smallest, first)?
+### Step 2: Examples
+Work through one normal example by hand, then think of edge cases. Writing a small example often reveals the pattern. Keep the examples; you will use them in step 6.
+### Step 3: Brute force
+Say the simplest correct idea out loud with its complexity, even if it is slow. "I could try every pair, which is O(n²)." This proves you understand the problem, and gives you a fallback if you run out of time.
+### Step 4: Optimise
+Look for the bottleneck in the brute force and ask which tool removes it. Useful questions:
+- **Am I searching for something repeatedly?** Use a hash set or dict.
+- **Is the input sorted, or can I sort it?** Try two pointers or binary search.
+- **Am I recomputing sums of ranges?** Use prefix sums.
+- **Do I need the best k items or the next smallest?** Use a heap.
+- **Is it about contiguous parts?** Try a sliding window.
+- **Does the answer for n depend on answers for smaller n?** Think recursion or dynamic programming.
+- **Is there a monotone yes/no property?** Binary search on the answer.
+State the new complexity before coding, and confirm with the interviewer.
+### Step 5: Code
+Write clean code with clear names. Talk while you write. Handle edge cases explicitly. Use helper functions for separate ideas. Do not optimise prematurely in ways that make the code hard to read.
+### Step 6: Test
+Run your examples through the code by hand, line by line, tracking variables. Then run the edge cases. Look for off-by-one errors in loop bounds, empty input and the last element. Fix bugs calmly and explain the fix.
+### Full worked example: best time to buy and sell once
+Problem (our words): you have the price of a share for n days. You may buy on one day and sell on a later day, once. Return the largest profit possible, or 0 if no profit is possible.
+**Clarify.** Can n be 0 or 1? Then profit is 0. Can prices be equal? Yes. Must I sell after buying? Yes, strictly later. Return the profit, not the days.
+**Examples.** [7, 1, 5, 3, 6, 4]: buy at 1, sell at 6, profit 5. [7, 6, 4, 3, 1]: prices only fall, profit 0.
+**Brute force.** Try every pair (buy day i, sell day j > i). O(n²) time, O(1) space.
+```
+def max_profit_brute(prices):
+    best = 0
+    for i in range(len(prices)):
+        for j in range(i + 1, len(prices)):
+            best = max(best, prices[j] - prices[i])
+    return best
+```
+**Optimise.** For each sell day j, the best buy day is simply the cheapest price before j. We can keep that minimum as we scan. One pass: O(n).
+```
+def max_profit(prices):
+    lowest = float("inf")
+    best = 0
+    for p in prices:
+        lowest = min(lowest, p)          # cheapest buy so far, including today
+        best = max(best, p - lowest)     # sell today
+    return best
+
+print(max_profit([7, 1, 5, 3, 6, 4]))
+print(max_profit([7, 6, 4, 3, 1]))
+print(max_profit([]))
+#> 5
+#> 0
+#> 0
+```
+**Test.** Dry run on [7, 1, 5, 3, 6, 4]:
+```diagram Dry run of max_profit
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 89 32 Day price
+text 255 32 lowest after
+text 422 32 p - lowest
+text 565 32 best
+line 10 10 628 10
+text 89 66 7
+text 255 66 7
+text 422 66 0
+text 565 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 89 100 1
+text 255 100 1
+text 422 100 0
+text 565 100 0
+line 10 78 628 78
+text 89 134 5
+text 255 134 1
+text 422 134 4
+text 565 134 4
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 89 168 3
+text 255 168 1
+text 422 168 2
+text 565 168 4
+line 10 146 628 146
+text 89 202 6
+text 255 202 1
+text 422 202 5
+text 565 202 5
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 89 236 4
+text 255 236 1
+text 422 236 3
+text 565 236 5
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 167 10 167 248
+line 342 10 342 248
+line 501 10 501 248
+line 628 10 628 248
+```
+Updating lowest before computing the profit means we might "buy and sell on the same day", which gives profit 0 and never beats a real profit, so it is safe. Complexity: O(n) time, O(1) space.
+### Full worked example: move zeros to the end
+Problem (our words): given a list of integers, move all zeros to the end while keeping the order of the non-zero items, in place.
+**Clarify.** In place means O(1) extra space. Order of non-zeros must stay. Return nothing; change the list.
+**Brute force.** Build a new list of non-zeros and pad with zeros. O(n) time but O(n) space, which breaks the in-place rule.
+**Optimise.** Keep a write pointer w. Scan with i; whenever a[i] is non-zero, swap it into position w and move w forward. Items before w are always the non-zeros in order.
+```
+def move_zeros(a):
+    w = 0
+    for i in range(len(a)):
+        if a[i] != 0:
+            a[w], a[i] = a[i], a[w]
+            w += 1
+
+nums = [0, 1, 0, 3, 12]
+move_zeros(nums)
+print(nums)
+#> [1, 3, 12, 0, 0]
+```
+**Test.** i = 0 (zero, skip), i = 1 (swap 1 to position 0, w = 1), i = 2 (zero), i = 3 (swap 3 to position 1, w = 2), i = 4 (swap 12 to position 2, w = 3). Edge cases: no zeros (each item swaps with itself), all zeros (nothing moves), empty list. O(n) time, O(1) space.
+### How to talk during the interview
+- Think aloud. Silence makes it impossible for the interviewer to give hints.
+- When stuck, go back to an example and solve it by hand. Notice what your brain does, then turn it into code.
+- If you get a hint, use it and say thank you; taking hints well is a positive signal.
+- Manage time: in a 45-minute round, aim to finish clarifying and the brute force within about 10 minutes.
+### Common mistakes
+- Coding before agreeing on the approach.
+- Not testing, or only testing the happy path.
+- Over-engineering: classes and abstractions where a 10-line function is enough.
+- Staying silent for minutes at a time.
+### Where it is used in real AI work
+The same steps apply to real engineering tickets. "Clarify" is asking product managers for edge cases. "Brute force first" is building a simple baseline model before a complex one, which is standard advice in machine learning. "Test" is writing unit tests and evaluation sets.
+### Practice
+1. Apply the framework to "return the largest and smallest value in a list in one pass". Solution: clarify empty input; brute force with max and min (two passes, still O(n)); one pass keeping both; test with one item and with negatives.
+2. Problem: "Given a sorted list and a target, return True if any two items sum to the target." Which optimisation question from step 4 fires? Solution: the list is sorted, so try two pointers for O(n) time and O(1) space.
+3. Write three clarifying questions for "remove duplicates from a list". Solution: keep the first occurrence or any? keep order? in place or return a new list?
+4. Dry run max_profit on [2, 4, 1]. Solution: best becomes 2 at price 4; lowest becomes 1 afterwards but no later price, so 2.
+Q Which step of the framework should come right after clarifying the problem? | Working through examples | Writing code | Optimising | Testing | Examples confirm understanding before you design anything. | E
+Q Why state the brute force solution first? | It proves understanding and gives a fallback answer | Interviewers only want brute force | It is always the fastest | It avoids testing | A correct slow answer is better than nothing, and it shows where to optimise. | E
+Q If the input is sorted and you need a pair with a given sum, the natural optimisation is | Two pointers from both ends | A nested loop | Recursion with memo | Sorting again | Sorted order lets you move pointers inwards in O(n). | M
+Q In max_profit, the variable lowest stores | The cheapest price seen so far | The highest price seen so far | The last price | The day number of the sale | Selling today is best paired with the cheapest earlier buy. | M
+Q The move_zeros solution uses how much extra space? | O(1) | O(n) | O(log n) | O(n²) | Only the write pointer and loop index are used. | E
+## Mini project: a growth detective that measures complexity
+### Goal
+Build a small tool that runs a function on inputs of growing size, measures the time, and guesses its complexity class from the **doubling ratio**. This connects the theory of this module to real measurements, and it is a handy tool for checking your own solutions later in the course.
+### Plan
+```diagram Growth detective plan
+size 149
+curve pale fill M10,10 L106,10 L106,139 L10,139 Z
+curve M10,10 L106,10 L106,139 L10,139 Z
+text 58 69 Pick sizes n,
+text 58 90 2n, 4n, ...
+curve cream fill M140,10 L236,10 L236,139 L140,139 Z
+curve M140,10 L236,10 L236,139 L140,139 Z
+text 188 59 Build an
+text 188 80 input for
+text 188 101 each size
+line 109 74.5 137 74.5 thick arrow
+curve mint fill M270,10 L366,10 L366,139 L270,139 Z
+curve M270,10 L366,10 L366,139 L270,139 Z
+text 318 38 Time the
+text 318 59 function
+text 318 80 several
+text 318 101 times, keep
+text 318 122 the best
+line 239 74.5 267 74.5 thick arrow
+curve pink fill M400,10 L496,10 L496,139 L400,139 Z
+curve M400,10 L496,10 L496,139 L400,139 Z
+text 448 38 Compute
+text 448 59 ratios of
+text 448 80 times
+text 448 101 between
+text 448 122 sizes
+line 369 74.5 397 74.5 thick arrow
+curve sky fill M530,10 L626,10 L626,139 L530,139 Z
+curve M530,10 L626,10 L626,139 L530,139 Z
+text 578 48 Map the
+text 578 69 average
+text 578 90 ratio to a
+text 578 111 class
+line 499 74.5 527 74.5 thick arrow
+```
+The ratio tells us the class, as we saw in the doubling table: about 1 means O(1) or O(log n), about 2 means O(n), a little above 2 means O(n log n), about 4 means O(n²), about 8 means O(n³).
+### Step 1: timing reliably
+Single timings are noisy because of other programs, caches and Python's garbage collector. We use `time.perf_counter`, run each size a few times and keep the **minimum**, which is the run least disturbed by noise.
+```
+import time
+
+def best_time(func, data, repeats=5):
+    best = float("inf")
+    for _ in range(repeats):
+        start = time.perf_counter()
+        func(data)
+        best = min(best, time.perf_counter() - start)
+    return best
+```
+### Step 2: the measuring loop and the guess
+```
+import random
+import math
+
+def measure(func, make_input, start_n=1000, steps=5):
+    sizes, times = [], []
+    n = start_n
+    for _ in range(steps):
+        data = make_input(n)
+        sizes.append(n)
+        times.append(best_time(func, data))
+        n *= 2
+    return sizes, times
+
+def guess_class(times):
+    ratios = [times[i + 1] / times[i] for i in range(len(times) - 1) if times[i] > 0]
+    r = sum(ratios) / len(ratios)
+    if r < 1.4:
+        label = "O(1) or O(log n)"
+    elif r < 2.3:
+        label = "O(n) or O(n log n)"
+    elif r < 5:
+        label = "O(n²)"
+    else:
+        label = "O(n³) or worse"
+    return round(r, 2), label
+```
+### Step 3: test subjects
+We need functions whose classes we already know, so we can check the detective.
+```
+def linear_sum(a):                    # O(n)
+    s = 0
+    for x in a:
+        s += x
+    return s
+
+def all_pairs(a):                     # O(n²)
+    c = 0
+    n = len(a)
+    for i in range(n):
+        for j in range(n):
+            c += 1
+    return c
+
+def set_lookup(a):                    # O(1) per call (the set is built outside)
+    return 12345 in a
+
+def sort_copy(a):                     # O(n log n)
+    return sorted(a)
+
+def random_list(n):
+    return [random.randint(0, 10**6) for _ in range(n)]
+
+def random_set(n):
+    return set(range(n))
+```
+### Step 4: run the detective
+```
+tests = [
+    ("linear_sum", linear_sum, random_list, 20000),
+    ("sort_copy", sort_copy, random_list, 20000),
+    ("all_pairs", all_pairs, random_list, 100),
+    ("set_lookup", set_lookup, random_set, 20000),
+]
+for name, f, maker, n0 in tests:
+    sizes, times = measure(f, maker, start_n=n0, steps=4)
+    print(name, guess_class(times))
+```
+A typical run prints something like the lines below. Your exact ratios will differ from machine to machine, and that is expected; the classes should match.
+```
+#> linear_sum (2.0, 'O(n) or O(n log n)')
+#> sort_copy (2.2, 'O(n) or O(n log n)')
+#> all_pairs (4.0, 'O(n²)')
+#> set_lookup (1.0, 'O(1) or O(log n)')
+```
+### Why the detective cannot separate n from n log n
+For n log n, doubling n multiplies the time by 2 × log(2n)/log(n). For n = 20,000 that is about 2 × 15.3/14.3, roughly 2.14, very close to 2. Timing noise is larger than that gap. To tell them apart you need a much wider range of n, or a log-log fit. This is a good reminder that **measurement supports analysis but does not replace it**.
+### Step 5: a log-log slope (optional upgrade)
+If time is about c · n^k, then log(time) = log c + k · log n. So the slope of log(time) against log(n) estimates k. A slope near 1 means linear, near 2 means quadratic.
+```
+def slope(sizes, times):
+    xs = [math.log(n) for n in sizes]
+    ys = [math.log(t) for t in times]
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    num = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    den = sum((x - mx) ** 2 for x in xs)
+    return num / den
+
+sizes, times = measure(all_pairs, random_list, start_n=100, steps=4)
+print(round(slope(sizes, times), 1))
+#> 2.0
+```
+This is a tiny linear regression, the same maths behind the simplest machine learning model, used here to study algorithms.
+### Things to watch out for
+- Very small inputs give times close to zero, where noise dominates. Start with sizes that take at least a millisecond.
+- Building the input must not be part of the timing; that is why `make_input` runs before the timer starts.
+- Python caches and the garbage collector can cause spikes; taking the minimum of a few runs helps.
+- Do not leave a measuring loop that grows a quadratic function to huge n: 4 steps from 100 already reach 800, which means 640,000 inner steps, still quick.
+### Extensions
+1. Add your own test: `insertion_sort` from this module on random input. Expect a ratio near 4.
+2. Run insertion sort on already sorted input. Expect a ratio near 2: the best case is linear.
+3. Compare `list.pop(0)` in a loop with `deque.popleft()` in a loop and see O(n²) versus O(n).
+4. Print a small table of sizes and times using f-strings, for example `f"{n:>8} {t*1000:8.3f} ms"`.
+### Practice
+1. Why do we keep the minimum of several timings rather than the average? Solution: noise only adds time, so the minimum is closest to the true cost.
+2. The detective reports a ratio of 8.1 for a function. What class do you suspect? Solution: O(n³).
+3. What slope would the log-log method give for binary search? Solution: close to 0, since log n grows very slowly.
+4. Modify measure() to multiply n by 3 each step. What ratio means O(n²) then? Solution: 9.
+Q Why is the input built before the timer starts in the growth detective? | So that only the function's own work is measured | Because Python requires it | To make the input sorted | To save memory | Input creation would add its own cost and distort the ratio. | E
+Q A doubling ratio of about 4 suggests | O(n²) | O(n) | O(log n) | O(2^n) | (2n)² / n² = 4. | E
+Q Why is it hard to tell O(n) from O(n log n) by doubling ratios alone? | Their ratios are very close, near 2, and noise is larger than the gap | They are the same class | O(n log n) is always faster | Timers cannot measure log n | For typical n the ratio for n log n is only slightly above 2. | M
+Q In the log-log method, a slope of about 2 means the time grows like | n² | n | log n | 2^n | If time is c · n^k, the slope of log time against log n is k. | M
+Q If each step triples n, the time ratio for an O(n²) function is about | 9 | 3 | 6 | 27 | (3n)² / n² = 9. | M

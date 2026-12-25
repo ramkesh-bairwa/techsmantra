@@ -1,0 +1,1923 @@
+# aipy18 | Computer vision with deep learning
+
+## Images as arrays of numbers
+
+Computer vision is the part of AI that teaches computers to understand pictures and videos. A phone that unlocks when it sees your face, a car that spots a pedestrian, an app that reads the number plate of a vehicle at a toll plaza, a doctor's tool that marks a suspicious spot on an X-ray: all of these are computer vision. Before we can teach a model anything about images, we must understand what an image looks like to a computer. The answer is simple: an image is just a grid of numbers.
+
+### Pixels
+
+A digital image is made of tiny squares called pixels (short for "picture elements"). Each pixel stores a brightness value. In a grayscale (black and white) image there is one number per pixel. The most common format stores each number as an 8-bit unsigned integer, so it can take values from 0 to 255. Here 0 means black, 255 means white, and the values in between are shades of grey.
+
+A grayscale image that is 28 pixels tall and 28 pixels wide is therefore a 2-D array of shape (28, 28). The famous MNIST dataset of handwritten digits uses exactly this size.
+
+```
+import numpy as np
+
+img = np.array([
+    [0,   0,   0,   0,   0],
+    [0, 255, 255, 255,   0],
+    [0,   0, 255,   0,   0],
+    [0,   0, 255,   0,   0],
+    [0,   0,   0,   0,   0],
+], dtype=np.uint8)
+
+print(img.shape)   # (rows, columns)
+print(img.dtype)
+print(img[1, 2])   # row 1, column 2
+#> (5, 5)
+#> uint8
+#> 255
+```
+
+This tiny 5 x 5 picture shows a white letter T on a black background. Notice that indexing is always row first, then column. Row 0 is the top of the picture, and column 0 is the left edge.
+
+### Colour images and channels
+
+A colour image stores three numbers per pixel: how much red, green and blue light the pixel has. These three layers are called channels, and the format is called RGB. A colour photo that is 224 pixels tall and 224 wide therefore has shape (224, 224, 3) when it is stored as height x width x channels. A pure red pixel is (255, 0, 0), pure green is (0, 255, 0), white is (255, 255, 255) and black is (0, 0, 0).
+
+```
+import numpy as np
+
+photo = np.zeros((4, 6, 3), dtype=np.uint8)   # 4 rows, 6 columns, 3 channels
+photo[:, :3] = [255, 0, 0]    # left half red
+photo[:, 3:] = [0, 0, 255]    # right half blue
+
+print(photo.shape)
+print(photo[0, 0])   # top-left pixel
+print(photo[0, 5])   # top-right pixel
+#> (4, 6, 3)
+#> [255   0   0]
+#> [  0   0 255]
+```
+
+### HWC and CHW layouts
+
+There are two common orders for the axes of an image array.
+
+```diagram Two ways to lay out an image in memory
+size 198
+curve sky fill M10,10 L628,10 L628,65 L10,65 Z
+text 82 43 Layout
+text 277 32 Shape for one 224 x 224 colour
+text 277 53 image
+text 514 43 Used by
+line 10 10 628 10
+text 82 98 HWC (channels last)
+text 277 98 (224, 224, 3)
+text 514 87 NumPy, Pillow, Matplotlib,
+text 514 108 OpenCV
+line 10 65 628 65
+curve cream fill M10,120 L628,120 L628,154 L10,154 Z
+text 82 142 CHW (channels first)
+text 277 142 (3, 224, 224)
+text 514 142 PyTorch layers and torchvision
+line 10 120 628 120
+text 82 176 NCHW (batch first)
+text 277 176 (32, 3, 224, 224) for 32 images
+text 514 176 PyTorch training batches
+line 10 154 628 154
+line 10 188 628 188
+line 10 10 10 188
+line 154 10 154 188
+line 400 10 400 188
+line 628 10 628 188
+```
+
+PyTorch expects channels first. When you load an image with Pillow and want to feed it to a PyTorch model, you must move the channel axis to the front. With NumPy this is a transpose; with a PyTorch tensor it is `permute`.
+
+```
+import numpy as np
+import torch
+
+hwc = np.random.default_rng(0).integers(0, 256, size=(224, 224, 3), dtype=np.uint8)
+chw = torch.from_numpy(hwc).permute(2, 0, 1)   # move axis 2 (channels) to the front
+batch = chw.unsqueeze(0)                         # add a batch axis
+print(chw.shape)
+print(batch.shape)
+#> torch.Size([3, 224, 224])
+#> torch.Size([1, 3, 224, 224])
+```
+
+`unsqueeze(0)` adds a new axis of size 1 at position 0, which is the batch axis. Always print shapes while you work. Shape mistakes are the single most common bug in computer vision code, and printing is the cheapest way to catch them.
+
+### Scaling pixel values
+
+Neural networks train best when inputs are small numbers near zero. So we usually convert pixels from integers 0-255 to floats 0.0-1.0 by dividing by 255. Many models then go one step further and normalise each channel: subtract the channel mean and divide by the channel standard deviation. Models pretrained on the ImageNet dataset commonly use mean (0.485, 0.456, 0.406) and standard deviation (0.229, 0.224, 0.225) for the R, G and B channels.
+
+```
+import numpy as np
+
+pixels = np.array([0, 128, 255], dtype=np.uint8)
+scaled = pixels.astype(np.float32) / 255.0
+print(scaled.round(3))
+normalised = (scaled - 0.485) / 0.229
+print(normalised.round(3))
+#> [0.    0.502 1.   ]
+#> [-2.118  0.074  2.249]
+```
+
+### Loading a real image
+
+The Pillow library (imported as `PIL`) opens image files. You can turn a Pillow image into a NumPy array with `np.array`.
+
+```
+from PIL import Image
+import numpy as np
+
+img = Image.new("RGB", (64, 32), color=(10, 200, 30))   # width 64, height 32
+arr = np.array(img)
+print(img.size)    # Pillow reports (width, height)
+print(arr.shape)   # NumPy reports (height, width, channels)
+gray = np.array(img.convert("L"))
+print(gray.shape, gray[0, 0])
+#> (64, 32)
+#> (32, 64, 3)
+#> (32, 64) 124
+```
+
+Pillow's `size` is (width, height) but the NumPy array shape is (height, width, channels). This difference trips up many learners. The grayscale value 124 comes from Pillow's standard weighted formula L = 0.299 R + 0.587 G + 0.114 B, which gives about 124 for (10, 200, 30).
+
+### Common mistakes
+
+- Mixing HWC and CHW. A model that expects (N, 3, H, W) will crash or silently learn nonsense if fed (N, H, W, 3).
+- Forgetting to convert uint8 to float. Arithmetic on uint8 wraps around: 250 + 10 becomes 4, not 260.
+- Forgetting the batch axis. A single image must still be shaped (1, C, H, W) for most models.
+- Using different normalisation at training and prediction time. The model only works on inputs prepared the same way it was trained.
+
+### Where this is used
+
+Every vision pipeline starts here: reading files, converting to arrays, resizing, scaling and normalising. In industry this "preprocessing" code is often where real bugs hide, so engineers write tests that check shapes and value ranges.
+
+### Practice
+
+1. Create a 10 x 10 grayscale image that is black except for a white diagonal from top-left to bottom-right. Hint: `img = np.zeros((10, 10), np.uint8); img[np.arange(10), np.arange(10)] = 255`.
+2. A colour image has shape (480, 640, 3). How many numbers does it store? Solution: 480 x 640 x 3 = 921,600.
+3. Show what happens with `np.array([250], dtype=np.uint8) + np.array([10], dtype=np.uint8)`. Solution: the result is 4 because uint8 wraps around at 256.
+4. Convert a (32, 32, 3) array to a PyTorch batch of shape (1, 3, 32, 32). Hint: `torch.from_numpy(a).permute(2, 0, 1).unsqueeze(0)`.
+
+Q A grayscale MNIST image of 28 by 28 pixels is stored as an array of which shape? | (28, 28) | (28, 28, 3) | (3, 28, 28) | (784, 3) | Grayscale has one value per pixel, so it is a 2-D grid of 28 rows and 28 columns. | E
+Q In the RGB format, what does the pixel value (0, 0, 255) represent? | Pure blue | Pure red | White | Black | The three numbers are red, green and blue amounts, and only blue is at its maximum. | E
+Q Which axis order do PyTorch convolution layers expect for a batch of images? | N, C, H, W | N, H, W, C | H, W, C | C, N, H, W | PyTorch uses batch, channels, height, width (channels first). | M
+Q Why do we divide pixel values by 255 before training? | To bring inputs into a small range near 0 to 1, which helps training | To make the image smaller in size | To convert colour to grayscale | Because PyTorch cannot read integers at all | Small, well-scaled inputs keep gradients stable and make optimisation easier. | E
+Q Pillow reports an image size of (640, 480). What is the NumPy array shape for this RGB image? | (480, 640, 3) | (640, 480, 3) | (3, 640, 480) | (640, 480) | Pillow gives width then height, while NumPy gives rows (height) then columns (width) then channels. | M
+
+## Convolution worked by hand
+
+A normal fully connected neural network treats an image as one long list of numbers. For a 224 x 224 x 3 photo that is 150,528 inputs. If the first layer has 1,000 neurons, it needs over 150 million weights, and it ignores the fact that nearby pixels belong together. Convolution solves both problems. It is the key idea behind modern computer vision.
+
+### The idea of a filter
+
+A filter (also called a kernel) is a small grid of weights, for example 3 x 3. We slide the filter across the image. At each position we multiply each filter weight by the pixel under it and add all the products. That single sum becomes one pixel of the output, which is called a feature map. The same small filter is reused at every position. This is called weight sharing, and it is why convolutions need so few parameters.
+
+```diagram How one output value of a convolution is made
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 Place 3x3
+text 58 59 filter on
+text 58 80 image patch
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Multiply
+text 188 59 matching
+text 188 80 numbers
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 Add the 9
+text 318 69 products
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 Write the
+text 448 59 sum to the
+text 448 80 feature map
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 Slide one
+text 578 59 step and
+text 578 80 repeat
+line 499 53.5 527 53.5 thick arrow
+```
+
+### A full example by hand
+
+Take this 4 x 4 grayscale image and a 3 x 3 filter that detects vertical edges.
+
+```
+image:            filter:
+1 1 0 0           1 0 -1
+1 1 0 0           1 0 -1
+1 1 0 0           1 0 -1
+1 1 0 0
+```
+
+The filter fits in 2 positions across and 2 positions down, so the output is 2 x 2.
+
+Top-left position, rows 0-2, columns 0-2. The patch is
+
+```
+1 1 0
+1 1 0
+1 1 0
+```
+
+Multiply element by element with the filter: the first column gives 1 x 1 three times = 3. The middle column is multiplied by 0, giving 0. The last column has pixel 0 times -1, giving 0. Total = 3.
+
+Top-right position, rows 0-2, columns 1-3. The patch is
+
+```
+1 0 0
+1 0 0
+1 0 0
+```
+
+First column: 1 x 1 three times = 3. Other columns contribute 0. Total = 3.
+
+Because every row of the image is the same, the bottom row of the output is identical. The feature map is
+
+```
+3 3
+3 3
+```
+
+Large positive values mean "bright on the left, dark on the right": a vertical edge was found. Over a flat area of all 1s or all 0s, the left and right columns cancel and the output is 0. That is exactly what an edge detector should do.
+
+### Checking with NumPy
+
+Let us write the sliding loop ourselves so nothing is hidden.
+
+```
+import numpy as np
+
+def conv2d(image, kernel):
+    kh, kw = kernel.shape
+    oh = image.shape[0] - kh + 1
+    ow = image.shape[1] - kw + 1
+    out = np.zeros((oh, ow))
+    for i in range(oh):
+        for j in range(ow):
+            patch = image[i:i + kh, j:j + kw]
+            out[i, j] = np.sum(patch * kernel)
+    return out
+
+image = np.array([[1, 1, 0, 0]] * 4, dtype=float)
+kernel = np.array([[1, 0, -1]] * 3, dtype=float)
+print(conv2d(image, kernel))
+#> [[3. 3.]
+#>  [3. 3.]]
+```
+
+### Checking with PyTorch
+
+PyTorch's `F.conv2d` does the same operation, very fast and on a GPU if you have one. It expects input of shape (N, C, H, W) and weights of shape (out_channels, in_channels, kH, kW).
+
+```
+import torch
+import torch.nn.functional as F
+
+image = torch.tensor([[1., 1., 0., 0.]] * 4).reshape(1, 1, 4, 4)
+kernel = torch.tensor([[1., 0., -1.]] * 3).reshape(1, 1, 3, 3)
+print(F.conv2d(image, kernel))
+#> tensor([[[[3., 3.],
+#>           [3., 3.]]]])
+```
+
+A small technical note: what deep learning libraries call "convolution" is, strictly speaking, cross-correlation, because the filter is not flipped. For learning it makes no difference, since the network learns whatever weights it needs.
+
+### Famous hand-made filters
+
+Before deep learning, engineers designed filters by hand. They are useful to build intuition.
+
+```diagram Classic 3 x 3 filters and what they do
+size 232
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 85 32 Filter
+text 252 32 Weights (row by row)
+text 487 32 Effect
+line 10 10 629 10
+text 85 77 Box blur
+text 252 66 all nine weights equal to
+text 252 87 1/9
+text 487 66 Averages neighbours and smooths the
+text 487 87 image
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,133 L10,133 Z
+text 85 121 Sobel vertical edge
+text 252 121 1 0 -1, 2 0 -2, 1 0 -1
+text 487 121 Responds to left-right brightness changes
+line 10 99 629 99
+text 85 155 Sobel horizontal
+text 85 176 edge
+text 252 166 1 2 1, 0 0 0, -1 -2 -1
+text 487 155 Responds to top-bottom brightness
+text 487 176 changes
+line 10 133 629 133
+curve cream fill M10,188 L629,188 L629,222 L10,222 Z
+text 85 210 Sharpen
+text 252 210 0 -1 0, -1 5 -1, 0 -1 0
+text 487 210 Boosts the centre against its neighbours
+line 10 188 629 188
+line 10 222 629 222
+line 10 10 10 222
+line 159 10 159 222
+line 344 10 344 222
+line 629 10 629 222
+```
+
+```
+import numpy as np
+from scipy.signal import correlate2d
+
+img = np.zeros((6, 6))
+img[2:4, 2:4] = 9.0                 # a small bright square
+blur = np.ones((3, 3)) / 9
+out = correlate2d(img, blur, mode="valid")
+print(out.round(1))
+#> [[1. 2. 2. 1.]
+#>  [2. 4. 4. 2.]
+#>  [2. 4. 4. 2.]
+#>  [1. 2. 2. 1.]]
+```
+
+The sharp square has been spread out: blur in action. In a CNN we do not design these weights. The network starts with random filters and training adjusts them. Remarkably, the first layer of a trained CNN usually learns edge and colour detectors that look a lot like these classic filters.
+
+### Convolution with many channels
+
+A colour image has 3 channels, so a filter for it has shape 3 x 3 x 3: one 3 x 3 slice per input channel. At each position we multiply and add across all 27 numbers (plus a bias), giving one output number. A layer usually has many filters, for example 16. Each filter produces its own feature map, so the output has 16 channels. The number of weights in such a layer is out_channels x in_channels x kH x kW plus one bias per output channel: 16 x 3 x 3 x 3 + 16 = 448. Compare that with 150 million for a dense layer.
+
+```
+import torch.nn as nn
+
+conv = nn.Conv2d(in_channels=3, out_channels=16, kernel_size=3)
+print(conv.weight.shape)
+print(sum(p.numel() for p in conv.parameters()))
+#> torch.Size([16, 3, 3, 3])
+#> 448
+```
+
+### Why convolution works so well for images
+
+- Local patterns: edges, corners and textures are small, so a small filter is enough to see them.
+- Weight sharing: an edge looks the same anywhere in the picture, so the same filter can be reused everywhere.
+- Translation equivariance: if the object moves a little, the feature map moves the same way. The detection is not lost.
+- Hierarchy: stacking layers lets later filters combine edges into shapes, shapes into parts (an eye, a wheel), and parts into objects.
+
+### Common mistakes
+
+- Forgetting that a 3 x 3 filter without padding shrinks the image by 2 in each direction.
+- Getting the weight shape order wrong; PyTorch uses (out, in, kH, kW).
+- Thinking each filter only looks at one channel. A filter always spans all input channels.
+
+### Practice
+
+1. Apply the horizontal Sobel filter to an image whose top half is 1 and bottom half is 0. Where is the output large? Hint: along the boundary rows.
+2. How many parameters does `nn.Conv2d(16, 32, kernel_size=5)` have? Solution: 32 x 16 x 5 x 5 + 32 = 12,832.
+3. Modify `conv2d` above to accept a `stride` argument. Hint: loop `i` in `range(0, H - kh + 1, stride)`.
+4. Apply the sharpen filter to a flat image of all 7s. What do you get, and why? Solution: all 7s, because the weights add up to 1 and nothing changes over a flat area.
+
+Q A 3 by 3 filter is applied with no padding and stride 1 to a 6 by 6 image. What is the output size? | 4 by 4 | 6 by 6 | 3 by 3 | 5 by 5 | Output size is 6 minus 3 plus 1, which is 4, in each direction. | E
+Q What does weight sharing in a convolution layer mean? | The same filter weights are used at every position of the image | Every pixel has its own separate weight | Weights are shared between the training and test sets | Two layers always use identical weights | One small filter slides everywhere, which saves parameters and detects a pattern wherever it appears. | M
+Q How many parameters does nn.Conv2d(3, 8, kernel_size=3) have, including biases? | 224 | 72 | 216 | 27 | It has 8 times 3 times 3 times 3 equals 216 weights plus 8 biases, which makes 224. | M
+Q A filter applied over a perfectly flat region gives zero output. Which filter is it most likely to be? | An edge detector whose weights sum to zero | A box blur | An identity filter | A sharpen filter | When weights sum to zero, a constant patch gives zero, so only changes in brightness produce a response. | H
+Q What do the first layers of a trained CNN usually learn to detect? | Simple edges and colour blobs | Whole objects like cars | Class labels directly | The image file name | Early layers see small regions and learn low-level patterns; later layers combine them into parts and objects. | E
+
+## Padding, stride, pooling and output sizes
+
+Convolution alone shrinks the image a little at every layer and keeps every detail. Real networks need control over size. Three tools give that control: padding, stride and pooling. You must be able to work out the output size of any layer, because a wrong size is the most common reason a CNN fails to run.
+
+### Padding
+
+Padding adds a border of zeros around the input before the filter slides. With a 3 x 3 filter and padding 1, the output has the same height and width as the input. This is called "same" padding. Without padding ("valid" convolution) pixels on the edge are used fewer times than pixels in the middle, and the image keeps shrinking.
+
+### Stride
+
+Stride is how far the filter moves at each step. Stride 1 moves one pixel at a time. Stride 2 skips every other position and roughly halves the height and width. Strided convolutions are one way networks reduce size.
+
+### The output size formula
+
+For input size W (height or width), kernel size K, padding P and stride S, the output size is
+
+```
+out = floor((W + 2*P - K) / S) + 1
+```
+
+Worked examples:
+
+- W = 32, K = 3, P = 1, S = 1: (32 + 2 - 3) / 1 + 1 = 32. Size kept.
+- W = 32, K = 3, P = 0, S = 1: (32 - 3) / 1 + 1 = 30.
+- W = 32, K = 3, P = 1, S = 2: floor(31 / 2) + 1 = 15 + 1 = 16. Size halved.
+- W = 224, K = 7, P = 3, S = 2: floor((224 + 6 - 7) / 2) + 1 = floor(111.5) + 1 = 112.
+
+```
+import torch
+import torch.nn as nn
+
+x = torch.randn(1, 3, 32, 32)
+print(nn.Conv2d(3, 8, 3, padding=1)(x).shape)
+print(nn.Conv2d(3, 8, 3, padding=0)(x).shape)
+print(nn.Conv2d(3, 8, 3, padding=1, stride=2)(x).shape)
+print(nn.Conv2d(3, 8, 7, padding=3, stride=2)(torch.randn(1, 3, 224, 224)).shape)
+#> torch.Size([1, 8, 32, 32])
+#> torch.Size([1, 8, 30, 30])
+#> torch.Size([1, 8, 16, 16])
+#> torch.Size([1, 8, 112, 112])
+```
+
+PyTorch also accepts `padding="same"` for stride 1, which picks the padding for you.
+
+### Pooling
+
+Pooling reduces the height and width of a feature map without any learned weights. Max pooling takes a small window, usually 2 x 2 with stride 2, and keeps only the largest value. Average pooling keeps the mean.
+
+Worked example with max pooling 2 x 2, stride 2:
+
+```
+input 4x4:          output 2x2:
+1 3 2 1
+4 6 5 0     ->      6 5
+3 1 1 2             3 9
+0 2 9 4
+```
+
+Top-left window (1, 3, 4, 6) has max 6. Top-right (2, 1, 5, 0) has max 5. Bottom-left (3, 1, 0, 2) has max 3. Bottom-right (1, 2, 9, 4) has max 9.
+
+```
+import torch
+import torch.nn as nn
+
+x = torch.tensor([[1., 3, 2, 1],
+                  [4, 6, 5, 0],
+                  [3, 1, 1, 2],
+                  [0, 2, 9, 4]]).reshape(1, 1, 4, 4)
+print(nn.MaxPool2d(2)(x))
+print(nn.AvgPool2d(2)(x))
+#> tensor([[[[6., 5.],
+#>           [3., 9.]]]])
+#> tensor([[[[3.5000, 2.0000],
+#>           [1.5000, 4.0000]]]])
+```
+
+### Why pooling helps
+
+- It halves height and width, so later layers are cheaper.
+- Each later neuron then "sees" a larger part of the original image. This region is called the receptive field.
+- Max pooling gives a little tolerance to small shifts: if the strongest edge moves by one pixel inside the window, the output does not change.
+
+### Global average pooling
+
+Modern networks often end with global average pooling: each whole feature map is averaged to a single number. A (N, 512, 7, 7) tensor becomes (N, 512, 1, 1), which is flattened to (N, 512) and fed to a final linear layer. In PyTorch this is `nn.AdaptiveAvgPool2d(1)`. It works for any input size, which is very convenient.
+
+```
+import torch
+import torch.nn as nn
+
+feat = torch.randn(4, 512, 7, 7)
+gap = nn.AdaptiveAvgPool2d(1)(feat)
+print(gap.shape, gap.flatten(1).shape)
+#> torch.Size([4, 512, 1, 1]) torch.Size([4, 512])
+```
+
+### Tracing shapes through a small network
+
+```diagram Shapes through a small CNN for a 32 x 32 colour image
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 175 32 Layer
+text 485 32 Output shape (C, H, W)
+line 10 10 629 10
+text 175 66 Input
+text 485 66 3, 32, 32
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 175 100 Conv 3x3, 16 filters, padding 1
+text 485 100 16, 32, 32
+line 10 78 629 78
+text 175 134 MaxPool 2x2
+text 485 134 16, 16, 16
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 175 168 Conv 3x3, 32 filters, padding 1
+text 485 168 32, 16, 16
+line 10 146 629 146
+text 175 202 MaxPool 2x2
+text 485 202 32, 8, 8
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 175 236 Flatten
+text 485 236 2048
+line 10 214 629 214
+text 175 270 Linear to 10 classes
+text 485 270 10
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 340 10 340 282
+line 629 10 629 282
+```
+
+The flatten size is 32 x 8 x 8 = 2048. If you get this number wrong, `nn.Linear` will raise a "mat1 and mat2 shapes cannot be multiplied" error. A safe trick is to pass a dummy tensor through the convolutional part and print its shape, or use `nn.LazyLinear`, which works out its input size on the first call.
+
+### Receptive field
+
+The receptive field of a neuron is the patch of the original input that can affect it. One 3 x 3 conv gives a 3 x 3 receptive field. Two stacked 3 x 3 convs give 5 x 5. Three give 7 x 7. Pooling makes the field grow faster. Deep networks need large receptive fields to recognise whole objects.
+
+### Common mistakes
+
+- Using the wrong flatten size in the first linear layer.
+- Pooling too often on small images: a 28 x 28 image pooled 5 times becomes 0 x 0 and the code crashes.
+- Forgetting that pooling acts on each channel separately and keeps the channel count.
+
+### Practice
+
+1. Compute the output size for W = 28, K = 5, P = 0, S = 1. Solution: 24.
+2. Compute it for W = 64, K = 3, P = 1, S = 2. Solution: floor(65 / 2) + 1 = 33.
+3. Apply 2 x 2 max pooling by hand to the 4 x 4 grid with rows (2 8 1 1), (3 4 7 0), (5 5 6 2), (1 0 3 9). Solution: (8 7), (5 9).
+4. What receptive field do four stacked 3 x 3 convolutions with stride 1 have? Solution: 9 x 9.
+
+Q What is the output width for input width 32, kernel 3, padding 1, stride 2? | 16 | 32 | 15 | 30 | floor((32 plus 2 minus 3) divided by 2) plus 1 equals 15 plus 1, which is 16. | M
+Q What does a 2 by 2 max pooling layer with stride 2 do to a 16 by 16 feature map with 32 channels? | It becomes 8 by 8 with 32 channels | It becomes 8 by 8 with 16 channels | It becomes 16 by 16 with 64 channels | It becomes 4 by 4 with 32 channels | Pooling halves height and width and keeps the number of channels. | E
+Q How many learnable weights does a max pooling layer have? | Zero | Four | One per channel | Nine | Pooling just picks the maximum in each window, so it has nothing to learn. | E
+Q Which padding keeps a 3 by 3 convolution with stride 1 from changing height and width? | Padding 1 | Padding 0 | Padding 3 | Padding 2 | With K equal to 3 and P equal to 1, W plus 2 minus 3 plus 1 equals W. | M
+Q Why is global average pooling popular at the end of modern CNNs? | It turns each feature map into one number and works for any input size | It adds millions of parameters for more accuracy | It increases the spatial resolution | It replaces the need for a loss function | Averaging each channel gives a fixed-length vector regardless of image size, with no extra weights. | H
+Q Two stacked 3 by 3 convolutions with stride 1 have what receptive field? | 5 by 5 | 3 by 3 | 6 by 6 | 9 by 9 | Each extra 3 by 3 layer adds 2 to the receptive field, so 3 plus 2 equals 5. | H
+
+## CNN architectures: LeNet, VGG and ResNet
+
+A convolutional neural network (CNN) is a network built mostly from convolution layers, activations and pooling, usually ending with one or more linear layers. Over the years researchers found better ways to arrange these pieces. You do not need to memorise every model, but three families teach the core design ideas that almost every modern vision model still uses.
+
+### The common pattern
+
+Nearly every CNN follows the same pattern: as we go deeper, height and width shrink while the number of channels grows. Early layers keep a lot of spatial detail with few channels; late layers hold little spatial detail but many channels, each standing for a high-level feature such as "fur texture" or "wheel shape".
+
+```diagram The usual CNN pipeline
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Image
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Conv + ReLU blocks
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Pooling shrinks H and W
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 More channels, richer features
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Global pooling or flatten
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Linear layer gives class scores
+```
+
+### LeNet-5: the pioneer
+
+LeNet-5 was designed by Yann LeCun and colleagues in the 1990s to read handwritten digits, for example on bank cheques. Its input is a 32 x 32 grayscale image. It uses two convolution layers with 5 x 5 filters (6 and then 16 filters), each followed by a subsampling (pooling) layer, then three fully connected layers ending in 10 outputs, one per digit. It has around 60,000 parameters, tiny by today's standards. The original used tanh-style activations and average-style subsampling; modern re-implementations usually use ReLU and max pooling.
+
+```
+import torch
+import torch.nn as nn
+
+class LeNet5(nn.Module):
+    def __init__(self, num_classes=10):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv2d(1, 6, kernel_size=5),   # 32 -> 28
+            nn.ReLU(),
+            nn.MaxPool2d(2),                  # 28 -> 14
+            nn.Conv2d(6, 16, kernel_size=5),  # 14 -> 10
+            nn.ReLU(),
+            nn.MaxPool2d(2),                  # 10 -> 5
+        )
+        self.classifier = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(16 * 5 * 5, 120), nn.ReLU(),
+            nn.Linear(120, 84), nn.ReLU(),
+            nn.Linear(84, num_classes),
+        )
+
+    def forward(self, x):
+        return self.classifier(self.features(x))
+
+model = LeNet5()
+print(model(torch.randn(2, 1, 32, 32)).shape)
+print(sum(p.numel() for p in model.parameters()))
+#> torch.Size([2, 10])
+#> 61706
+```
+
+### AlexNet: the turning point
+
+In 2012 a CNN now called AlexNet won the ImageNet image classification challenge by a large margin. ImageNet's challenge set has about 1.2 million training images in 1,000 classes. AlexNet's success showed that deep CNNs, trained on GPUs with ReLU activations, dropout and data augmentation, beat hand-designed features. That moment started the modern deep learning boom.
+
+### VGG: depth with small filters
+
+VGG networks (from Oxford's Visual Geometry Group, 2014) made one simple rule popular: use only 3 x 3 convolutions with padding 1, stack two or three of them, then halve the size with 2 x 2 max pooling, and double the channels after each pool (64, 128, 256, 512, 512). VGG-16 has 16 weight layers and about 138 million parameters, most of them in its large fully connected layers.
+
+Why small filters? Two stacked 3 x 3 layers see a 5 x 5 region, like one 5 x 5 layer, but with fewer weights (2 x 9 = 18 per channel pair instead of 25) and an extra ReLU in between, which makes the function more expressive.
+
+```
+import torch.nn as nn
+
+def vgg_block(in_ch, out_ch, n_convs):
+    layers = []
+    for i in range(n_convs):
+        layers += [nn.Conv2d(in_ch if i == 0 else out_ch, out_ch, 3, padding=1), nn.ReLU()]
+    layers.append(nn.MaxPool2d(2))
+    return nn.Sequential(*layers)
+
+block = vgg_block(64, 128, 2)
+print(block)
+```
+
+The weakness of VGG appeared when people tried to go much deeper. Plain networks with 30, 50 or more layers became harder to train, and their training error actually got worse than shallower ones. This is not overfitting; it is an optimisation problem. Gradients have to pass back through many layers, and the signal fades or becomes noisy.
+
+### ResNet: residual connections
+
+ResNet (Microsoft Research, 2015) fixed this with a simple trick: the skip connection, also called a residual connection. Instead of asking a block of layers to learn the output H(x) directly, the block learns a correction F(x), and the input is added back:
+
+```
+output = relu(F(x) + x)
+```
+
+If the best thing a block can do is nothing, it only has to push F(x) to zero, which is easy. And during backpropagation the gradient can flow straight through the "+ x" path, so very deep networks (ResNet-50, ResNet-101, ResNet-152) train well.
+
+```diagram A residual block adds its input back to its output
+size 120
+curve pale fill M10,40 L110,40 L110,90 L10,90 Z
+curve M10,40 L110,40 L110,90 L10,90 Z
+text 60 70 Input x
+curve cream fill M150,40 L290,40 L290,90 L150,90 Z
+curve M150,40 L290,40 L290,90 L150,90 Z
+text 220 70 Conv BN ReLU
+curve cream fill M330,40 L450,40 L450,90 L330,90 Z
+curve M330,40 L450,40 L450,90 L330,90 Z
+text 390 70 Conv BN
+curve mint fill M490,40 L620,40 L620,90 L490,90 Z
+curve M490,40 L620,40 L620,90 L490,90 Z
+text 555 70 Add x, ReLU
+line 113 65 147 65 thick arrow
+line 293 65 327 65 thick arrow
+line 453 65 487 65 thick arrow
+curve M60,40 L60,20 L555,20 L555,37
+text 300 15 skip connection carries x unchanged
+```
+
+```
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class BasicBlock(nn.Module):
+    def __init__(self, in_ch, out_ch, stride=1):
+        super().__init__()
+        self.conv1 = nn.Conv2d(in_ch, out_ch, 3, stride=stride, padding=1, bias=False)
+        self.bn1 = nn.BatchNorm2d(out_ch)
+        self.conv2 = nn.Conv2d(out_ch, out_ch, 3, padding=1, bias=False)
+        self.bn2 = nn.BatchNorm2d(out_ch)
+        self.shortcut = nn.Identity()
+        if stride != 1 or in_ch != out_ch:   # shapes differ, so project x with a 1x1 conv
+            self.shortcut = nn.Sequential(
+                nn.Conv2d(in_ch, out_ch, 1, stride=stride, bias=False),
+                nn.BatchNorm2d(out_ch))
+
+    def forward(self, x):
+        out = F.relu(self.bn1(self.conv1(x)))
+        out = self.bn2(self.conv2(out))
+        return F.relu(out + self.shortcut(x))
+
+x = torch.randn(2, 64, 32, 32)
+print(BasicBlock(64, 64)(x).shape)
+print(BasicBlock(64, 128, stride=2)(x).shape)
+#> torch.Size([2, 64, 32, 32])
+#> torch.Size([2, 128, 16, 16])
+```
+
+When the block changes the number of channels or the size, x and F(x) no longer have the same shape, so we cannot add them. A 1 x 1 convolution on the shortcut fixes the shape. A 1 x 1 convolution mixes channels at each pixel without looking at neighbours; it is a cheap way to change the channel count.
+
+### Batch normalisation
+
+ResNet blocks use batch normalisation (`nn.BatchNorm2d`). For each channel it normalises the values in the current batch to mean 0 and variance 1, then applies a learned scale and shift. It makes training faster and more stable. Important: batch norm behaves differently in training and evaluation. During training it uses the batch statistics; in evaluation it uses running averages saved during training. That is why you must call `model.eval()` before testing.
+
+### Beyond ResNet
+
+Later families built on these ideas. You will meet their names in libraries:
+
+```diagram Popular CNN families and their key idea
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 94 32 Family
+text 404 32 Key idea
+line 10 10 629 10
+text 94 66 LeNet
+text 404 66 Conv and pooling stacks for digits
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 94 100 VGG
+text 404 100 Only 3x3 convs, deep and uniform
+line 10 78 629 78
+text 94 134 ResNet
+text 404 134 Skip connections allow very deep networks
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 94 168 MobileNet
+text 404 168 Depthwise separable convs for phones
+line 10 146 629 146
+text 94 202 EfficientNet
+text 404 202 Scales depth, width and resolution together
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 94 236 ConvNeXt
+text 404 236 Modernised CNN design using lessons from transformers
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 178 10 178 248
+line 629 10 629 248
+```
+
+Vision transformers (ViT) are another important family. They cut the image into patches, treat each patch like a word, and use the attention mechanism you will meet in the transformers module. CNNs remain widely used, especially when data or compute is limited.
+
+### Common mistakes
+
+- Adding x and F(x) when their shapes differ. Use a 1 x 1 projection shortcut.
+- Using `bias=True` in a conv followed directly by batch norm. It is not wrong, but the bias is wasted because batch norm subtracts the mean anyway.
+- Forgetting `model.eval()` with batch norm or dropout, which gives noisy, worse test results.
+
+### Practice
+
+1. Count the weights of two stacked 3 x 3 convolutions with 64 input and 64 output channels (no bias), and compare with one 5 x 5 convolution. Solution: 2 x 64 x 64 x 9 = 73,728 against 64 x 64 x 25 = 102,400.
+2. Change LeNet5 to accept 28 x 28 input by adding `padding=2` to the first conv. Check that the output is still (N, 10).
+3. Write a tiny ResNet: a stem conv, then BasicBlock(16,16), BasicBlock(16,32,stride=2), BasicBlock(32,64,stride=2), global average pooling and a linear layer. Print the output shape for a (4, 3, 32, 32) input.
+4. Explain in two sentences why a residual block can easily learn to "do nothing".
+
+Q What problem did residual connections in ResNet mainly solve? | Very deep plain networks were hard to optimise and trained worse than shallower ones | Images were too large for memory | Models could not process colour images | Pooling layers had too many parameters | Skip connections let gradients flow directly and make extra layers easy to train. | M
+Q What design rule is VGG known for? | Stacks of 3 by 3 convolutions with padding 1, followed by 2 by 2 max pooling | Only 11 by 11 filters | No pooling layers at all | Attention between image patches | VGG showed that deep stacks of small filters work very well. | E
+Q In a residual block the output is relu of F(x) plus x. What must be true to add them directly? | F(x) and x must have the same shape | x must be all zeros | F(x) must be a scalar | The block must not use convolution | Element-wise addition needs equal shapes; otherwise a 1 by 1 projection shortcut is used. | M
+Q What does a 1 by 1 convolution do? | Mixes channels at each pixel and can change the channel count | Blurs the image | Doubles the height and width | Removes the batch dimension | It looks at one pixel at a time across all channels, which makes it a cheap channel mixer. | H
+Q Why must you call model.eval() before testing a network with batch normalisation? | So batch norm uses its saved running statistics instead of the test batch statistics | So the model trains faster | So the GPU is switched off | So the weights are reset | In evaluation mode batch norm and dropout behave in their fixed, deterministic way. | M
+Q About how many parameters does LeNet-5 have? | About 60 thousand | About 138 million | About 25 million | About 600 | LeNet-5 is small, roughly 60 thousand weights, while VGG-16 has about 138 million. | E
+
+## Building and training a CNN in PyTorch
+
+Now we put everything together and train a real CNN. We will use FashionMNIST, a dataset of 28 x 28 grayscale images of clothing in 10 classes (T-shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle boot). It has 60,000 training and 10,000 test images and downloads automatically through torchvision. It is harder than digit MNIST, so the results are more interesting.
+
+### Step 1: device and data
+
+```
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader
+from torchvision import datasets, transforms
+
+torch.manual_seed(42)
+device = "cuda" if torch.cuda.is_available() else "cpu"
+
+tfm = transforms.Compose([
+    transforms.ToTensor(),                 # PIL image -> float tensor (1, 28, 28) in [0, 1]
+    transforms.Normalize((0.5,), (0.5,)),  # roughly centre around 0
+])
+train_ds = datasets.FashionMNIST("data", train=True, download=True, transform=tfm)
+test_ds = datasets.FashionMNIST("data", train=False, download=True, transform=tfm)
+train_dl = DataLoader(train_ds, batch_size=128, shuffle=True)
+test_dl = DataLoader(test_ds, batch_size=256)
+
+x, y = next(iter(train_dl))
+print(x.shape, y.shape, train_ds.classes[:3])
+#> torch.Size([128, 1, 28, 28]) torch.Size([128]) ['T-shirt/top', 'Trouser', 'Pullover']
+```
+
+`ToTensor` does two jobs: it converts HWC to CHW and scales 0-255 to 0.0-1.0. The `DataLoader` groups samples into batches and shuffles the training set every epoch.
+
+### Step 2: the model
+
+```
+class SmallCNN(nn.Module):
+    def __init__(self, num_classes=10):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv2d(1, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(),
+            nn.MaxPool2d(2),                                   # 28 -> 14
+            nn.Conv2d(32, 64, 3, padding=1), nn.BatchNorm2d(64), nn.ReLU(),
+            nn.MaxPool2d(2),                                   # 14 -> 7
+        )
+        self.head = nn.Sequential(
+            nn.Flatten(),
+            nn.Dropout(0.3),
+            nn.Linear(64 * 7 * 7, 128), nn.ReLU(),
+            nn.Linear(128, num_classes),
+        )
+
+    def forward(self, x):
+        return self.head(self.features(x))
+
+model = SmallCNN().to(device)
+print(model(x.to(device)).shape)
+#> torch.Size([128, 10])
+```
+
+The model outputs 10 raw scores per image, called logits. We do not apply softmax inside the model, because `nn.CrossEntropyLoss` applies log-softmax itself. Applying softmax twice is a classic bug that slows learning.
+
+### Step 3: the training and evaluation loops
+
+```
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+
+def train_one_epoch(model, loader):
+    model.train()
+    total, correct, loss_sum = 0, 0, 0.0
+    for xb, yb in loader:
+        xb, yb = xb.to(device), yb.to(device)
+        logits = model(xb)
+        loss = loss_fn(logits, yb)
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+        loss_sum += loss.item() * len(yb)
+        correct += (logits.argmax(1) == yb).sum().item()
+        total += len(yb)
+    return loss_sum / total, correct / total
+
+@torch.no_grad()
+def evaluate(model, loader):
+    model.eval()
+    total, correct = 0, 0
+    for xb, yb in loader:
+        xb, yb = xb.to(device), yb.to(device)
+        correct += (model(xb).argmax(1) == yb).sum().item()
+        total += len(yb)
+    return correct / total
+
+for epoch in range(5):
+    tr_loss, tr_acc = train_one_epoch(model, train_dl)
+    te_acc = evaluate(model, test_dl)
+    print(f"epoch {epoch+1}: loss {tr_loss:.3f} train acc {tr_acc:.3f} test acc {te_acc:.3f}")
+```
+
+A typical run prints something like this (exact numbers vary with hardware and library versions):
+
+```
+#> epoch 1: loss 0.45 train acc 0.84 test acc 0.88
+#> epoch 5: loss 0.24 train acc 0.91 test acc 0.91
+```
+
+A small CNN like this usually reaches roughly 90 to 92 percent test accuracy on FashionMNIST in a few epochs, clearly better than a plain multilayer perceptron of similar size.
+
+```diagram One training step
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Get a batch
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Forward pass gives logits
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Cross-entropy loss
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 zero_grad then backward
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 optimizer.step updates weights
+```
+
+### Step 4: save and load
+
+```
+torch.save(model.state_dict(), "fashion_cnn.pt")
+
+model2 = SmallCNN().to(device)
+model2.load_state_dict(torch.load("fashion_cnn.pt", map_location=device))
+model2.eval()
+print(evaluate(model2, test_dl) > 0.85)
+#> True
+```
+
+Save the `state_dict` (a dictionary of weight tensors) rather than the whole model object. It is more portable and safer to load.
+
+### Step 5: predict one image
+
+```
+img, label = test_ds[0]
+with torch.no_grad():
+    probs = torch.softmax(model2(img.unsqueeze(0).to(device)), dim=1)[0]
+top = probs.argmax().item()
+print("true:", test_ds.classes[label], "| predicted:", test_ds.classes[top], f"({probs[top]:.2f})")
+#> true: Ankle boot | predicted: Ankle boot (0.99)
+```
+
+Here we do use softmax, because we want probabilities to show to a person. Notice `unsqueeze(0)` to add the batch axis.
+
+### Speed tips
+
+- Use a GPU when available; `.to(device)` moves both model and data.
+- Increase `num_workers` in `DataLoader` (for example 2 or 4) so images are prepared in parallel. On Windows and macOS put the training code inside `if __name__ == "__main__":` when using workers.
+- Mixed precision with `torch.autocast` can speed up training on modern GPUs.
+
+### Common mistakes
+
+- Forgetting `optimizer.zero_grad()`, so gradients add up across batches.
+- Forgetting `model.train()` after evaluating, leaving dropout and batch norm in eval mode while training.
+- Model on GPU but data on CPU, which raises "Expected all tensors to be on the same device".
+- Putting softmax at the end of the model and then using `CrossEntropyLoss`.
+- Measuring accuracy on the training set only.
+
+### Practice
+
+1. Add a third conv block (64 to 128 channels) and update the linear layer size. Hint: after a third pool the size is 3 x 3, so 128 x 3 x 3 = 1152.
+2. Replace `Flatten` and the first linear layer with `nn.AdaptiveAvgPool2d(1)`, `nn.Flatten()` and `nn.Linear(64, 10)`. Compare parameter counts and accuracy.
+3. Train with SGD (lr 0.05, momentum 0.9) instead of Adam and compare the first-epoch accuracy.
+4. Print the 5 test images the model is most confident about but gets wrong. Hint: collect probabilities and labels, then sort wrong ones by max probability.
+
+Q Why should a PyTorch classifier output raw logits when trained with nn.CrossEntropyLoss? | Because CrossEntropyLoss already applies log-softmax internally | Because logits are always positive | Because softmax cannot run on a GPU | Because logits use less memory than labels | Adding softmax in the model as well would apply it twice and weaken learning. | M
+Q What two things does transforms.ToTensor do to a Pillow image? | Converts to channels-first layout and scales pixels to the range 0 to 1 | Resizes to 224 and normalises with ImageNet statistics | Converts to grayscale and flips it | Adds a batch axis and moves it to the GPU | ToTensor gives a float tensor of shape C, H, W with values between 0 and 1. | M
+Q What happens if you forget optimizer.zero_grad() in the training loop? | Gradients from previous batches keep adding up and updates become wrong | The model stops computing the loss | The learning rate becomes zero | The data loader stops shuffling | PyTorch accumulates gradients by default, so they must be cleared every step. | E
+Q What is the purpose of the torch.no_grad() decorator on the evaluate function? | It turns off gradient tracking, saving memory and time during evaluation | It freezes the weights forever | It switches batch norm to training mode | It shuffles the test data | Evaluation does not need gradients, so tracking them would waste resources. | E
+Q Which is the recommended way to save a trained PyTorch model for later use? | Save its state_dict with torch.save | Copy the Python file | Print the weights to the screen | Save only the optimizer | The state_dict holds all learned tensors and can be loaded into a fresh model object. | E
+
+## torchvision datasets, transforms and data augmentation
+
+Deep networks are hungry for data. Collecting and labelling images is expensive, so we squeeze more out of the images we have. torchvision, PyTorch's vision library, gives us ready datasets, a flexible way to load our own folders of images, and a large set of transforms for preprocessing and augmentation.
+
+### Built-in datasets
+
+`torchvision.datasets` includes MNIST, FashionMNIST, CIFAR10 and CIFAR100 (32 x 32 colour images), and others. Each one is a `Dataset`: indexing it returns an (image, label) pair after applying the transform.
+
+```
+from torchvision import datasets
+
+cifar = datasets.CIFAR10("data", train=True, download=True)
+img, label = cifar[0]
+print(type(img).__name__, img.size, cifar.classes[label], len(cifar))
+#> Image (32, 32) frog 50000
+```
+
+### Your own images with ImageFolder
+
+For your own project, arrange images in one folder per class:
+
+```
+data/train/cat/001.jpg
+data/train/cat/002.jpg
+data/train/dog/001.jpg
+data/val/cat/101.jpg
+data/val/dog/101.jpg
+```
+
+Then `ImageFolder` builds the dataset and assigns labels from the folder names in alphabetical order.
+
+```
+from torchvision import datasets, transforms
+
+train_ds = datasets.ImageFolder("data/train", transform=transforms.ToTensor())
+print(train_ds.classes)        # folder names
+print(train_ds.class_to_idx)
+#> ['cat', 'dog']
+#> {'cat': 0, 'dog': 1}
+```
+
+### A custom Dataset
+
+When labels come from a CSV file instead of folders, write a small `Dataset` class with `__len__` and `__getitem__`.
+
+```
+import pandas as pd
+from PIL import Image
+from torch.utils.data import Dataset
+
+class CsvImages(Dataset):
+    def __init__(self, csv_path, transform=None):
+        self.df = pd.read_csv(csv_path)        # columns: path, label
+        self.transform = transform
+
+    def __len__(self):
+        return len(self.df)
+
+    def __getitem__(self, i):
+        row = self.df.iloc[i]
+        img = Image.open(row["path"]).convert("RGB")
+        if self.transform:
+            img = self.transform(img)
+        return img, int(row["label"])
+```
+
+`.convert("RGB")` matters: some files are grayscale or have an alpha channel, and mixing them in a batch would crash.
+
+### Preprocessing transforms
+
+Preprocessing makes every image the same size and scale. `transforms.Compose` chains steps in order.
+
+```
+from torchvision import transforms
+
+eval_tfm = transforms.Compose([
+    transforms.Resize(256),            # shorter side becomes 256
+    transforms.CenterCrop(224),        # take the central 224 x 224
+    transforms.ToTensor(),
+    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+])
+```
+
+### Data augmentation
+
+Data augmentation means making random, label-preserving changes to training images every time they are loaded: flipping, cropping, rotating, changing brightness. The model sees a slightly different version of each picture in every epoch, so it learns the object rather than memorising exact pixels. This reduces overfitting, often by a lot, and costs nothing except a little computation.
+
+```
+from torchvision import transforms
+
+train_tfm = transforms.Compose([
+    transforms.RandomResizedCrop(224, scale=(0.7, 1.0)),
+    transforms.RandomHorizontalFlip(p=0.5),
+    transforms.RandomRotation(10),
+    transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2),
+    transforms.ToTensor(),
+    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+])
+```
+
+```diagram Common augmentations and when to be careful
+size 266
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 91 32 Augmentation
+text 272 32 What it simulates
+text 501 32 Be careful when
+line 10 10 629 10
+text 91 66 Horizontal flip
+text 272 66 Object facing the other way
+text 501 66 Text, digits, left-right meaning
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,133 L10,133 Z
+text 91 100 Random crop and
+text 91 121 resize
+text 272 100 Different framing and
+text 272 121 distance
+text 501 111 Small objects may be cut out
+line 10 78 629 78
+text 91 155 Small rotation
+text 272 155 Tilted camera
+text 501 155 Digits like 6 and 9 with big angles
+line 10 133 629 133
+curve cream fill M10,167 L629,167 L629,222 L10,222 Z
+text 91 200 Colour jitter
+text 272 200 Lighting changes
+text 501 189 Colour is the label, for example ripe
+text 501 210 fruit
+line 10 167 629 167
+text 91 244 Random erasing
+text 272 244 Partly hidden objects
+text 501 244 Very small images
+line 10 222 629 222
+line 10 256 629 256
+line 10 10 10 256
+line 171 10 171 256
+line 372 10 372 256
+line 629 10 629 256
+```
+
+The golden rule: an augmentation must not change the correct label. Flipping a cat still gives a cat. Flipping the digit 3 or the letter b does not give the same symbol. Rotating a 6 by 180 degrees makes a 9.
+
+### Augment only training data
+
+Validation and test images must use the fixed, non-random `eval_tfm`. Random changes at test time would make the score noisy and unfair. A frequent pattern is to build two dataset objects pointing at different folders with different transforms.
+
+```
+train_ds = datasets.ImageFolder("data/train", transform=train_tfm)
+val_ds = datasets.ImageFolder("data/val", transform=eval_tfm)
+```
+
+### Seeing the augmentation
+
+Always look at a few augmented images before training. It catches mistakes like crops that remove the object.
+
+```
+import torch
+from PIL import Image
+from torchvision import transforms
+
+torch.manual_seed(0)
+img = Image.new("RGB", (100, 60), (200, 50, 50))
+aug = transforms.Compose([transforms.RandomResizedCrop(64), transforms.RandomHorizontalFlip()])
+for _ in range(3):
+    print(aug(img).size)
+#> (64, 64)
+#> (64, 64)
+#> (64, 64)
+```
+
+To display them, convert with `transforms.ToTensor()` and plot with Matplotlib using `plt.imshow(t.permute(1, 2, 0))`, because Matplotlib wants channels last. If you normalised, undo it first (multiply by std, add mean), or the colours will look strange.
+
+### The transforms v2 API
+
+Newer torchvision versions also provide `torchvision.transforms.v2`, which has the same familiar names and can transform bounding boxes and masks together with the image. This matters for detection and segmentation: if you flip an image, its boxes must flip too. For classification the classic API shown here works fine.
+
+### Common mistakes
+
+- Applying random augmentation to the validation or test set.
+- Forgetting Normalize at prediction time after using it in training.
+- Augmentations that change the label (flipping text, heavy rotation of digits).
+- Plotting a normalised tensor directly and thinking the data is broken.
+
+### Practice
+
+1. Build a `train_tfm` for 32 x 32 CIFAR10 using `RandomCrop(32, padding=4)` and `RandomHorizontalFlip()`. This pair is a standard CIFAR recipe.
+2. Name two datasets where horizontal flip is a bad idea. Hint: handwritten digits, road signs with arrows, text.
+3. Write the inverse of Normalize for one tensor. Hint: `t * std[:, None, None] + mean[:, None, None]`.
+4. Use `ImageFolder` on a small folder of your own photos with two classes and print `class_to_idx`.
+
+Q What is the main purpose of data augmentation? | To reduce overfitting by showing the model varied versions of training images | To make the test set larger | To speed up inference on phones | To label images automatically | Random label-preserving changes help the model learn the object instead of memorising pixels. | E
+Q Which set of images should receive random augmentation? | Only the training set | Only the test set | Training, validation and test sets equally | No set; augmentation is only for plotting | Validation and test images need fixed preprocessing so that scores are fair and repeatable. | E
+Q How does ImageFolder decide the label of each image? | From the name of the sub-folder it is in, sorted alphabetically | From the file size | From the image colour | From a random number | Each class has its own folder, and class indices follow alphabetical folder order. | M
+Q For which task is a random horizontal flip most likely to harm learning? | Recognising handwritten letters and digits | Recognising cats and dogs | Recognising types of flowers | Recognising cars from the side | A flipped letter or digit can become a different or invalid symbol, which changes the label. | M
+Q Why do we call convert("RGB") when loading images in a custom dataset? | To make every image have exactly three channels so batches stack correctly | To compress the file | To remove the label | To make the image square | Some files are grayscale or have an alpha channel, which would give mismatched shapes. | H
+
+## Transfer learning with pretrained models
+
+Training a big CNN from scratch needs a huge labelled dataset, like ImageNet's million-plus images, and many GPU hours. Most real projects have only a few hundred or a few thousand images. Transfer learning is the answer. We take a model that has already been trained on a large dataset, keep the general knowledge it has learned, and adapt only a small part of it to our task. It is the default way to build image classifiers in industry.
+
+### Why it works
+
+The early layers of a network trained on ImageNet have learned edges, colours, textures and simple shapes. These are useful for almost any photo: leaves, X-rays, cars, food. Only the last layers are specific to the 1,000 ImageNet classes. So we replace the final layer with a new one sized for our classes and train.
+
+```diagram Transfer learning in four steps
+size 170
+curve pale fill M10,10 L139,10 L139,160 L10,160 Z
+curve M10,10 L139,10 L139,160 L10,160 Z
+text 75 80 Load pretrained
+text 75 101 model
+curve cream fill M173,10 L302,10 L302,160 L173,160 Z
+curve M173,10 L302,10 L302,160 L173,160 Z
+text 238 69 Replace final layer
+text 238 90 with new one for
+text 238 111 your classes
+line 142 85 170 85 thick arrow
+curve mint fill M336,10 L465,10 L465,160 L336,160 Z
+curve M336,10 L465,10 L465,160 L336,160 Z
+text 401 69 Train new layer
+text 401 90 (feature
+text 401 111 extraction)
+line 305 85 333 85 thick arrow
+curve pink fill M499,10 L628,10 L628,160 L499,160 Z
+curve M499,10 L628,10 L628,160 L499,160 Z
+text 564 38 Optionally
+text 564 59 unfreeze more
+text 564 80 layers and
+text 564 101 fine-tune with a
+text 564 122 small learning
+text 564 143 rate
+line 468 85 496 85 thick arrow
+```
+
+### Loading a pretrained model
+
+torchvision provides many architectures with downloadable weights. The modern API uses weight enums.
+
+```
+import torch
+from torchvision import models
+
+weights = models.ResNet18_Weights.DEFAULT       # best available ImageNet weights
+model = models.resnet18(weights=weights)
+model.eval()
+print(model.fc)
+#> Linear(in_features=512, out_features=1000, bias=True)
+
+preprocess = weights.transforms()               # the exact preprocessing these weights expect
+print(len(weights.meta["categories"]))
+#> 1000
+```
+
+`weights.transforms()` returns the matching resize, crop and normalisation, so you never guess the numbers. The first call downloads the weights file and caches it.
+
+### Using it as is: predict ImageNet classes
+
+```
+from PIL import Image
+
+img = Image.open("dog.jpg").convert("RGB")      # any photo you have
+batch = preprocess(img).unsqueeze(0)
+with torch.no_grad():
+    probs = model(batch).softmax(dim=1)[0]
+top5 = probs.topk(5)
+for p, idx in zip(top5.values, top5.indices):
+    print(weights.meta["categories"][idx], round(p.item(), 3))
+```
+
+For a clear dog photo the top entries will be dog breeds. This alone is useful for demos, but our real goal is new classes.
+
+### Strategy 1: feature extraction
+
+Freeze all pretrained weights so they do not change, replace the final layer, and train only that new layer. It is fast, needs little data, and rarely overfits.
+
+```
+import torch.nn as nn
+
+num_classes = 5
+model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
+for p in model.parameters():
+    p.requires_grad = False                     # freeze everything
+model.fc = nn.Linear(model.fc.in_features, num_classes)   # new layer, trainable by default
+
+trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+total = sum(p.numel() for p in model.parameters())
+print(trainable, total)
+#> 2565 11179077
+
+optimizer = torch.optim.Adam(model.fc.parameters(), lr=1e-3)
+```
+
+Only 2,565 of about 11 million weights are trained (512 x 5 + 5). That is why feature extraction works with tiny datasets.
+
+### Strategy 2: fine-tuning
+
+After the new head has learned something, unfreeze some or all of the backbone and keep training with a much smaller learning rate, for example 1e-4 or 1e-5. Large learning rates would destroy the useful pretrained features. A common trick is to give the backbone a smaller learning rate than the head using parameter groups.
+
+```
+for p in model.parameters():
+    p.requires_grad = True
+
+head_params = list(model.fc.parameters())
+head_ids = {id(p) for p in head_params}
+backbone_params = [p for p in model.parameters() if id(p) not in head_ids]
+
+optimizer = torch.optim.AdamW([
+    {"params": backbone_params, "lr": 1e-5},
+    {"params": head_params, "lr": 1e-3},
+], weight_decay=1e-4)
+```
+
+You can also unfreeze gradually: first only `layer4` (the last ResNet stage), then `layer3`, and so on.
+
+```diagram Choosing a transfer learning strategy
+size 253
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 181 32 Your situation
+text 490 32 Recommended approach
+line 10 10 629 10
+text 181 77 Few images, similar to everyday photos
+text 490 66 Feature extraction, train only the new
+text 490 87 head
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 181 132 Medium dataset, similar domain
+text 490 121 Fine-tune the last stages with small
+text 490 142 learning rate
+line 10 99 629 99
+text 181 176 Large dataset or very different domain such as
+text 181 197 medical scans
+text 490 176 Fine-tune the whole network, maybe
+text 490 197 longer
+line 10 154 629 154
+curve cream fill M10,209 L629,209 L629,243 L10,243 Z
+text 181 231 Huge dataset and compute
+text 490 231 Training from scratch becomes an option
+line 10 209 629 209
+line 10 243 629 243
+line 10 10 10 243
+line 351 10 351 243
+line 629 10 629 243
+```
+
+### Other backbones
+
+The same pattern works for other models; only the name of the last layer changes. For ResNet it is `model.fc`; for MobileNetV3, EfficientNet and VGG it is the last entry of `model.classifier`. Print the model to find it.
+
+```
+m = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.DEFAULT)
+print(m.classifier[-1])
+m.classifier[-1] = nn.Linear(m.classifier[-1].in_features, 5)
+#> Linear(in_features=1024, out_features=1000, bias=True)
+```
+
+MobileNet is small and fast, a good choice for phones and edge devices. ResNet-50 or EfficientNet are common when accuracy matters more than speed.
+
+### Frozen layers and batch norm
+
+Even with `requires_grad = False`, batch norm layers update their running statistics whenever the model is in `train()` mode. With very small batches this can hurt. If you are only training the head, a simple option is to keep the backbone in eval mode: call `model.train()` and then `model.eval()` on the frozen part, or compute features once and train a classifier on the saved features.
+
+### Feature extraction with saved embeddings
+
+Another way to use a pretrained model is to remove its head and use the 512 numbers before `fc` as an embedding (a vector that describes the image). You can then train scikit-learn's logistic regression on these vectors, or find similar images by comparing embeddings with cosine similarity. Image search and duplicate detection systems use exactly this idea.
+
+```
+backbone = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
+backbone.fc = nn.Identity()          # now outputs the 512-d feature vector
+backbone.eval()
+with torch.no_grad():
+    emb = backbone(torch.randn(4, 3, 224, 224))
+print(emb.shape)
+#> torch.Size([4, 512])
+```
+
+### Common mistakes
+
+- Using different preprocessing from the one the weights were trained with. Use `weights.transforms()`.
+- Fine-tuning everything with a large learning rate like 1e-2, which wipes out the pretrained features.
+- Forgetting to give the optimizer the new layer's parameters (creating the optimizer before replacing `fc`).
+- Using the old `pretrained=True` argument from tutorials; current torchvision uses `weights=`.
+
+### Practice
+
+1. Load `resnet50` with default weights and print `model.fc.in_features`. Solution: 2048.
+2. Freeze everything except `layer4` and `fc` in a ResNet-18, and count the trainable parameters.
+3. Compute embeddings for 20 images, then for one query image find the 3 most similar using cosine similarity. Hint: `torch.nn.functional.cosine_similarity`.
+4. Explain why the backbone learning rate should be smaller than the head's.
+
+Q What is transfer learning in computer vision? | Reusing a model trained on a large dataset and adapting it to a new task | Copying images from one dataset to another | Moving a model from CPU to GPU | Training two models at the same time | Pretrained features such as edges and textures carry over, so only a small part must be learned anew. | E
+Q In feature extraction, which part of a pretrained ResNet is trained? | Only the new final layer | Every layer from scratch | Only the first convolution layer | Nothing is trained | All pretrained weights are frozen and only the replaced head learns. | E
+Q Why is a small learning rate used when fine-tuning the backbone? | A large learning rate can destroy the useful pretrained features | Small learning rates make the model larger | PyTorch does not allow large learning rates | It changes the number of classes | Pretrained weights are already good, so they should be adjusted gently. | M
+Q How do you get the correct preprocessing for a torchvision pretrained model? | Call the transforms() method of its weights enum | Always use Normalize with mean 0 and std 1 | Resize every image to 1000 by 1000 | No preprocessing is ever needed | The weights enum stores the exact resize, crop and normalisation used in training. | M
+Q A ResNet-18 head is replaced by nn.Linear(512, 5). How many trainable parameters does the head have? | 2565 | 2560 | 512 | 5 | It has 512 times 5 weights plus 5 biases, which equals 2565. | M
+Q What does setting model.fc to nn.Identity() on a ResNet give you? | A model that outputs the feature vector, or embedding, before classification | A model with no weights | A model that always predicts class zero | A model that only works on grayscale images | Identity passes the 512 features straight through, which is useful for search and similarity. | H
+
+## Evaluating image classifiers
+
+Accuracy alone can fool you. A model that always says "healthy" scores 95 percent on a dataset where only 5 percent of scans show disease, yet it is useless. Good evaluation means choosing the right metric, looking at errors, and making sure the test set reflects real use.
+
+### Collect predictions first
+
+```
+import torch
+
+@torch.no_grad()
+def predict_all(model, loader, device="cpu"):
+    model.eval()
+    all_probs, all_labels = [], []
+    for xb, yb in loader:
+        all_probs.append(model(xb.to(device)).softmax(1).cpu())
+        all_labels.append(yb)
+    return torch.cat(all_probs), torch.cat(all_labels)
+
+probs, labels = predict_all(model, test_dl)
+preds = probs.argmax(1)
+```
+
+### The confusion matrix
+
+A confusion matrix is a table where row i, column j counts images of true class i predicted as class j. The diagonal holds correct predictions; everything else is an error. It shows which classes the model mixes up.
+
+```
+from sklearn.metrics import confusion_matrix, classification_report
+
+y_true = [0, 0, 1, 1, 1, 2, 2, 2, 2, 0]
+y_pred = [0, 1, 1, 1, 0, 2, 2, 1, 2, 0]
+print(confusion_matrix(y_true, y_pred))
+#> [[2 1 0]
+#>  [1 2 0]
+#>  [0 1 3]]
+```
+
+Reading the matrix: of the three true class-0 images, 2 were right and 1 was called class 1. Of the four class-2 images, 3 were right and 1 was called class 1. On FashionMNIST, the typical confusion is between "Shirt", "T-shirt/top", "Pullover" and "Coat", which look alike at 28 x 28.
+
+### Precision, recall and F1 per class
+
+```diagram Metrics for one class
+size 253
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 58 32 Metric
+text 211 32 Formula
+text 473 32 Question it answers
+line 10 10 629 10
+text 58 77 Precision
+text 211 77 TP / (TP + FP)
+text 473 66 Of the images we called this class, how many
+text 473 87 really were?
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 58 132 Recall
+text 211 132 TP / (TP + FN)
+text 473 121 Of the real images of this class, how many did
+text 473 142 we find?
+line 10 99 629 99
+text 58 176 F1 score
+text 211 176 2 x P x R / (P + R)
+text 473 176 One number balancing precision and recall
+line 10 154 629 154
+curve cream fill M10,188 L629,188 L629,243 L10,243 Z
+text 58 210 Top-5
+text 58 231 accuracy
+text 211 210 true class among the 5 highest
+text 211 231 scores
+text 473 221 Useful when there are many similar classes
+line 10 188 629 188
+line 10 243 629 243
+line 10 10 10 243
+line 105 10 105 243
+line 317 10 317 243
+line 629 10 629 243
+```
+
+TP is true positives, FP false positives and FN false negatives.
+
+```
+print(classification_report(y_true, y_pred, digits=2))
+#>               precision    recall  f1-score   support
+#>
+#>            0       0.67      0.67      0.67         3
+#>            1       0.50      0.67      0.57         3
+#>            2       1.00      0.75      0.86         4
+#>
+#>     accuracy                           0.70        10
+#>    macro avg       0.72      0.69      0.70        10
+#> weighted avg       0.75      0.70      0.71        10
+```
+
+Check class 1: predicted as 1 four times (positions 1, 2, 3, 7), of which 2 were truly class 1, so precision is 2/4 = 0.50. There are 3 true class-1 images and 2 were found, so recall is 2/3 = 0.67.
+
+In medical screening, recall for the disease class usually matters most, because missing a sick patient is worse than a false alarm. In a spam-like filter that deletes images automatically, precision matters more.
+
+### Top-k accuracy
+
+```
+def topk_accuracy(probs, labels, k=5):
+    topk = probs.topk(k, dim=1).indices
+    return (topk == labels[:, None]).any(dim=1).float().mean().item()
+```
+
+### Look at the mistakes
+
+Numbers tell you how much; pictures tell you why. Plot a grid of wrongly classified test images with the true and predicted labels. You will often find label errors in the dataset, blurry or cropped images, or a pattern (for example, the model fails on dark photos). Each finding suggests a fix: clean labels, add augmentation, collect more of a certain kind of image.
+
+### Calibration and confidence thresholds
+
+A model's softmax output is not always a trustworthy probability. Modern deep networks are often overconfident: they say 0.99 even when wrong. In production you may set a threshold, for example "only auto-accept predictions above 0.9, send the rest to a human". Choose the threshold on the validation set, never on the test set.
+
+### Data leakage in vision
+
+- Near-duplicate photos (burst shots, the same product from slightly different angles) split across train and test give unrealistically high scores. Split by group, for example by patient, by product or by video, using scikit-learn's `GroupShuffleSplit`.
+- A test set collected in a different way from real use gives misleading results. If users will upload phone photos, test on phone photos.
+
+### Common mistakes
+
+- Reporting only accuracy on an imbalanced dataset.
+- Tuning thresholds or hyperparameters on the test set.
+- Evaluating with the model still in training mode.
+- Random splitting of frames from the same video into train and test.
+
+### Practice
+
+1. Compute precision and recall for class 0 in the example above by hand. Solution: precision 2/3, recall 2/3.
+2. Write code to show the 16 most confident wrong predictions in a 4 x 4 Matplotlib grid.
+3. For a two-class problem, try thresholds 0.5, 0.7 and 0.9 on the positive probability and print precision and recall for each.
+4. Explain why frames from one video should all be in the same split.
+
+Q In a confusion matrix, where are the correct predictions? | On the main diagonal | In the first row | In the last column | Outside the diagonal | Row i and column j counts true class i predicted as class j, so i equal to j means correct. | E
+Q What does recall measure for a class? | Of all real examples of the class, the fraction the model found | Of all predictions, the fraction that were right | The speed of the model | The number of classes | Recall equals true positives divided by true positives plus false negatives. | M
+Q A model predicts class A 10 times and 6 of them are truly class A. What is its precision for class A? | 0.6 | 0.4 | 1.0 | 0.06 | Precision is 6 correct out of 10 predicted, which is 0.6. | E
+Q Why can accuracy be misleading for detecting a rare disease in scans? | A model that always predicts healthy can score high accuracy while missing every sick patient | Accuracy cannot be computed for images | Accuracy is always below 50 percent | Accuracy ignores the training set | With strong class imbalance, per-class recall and precision reveal what accuracy hides. | M
+Q How should photos of the same patient be split between training and test sets? | All photos of one patient should go to the same split | Randomly, photo by photo | Half in train and half in test | Only in the test set | Group splitting prevents near-duplicate leakage that inflates test scores. | H
+
+## Object detection and segmentation concepts
+
+Classification answers "what is in this picture?" with one label. Many real tasks need more. A self-driving car must know where every pedestrian is. A shop counter camera must count each item. A doctor wants the exact outline of a tumour. These needs lead to three bigger tasks: object detection, semantic segmentation and instance segmentation.
+
+```diagram Four core vision tasks
+size 253
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 88 32 Task
+text 280 32 Output
+text 512 32 Example
+line 10 10 628 10
+text 88 66 Classification
+text 280 66 One label for the whole image
+text 512 66 This photo is a cat
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 88 111 Object detection
+text 280 111 A box and a label for each object
+text 512 100 Three cars and two people with
+text 512 121 boxes
+line 10 78 628 78
+text 88 155 Semantic
+text 88 176 segmentation
+text 280 166 A class label for every pixel
+text 512 166 Road, sky, building pixels
+line 10 133 628 133
+curve cream fill M10,188 L628,188 L628,243 L10,243 Z
+text 88 210 Instance
+text 88 231 segmentation
+text 280 210 A separate pixel mask for each
+text 280 231 object
+text 512 221 Person 1 mask, person 2 mask
+line 10 188 628 188
+line 10 243 628 243
+line 10 10 10 243
+line 165 10 165 243
+line 395 10 395 243
+line 628 10 628 243
+```
+
+### Bounding boxes
+
+A bounding box is the smallest axis-aligned rectangle around an object. Two formats are common:
+
+- (x1, y1, x2, y2): top-left and bottom-right corners. torchvision uses this, in pixels.
+- (x_center, y_center, width, height): used by YOLO-style tools, often scaled to 0-1.
+
+Converting between them is simple arithmetic, and getting the format wrong is a very common bug.
+
+```
+def xywh_to_xyxy(cx, cy, w, h):
+    return cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2
+
+print(xywh_to_xyxy(50, 40, 20, 10))
+#> (40.0, 35.0, 60.0, 45.0)
+```
+
+### Intersection over Union (IoU)
+
+How do we judge whether a predicted box is good? We use IoU: the area where the predicted and true boxes overlap, divided by the area of their union. IoU is 1 for a perfect match and 0 when the boxes do not touch. A detection is usually counted as correct when IoU is at least 0.5.
+
+Worked example: box A = (0, 0, 4, 4) has area 16. Box B = (2, 2, 6, 6) has area 16. The overlap is (2, 2, 4, 4), area 2 x 2 = 4. Union = 16 + 16 - 4 = 28. IoU = 4 / 28 = 0.143. That would not count as a match at threshold 0.5.
+
+```
+def iou(a, b):
+    ix1, iy1 = max(a[0], b[0]), max(a[1], b[1])
+    ix2, iy2 = min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0, ix2 - ix1) * max(0, iy2 - iy1)
+    area = lambda r: (r[2] - r[0]) * (r[3] - r[1])
+    return inter / (area(a) + area(b) - inter)
+
+print(round(iou((0, 0, 4, 4), (2, 2, 6, 6)), 3))
+print(iou((0, 0, 4, 4), (0, 0, 4, 4)))
+#> 0.143
+#> 1.0
+
+import torch
+from torchvision.ops import box_iou
+print(box_iou(torch.tensor([[0., 0, 4, 4]]), torch.tensor([[2., 2, 6, 6]])))
+#> tensor([[0.1429]])
+```
+
+### Non-maximum suppression (NMS)
+
+Detectors usually predict many overlapping boxes for the same object. Non-maximum suppression cleans this up: sort boxes by confidence score, keep the best one, remove every other box that overlaps it with IoU above a threshold (for example 0.5), and repeat with the remaining boxes.
+
+```
+import torch
+from torchvision.ops import nms
+
+boxes = torch.tensor([[10., 10, 50, 50], [12, 12, 52, 52], [100, 100, 140, 140]])
+scores = torch.tensor([0.9, 0.8, 0.7])
+print(nms(boxes, scores, iou_threshold=0.5))
+#> tensor([0, 2])
+```
+
+Box 1 overlaps box 0 heavily and has a lower score, so it is removed. Box 2 is far away and stays.
+
+### How detectors work, in brief
+
+```diagram A typical detection pipeline
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Image
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 CNN backbone extracts features
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Detection head predicts boxes, classes and scores
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Non-maximum suppression
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Final boxes
+```
+
+- Two-stage detectors such as Faster R-CNN first propose candidate regions, then classify and refine each one. They are accurate and widely used in research.
+- One-stage detectors such as SSD, RetinaNet and the YOLO family predict boxes and classes in a single pass over a grid of positions. They are fast, which suits real-time video.
+- Anchors are preset box shapes at each position that the model adjusts; some newer detectors are anchor-free and predict box centres and sizes directly.
+- Transformer-based detectors such as DETR treat detection as predicting a set of boxes directly, without NMS.
+
+### Running a pretrained detector
+
+torchvision ships detectors pretrained on the COCO dataset (80 everyday object categories such as person, car, dog).
+
+```
+import torch
+from torchvision.models import detection
+from torchvision.io import read_image
+
+weights = detection.FasterRCNN_ResNet50_FPN_Weights.DEFAULT
+model = detection.fasterrcnn_resnet50_fpn(weights=weights).eval()
+img = read_image("street.jpg")                  # uint8 tensor (3, H, W)
+batch = [weights.transforms()(img)]             # a list of images, not a stacked batch
+with torch.no_grad():
+    out = model(batch)[0]
+categories = weights.meta["categories"]
+for box, label, score in zip(out["boxes"], out["labels"], out["scores"]):
+    if score > 0.8:
+        print(categories[label], [round(v) for v in box.tolist()], round(score.item(), 2))
+```
+
+The output is a dictionary per image with `boxes` (x1, y1, x2, y2), `labels` and `scores`. Detection models take a list of images because each can have a different size. To draw results, `torchvision.utils.draw_bounding_boxes` returns an image tensor with the boxes painted on.
+
+To train on your own classes, the usual approach is again transfer learning: load the pretrained detector and replace its box predictor head with one for your number of classes (plus one for background), then train on your images with box annotations.
+
+### Evaluating detectors: mAP
+
+For each class, sort all detections by score and compute precision and recall as you go down the list, where a detection counts as correct if its IoU with an unmatched true box passes the threshold. The area under this precision-recall curve is the average precision (AP). The mean over classes is mAP. "mAP@0.5" uses IoU 0.5; the COCO benchmark averages over thresholds from 0.5 to 0.95 in steps of 0.05, which rewards tight boxes.
+
+### Segmentation
+
+Semantic segmentation predicts a class for every pixel, so the output has the same height and width as the input: shape (N, num_classes, H, W), with an argmax over the class axis giving the label map. Architectures use an encoder that shrinks the image (like a classification CNN) and a decoder that grows it back to full size. U-Net, very popular in medical imaging, adds skip connections that copy detailed features from encoder layers to the matching decoder layers, so boundaries stay sharp. Transposed convolutions or simple upsampling enlarge the feature maps.
+
+```
+import torch
+import torch.nn as nn
+
+up = nn.ConvTranspose2d(64, 32, kernel_size=2, stride=2)   # doubles H and W
+print(up(torch.randn(1, 64, 16, 16)).shape)
+#> torch.Size([1, 32, 32, 32])
+```
+
+Segmentation is trained with per-pixel cross-entropy (`nn.CrossEntropyLoss` accepts logits of shape (N, C, H, W) and targets of shape (N, H, W)), sometimes combined with Dice loss when the object is small. It is evaluated with pixel IoU per class and its mean, mIoU. The Dice coefficient, 2 x overlap / (size A + size B), is also common in medicine.
+
+Instance segmentation combines both ideas. Mask R-CNN, available in torchvision as `maskrcnn_resnet50_fpn`, adds a small mask branch to Faster R-CNN that predicts a pixel mask inside each detected box.
+
+### Common mistakes
+
+- Mixing box formats (xyxy against xywh, pixels against 0-1 scale).
+- Flipping or resizing the image during augmentation without changing the boxes or mask the same way.
+- Resizing masks with smooth interpolation, which creates invalid in-between labels; use nearest-neighbour for masks.
+- Comparing mAP numbers computed with different IoU thresholds.
+
+### Practice
+
+1. Compute the IoU of (0, 0, 10, 10) and (5, 0, 15, 10) by hand. Solution: overlap 50, union 150, IoU 0.333.
+2. Convert (x1, y1, x2, y2) = (20, 30, 60, 90) to centre-width-height. Solution: (40, 60, 40, 60).
+3. Run `nms` on five random boxes with different thresholds and observe how many are kept.
+4. For a 2-class segmentation output of shape (1, 2, 4, 4), compute the label map with `argmax(1)` and its shape. Solution: (1, 4, 4).
+
+Q What does object detection output for each object it finds? | A bounding box, a class label and a confidence score | A single label for the whole image | A label for every pixel only | A text caption | Detection locates each object with a box and says what it is and how confident the model is. | E
+Q Box A covers area 16, box B covers area 16 and they overlap in area 4. What is their IoU? | 4 divided by 28 | 4 divided by 32 | 4 divided by 16 | 16 divided by 28 | Union equals 16 plus 16 minus 4, which is 28, so IoU is 4 over 28. | M
+Q What is the job of non-maximum suppression? | Removing duplicate overlapping boxes, keeping the highest scoring one | Making images larger | Training the backbone faster | Converting boxes to masks | NMS keeps the best box and discards others that overlap it beyond an IoU threshold. | M
+Q How does semantic segmentation differ from instance segmentation? | Semantic labels each pixel by class, instance also separates different objects of the same class | Semantic uses boxes, instance uses labels | They are the same task | Instance segmentation works only on grayscale images | Two people get the same person label in semantic segmentation but separate masks in instance segmentation. | H
+Q Why does U-Net use skip connections from encoder to decoder? | To pass fine spatial details forward so boundaries in the output stay sharp | To reduce the number of classes | To skip training of the decoder | To convert the image to grayscale | Encoder features hold detail lost by downsampling, and the decoder reuses them. | H
+Q When augmenting images for a detection task with a horizontal flip, what else must change? | The bounding boxes must be flipped in the same way | Nothing else | Only the class labels | The learning rate | Boxes describe positions in the image, so any geometric change must be applied to them too. | M
+
+## Mini project: a flower classifier with transfer learning
+
+In this project you build a complete, honest image classifier: data loading, augmentation, transfer learning, training with validation, evaluation and a prediction function. We use the Flowers102 dataset from torchvision (102 flower species, downloaded automatically). Its official training split is small, about 10 images per class, which is exactly the situation where transfer learning shines.
+
+### Project plan
+
+```diagram Project steps
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 48 Load data
+text 58 69 with
+text 58 90 transforms
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 38 Pretrained
+text 188 59 ResNet-18
+text 188 80 with new
+text 188 101 head
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 48 Train head,
+text 318 69 then
+text 318 90 fine-tune
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 59 Evaluate on
+text 448 80 test split
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 48 Save model
+text 578 69 and predict
+text 578 90 new images
+line 499 64 527 64 thick arrow
+```
+
+### Step 1: data
+
+```
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader
+from torchvision import datasets, models, transforms
+
+torch.manual_seed(0)
+device = "cuda" if torch.cuda.is_available() else "cpu"
+mean, std = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
+
+train_tfm = transforms.Compose([
+    transforms.RandomResizedCrop(224, scale=(0.6, 1.0)),
+    transforms.RandomHorizontalFlip(),
+    transforms.ColorJitter(0.2, 0.2, 0.2),
+    transforms.ToTensor(),
+    transforms.Normalize(mean, std),
+])
+eval_tfm = transforms.Compose([
+    transforms.Resize(256), transforms.CenterCrop(224),
+    transforms.ToTensor(), transforms.Normalize(mean, std),
+])
+
+train_ds = datasets.Flowers102("data", split="train", download=True, transform=train_tfm)
+val_ds = datasets.Flowers102("data", split="val", download=True, transform=eval_tfm)
+test_ds = datasets.Flowers102("data", split="test", download=True, transform=eval_tfm)
+print(len(train_ds), len(val_ds), len(test_ds))
+#> 1020 1020 6149
+
+train_dl = DataLoader(train_ds, batch_size=32, shuffle=True, num_workers=2)
+val_dl = DataLoader(val_ds, batch_size=64, num_workers=2)
+test_dl = DataLoader(test_ds, batch_size=64, num_workers=2)
+```
+
+Flowers are fine with horizontal flips and mild colour changes. We avoid strong colour jitter because colour helps tell species apart. Put the code in a script with `if __name__ == "__main__":` if you use `num_workers` on Windows or macOS.
+
+### Step 2: model
+
+```
+model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
+for p in model.parameters():
+    p.requires_grad = False
+model.fc = nn.Linear(model.fc.in_features, 102)
+model = model.to(device)
+loss_fn = nn.CrossEntropyLoss(label_smoothing=0.1)
+```
+
+Label smoothing replaces the hard target 1.0 with slightly less (here 0.9 plus a share of the rest), which discourages overconfidence and often helps a little on small datasets.
+
+### Step 3: a reusable fit function with best-model saving
+
+```
+import copy
+
+def run_epoch(model, loader, optimizer=None):
+    training = optimizer is not None
+    model.train(training)
+    total, correct, loss_sum = 0, 0, 0.0
+    with torch.set_grad_enabled(training):
+        for xb, yb in loader:
+            xb, yb = xb.to(device), yb.to(device)
+            logits = model(xb)
+            loss = loss_fn(logits, yb)
+            if training:
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+            loss_sum += loss.item() * len(yb)
+            correct += (logits.argmax(1) == yb).sum().item()
+            total += len(yb)
+    return loss_sum / total, correct / total
+
+def fit(model, optimizer, epochs, scheduler=None):
+    best_acc, best_state = 0.0, None
+    for ep in range(epochs):
+        tr_loss, tr_acc = run_epoch(model, train_dl, optimizer)
+        va_loss, va_acc = run_epoch(model, val_dl)
+        if scheduler:
+            scheduler.step()
+        print(f"ep {ep+1} train {tr_acc:.3f} val {va_acc:.3f}")
+        if va_acc > best_acc:
+            best_acc, best_state = va_acc, copy.deepcopy(model.state_dict())
+    model.load_state_dict(best_state)
+    return best_acc
+```
+
+We keep the weights from the epoch with the best validation accuracy. This is a simple form of early stopping.
+
+### Step 4: train the head, then fine-tune
+
+```
+opt = torch.optim.Adam(model.fc.parameters(), lr=1e-3)
+print("head only:", fit(model, opt, epochs=8))
+
+for p in model.layer4.parameters():          # unfreeze the last stage
+    p.requires_grad = True
+opt = torch.optim.AdamW([
+    {"params": model.layer4.parameters(), "lr": 1e-4},
+    {"params": model.fc.parameters(), "lr": 5e-4},
+], weight_decay=1e-4)
+sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=8)
+print("fine-tuned:", fit(model, opt, epochs=8, scheduler=sched))
+```
+
+`CosineAnnealingLR` lowers the learning rate smoothly towards zero, which helps the final epochs settle. Your exact numbers depend on hardware and random seeds, but you should see validation accuracy rise well above what a model trained from scratch on 1,020 images could reach. If training accuracy is near 100 percent while validation lags far behind, you are overfitting: add augmentation, keep more layers frozen, or train fewer epochs.
+
+### Step 5: final test and error analysis
+
+```
+from sklearn.metrics import classification_report
+
+test_loss, test_acc = run_epoch(model, test_dl)
+print(f"test accuracy {test_acc:.3f}")
+
+model.eval()
+preds, labels = [], []
+with torch.no_grad():
+    for xb, yb in test_dl:
+        preds.append(model(xb.to(device)).argmax(1).cpu())
+        labels.append(yb)
+preds, labels = torch.cat(preds), torch.cat(labels)
+report = classification_report(labels, preds, output_dict=True, zero_division=0)
+worst = sorted((v["f1-score"], k) for k, v in report.items() if k.isdigit())[:5]
+print("weakest classes:", worst)
+```
+
+The test split is touched only once, at the very end. Look at images from the weakest classes: often they are species that look nearly identical.
+
+### Step 6: save and predict
+
+```
+from PIL import Image
+
+torch.save(model.state_dict(), "flowers_resnet18.pt")
+
+def predict(path, model, k=3):
+    model.eval()
+    x = eval_tfm(Image.open(path).convert("RGB")).unsqueeze(0).to(device)
+    with torch.no_grad():
+        probs = model(x).softmax(1)[0]
+    top = probs.topk(k)
+    return [(i.item(), round(p.item(), 3)) for p, i in zip(top.values, top.indices)]
+
+print(predict("my_flower.jpg", model))
+```
+
+Flowers102 labels are class indices 0 to 101. To show species names you would add a list of names; keep it in a small JSON file next to the model so the app and the model never get out of step.
+
+### Checklist for any vision project
+
+```diagram Project checklist
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 73 32 Stage
+text 382 32 Question to ask
+line 10 10 629 10
+text 73 66 Data
+text 382 66 Are splits free of near-duplicates and leakage?
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 73 100 Preprocessing
+text 382 100 Is prediction preprocessing exactly the same as evaluation preprocessing?
+line 10 78 629 78
+text 73 134 Augmentation
+text 382 134 Does every augmentation keep the label correct?
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 73 168 Model
+text 382 168 Did I start from pretrained weights?
+line 10 146 629 146
+text 73 202 Training
+text 382 202 Am I saving the best model by validation score?
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 73 236 Evaluation
+text 382 236 Did I check per-class metrics and look at mistakes?
+line 10 214 629 214
+text 73 270 Deployment
+text 382 270 Is the model in eval mode with the right device and class names?
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 135 10 135 282
+line 629 10 629 282
+```
+
+### Extensions
+
+1. Swap ResNet-18 for `mobilenet_v3_large` or `efficientnet_b0` and compare accuracy and training time.
+2. Unfreeze `layer3` as well with an even smaller learning rate and see whether validation improves.
+3. Build an image-similarity search: use the backbone with `fc = nn.Identity()`, store embeddings for the training images and return the 5 nearest images for a query.
+4. Wrap `predict` in a small Gradio or FastAPI app (covered in the deployment module) so others can upload photos.
+5. Replace Flowers102 with your own photos in an `ImageFolder` layout, for example three kinds of Indian street food.
+
+### Practice
+
+1. Why is the test set used only once at the end? Answer: so the reported score is an honest estimate, not tuned to the test images.
+2. What would you change first if training accuracy is 99 percent but validation is 60 percent? Hint: stronger augmentation, fewer trainable layers, more data.
+3. Modify `fit` to stop early if validation accuracy has not improved for 3 epochs.
+4. Add top-5 accuracy to the final evaluation.
+
+Q In the project, why is the best model chosen by validation accuracy and not by training accuracy? | Validation accuracy shows performance on unseen data, while training accuracy can be high from memorising | Training accuracy cannot be measured | Validation data is larger | It makes training faster | Selecting by validation score is a simple form of early stopping that guards against overfitting. | M
+Q Why is transfer learning especially useful for Flowers102's training split? | It has only about 10 images per class, too few to train a deep CNN from scratch | It has millions of images | Its images are grayscale | It has only two classes | Pretrained features let a model learn many classes from very few examples. | E
+Q What does label smoothing do in nn.CrossEntropyLoss? | Softens the hard 1.0 target slightly to discourage overconfident predictions | Blurs the input images | Removes wrong labels from the dataset | Doubles the learning rate | Targets become a little less than certain, which often improves generalisation. | H
+Q Training accuracy is 99 percent but validation accuracy is 60 percent. What is the most likely problem? | Overfitting | Underfitting | A wrong loss function name | The GPU is too slow | A large gap between training and validation means the model memorises training images. | E
+Q What does CosineAnnealingLR do during training? | Lowers the learning rate smoothly following a cosine curve | Raises the learning rate every step | Freezes the backbone | Randomly shuffles the labels | A gradually decreasing learning rate helps the model settle into a good minimum. | M

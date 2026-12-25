@@ -1,0 +1,1846 @@
+# aipy04 | Python data structures
+## Lists in depth
+A data structure is a way to hold many values together and work with them as one thing. In AI work you almost never deal with one number. You deal with thousands of marks, millions of words, or a batch of 32 images. Before NumPy and pandas, Python gives you four built-in data structures: the list, the tuple, the dictionary and the set. This module teaches all four in depth, because every bigger library is built on top of these ideas.
+
+A list is an ordered collection of values. "Ordered" means each value has a fixed position, called its index. The first index is 0, not 1.
+```
+marks = [72, 85, 91, 64]
+print(marks[0])     # 72
+print(marks[-1])    # 64   negative index counts from the end
+print(len(marks))   # 4
+```
+A list can hold any type, and even mixed types, but in real work you usually keep one type in one list. A list of numbers or a list of strings is easy to reason about. A list that mixes numbers, strings and None is a common source of bugs.
+
+### Creating lists
+There are several ways to make a list. Each one is useful in a different situation.
+```
+empty = []
+nums = list(range(5))        # [0, 1, 2, 3, 4]
+letters = list("abc")        # ['a', 'b', 'c']
+zeros = [0] * 4              # [0, 0, 0, 0]
+words = "deep learning is fun".split()
+print(words)                 # ['deep', 'learning', 'is', 'fun']
+```
+`list()` turns any iterable into a list. An iterable is anything you can loop over with `for`: a string, a range, a file, another list.
+
+### Slicing
+A slice takes a part of a list. The form is `items[start:stop:step]`. The start is included and the stop is left out. Any part can be skipped.
+```
+data = [10, 20, 30, 40, 50, 60]
+print(data[1:4])    # [20, 30, 40]
+print(data[:3])     # [10, 20, 30]   first three
+print(data[3:])     # [40, 50, 60]   from index 3 to the end
+print(data[::2])    # [10, 30, 50]   every second item
+print(data[::-1])   # [60, 50, 40, 30, 20, 10]   reversed copy
+```
+A slice always gives a new list. Changing the slice does not change the original. This matters later when we talk about copying.
+
+Slicing is used all the time in machine learning. A simple train and test split looks like this:
+```
+samples = list(range(100))
+split = int(0.8 * len(samples))
+train = samples[:split]
+test = samples[split:]
+print(len(train), len(test))   # 80 20
+```
+
+### Adding and removing items
+Lists can grow and shrink. This is what "mutable" means: the list object can be changed after it is made.
+```
+fruits = ["apple", "mango"]
+fruits.append("banana")          # add one item at the end
+fruits.extend(["kiwi", "guava"]) # add many items at the end
+fruits.insert(0, "litchi")       # add at a position
+print(fruits)
+#> ['litchi', 'apple', 'mango', 'banana', 'kiwi', 'guava']
+
+last = fruits.pop()       # removes and returns the last item
+print(last)               # guava
+first = fruits.pop(0)     # removes and returns index 0
+print(first)              # litchi
+fruits.remove("mango")    # removes the first matching value
+print(fruits)             # ['apple', 'banana', 'kiwi']
+del fruits[0]
+print(fruits)             # ['banana', 'kiwi']
+```
+`remove` raises a `ValueError` if the value is not in the list. Check with `in` first if you are not sure.
+
+### Searching and counting
+```
+scores = [3, 7, 3, 9, 3]
+print(7 in scores)        # True
+print(scores.count(3))    # 3
+print(scores.index(9))    # 3   position of the first 9
+print(min(scores), max(scores), sum(scores))   # 3 9 25
+```
+`in` on a list checks every item one by one. For a list of a million items that is slow. We will see in a later lesson that a set answers the same question almost instantly.
+
+### Looping over lists
+The Pythonic way to loop is directly over items. Use `enumerate` when you also need the index, and `zip` when you walk two lists side by side.
+```
+names = ["Asha", "Ravi", "Meena"]
+marks = [88, 74, 93]
+for i, name in enumerate(names, start=1):
+    print(i, name)
+#> 1 Asha
+#> 2 Ravi
+#> 3 Meena
+
+for name, m in zip(names, marks):
+    print(f"{name}: {m}")
+#> Asha: 88
+#> Ravi: 74
+#> Meena: 93
+```
+`zip` stops at the shortest list. If the lists have different lengths you lose data without any error. In Python 3.10 and later you can write `zip(a, b, strict=True)` to get an error instead. This is a good habit when pairing features with labels.
+
+### Common mistakes
+- `append` with a list adds the whole list as one item: `[1, 2].append([3, 4])` gives `[1, 2, [3, 4]]`. Use `extend` to add items one by one.
+- `sort()` and `append()` change the list and return `None`. Writing `nums = nums.sort()` sets `nums` to `None`.
+- Changing a list while looping over it skips items. Loop over a copy (`for x in items[:]`) or build a new list.
+- Index errors: the last valid index is `len(items) - 1`.
+
+### Where lists appear in AI work
+A list holds a batch of file paths, the loss value after every training epoch, the tokens of a sentence, or the predictions of a model before you convert them to a NumPy array. Keeping a list of losses and plotting it is the first thing most people do when training a model.
+```
+losses = []
+for epoch in range(5):
+    loss = 1.0 / (epoch + 1)     # pretend training step
+    losses.append(round(loss, 3))
+print(losses)   # [1.0, 0.5, 0.333, 0.25, 0.2]
+```
+
+### Practice
+1. Make a list of the squares of 1 to 10 using a loop and `append`. Hint: start with `sq = []`.
+2. From `data = list(range(20))`, take every third item starting at index 2. Solution: `data[2::3]` gives `[2, 5, 8, 11, 14, 17]`.
+3. Given `words = ["ai", "ml", "ai", "dl", "ai"]`, print how many times "ai" appears and the index of "dl". Solution: `words.count("ai")` is 3, `words.index("dl")` is 3.
+4. Write a loop that prints the name with the highest mark from two lists `names` and `marks`. Hint: track the best mark and best name while you use `zip`.
+5. Split a list of 50 numbers into a 70 percent part and a 30 percent part. Solution: `cut = int(0.7 * 50)` gives 35, then `a = nums[:cut]`, `b = nums[cut:]`.
+
+Q What does `[10, 20, 30, 40][1:3]` return? | [20, 30] | [10, 20, 30] | [20, 30, 40] | [10, 20] | The start index 1 is included and the stop index 3 is left out. | E
+Q What is the value of `x` after `x = [3, 1, 2]; x = x.sort()`? | None | [1, 2, 3] | [3, 1, 2] | An error is raised | sort() changes the list in place and returns None, so x is set to None. | M
+Q Which call adds the items 3 and 4 one by one to the list `a`? | a.extend([3, 4]) | a.append([3, 4]) | a.insert([3, 4]) | a.add(3, 4) | extend adds each item of the iterable, while append adds the whole list as one item. | E
+Q What does `zip([1, 2, 3], ["a", "b"])` produce when turned into a list? | [(1, 'a'), (2, 'b')] | [(1, 'a'), (2, 'b'), (3, None)] | A ValueError | [1, 'a', 2, 'b'] | zip stops at the shortest iterable, so the 3 is silently dropped. | M
+Q Which expression gives a reversed copy of the list `nums`? | nums[::-1] | nums.reverse() | nums[-1] | nums[-1:0] | A step of -1 walks backwards and a slice always returns a new list. reverse() changes in place and returns None. | E
+
+## Tuples and unpacking
+A tuple is an ordered collection like a list, but it cannot be changed after it is made. We call this "immutable". You write a tuple with round brackets, or simply with commas.
+```
+point = (3, 4)
+rgb = 255, 128, 0          # brackets are optional
+print(point[0])            # 3
+print(len(rgb))            # 3
+single = (5,)              # a one-item tuple needs a comma
+not_tuple = (5)            # this is just the number 5
+print(type(single), type(not_tuple))
+#> <class 'tuple'> <class 'int'>
+```
+If you try to change a tuple, Python raises an error.
+```
+point = (3, 4)
+point[0] = 10
+#> TypeError: 'tuple' object does not support item assignment
+```
+
+### Why use a tuple at all
+If a list can do everything a tuple can, why do tuples exist? There are three good reasons.
+- Safety: a tuple says "this group of values belongs together and should not change". A pair of latitude and longitude, or an image shape like (224, 224, 3), is a fixed record.
+- Hashable: because a tuple of numbers or strings cannot change, Python can use it as a dictionary key or a set item. A list cannot be used this way.
+- Return many values: a function returns several values as a tuple.
+
+The word "hashable" will come up again. A hashable object has a hash value that never changes during its life. Dictionaries and sets use that hash to find items fast. Numbers, strings and tuples of hashable items are hashable. Lists, dicts and sets are not.
+```
+distances = {}
+distances[("Delhi", "Jaipur")] = 280
+print(distances[("Delhi", "Jaipur")])   # 280
+#> distances[["Delhi", "Jaipur"]] = 280  -> TypeError: unhashable type: 'list'
+```
+
+### Unpacking
+Unpacking means putting the items of a tuple (or any iterable) into separate names in one line.
+```
+point = (3, 4)
+x, y = point
+print(x, y)          # 3 4
+
+#> swapping two variables without a temporary one
+a, b = 1, 2
+a, b = b, a
+print(a, b)          # 2 1
+```
+The number of names must match the number of items, or you get a `ValueError`. A star collects "the rest" into a list.
+```
+first, *middle, last = [1, 2, 3, 4, 5]
+print(first)    # 1
+print(middle)   # [2, 3, 4]
+print(last)     # 5
+
+head, *_ = "id,name,age".split(",")
+print(head)     # id
+```
+The name `_` is a convention that means "I do not need this value".
+
+### Returning many values from a function
+```
+def stats(values):
+    n = len(values)
+    mean = sum(values) / n
+    return min(values), max(values), mean
+
+low, high, avg = stats([4, 8, 6])
+print(low, high, avg)   # 4 8 6.0
+```
+The function really returns one tuple `(4, 8, 6.0)`, and the caller unpacks it. In PyTorch and scikit-learn you see this pattern everywhere: `X_train, X_test, y_train, y_test = train_test_split(X, y)` is tuple unpacking of four returned values.
+
+### Tuple methods
+Tuples have only two methods, because they cannot change.
+```
+t = (1, 2, 2, 3, 2)
+print(t.count(2))   # 3
+print(t.index(3))   # 3
+```
+
+### A tuple holding a list
+Immutability is shallow. The tuple cannot change which objects it holds, but if one of those objects is a list, the list itself can still change.
+```
+t = (1, [2, 3])
+t[1].append(4)
+print(t)          # (1, [2, 3, 4])
+```
+Such a tuple is not hashable, because its contents can change. `hash(t)` would raise `TypeError`.
+
+### Common mistakes
+- Forgetting the comma in a one-item tuple: `(5)` is an int.
+- Expecting `tuple.append` to exist. Convert to a list, change it, and convert back if you must.
+- Unpacking the wrong number of items: `a, b = (1, 2, 3)` raises `ValueError: too many values to unpack`.
+
+### Where tuples appear in AI work
+Array shapes in NumPy and PyTorch are tuples: `x.shape` gives something like `(32, 3, 224, 224)`. Image sizes, `(height, width)` pairs, and the `(features, label)` pairs that a dataset returns are tuples. When you loop over a PyTorch DataLoader you write `for images, labels in loader:` which is unpacking a tuple on every step.
+```
+dataset = [((0.1, 0.5), 0), ((0.9, 0.2), 1)]
+for features, label in dataset:
+    print(features, "->", label)
+#> (0.1, 0.5) -> 0
+#> (0.9, 0.2) -> 1
+```
+
+### Practice
+1. Write a function `min_max(nums)` that returns the smallest and largest number as a tuple, then unpack the result. Hint: `return min(nums), max(nums)`.
+2. Swap the values of `p = 10` and `q = 20` in one line. Solution: `p, q = q, p`.
+3. From `row = ["S101", "Asha", 88, 92, 79]`, unpack the id, the name and the rest of the marks into a list. Solution: `sid, name, *marks = row`.
+4. Use a tuple `(row, col)` as a dictionary key to store the value 7 at grid position (2, 3). Solution: `grid = {}; grid[(2, 3)] = 7`.
+
+Q How do you write a tuple holding only the number 5? | (5,) | (5) | [5] | tuple 5 | Without the comma the brackets are just grouping, so (5) is the int 5. | E
+Q Why can a tuple be a dictionary key while a list cannot? | A tuple of hashable items cannot change, so its hash stays the same | Tuples are faster to print | Lists are always longer than tuples | Dictionary keys must be numbers | Dict keys must be hashable. A list can change, so Python refuses to hash it. | M
+Q After `first, *rest = [1, 2, 3]`, what is `rest`? | [2, 3] | (2, 3) | 2 | [1, 2, 3] | The starred name collects the remaining items into a list. | E
+Q What happens with `t = (1, [2]); t[1].append(3)`? | t becomes (1, [2, 3]) | TypeError because tuples are immutable | t becomes (1, [2], 3) | Nothing changes | The tuple still holds the same list object, and that list itself can change. | H
+Q What does `a, b = (1, 2, 3)` do? | Raises ValueError | Sets a to 1 and b to 2 | Sets a to 1 and b to (2, 3) | Sets b to 3 | The number of names must match the number of items unless a starred name is used. | M
+
+## Dictionaries in depth
+A dictionary (dict) stores pairs of a key and a value. You look up a value by its key, not by a position. Think of a real dictionary: you look up a word (the key) and read its meaning (the value).
+```
+student = {"name": "Asha", "age": 17, "city": "Pune"}
+print(student["name"])     # Asha
+student["age"] = 18        # change a value
+student["marks"] = 91      # add a new pair
+print(student)
+#> {'name': 'Asha', 'age': 18, 'city': 'Pune', 'marks': 91}
+print(len(student))        # 4
+```
+Keys must be hashable (strings, numbers, tuples). Values can be anything, including other lists and dicts. Since Python 3.7 a dict keeps the order in which keys were inserted, so printing it shows keys in the order you added them.
+
+### Reading safely with get
+If you read a key that does not exist with square brackets, Python raises a `KeyError`. Use `get` when a key may be missing.
+```
+config = {"lr": 0.01, "epochs": 10}
+print(config.get("batch_size"))        # None
+print(config.get("batch_size", 32))    # 32   default value
+print("lr" in config)                  # True  'in' checks keys, not values
+#> config["batch_size"]  -> KeyError: 'batch_size'
+```
+`setdefault` reads a key and, if it is missing, also stores the default.
+```
+counts = {}
+counts.setdefault("ai", 0)
+counts["ai"] += 1
+print(counts)   # {'ai': 1}
+```
+
+### Looping over a dictionary
+Looping over a dict gives its keys. Use `items()` to get key and value together; this is the form you will use most.
+```
+prices = {"pen": 10, "book": 120, "bag": 650}
+for item in prices:
+    print(item)              # pen, book, bag (one per line)
+
+for item, price in prices.items():
+    print(f"{item}: Rs {price}")
+#> pen: Rs 10
+#> book: Rs 120
+#> bag: Rs 650
+
+print(list(prices.keys()))     # ['pen', 'book', 'bag']
+print(list(prices.values()))   # [10, 120, 650]
+print(sum(prices.values()))    # 780
+```
+`keys()`, `values()` and `items()` return "views". A view is a live window into the dict: if the dict changes, the view shows the change. Wrap it in `list()` when you need a fixed list.
+
+### Updating, merging and removing
+```
+base = {"lr": 0.01, "epochs": 10}
+extra = {"epochs": 20, "dropout": 0.3}
+
+merged = base | extra            # Python 3.9+: new dict, right side wins
+print(merged)   # {'lr': 0.01, 'epochs': 20, 'dropout': 0.3}
+
+base.update(extra)               # changes base in place
+print(base == merged)            # True
+
+lr = base.pop("lr")              # remove and return a value
+print(lr, base)                  # 0.01 {'epochs': 20, 'dropout': 0.3}
+del base["dropout"]
+print(base)                      # {'epochs': 20}
+```
+When two dicts share a key, the value from the right side wins. This is exactly how experiment tools combine a default config with your overrides.
+
+### Building a dict from two lists
+```
+words = ["cat", "dog", "fish"]
+ids = [0, 1, 2]
+vocab = dict(zip(words, ids))
+print(vocab)                 # {'cat': 0, 'dog': 1, 'fish': 2}
+reverse = {v: k for k, v in vocab.items()}
+print(reverse[1])            # dog
+```
+This pair of mappings, word to id and id to word, is the heart of every text tokenizer. A model works with numbers, so text is turned into ids on the way in and ids back into text on the way out.
+
+### Counting with a dict
+Counting how many times each thing appears is one of the most common tasks in data work.
+```
+text = "the cat and the dog and the bird"
+freq = {}
+for word in text.split():
+    freq[word] = freq.get(word, 0) + 1
+print(freq)
+#> {'the': 3, 'cat': 1, 'and': 2, 'dog': 1, 'bird': 1}
+```
+`freq.get(word, 0)` gives 0 the first time a word is seen, so we never hit a `KeyError`. Later in this module `Counter` does the same in one line.
+
+### Common mistakes
+- Using a list as a key: `{[1, 2]: "x"}` raises `TypeError: unhashable type: 'list'`. Use a tuple.
+- Thinking `in` checks values: `"Rs 10" in prices` checks keys only. Use `in prices.values()` for values.
+- Changing the size of a dict while looping over it raises `RuntimeError: dictionary changed size during iteration`. Loop over `list(d.keys())` if you must delete.
+- Keys are case sensitive: `"Name"` and `"name"` are different keys.
+
+### Where dicts appear in AI work
+Model configs and hyperparameters, a vocabulary mapping words to ids, label names (`{0: "cat", 1: "dog"}`), a PyTorch `state_dict` that maps each layer name to its weights, and the JSON responses of every web API are all dictionaries. The Hugging Face tokenizer returns a dict with keys such as `input_ids` and `attention_mask`.
+
+### Practice
+1. Make a dict of five states and their capitals, then print each pair with `items()`.
+2. Given `d = {"a": 1}`, read key "b" safely with a default of 0. Solution: `d.get("b", 0)`.
+3. Merge `defaults = {"lr": 0.1, "epochs": 5}` with `user = {"lr": 0.01}` so the user value wins. Solution: `defaults | user` gives `{'lr': 0.01, 'epochs': 5}`.
+4. Count the letters in "banana" with a plain dict and `get`. Solution: `{'b': 1, 'a': 3, 'n': 2}`.
+5. Invert `labels = {0: "cat", 1: "dog"}` so names map to numbers. Solution: `{v: k for k, v in labels.items()}`.
+
+Q What does `{"a": 1}.get("b", 5)` return? | 5 | None | KeyError | 1 | get returns the default when the key is missing. | E
+Q In `d = {"x": 1}`, what does `1 in d` check? | Whether 1 is a key | Whether 1 is a value | Whether 1 is a key or a value | It raises an error | The in operator on a dict checks only the keys. | M
+Q What is the result of merging `{"a": 1, "b": 2}` with `{"b": 3}` using the merge operator? | {'a': 1, 'b': 3} | {'a': 1, 'b': 2} | {'a': 1, 'b': 2, 'b': 3} | TypeError | The merge operator makes a new dict and the right side wins for shared keys. | M
+Q Which of these can be a dictionary key? | ("Delhi", 2024) | ["Delhi", 2024] | {"city": "Delhi"} | {1, 2} | Only hashable objects can be keys. A tuple of a string and an int is hashable. | E
+Q What does `dict(zip(["a", "b"], [1, 2]))` give? | {'a': 1, 'b': 2} | [('a', 1), ('b', 2)] | {'a': 'b', 1: 2} | {1: 'a', 2: 'b'} | zip pairs the items and dict turns each pair into a key and a value. | E
+
+## Sets
+A set is an unordered collection of unique values. "Unique" means a value appears at most once. "Unordered" means there is no index; you cannot write `s[0]`.
+```
+tags = {"python", "ai", "python", "ml"}
+print(tags)        # {'ml', 'ai', 'python'}  order may differ on your machine
+print(len(tags))   # 3   the duplicate is gone
+empty = set()      # NOT {} -- that is an empty dict
+```
+The order of a set when printed is not guaranteed. Never write code that depends on it.
+
+### Removing duplicates
+The fastest way to remove duplicates from a list is to turn it into a set.
+```
+labels = ["cat", "dog", "cat", "bird", "dog"]
+unique = set(labels)
+print(len(unique))           # 3
+print(sorted(unique))        # ['bird', 'cat', 'dog']
+```
+If you need to keep the first-seen order, use a dict, because dict keys are unique and keep insertion order:
+```
+ordered_unique = list(dict.fromkeys(labels))
+print(ordered_unique)        # ['cat', 'dog', 'bird']
+```
+
+### Adding and removing
+```
+s = {1, 2}
+s.add(3)            # {1, 2, 3}
+s.update([4, 5])    # {1, 2, 3, 4, 5}
+s.remove(5)         # KeyError if missing
+s.discard(99)       # no error if missing
+print(s)            # {1, 2, 3, 4}
+```
+
+### Fast membership test
+Checking `x in some_set` is very fast even for millions of items, because a set uses hashing, just like dict keys. The same check on a list must look at every item. We measure this difference later in the module.
+```
+stop_words = {"the", "is", "a", "and", "of"}
+sentence = "the model is a neural network"
+kept = [w for w in sentence.split() if w not in stop_words]
+print(kept)     # ['model', 'neural', 'network']
+```
+Stop words are very common words that carry little meaning. Removing them was a standard step in older text pipelines, and a set is the right container for them.
+
+### Set operations
+Sets support the operations you learned in school maths.
+```
+a = {"python", "sql", "ml"}
+b = {"ml", "dl", "python"}
+print(a | b)    # union: in a or b        {'python', 'sql', 'ml', 'dl'}
+print(a & b)    # intersection: in both   {'python', 'ml'}
+print(a - b)    # difference: in a not b  {'sql'}
+print(a ^ b)    # symmetric difference    {'sql', 'dl'}
+print({"ml"} <= a)   # subset test        True
+```
+```diagram Set operations at a glance
+size 190
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 62 32 Operator
+text 219 32 Method
+text 389 32 Meaning
+text 541 32 Result for a, b above
+line 10 10 627 10
+text 62 66 a pipe b
+text 219 66 a.union(b)
+text 389 66 in either set
+text 541 66 python, sql, ml, dl
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 62 100 a & b
+text 219 100 a.intersection(b)
+text 389 100 in both sets
+text 541 100 python, ml
+line 10 78 627 78
+text 62 134 a - b
+text 219 134 a.difference(b)
+text 389 134 in a but not b
+text 541 134 sql
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 62 168 a ^ b
+text 219 168 a.symmetric_difference(b)
+text 389 168 in exactly one
+text 541 168 sql, dl
+line 10 146 627 146
+line 10 180 627 180
+line 10 10 10 180
+line 114 10 114 180
+line 323 10 323 180
+line 455 10 455 180
+line 627 10 627 180
+```
+
+### A real use: checking data leakage
+Data leakage means test data sneaks into training data, so your model looks better than it is. A quick set check finds it.
+```
+train_ids = {101, 102, 103, 104}
+test_ids = {104, 105, 106}
+overlap = train_ids & test_ids
+print(overlap)   # {104}
+if overlap:
+    print("Warning: these ids are in both splits:", overlap)
+```
+
+### Frozenset
+A `frozenset` is a set that cannot change. Because it is immutable it is hashable, so it can be a dict key or live inside another set.
+```
+pair = frozenset({"bread", "butter"})
+basket_counts = {pair: 42}
+print(basket_counts[frozenset({"butter", "bread"})])   # 42  order does not matter
+```
+
+### Common mistakes
+- `{}` creates an empty dict, not a set. Use `set()`.
+- Sets can only hold hashable items: `{[1, 2]}` raises `TypeError`.
+- Expecting a fixed order. Use `sorted(s)` when you need one.
+- `set("hello")` gives the letters `{'h', 'e', 'l', 'o'}`, not one string. Use `{"hello"}` for a set with one word.
+
+### Where sets appear in AI work
+Finding unique labels or classes, the vocabulary of a corpus (all distinct words), removing duplicate records before training, checking overlap between train and test splits, and comparing the set of predicted tags with the set of true tags (as in the Jaccard score).
+```
+true_tags = {"sports", "cricket", "india"}
+pred_tags = {"cricket", "india", "politics"}
+jaccard = len(true_tags & pred_tags) / len(true_tags | pred_tags)
+print(round(jaccard, 2))   # 0.5
+```
+
+### Practice
+1. Find the unique words in "to be or not to be". Solution: `set("to be or not to be".split())` has 4 words.
+2. Given two lists of student ids, print the ids that appear in both. Hint: convert both to sets and use `&`.
+3. Remove duplicates from `[3, 1, 3, 2, 1]` while keeping the first-seen order. Solution: `list(dict.fromkeys(...))` gives `[3, 1, 2]`.
+4. Compute the Jaccard similarity of the letter sets of "night" and "thing". Solution: both have the same five letters, so the answer is 1.0.
+
+Q What does `{}` create? | An empty dict | An empty set | An empty tuple | A syntax error | Curly braces with nothing inside make a dict. Use set() for an empty set. | E
+Q What is `{1, 2, 3} & {2, 3, 4}`? | {2, 3} | {1, 2, 3, 4} | {1, 4} | {1} | The & operator gives the intersection, the items in both sets. | E
+Q Which set method does not raise an error when the item is missing? | discard | remove | pop | delete | discard quietly does nothing if the item is absent, while remove raises KeyError. | M
+Q Why is `x in big_set` usually faster than `x in big_list`? | A set uses hashing to jump to the item instead of scanning | Sets are sorted | Sets store fewer bytes per item | Lists are checked from the end | Hash lookup takes about the same time whatever the size, while a list is scanned item by item. | M
+Q Which structure can be used as a key in a dict? | frozenset({1, 2}) | set({1, 2}) | [1, 2] | {1: 2} | A frozenset is immutable and therefore hashable. | H
+
+## Mutability, references and copying
+This lesson explains the bug that surprises almost every Python beginner, and many experienced people too. Read it slowly. Once you understand it, a whole class of mysterious bugs in data code disappears.
+
+### Names point to objects
+In Python a variable is not a box that holds a value. It is a name tag tied to an object in memory. The assignment `b = a` does not copy anything. It ties a second name tag to the same object.
+```
+a = [1, 2, 3]
+b = a            # b is another name for the SAME list
+b.append(4)
+print(a)         # [1, 2, 3, 4]   a changed too!
+print(a is b)    # True  same object
+print(id(a) == id(b))   # True
+```
+`is` checks whether two names point to the very same object. `==` checks whether two objects have equal values. Two different lists can be equal without being the same object.
+```
+x = [1, 2]
+y = [1, 2]
+print(x == y)    # True   equal values
+print(x is y)    # False  two separate objects
+```
+```diagram Two names, one list object
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 a = [1, 2, 3]
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 48 b = a
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 48 b.append(4)
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 a and b both show
+text 564 59 [1, 2, 3, 4]
+line 468 43 496 43 thick arrow
+```
+
+### Mutable and immutable types
+A mutable object can be changed in place. An immutable object cannot; any "change" makes a new object.
+```diagram Mutable and immutable built-in types
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 89 32 Type
+text 232 32 Mutable?
+text 380 32 Hashable?
+text 545 32 Example
+line 10 10 628 10
+text 89 66 int, float, bool
+text 232 66 no
+text 380 66 yes
+text 545 66 42, 3.14, True
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 89 100 str
+text 232 100 no
+text 380 100 yes
+text 545 100 "ai"
+line 10 78 628 78
+text 89 134 tuple
+text 232 134 no
+text 380 134 yes if items are
+text 545 134 (224, 224)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 89 168 list
+text 232 168 yes
+text 380 168 no
+text 545 168 [1, 2]
+line 10 146 628 146
+text 89 202 dict
+text 232 202 yes
+text 380 202 no
+text 545 202 {"lr": 0.1}
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 89 236 set
+text 232 236 yes
+text 380 236 no
+text 545 236 {1, 2}
+line 10 214 628 214
+text 89 270 frozenset
+text 232 270 no
+text 380 270 yes
+text 545 270 frozenset({1, 2})
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 167 10 167 282
+line 297 10 297 282
+line 462 10 462 282
+line 628 10 628 282
+```
+With immutable types the name-tag idea never hurts you, because nobody can change the shared object.
+```
+s = "ai"
+t = s
+t = t + "ml"     # makes a NEW string and moves the tag t
+print(s, t)      # ai aiml
+```
+With mutable types, any change through one name is visible through every other name.
+
+### Functions receive references
+When you pass a list to a function, the function gets a reference to the same list. If the function changes it, the caller sees the change.
+```
+def add_bias(features):
+    features.append(1.0)     # changes the caller's list
+    return features
+
+row = [0.5, 0.2]
+out = add_bias(row)
+print(row)    # [0.5, 0.2, 1.0]   the original changed
+```
+This can be useful but is often a surprise. A safer function makes its own copy, or builds a new list:
+```
+def add_bias_safe(features):
+    return features + [1.0]  # + builds a new list
+
+row = [0.5, 0.2]
+out = add_bias_safe(row)
+print(row, out)   # [0.5, 0.2] [0.5, 0.2, 1.0]
+```
+
+### The mutable default argument trap
+A default value is created once, when the function is defined, not every time it is called. A mutable default is therefore shared across calls.
+```
+def log_bad(msg, history=[]):
+    history.append(msg)
+    return history
+
+print(log_bad("a"))   # ['a']
+print(log_bad("b"))   # ['a', 'b']   the old 'a' is still there!
+
+def log_good(msg, history=None):
+    if history is None:
+        history = []          # a fresh list on every call
+    history.append(msg)
+    return history
+
+print(log_good("a"))  # ['a']
+print(log_good("b"))  # ['b']
+```
+Always use `None` as the default for a list or dict parameter, then create the real object inside.
+
+### Shallow copy
+A shallow copy makes a new outer container, but the items inside are the same objects as before. There are several ways to make one.
+```
+a = [1, 2, 3]
+b = a.copy()       # or list(a) or a[:]
+b.append(4)
+print(a, b)        # [1, 2, 3] [1, 2, 3, 4]   a is safe
+
+d = {"lr": 0.1}
+e = d.copy()       # or dict(d)
+e["lr"] = 0.5
+print(d)           # {'lr': 0.1}
+```
+For a flat list of numbers or strings, a shallow copy is all you need.
+
+### When a shallow copy is not enough
+If the list holds other lists (nested data), a shallow copy shares the inner lists.
+```
+grid = [[0, 0], [0, 0]]
+shallow = grid.copy()
+shallow[0][0] = 9
+print(grid)        # [[9, 0], [0, 0]]   the inner list is shared!
+```
+The outer list is new, but `shallow[0]` and `grid[0]` are the same inner list.
+
+### Deep copy
+`copy.deepcopy` copies the container and everything inside it, all the way down.
+```
+import copy
+
+grid = [[0, 0], [0, 0]]
+deep = copy.deepcopy(grid)
+deep[0][0] = 9
+print(grid)        # [[0, 0], [0, 0]]   untouched
+print(deep)        # [[9, 0], [0, 0]]
+```
+```diagram Assignment, shallow copy and deep copy
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 84 32 Action
+text 233 32 New outer object?
+text 384 32 New inner objects?
+text 545 32 Safe for nested data?
+line 10 10 628 10
+text 84 66 b = a
+text 233 66 no
+text 384 66 no
+text 545 66 no
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 84 100 a.copy(), list(a), a[:]
+text 233 100 yes
+text 384 100 no
+text 545 100 no
+line 10 78 628 78
+text 84 134 copy.deepcopy(a)
+text 233 134 yes
+text 384 134 yes
+text 545 134 yes
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 158 10 158 146
+line 307 10 307 146
+line 461 10 461 146
+line 628 10 628 146
+```
+Deep copies cost more time and memory, so use them only when you really have nested mutable data and need independence.
+
+### The list multiplication trap
+`[[0] * 3] * 3` looks like a 3 by 3 grid, but the outer `* 3` repeats the same inner list three times.
+```
+bad = [[0] * 3] * 3
+bad[0][0] = 1
+print(bad)         # [[1, 0, 0], [1, 0, 0], [1, 0, 0]]
+
+good = [[0] * 3 for _ in range(3)]
+good[0][0] = 1
+print(good)        # [[1, 0, 0], [0, 0, 0], [0, 0, 0]]
+```
+The comprehension in `good` runs `[0] * 3` three separate times, giving three separate inner lists. `[0] * 3` on its own is fine, because ints are immutable.
+
+### Common mistakes
+- Writing `b = a` and expecting a copy.
+- Using `[]` or `{}` as a default argument.
+- Using `.copy()` on nested data and expecting the inner lists to be separate.
+- Using `is` to compare values. Use `is` only for `None` (`if x is None`), and `==` for values.
+
+### Where this matters in AI work
+A config dict passed to several experiments, if changed in one, silently changes the others; copy it first with `copy.deepcopy(config)`. In PyTorch, saving the "best weights so far" with `best = model.state_dict()` keeps a reference to tensors that keep changing during training; people use `copy.deepcopy(model.state_dict())` to freeze a real snapshot. NumPy has the same idea: a slice of an array is a "view" that shares memory, and `arr.copy()` makes an independent array. You will meet this again in the NumPy module.
+```
+import copy
+
+base_config = {"model": "mlp", "layers": [64, 32]}
+exp1 = copy.deepcopy(base_config)
+exp1["layers"].append(16)
+print(base_config["layers"])   # [64, 32]   still clean
+```
+
+### Practice
+1. Predict the output: `a = [1]; b = a; b += [2]; print(a)`. Solution: `[1, 2]`, because `+=` on a list changes it in place.
+2. Predict the output: `a = (1,); b = a; b += (2,); print(a)`. Solution: `(1,)`, because tuples are immutable and `+=` makes a new tuple for `b`.
+3. Fix `def add(x, seen=[])` so each call starts with an empty list. Hint: use `None`.
+4. Build a 4 by 4 grid of zeros where changing one cell changes only that cell. Solution: `[[0] * 4 for _ in range(4)]`.
+5. Make a copy of `cfg = {"opt": {"lr": 0.1}}` where changing the inner lr does not touch `cfg`. Solution: `copy.deepcopy(cfg)`.
+
+Q After `a = [1, 2]; b = a; b.append(3)`, what is `a`? | [1, 2, 3] | [1, 2] | [3] | An error | b = a makes a second name for the same list, so the change shows through a. | E
+Q What does `x is y` check? | Whether both names point to the same object | Whether the values are equal | Whether both are lists | Whether both are immutable | is compares identity. Use == to compare values. | M
+Q What is printed by `g = [[0] * 2] * 2; g[0][0] = 5; print(g)`? | [[5, 0], [5, 0]] | [[5, 0], [0, 0]] | [[5, 5], [0, 0]] | [[0, 0], [0, 0]] | The outer * 2 repeats the same inner list, so both rows change. | H
+Q Why is `def f(items=[])` risky? | The default list is created once and shared by every call | Lists cannot be default values | It makes the function slower | Python resets it to None each call | Defaults are evaluated once at definition time, so changes carry over between calls. | M
+Q Which copy keeps nested inner lists independent of the original? | copy.deepcopy(a) | a.copy() | list(a) | a[:] | Only a deep copy makes new copies of the inner objects as well. | M
+
+## Comprehensions
+A comprehension is a short way to build a list, dict or set from another iterable in a single expression. It replaces the common pattern "make an empty list, loop, append".
+```
+squares = []
+for n in range(6):
+    squares.append(n * n)
+
+squares = [n * n for n in range(6)]   # the same in one line
+print(squares)    # [0, 1, 4, 9, 16, 25]
+```
+Read a comprehension from the left: "n times n, for each n in range 6". It is usually faster than the loop with append, and once you are used to it, easier to read.
+
+### Filtering with if
+Put an `if` at the end to keep only some items.
+```
+nums = [5, -2, 8, -7, 0, 3]
+positives = [n for n in nums if n > 0]
+print(positives)   # [5, 8, 3]
+
+words = ["AI", "is", "transforming", "every", "field"]
+long_words = [w.lower() for w in words if len(w) > 3]
+print(long_words)  # ['transforming', 'every', 'field']
+```
+
+### Choosing a value with if-else
+To transform every item in one of two ways, use the conditional expression `a if condition else b` at the front. This is different from the filter at the end.
+```
+scores = [0.91, 0.42, 0.67, 0.13]
+labels = [1 if s >= 0.5 else 0 for s in scores]
+print(labels)      # [1, 0, 1, 0]
+```
+```diagram Filter versus choose in a comprehension
+size 122
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 119 32 Form
+text 359 32 What it does
+text 559 32 Length of result
+line 10 10 628 10
+text 119 66 [x for x in data if cond]
+text 359 66 keeps only items where cond is True
+text 559 66 can be shorter
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 119 100 [a if cond else b for x in data]
+text 359 100 picks a or b for every item
+text 559 100 same as data
+line 10 78 628 78
+line 10 112 628 112
+line 10 10 10 112
+line 227 10 227 112
+line 490 10 490 112
+line 628 10 628 112
+```
+Turning model probabilities into class labels with a threshold, as above, is exactly what happens at the end of a binary classifier.
+
+### Dict comprehensions
+Use `{key: value for ...}` to build a dict.
+```
+words = ["cat", "elephant", "dog"]
+lengths = {w: len(w) for w in words}
+print(lengths)     # {'cat': 3, 'elephant': 8, 'dog': 3}
+
+word_to_id = {w: i for i, w in enumerate(sorted(set(words)))}
+print(word_to_id)  # {'cat': 0, 'dog': 1, 'elephant': 2}
+
+prices = {"pen": 10, "book": 120, "bag": 650}
+costly = {k: v for k, v in prices.items() if v > 100}
+print(costly)      # {'book': 120, 'bag': 650}
+```
+
+### Set comprehensions
+Use `{expression for ...}` without a colon to build a set.
+```
+emails = ["a@gmail.com", "b@yahoo.com", "c@gmail.com"]
+domains = {e.split("@")[1] for e in emails}
+print(sorted(domains))   # ['gmail.com', 'yahoo.com']
+```
+
+### Nested comprehensions
+You can use two `for` parts. They run in the same order as nested loops written normally: the first `for` is the outer loop.
+```
+matrix = [[1, 2, 3], [4, 5, 6]]
+flat = [x for row in matrix for x in row]
+print(flat)        # [1, 2, 3, 4, 5, 6]
+
+transposed = [[row[i] for row in matrix] for i in range(3)]
+print(transposed)  # [[1, 4], [2, 5], [3, 6]]
+
+pairs = [(a, b) for a in "xy" for b in [1, 2]]
+print(pairs)       # [('x', 1), ('x', 2), ('y', 1), ('y', 2)]
+```
+If a comprehension needs more than two `for` parts or a long condition, write a normal loop. Clear code beats clever code.
+
+### Generator expressions
+Replace the square brackets with round ones and you get a generator expression. It does not build the whole list in memory; it produces one item at a time when asked. This is ideal when you only need to pass the values to a function such as `sum`, `max` or `any`.
+```
+total = sum(n * n for n in range(1_000_000))
+print(total)       # 333332833333500000
+
+has_negative = any(x < 0 for x in [3, 5, -1, 8])
+print(has_negative)   # True
+```
+`sum([...])` would first build a list of a million numbers. `sum(...)` with a generator never holds more than one at a time. In AI work, data loaders and streaming datasets use the same "one at a time" idea to handle data far bigger than memory.
+
+### Common mistakes
+- Putting the if-else at the end: `[x for x in data if x > 0 else 0]` is a SyntaxError. The if-else form goes at the front.
+- Using a comprehension only for side effects, such as `[print(x) for x in data]`. It builds a useless list of `None`. Use a normal loop.
+- Reading the nested order backwards. Write the loops out normally first if unsure.
+- Trying to reuse a generator: once it is used up, it is empty.
+```
+g = (n for n in range(3))
+print(list(g))   # [0, 1, 2]
+print(list(g))   # []   already used up
+```
+
+### Where comprehensions appear in AI work
+Cleaning a list of texts (`[t.strip().lower() for t in texts]`), building vocabularies, converting probabilities to labels, picking file paths with a given extension, and computing accuracy:
+```
+y_true = [1, 0, 1, 1, 0]
+y_pred = [1, 0, 0, 1, 1]
+accuracy = sum(t == p for t, p in zip(y_true, y_pred)) / len(y_true)
+print(accuracy)    # 0.6
+```
+Here `t == p` gives True or False, and `sum` counts True as 1.
+
+### Practice
+1. Build a list of the even numbers from 1 to 30 with a comprehension. Solution: `[n for n in range(1, 31) if n % 2 == 0]`.
+2. Turn `temps_c = [0, 25, 40]` into Fahrenheit. Solution: `[c * 9 / 5 + 32 for c in temps_c]` gives `[32.0, 77.0, 104.0]`.
+3. Build a dict mapping each word in "one two three" to its first letter. Solution: `{w: w[0] for w in "one two three".split()}`.
+4. Replace every negative number in a list with 0, keeping the length the same. Solution: `[x if x > 0 else 0 for x in data]` (this is the ReLU function used in neural networks).
+5. Count how many words in a sentence have more than 4 letters using `sum` and a generator. Solution: `sum(1 for w in s.split() if len(w) > 4)`.
+
+Q What does `[n * 2 for n in range(4) if n % 2 == 0]` return? | [0, 4] | [0, 2, 4, 6] | [2, 6] | [0, 4, 8] | Only n = 0 and n = 2 pass the filter, giving 0 and 4. | M
+Q Which comprehension is valid Python? | [1 if x > 0 else 0 for x in d] | [x for x in d if x > 0 else 0] | [for x in d: x] | [x for x in d else 0] | The if-else choice must come before the for. A filter with only if goes at the end. | M
+Q What does `{w: len(w) for w in ["ab", "c"]}` produce? | {'ab': 2, 'c': 1} | [2, 1] | {2, 1} | {'ab', 'c'} | A comprehension with key: value inside braces builds a dict. | E
+Q What is the main benefit of `sum(x * x for x in data)` over `sum([x * x for x in data])`? | It does not build a full list in memory | It gives a more accurate answer | It sorts the data first | It runs in parallel | A generator expression produces values one at a time. | M
+Q What does `[x for row in [[1, 2], [3]] for x in row]` give? | [1, 2, 3] | [[1, 2], [3]] | [1, 3] | [row, row] | The first for is the outer loop over rows, the second loops over items in each row. | M
+
+## Sorting with key
+Sorting puts items in order. Python has two tools for it, and the difference between them matters.
+- `sorted(iterable)` returns a new sorted list and leaves the original alone. It works on any iterable: lists, tuples, sets, dict keys, strings.
+- `list.sort()` sorts a list in place and returns `None`. It exists only for lists.
+```
+marks = [72, 91, 64, 85]
+print(sorted(marks))     # [64, 72, 85, 91]
+print(marks)             # [72, 91, 64, 85]   unchanged
+
+marks.sort()
+print(marks)             # [64, 72, 85, 91]   changed in place
+
+print(sorted(marks, reverse=True))   # [91, 85, 72, 64]
+print(sorted("python"))  # ['h', 'n', 'o', 'p', 't', 'y']
+```
+Use `sorted` when you want to keep the original order too. Use `sort` on a big list when you do not need the original, because it avoids making a copy.
+
+### How strings and tuples are compared
+Strings are compared character by character using their Unicode code points. All capital letters come before all small letters, which often surprises beginners.
+```
+print(sorted(["banana", "Apple", "cherry"]))   # ['Apple', 'banana', 'cherry']
+print(sorted(["banana", "apple", "Cherry"]))   # ['Cherry', 'apple', 'banana']
+```
+Tuples are compared item by item: first items first, and only if they are equal, the second items, and so on.
+```
+print(sorted([(2, "b"), (1, "z"), (2, "a")]))
+#> [(1, 'z'), (2, 'a'), (2, 'b')]
+```
+Mixing types that cannot be compared raises an error: `sorted([3, "a"])` gives `TypeError: '<' not supported between instances of 'str' and 'int'`.
+
+### The key function
+The `key` argument takes a function. Python calls this function on every item and sorts by the results, not by the items themselves. The items in the output are still the original items.
+```
+words = ["banana", "Apple", "cherry", "fig"]
+print(sorted(words, key=len))         # ['fig', 'Apple', 'banana', 'cherry']
+print(sorted(words, key=str.lower))   # ['Apple', 'banana', 'cherry', 'fig']
+```
+```diagram How sorted with a key works
+size 107
+curve pale fill M10,10 L139,10 L139,97 L10,97 Z
+curve M10,10 L139,10 L139,97 L10,97 Z
+text 75 59 items
+curve cream fill M173,10 L302,10 L302,97 L173,97 Z
+curve M173,10 L302,10 L302,97 L173,97 Z
+text 238 48 key(item) for each
+text 238 69 item
+line 142 53.5 170 53.5 thick arrow
+curve mint fill M336,10 L465,10 L465,97 L336,97 Z
+curve M336,10 L465,10 L465,97 L336,97 Z
+text 401 48 sort by those key
+text 401 69 values
+line 305 53.5 333 53.5 thick arrow
+curve pink fill M499,10 L628,10 L628,97 L499,97 Z
+curve M499,10 L628,10 L628,97 L499,97 Z
+text 564 38 return original
+text 564 59 items in that
+text 564 80 order
+line 468 53.5 496 53.5 thick arrow
+```
+Note that `key=len` passes the function itself. Do not write `key=len()`; that calls `len` with nothing and fails.
+
+### Lambda functions as keys
+A lambda is a small one-line function without a name. `lambda x: x[1]` means "a function that takes x and returns x[1]". Lambdas are perfect for keys.
+```
+students = [("Asha", 88), ("Ravi", 74), ("Meena", 93)]
+by_marks = sorted(students, key=lambda s: s[1], reverse=True)
+print(by_marks)    # [('Meena', 93), ('Asha', 88), ('Ravi', 74)]
+
+people = [{"name": "Asha", "age": 21}, {"name": "Ravi", "age": 19}]
+youngest_first = sorted(people, key=lambda p: p["age"])
+print([p["name"] for p in youngest_first])   # ['Ravi', 'Asha']
+```
+
+### Sorting by several keys
+Return a tuple from the key to sort by more than one thing. To reverse one numeric part only, negate it.
+```
+students = [("Asha", "B", 88), ("Ravi", "A", 74), ("Meena", "B", 93), ("Kiran", "A", 74)]
+ordered = sorted(students, key=lambda s: (s[1], -s[2], s[0]))
+for s in ordered:
+    print(s)
+#> ('Kiran', 'A', 74)
+#> ('Ravi', 'A', 74)
+#> ('Meena', 'B', 93)
+#> ('Asha', 'B', 88)
+```
+This sorts by section A to Z, then by marks high to low, then by name A to Z to break ties.
+
+### Stable sorting
+Python's sort is stable. That means when two items have equal keys, they keep the order they had before. Stability lets you sort in steps: sort by the less important key first, then by the more important key.
+```
+data = [("x", 2), ("y", 1), ("z", 2)]
+print(sorted(data, key=lambda t: t[1]))
+#> [('y', 1), ('x', 2), ('z', 2)]   x stays before z
+```
+
+### Sorting a dictionary
+A dict itself is not sorted, but you can sort its items and build a new dict if needed.
+```
+freq = {"the": 3, "cat": 1, "and": 2}
+top = sorted(freq.items(), key=lambda kv: kv[1], reverse=True)
+print(top)            # [('the', 3), ('and', 2), ('cat', 1)]
+print(dict(top))      # {'the': 3, 'and': 2, 'cat': 1}
+print(sorted(freq))   # ['and', 'cat', 'the']   keys in A to Z order
+```
+
+### min, max and operator helpers
+`min` and `max` also take a `key`. They return the best item without sorting everything, which is faster.
+```
+scores = {"svm": 0.87, "tree": 0.81, "forest": 0.91}
+best = max(scores, key=scores.get)
+print(best, scores[best])      # forest 0.91
+
+from operator import itemgetter
+students = [("Asha", 88), ("Ravi", 74)]
+print(sorted(students, key=itemgetter(1)))   # [('Ravi', 74), ('Asha', 88)]
+```
+`itemgetter(1)` is a ready-made function equal to `lambda s: s[1]`. Both are fine; use whichever reads more clearly to you.
+
+### Top-k without a full sort
+When you need only the top few items from a huge list, `heapq.nlargest` and `heapq.nsmallest` are faster than sorting everything.
+```
+import heapq
+probs = [0.05, 0.6, 0.1, 0.2, 0.05]
+classes = ["cat", "dog", "cow", "fox", "owl"]
+top2 = heapq.nlargest(2, zip(probs, classes))
+print(top2)    # [(0.6, 'dog'), (0.2, 'fox')]
+```
+This is how "top-k predictions" are shown for an image classifier, and how a search system picks the k nearest results.
+
+### Common mistakes
+- `nums = nums.sort()` sets `nums` to `None`.
+- Writing `key=len()` instead of `key=len`.
+- Forgetting that capital letters sort first; use `key=str.lower` for human order.
+- Sorting a list with None or mixed types, which raises `TypeError`. Clean the data first or use a key such as `lambda x: (x is None, x)`.
+
+### Where sorting appears in AI work
+Ranking search results by score, showing the top-5 predicted classes, ordering words by frequency to build a vocabulary of the most common 10,000 words, sorting experiments by validation accuracy, and sorting file names so that data loads in a predictable order.
+
+### Practice
+1. Sort `["kiwi", "fig", "banana"]` by length, longest first. Solution: `sorted(words, key=len, reverse=True)`.
+2. Sort a list of (name, age) tuples by age, then by name for equal ages. Solution: `key=lambda p: (p[1], p[0])`.
+3. From `acc = {"a": 0.7, "b": 0.9, "c": 0.8}`, find the key with the highest value in one line. Solution: `max(acc, key=acc.get)` gives "b".
+4. Return the three most common words of a dict `freq` as a list of words. Solution: `[w for w, _ in sorted(freq.items(), key=lambda kv: kv[1], reverse=True)[:3]]`.
+
+Q What is the main difference between `sorted(a)` and `a.sort()`? | sorted returns a new list, sort changes a in place and returns None | They are identical | sort works on any iterable and sorted only on lists | sorted is always slower | sorted makes a new list from any iterable; list.sort sorts that list in place. | E
+Q What does `sorted(["bb", "a", "ccc"], key=len)` return? | ['a', 'bb', 'ccc'] | [1, 2, 3] | ['ccc', 'bb', 'a'] | ['a', 'ccc', 'bb'] | The key gives the lengths, and the original strings are returned in that order. | E
+Q Why does `sorted(["b", "A", "a"])` give `['A', 'a', 'b']`? | Capital letters have smaller code points than small letters | Python sorts by length first | Python ignores case | It is random | Strings compare by Unicode code points and A to Z come before a to z. | M
+Q How do you sort students by marks high to low and then by name A to Z? | key=lambda s: (-s.marks, s.name) | key=lambda s: (s.marks, s.name), reverse=True | key=(marks, name) | key=lambda s: s.name | Negating the number reverses only that part, while the name still sorts A to Z. | H
+Q What does it mean that Python's sort is stable? | Items with equal keys keep their original order | It never raises an error | It always takes the same time | It cannot be reversed | Stable sorts preserve the relative order of equal items. | M
+
+## The collections module
+The `collections` module in the standard library has specialised containers that solve common problems in fewer lines and with fewer bugs. Four of them appear constantly in data and AI code: `Counter`, `defaultdict`, `deque` and `namedtuple`.
+
+### Counter
+A `Counter` is a dict that counts things. Give it any iterable and it counts each item.
+```
+from collections import Counter
+
+words = "the cat and the dog and the bird".split()
+c = Counter(words)
+print(c)
+#> Counter({'the': 3, 'and': 2, 'cat': 1, 'dog': 1, 'bird': 1})
+print(c["the"])           # 3
+print(c["zebra"])         # 0   missing keys give 0, no KeyError
+print(c.most_common(2))   # [('the', 3), ('and', 2)]
+print(c.total())          # 8   (Python 3.10+)
+```
+Counters can be updated and combined.
+```
+c.update(["cat", "cat"])
+print(c["cat"])           # 3
+a = Counter("aab")
+b = Counter("abc")
+print(a + b)              # Counter({'a': 3, 'b': 2, 'c': 1})
+print(a - b)              # Counter({'a': 1})   zero and negative counts are dropped
+```
+In AI work, `Counter` is the fastest way to check class balance in a dataset. If 95 percent of your labels are one class, a model that always predicts that class scores 95 percent accuracy and learns nothing. Always count your labels first.
+```
+from collections import Counter
+labels = ["spam", "ham", "ham", "ham", "spam", "ham"]
+counts = Counter(labels)
+for label, n in counts.most_common():
+    print(f"{label}: {n} ({n / len(labels):.0%})")
+#> ham: 4 (67%)
+#> spam: 2 (33%)
+```
+
+### defaultdict
+A `defaultdict` is a dict that creates a default value automatically the first time you touch a missing key. You give it a function that makes the default: `int` makes 0, `list` makes an empty list, `set` makes an empty set.
+```
+from collections import defaultdict
+
+by_first = defaultdict(list)
+for name in ["Asha", "Amit", "Ravi", "Rohan", "Meena"]:
+    by_first[name[0]].append(name)
+print(dict(by_first))
+#> {'A': ['Asha', 'Amit'], 'R': ['Ravi', 'Rohan'], 'M': ['Meena']}
+```
+Without `defaultdict` you would write `if key not in d: d[key] = []` before every append. Grouping items by a key is so common that this saves many lines.
+```
+from collections import defaultdict
+sales = [("Pune", 120), ("Delhi", 300), ("Pune", 80)]
+total = defaultdict(int)
+for city, amount in sales:
+    total[city] += amount
+print(dict(total))   # {'Pune': 200, 'Delhi': 300}
+```
+One catch: just reading a missing key, even `print(d["x"])`, creates that key. Use `"x" in d` to test without creating.
+
+### deque
+A `deque` (said "deck", short for double-ended queue) is a list-like container that is fast at adding and removing at both ends. A normal list is fast at the right end but slow at the left end, because every other item must shift.
+```
+from collections import deque
+
+q = deque([1, 2, 3])
+q.append(4)          # right end
+q.appendleft(0)      # left end
+print(q)             # deque([0, 1, 2, 3, 4])
+print(q.popleft())   # 0
+print(q.pop())       # 4
+```
+With `maxlen`, a deque keeps only the latest items and drops the oldest automatically. This is perfect for a moving average of the last few values.
+```
+from collections import deque
+recent = deque(maxlen=3)
+for loss in [0.9, 0.7, 0.6, 0.5, 0.45]:
+    recent.append(loss)
+    print(list(recent), round(sum(recent) / len(recent), 3))
+#> [0.9] 0.9
+#> [0.9, 0.7] 0.8
+#> [0.9, 0.7, 0.6] 0.733
+#> [0.7, 0.6, 0.5] 0.6
+#> [0.6, 0.5, 0.45] 0.517
+```
+In reinforcement learning, the "replay buffer" that stores the most recent experiences is often a deque with `maxlen`. In graph search, breadth-first search uses a deque as its queue.
+
+### namedtuple
+A `namedtuple` is a tuple whose items also have names. It is immutable and light like a tuple, but readable like a small object.
+```
+from collections import namedtuple
+
+Point = namedtuple("Point", ["x", "y"])
+p = Point(3, 4)
+print(p.x, p.y)       # 3 4
+print(p[0])           # 3   still works like a tuple
+x, y = p              # unpacking works
+print(p)              # Point(x=3, y=4)
+q = p._replace(x=10)  # a new tuple with one field changed
+print(q)              # Point(x=10, y=4)
+```
+`Result = namedtuple("Result", ["model", "accuracy"])` makes experiment results self-describing: `r.accuracy` is far clearer than `r[1]`. For records with many fields or methods, Python's `dataclasses` are the modern choice, and you will see them in a later module.
+
+```diagram Which collections tool to use
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 112 32 Problem
+text 289 32 Tool
+text 497 32 Example
+line 10 10 629 10
+text 112 66 count items
+text 289 66 Counter
+text 497 66 Counter(labels).most_common(3)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 112 100 group items by a key
+text 289 100 defaultdict(list)
+text 497 100 groups[key].append(item)
+line 10 78 629 78
+text 112 134 sum values per key
+text 289 134 defaultdict(int)
+text 497 134 totals[city] += amount
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 112 168 queue or last-n window
+text 289 168 deque
+text 497 168 deque(maxlen=100)
+line 10 146 629 146
+text 112 202 small fixed record
+text 289 202 namedtuple
+text 497 202 Point(x=3, y=4)
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 213 10 213 214
+line 365 10 365 214
+line 629 10 629 214
+```
+
+### Common mistakes
+- Forgetting the import: these are not built in, write `from collections import Counter`.
+- Writing `defaultdict([])` instead of `defaultdict(list)`. The argument must be a function that makes the default, not the default itself.
+- Indexing the middle of a deque in a loop. A deque is fast at the ends but slower than a list in the middle.
+- Trying to set a field on a namedtuple: `p.x = 5` raises `AttributeError`. Use `_replace`.
+
+### Practice
+1. Use `Counter` to find the most common letter in "mississippi". Solution: `Counter("mississippi").most_common(1)` gives `[('i', 4)]` (s also has 4; ties keep first-seen order, and i is seen first).
+2. Group the words of a sentence by their length with `defaultdict(list)`.
+3. Keep a running average of the last 5 numbers in a stream using `deque(maxlen=5)`.
+4. Define `Sample = namedtuple("Sample", "text label")` and make a list of three samples. Print only the labels. Hint: `[s.label for s in samples]`.
+
+Q What does `Counter("aab")["z"]` return? | 0 | None | KeyError | 1 | A Counter returns 0 for missing items instead of raising an error. | E
+Q What is the correct way to make a dict whose missing keys start as empty lists? | defaultdict(list) | defaultdict([]) | dict(list) | defaultdict(list()) | defaultdict takes a function that creates the default value. | M
+Q Why use a deque instead of a list for a queue? | Adding and removing at the left end is fast | It sorts items automatically | It uses no memory | It allows duplicate keys | Removing from the left of a list shifts every item; a deque avoids that. | M
+Q What does `deque(maxlen=2)` do after appending 1, 2 and 3? | It holds 2 and 3 | It holds 1 and 2 | It raises an error | It holds 1, 2 and 3 | With maxlen, the oldest item is dropped when a new one is added to a full deque. | E
+Q Which is true about a namedtuple? | Items can be read by name and by index, and it is immutable | Its fields can be changed with assignment | It is a kind of dict | It cannot be unpacked | A namedtuple is a tuple with named fields, so it keeps tuple behaviour. | M
+
+## Time cost of operations and choosing the right structure
+Two programs can give the same answer while one takes a second and the other takes an hour. Often the only difference is the data structure. This lesson teaches you to think about how the time of an operation grows as the data grows.
+
+### Big O in plain words
+Big O notation describes how the work grows when the input size n grows. It ignores small constant details and keeps the shape.
+- O(1), constant time: the work does not depend on n. Reading `items[5]` or `d["key"]` takes about the same time for 10 items or 10 million.
+- O(n), linear time: the work grows in step with n. Checking `x in some_list` may look at every item, so double the list and you double the time.
+- O(n log n): the cost of a good sort. A little more than linear.
+- O(n squared): a loop inside a loop over the same data. Ten times more data means a hundred times more work.
+
+"log n" grows very slowly. For a million items, log base 2 of n is about 20. You will study Big O deeply in the DSA course; here we only need the practical feel.
+
+### The cost table you should remember
+```diagram Typical time cost of common operations
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 110 32 Operation
+text 251 32 list
+text 376 32 dict
+text 544 32 set
+line 10 10 628 10
+text 110 66 read by index or key
+text 251 66 O(1)
+text 376 66 O(1)
+text 544 66 not possible
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 110 100 x in container
+text 251 100 O(n)
+text 376 100 O(1)
+text 544 100 O(1)
+line 10 78 628 78
+text 110 134 add at the end
+text 251 134 O(1)
+text 376 134 O(1)
+text 544 134 O(1)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 110 168 insert or remove at the start
+text 251 168 O(n)
+text 376 168 not ordered by position
+text 544 168 not ordered by position
+line 10 146 628 146
+text 110 202 remove by value
+text 251 202 O(n)
+text 376 202 O(1) by key
+text 544 202 O(1)
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 110 236 sort
+text 251 236 O(n log n)
+text 376 236 sort keys or items
+text 544 236 sort into a list
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 209 10 209 248
+line 292 10 292 248
+line 460 10 460 248
+line 628 10 628 248
+```
+For dicts and sets, O(1) is the average case. It comes from hashing: Python computes the hash of the key and jumps almost directly to where it is stored, instead of searching.
+
+### Measuring it yourself
+Never just trust a table; measure. The `timeit` module runs a small piece of code many times and reports the time.
+```
+import timeit
+
+n = 100_000
+data_list = list(range(n))
+data_set = set(data_list)
+target = n - 1          # worst case for the list: the last item
+
+t_list = timeit.timeit(lambda: target in data_list, number=200)
+t_set = timeit.timeit(lambda: target in data_set, number=200)
+print(f"list: {t_list:.4f} s")
+print(f"set:  {t_set:.6f} s")
+print("set is faster:", t_set < t_list)
+#> list: (some milliseconds, depends on your machine)
+#> set:  (a tiny fraction of that)
+#> set is faster: True
+```
+The exact numbers depend on your computer, but on any machine the set is many times faster here, and the gap grows as n grows.
+
+### A real example: removing known items
+Suppose you have 50,000 documents and a list of 20,000 document ids that are bad and must be removed.
+```
+import random
+random.seed(0)
+docs = [f"doc{i}" for i in range(50_000)]
+bad_list = random.sample(docs, 20_000)
+
+#> slow: for each doc, scan the 20,000-item list -> about 50,000 x 20,000 steps
+#> clean = [d for d in docs if d not in bad_list]
+
+bad_set = set(bad_list)                    # build once: about 20,000 steps
+clean = [d for d in docs if d not in bad_set]
+print(len(clean))   # 30000
+```
+The slow version does on the order of a billion comparisons. The set version does about seventy thousand. Changing one word, `bad_list` to `bad_set`, turns minutes into milliseconds.
+
+### Avoid the hidden loop inside a loop
+Many slow programs hide an O(n) operation inside a loop, giving O(n squared) in total. Look for these inside loops:
+- `x in some_list`
+- `some_list.index(x)` or `some_list.count(x)`
+- `some_list.remove(x)` or `some_list.pop(0)` or `some_list.insert(0, x)`
+- string building with `s = s + piece` for many pieces; collect pieces in a list and use `"".join(pieces)` at the end.
+```
+pieces = [str(i) for i in range(5)]
+text = ",".join(pieces)
+print(text)   # 0,1,2,3,4
+```
+
+### Memory also matters
+Speed is not free. A set or dict uses more memory than a list of the same items, because it stores a hash table with empty slots. For tens of millions of numbers, plain Python containers become heavy; that is the moment to move to NumPy arrays, which store raw numbers packed together. You will learn NumPy in the next modules.
+```
+import sys
+nums = list(range(1000))
+print(sys.getsizeof(nums) < sys.getsizeof(set(nums)))   # True
+```
+`sys.getsizeof` reports the size of the container itself, not the items inside it, so use it only for rough comparisons.
+
+### Choosing the right structure
+Ask these questions in order.
+```diagram Choosing a built-in data structure
+size 149
+curve pale fill M10,10 L139,10 L139,139 L10,139 Z
+curve M10,10 L139,10 L139,139 L10,139 Z
+text 75 69 Need key to value
+text 75 90 lookup? yes: dict
+curve cream fill M173,10 L302,10 L302,139 L173,139 Z
+curve M173,10 L302,10 L302,139 L173,139 Z
+text 238 59 Need only unique
+text 238 80 items or fast in?
+text 238 101 yes: set
+line 142 74.5 170 74.5 thick arrow
+curve mint fill M336,10 L465,10 L465,139 L336,139 Z
+curve M336,10 L465,10 L465,139 L336,139 Z
+text 401 59 Fixed record that
+text 401 80 must not change?
+text 401 101 yes: tuple
+line 305 74.5 333 74.5 thick arrow
+curve pink fill M499,10 L628,10 L628,139 L499,139 Z
+curve M499,10 L628,10 L628,139 L499,139 Z
+text 564 38 Ordered and
+text 564 59 changing? list
+text 564 80 (deque if you add
+text 564 101 or remove at the
+text 564 122 front)
+line 468 74.5 496 74.5 thick arrow
+```
+```diagram Quick guide to choosing
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 146 32 You need to
+text 344 32 Use
+text 517 32 Why
+line 10 10 628 10
+text 146 66 keep items in order and change them
+text 344 66 list
+text 517 66 ordered, fast append and index
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 146 100 look up a value by a name or id
+text 344 100 dict
+text 517 100 O(1) lookup by key
+line 10 78 628 78
+text 146 134 test membership or remove duplicates
+text 344 134 set
+text 517 134 O(1) in, unique items
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 146 168 store a fixed record or a dict key
+text 344 168 tuple
+text 517 168 immutable and hashable
+line 10 146 628 146
+text 146 202 count things
+text 344 202 Counter
+text 517 202 counting built in
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 146 236 group things by a key
+text 344 236 defaultdict(list)
+text 517 236 no missing-key checks
+line 10 214 628 214
+text 146 270 queue or sliding window
+text 344 270 deque
+text 517 270 fast at both ends
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 146 304 millions of numbers for maths
+text 344 304 NumPy array
+text 517 304 compact and vectorised
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 281 10 281 316
+line 406 10 406 316
+line 628 10 628 316
+```
+
+### Common mistakes
+- Using a list for repeated membership checks on large data.
+- Converting a list to a set inside a loop. Build the set once, before the loop.
+- Choosing a set when order matters. Sets do not keep order; use `dict.fromkeys` for ordered unique items.
+- Optimising tiny data. For 20 items, any structure is fine. Choose for clarity first, then measure if it is slow.
+
+### Where this matters in AI work
+Data cleaning on millions of rows, vocabulary lookups during tokenization (a dict from token to id, called for every word in every sentence), deduplication of web-scraped text before training a language model, and caching results so you do not recompute them. The habit "build a dict or set once, then look up many times" is one of the most useful habits you can form.
+
+### Practice
+1. Which is faster for 1 million checks of "is this word known?": a list of 50,000 words or a set of the same words? Explain using Big O. Solution: the set, O(1) per check against O(n) for the list.
+2. Rewrite `for x in data: if x in seen_list: ...` so it scales. Hint: make `seen` a set and use `seen.add(x)`.
+3. Use `timeit` to compare `lst.pop(0)` with `dq.popleft()` on 10,000 items. Hint: rebuild the container before each run, or time a loop that empties it.
+4. You must look up a student's record by roll number thousands of times. Which structure do you use? Solution: a dict from roll number to record.
+
+Q What is the average time cost of `x in s` when s is a set? | O(1) | O(n) | O(n log n) | O(n squared) | Sets use hashing, so membership does not depend on the size on average. | E
+Q Which operation on a Python list is O(n)? | lst.insert(0, x) | lst.append(x) | lst[5] | len(lst) | Inserting at the front shifts every other item one place. | M
+Q A loop runs over n items and inside it checks `item in other_list` of size n. What is the total cost? | O(n squared) | O(n) | O(1) | O(log n) | An O(n) check inside an O(n) loop gives n times n work. | M
+Q What is the best way to join 10,000 small strings? | Collect them in a list and use "".join(list) | Use s = s + piece in a loop | Use a set | Use sorted() | join builds the result once, while repeated + may copy the growing string again and again. | M
+Q You need fast lookups of a word's id while tokenizing text. Which structure fits best? | dict | list | tuple | deque | A dict maps each word to its id with O(1) average lookup. | E
+
+## Nested data and JSON
+Real data is rarely flat. A user has a name, a list of orders, and each order has a list of items. Python models this by putting containers inside containers: lists of dicts, dicts of lists, and so on. This is called nested data.
+```
+user = {
+    "id": 7,
+    "name": "Asha",
+    "skills": ["python", "sql"],
+    "address": {"city": "Pune", "pin": "411001"},
+    "orders": [
+        {"id": 1, "total": 499.0},
+        {"id": 2, "total": 1299.5},
+    ],
+}
+print(user["address"]["city"])       # Pune
+print(user["skills"][-1])            # sql
+print(user["orders"][1]["total"])    # 1299.5
+print(sum(o["total"] for o in user["orders"]))   # 1798.5
+```
+Read nested access from left to right, one step at a time: `user["orders"]` is a list, `[1]` is its second dict, `["total"]` is a value in that dict. When lost, print `type(...)` of each step.
+
+### Reading nested data safely
+Real data has missing fields. Chain `get` with empty defaults so one missing level does not crash the program.
+```
+record = {"name": "Ravi"}           # no address at all
+city = record.get("address", {}).get("city", "unknown")
+print(city)    # unknown
+```
+
+### What is JSON
+JSON (JavaScript Object Notation) is a text format for structured data. Almost every web API, many config files, and many datasets use it. It looks very much like Python dicts and lists, but it is text, and it has its own rules.
+```diagram JSON types and their Python types
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 171 32 JSON
+text 481 32 Python
+line 10 10 629 10
+text 171 66 object {...}
+text 481 66 dict
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 171 100 array [...]
+text 481 100 list
+line 10 78 629 78
+text 171 134 string "..."
+text 481 134 str
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 171 168 number 1 or 2.5
+text 481 168 int or float
+line 10 146 629 146
+text 171 202 true / false
+text 481 202 True / False
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 171 236 null
+text 481 236 None
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 332 10 332 248
+line 629 10 629 248
+```
+JSON keys must be strings in double quotes. JSON has no tuples, no sets and no comments.
+
+### The json module
+Python's built-in `json` module converts between JSON text and Python objects.
+- `json.dumps(obj)` turns a Python object into a JSON string ("dump string").
+- `json.loads(text)` turns a JSON string into Python objects ("load string").
+- `json.dump(obj, file)` and `json.load(file)` do the same with files.
+```
+import json
+
+data = {"model": "mlp", "layers": [64, 32], "dropout": None, "trained": True}
+text = json.dumps(data)
+print(text)
+#> {"model": "mlp", "layers": [64, 32], "dropout": null, "trained": true}
+print(type(text))    # <class 'str'>
+
+back = json.loads(text)
+print(back == data)  # True
+print(json.dumps(data, indent=2, sort_keys=True))
+#> {
+#>   "dropout": null,
+#>   "layers": [
+#>     64,
+#>     32
+#>   ],
+#>   "model": "mlp",
+#>   "trained": true
+#> }
+```
+`indent=2` makes the text readable for humans. Use it for config files you will open and edit.
+
+### Saving and loading files
+```
+import json
+
+results = {"run": 1, "accuracy": 0.91, "classes": ["cat", "dog"]}
+with open("results.json", "w", encoding="utf-8") as f:
+    json.dump(results, f, indent=2)
+
+with open("results.json", encoding="utf-8") as f:
+    loaded = json.load(f)
+print(loaded["accuracy"])   # 0.91
+```
+Always pass `encoding="utf-8"`, especially for Hindi or other non-English text. By default `json.dumps` escapes such characters as codes like `\u0928`. Add `ensure_ascii=False` to keep them readable.
+```
+import json
+print(json.dumps({"city": "नई दिल्ली"}, ensure_ascii=False))   # {"city": "नई दिल्ली"}
+```
+
+### What JSON changes on the way
+A round trip through JSON is not always perfect. Know the changes:
+```
+import json
+print(json.loads(json.dumps({"point": (3, 4)})))   # {'point': [3, 4]}   tuple became list
+print(json.loads(json.dumps({1: "a"})))            # {'1': 'a'}          int key became str
+#> json.dumps({1, 2})  -> TypeError: Object of type set is not JSON serializable
+```
+To save a set, convert it first: `json.dumps(sorted(my_set))`.
+
+### JSON Lines
+Large datasets often use JSON Lines (file extension .jsonl): one JSON object per line. You can read it one line at a time without loading the whole file, which suits huge text datasets used to train and fine-tune language models.
+```
+import json
+
+rows = [{"text": "great movie", "label": 1}, {"text": "boring", "label": 0}]
+with open("reviews.jsonl", "w", encoding="utf-8") as f:
+    for r in rows:
+        f.write(json.dumps(r) + "\n")
+
+with open("reviews.jsonl", encoding="utf-8") as f:
+    data = [json.loads(line) for line in f if line.strip()]
+print(data[1])   # {'text': 'boring', 'label': 0}
+```
+
+### Walking nested data
+To turn a list of nested records into flat rows (for a table or pandas later), loop and pick the fields you need.
+```
+api_response = {
+    "results": [
+        {"id": 1, "user": {"name": "Asha"}, "scores": {"math": 90, "sci": 85}},
+        {"id": 2, "user": {"name": "Ravi"}, "scores": {"math": 70}},
+    ]
+}
+rows = []
+for r in api_response["results"]:
+    rows.append({
+        "id": r["id"],
+        "name": r["user"]["name"],
+        "math": r["scores"].get("math"),
+        "sci": r["scores"].get("sci"),     # None when missing
+    })
+for row in rows:
+    print(row)
+#> {'id': 1, 'name': 'Asha', 'math': 90, 'sci': 85}
+#> {'id': 2, 'name': 'Ravi', 'math': 70, 'sci': None}
+```
+A recursive function can walk data of unknown depth. Recursion means a function that calls itself on a smaller part of the problem.
+```
+def count_leaves(obj):
+    if isinstance(obj, dict):
+        return sum(count_leaves(v) for v in obj.values())
+    if isinstance(obj, list):
+        return sum(count_leaves(v) for v in obj)
+    return 1   # a plain value
+
+print(count_leaves(api_response))   # 7
+```
+The seven leaves are id, name, math and sci of the first record, and id, name and math of the second.
+
+### Common mistakes
+- Confusing `dumps`/`loads` (strings) with `dump`/`load` (files).
+- Writing JSON by hand with single quotes. `json.loads("{'a': 1}")` raises `json.JSONDecodeError`; JSON needs double quotes.
+- Expecting tuples, sets or int keys to survive a round trip.
+- Chaining `[]` on data that may be missing a field. Use `get` with defaults, or check first.
+
+### Where nested data and JSON appear in AI work
+Responses from LLM APIs and every other web API arrive as JSON with nested lists and dicts; you extract the generated text from a few levels down. Datasets for fine-tuning are often JSON Lines with fields like a prompt and a response. Experiment configs, model cards, COCO-style annotation files for object detection, and the `config.json` saved next to a Hugging Face model are all JSON.
+
+### Practice
+1. From the `user` dict above, print the number of orders and the city in capitals. Solution: `len(user["orders"])`, `user["address"]["city"].upper()`.
+2. Save a dict of three hyperparameters to `params.json` with indent 2, then load it back and print one value.
+3. Read a missing key three levels deep without an error. Hint: `d.get("a", {}).get("b", {}).get("c")`.
+4. Write a function that returns all the "name" values from a list of nested user records. Hint: a list comprehension over the records.
+5. Explain why `json.dumps({"tags": {"a", "b"}})` fails and fix it. Solution: sets are not JSON types; use `sorted(tags)` to store a list.
+
+Q What does `json.loads('{"ok": true}')` return? | {'ok': True} | '{"ok": true}' | {'ok': 'true'} | JSONDecodeError | loads parses JSON text into Python objects, and JSON true becomes Python True. | E
+Q Which pair works with files rather than strings? | json.dump and json.load | json.dumps and json.loads | json.read and json.write | json.save and json.open | The s in dumps and loads stands for string. | E
+Q What does a Python tuple become after json.dumps and then json.loads? | A list | A tuple | A string | A set | JSON has only arrays, which load back as Python lists. | M
+Q What is JSON Lines? | One JSON object per line of a file | A JSON file with comments | A JSON array of lines of text | JSON without quotes | Each line is a complete JSON object, so huge files can be read one line at a time. | M
+Q Which expression reads a city safely when "address" may be missing? | rec.get("address", {}).get("city") | rec["address"]["city"] | rec.get("address")["city"] | rec["address"].get("city") | The empty dict default means the second get always has a dict to work on. | H
+
+## Mini project: a review analyser
+In this project you use every structure from the module to build a small review analyser. Online shops, food delivery apps and movie sites all have reviews, and analysing them is a classic first step towards a sentiment model. The steps you write here (load, clean, deduplicate, label, count, group, build a vocabulary, encode, report) are the same steps a real NLP pipeline uses, only at a much bigger scale.
+
+```diagram Pipeline of the review analyser
+size 484
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 JSON Lines text
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 list of dicts
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 clean and deduplicate with a set
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 labels with Counter
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 group with defaultdict
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 vocabulary dict
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 encoded ids
+line 320 414 320 436 thick arrow
+curve mint fill M105,437 L535,437 L535,474 L105,474 Z
+curve M105,437 L535,437 L535,474 L105,474 Z
+text 320 461 JSON report
+```
+
+### Step 1: load JSON Lines into a list of dicts
+We keep the data inside the program as a string so the project runs anywhere without files. Notice the duplicate review with id 1 and the empty review with id 6; real data is messy like this.
+```
+import json
+from collections import Counter, defaultdict, namedtuple
+
+raw = """
+{"id": 1, "product": "phone", "rating": 5, "text": "Great battery and great camera"}
+{"id": 2, "product": "laptop", "rating": 2, "text": "Slow and the battery is weak"}
+{"id": 3, "product": "phone", "rating": 4, "text": "Good camera, good price"}
+{"id": 1, "product": "phone", "rating": 5, "text": "Great battery and great camera"}
+{"id": 4, "product": "earbuds", "rating": 1, "text": "Stopped working, very bad"}
+{"id": 5, "product": "laptop", "rating": 5, "text": "Fast and light, great screen"}
+{"id": 6, "product": "phone", "rating": 3, "text": ""}
+"""
+
+def load_reviews(text):
+    reviews = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue              # skip blank lines
+        reviews.append(json.loads(line))
+    return reviews
+
+reviews = load_reviews(raw)
+print(len(reviews))   # 7
+```
+Each element of `reviews` is now a dict, so `reviews[0]["rating"]` is 5.
+
+### Step 2: clean and remove duplicates
+A set of seen ids gives O(1) duplicate checks. We also drop reviews whose text is empty.
+```
+def clean(reviews):
+    seen = set()
+    kept = []
+    for r in reviews:
+        if r["id"] in seen or not r.get("text", "").strip():
+            continue
+        seen.add(r["id"])
+        kept.append(r)
+    return kept
+
+reviews = clean(reviews)
+print(len(reviews), [r["id"] for r in reviews])   # 5 [1, 2, 3, 4, 5]
+```
+`clean` builds a new list instead of deleting from the list it loops over, which avoids the "skipped items" bug from the first lesson.
+
+### Step 3: label each review and check balance
+We turn the star rating into a sentiment label and count the labels with `Counter`.
+```
+def sentiment(rating):
+    return "positive" if rating >= 4 else "negative" if rating <= 2 else "neutral"
+
+labels = Counter(sentiment(r["rating"]) for r in reviews)
+print(labels.most_common())   # [('positive', 3), ('negative', 2)]
+```
+Checking label balance before training is a habit every ML engineer needs. Here the classes are close enough; with 95 to 5 you would need special handling, which a later module covers.
+
+### Step 4: group ratings by product
+`defaultdict(list)` collects the ratings of each product. A dict comprehension computes the averages, and `sorted` with a key ranks them.
+```
+ratings_by_product = defaultdict(list)
+for r in reviews:
+    ratings_by_product[r["product"]].append(r["rating"])
+
+avg = {p: round(sum(v) / len(v), 2) for p, v in ratings_by_product.items()}
+for p, a in sorted(avg.items(), key=lambda kv: kv[1], reverse=True):
+    print(f"{p:8} {a}")
+#> phone    4.5
+#> laptop   3.5
+#> earbuds  1.0
+```
+`{p:8}` pads the product name to 8 characters so the numbers line up in a column.
+
+### Step 5: tokenize and count words
+Tokenizing means splitting text into units called tokens. Here a token is a lower-case word with punctuation stripped. A set of stop words removes very common words.
+```
+STOP = {"and", "the", "is", "very", "a"}
+
+def tokens(text):
+    words = []
+    for w in text.lower().split():
+        w = w.strip(".,!?")
+        if w and w not in STOP:
+            words.append(w)
+    return words
+
+word_counts = Counter(w for r in reviews for w in tokens(r["text"]))
+print(word_counts.most_common(4))
+#> [('great', 3), ('battery', 2), ('camera', 2), ('good', 2)]
+```
+The generator inside `Counter` is a nested comprehension: for each review, for each token in it.
+
+### Step 6: build a vocabulary and encode text
+A model cannot read words; it reads numbers. We give each word an id, most common word first, and use two dicts to go both ways.
+```
+vocab = {w: i for i, (w, _) in enumerate(word_counts.most_common())}
+print(len(vocab), vocab["great"], vocab["battery"])   # 13 0 1
+
+encoded = [vocab[w] for w in tokens(reviews[0]["text"])]
+print(encoded)                          # [0, 1, 0, 2]
+
+id_to_word = {i: w for w, i in vocab.items()}
+print([id_to_word[i] for i in encoded])
+#> ['great', 'battery', 'great', 'camera']
+```
+`enumerate(word_counts.most_common())` gives pairs like `(0, ("great", 3))`, and the pattern `i, (w, _)` unpacks that nested tuple in one go. This word-to-id and id-to-word pair is a tiny version of the tokenizer that every language model uses.
+
+### Step 7: summarise with a namedtuple and save a JSON report
+```
+Summary = namedtuple("Summary", ["product", "count", "avg_rating"])
+summaries = [Summary(p, len(v), avg[p]) for p, v in ratings_by_product.items()]
+best = max(summaries, key=lambda s: (s.avg_rating, s.count))
+print(best)   # Summary(product='phone', count=2, avg_rating=4.5)
+
+report = {
+    "total_reviews": len(reviews),
+    "label_counts": dict(labels),
+    "avg_rating": avg,
+    "top_words": word_counts.most_common(3),
+    "best_product": best._asdict(),
+}
+text = json.dumps(report, indent=2)
+print(json.loads(text)["top_words"])
+#> [['great', 3], ['battery', 2], ['camera', 2]]
+```
+`_asdict()` turns a namedtuple into a dict so it can go into JSON. Notice that the top-words tuples came back as lists after the JSON round trip, exactly as the JSON lesson warned. To save the report to disk, use `json.dump(report, f, indent=2)` inside a `with open(...)` block.
+
+### Which structure did what
+```diagram Data structures used in the project
+size 360
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 93 32 Step
+text 267 32 Structure
+text 494 32 Reason
+line 10 10 629 10
+text 93 66 load
+text 267 66 list of dicts
+text 494 66 ordered records with named fields
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 93 100 deduplicate
+text 267 100 set
+text 494 100 O(1) check for seen ids
+line 10 78 629 78
+text 93 134 label balance
+text 267 134 Counter
+text 494 134 counting built in
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 93 168 group by product
+text 267 168 defaultdict(list)
+text 494 168 no missing-key checks
+line 10 146 629 146
+text 93 202 averages
+text 267 202 dict comprehension
+text 494 202 one value per product
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 93 236 ranking
+text 267 236 sorted with key
+text 494 236 order by average rating
+line 10 214 629 214
+text 93 270 vocabulary
+text 267 270 two dicts
+text 494 270 word to id and id to word
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 93 304 summary
+text 267 304 namedtuple
+text 494 304 readable fixed record
+line 10 282 629 282
+text 93 338 report
+text 267 338 JSON
+text 494 338 save and share results
+line 10 316 629 316
+line 10 350 629 350
+line 10 10 10 350
+line 176 10 176 350
+line 358 10 358 350
+line 629 10 629 350
+```
+
+### Extensions to try
+1. Add a "neutral" review with rating 3 and non-empty text, and check that the label counts update.
+2. Make the tokenizer also strip quotes and colons, and remove words shorter than 3 letters.
+3. Add an `"<unk>"` token with id 0 for unknown words, shift the other ids by one, and encode a new sentence that contains a word not in the vocabulary. Hint: `vocab.get(w, 0)`.
+4. Find, for each product, its most common word. Hint: a `defaultdict(Counter)` keyed by product.
+5. Save the report to `report.json`, load it back, and print the best product's name.
+
+### Practice
+1. Why does `clean` use a set for `seen` rather than a list? Solution: membership in a set is O(1), so the cleaning stays fast for millions of reviews.
+2. What would `vocab["bad"]` be, and why is it larger than `vocab["great"]`? Hint: ids follow frequency order, and "bad" appears once.
+3. Rewrite Step 4 without `defaultdict`, using `setdefault`. Solution: `ratings_by_product.setdefault(r["product"], []).append(r["rating"])`.
+4. Change the best-product rule so that ties in average rating are broken by more reviews. Hint: it already is; explain how the tuple key does it.
+
+Q In the project, why is `seen` a set? | Checking whether an id was seen is O(1) | Sets keep the reviews in order | Sets can hold dicts | JSON needs sets | A set gives fast membership tests, which keeps deduplication fast at scale. | E
+Q What does `enumerate(word_counts.most_common())` give for the first item? | (0, ('great', 3)) | ('great', 0) | (0, 'great', 3) | ('great', 3) | enumerate pairs a counter with each item, and each item is a (word, count) tuple. | M
+Q Why did the top-words tuples become lists in the loaded report? | JSON has no tuple type, so they were saved as arrays | Counter returns lists | indent=2 changes types | json.loads always returns lists | JSON arrays load back as Python lists. | M
+Q What does `defaultdict(list)` save us from writing in Step 4? | A check that the product key exists before appending | A sort of the ratings | A conversion to JSON | A loop over the reviews | The default factory creates an empty list for a new product automatically. | E
+Q Why build both `vocab` and `id_to_word`? | To convert words to ids for the model and ids back to words for people | Because a dict can only be read once | To remove duplicates | Because JSON needs two dicts | Encoding needs word to id, and decoding model output needs id to word. | M

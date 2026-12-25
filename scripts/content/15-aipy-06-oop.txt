@@ -1,0 +1,1721 @@
+# aipy06 | Object-oriented Python
+## Why objects? Classes and objects from zero
+So far you have written programs with variables, lists, dictionaries and functions. That works well for small scripts. As programs grow, a problem appears: data and the functions that work on that data drift apart. You keep a dictionary for a student in one place and five functions that change it in other places. Soon nobody remembers which function expects which keys.
+
+Object-oriented programming (OOP) is a way to keep data and behaviour together. You describe a kind of thing once, and then make as many of those things as you need.
+### Two words you must know
+- **Class:** a blueprint, a description of a kind of thing. For example, "a bank account has an owner and a balance, and you can deposit and withdraw".
+- **Object (or instance):** one real thing made from the blueprint. Asha's account and Ravi's account are two objects of the same class.
+
+Think of a class as the design of a scooter, and objects as the actual scooters on the road. One design, many scooters. Each scooter has its own fuel level, but all of them share the same way of starting.
+### You have used objects all along
+Everything in Python is an object. A list is an object of class `list`. A string is an object of class `str`.
+```
+marks = [72, 85, 64]
+print(type(marks))        # <class 'list'>
+marks.append(90)          # append is a method of the list object
+print(marks)              # [72, 85, 64, 90]
+
+name = "pune"
+print(type(name))         # <class 'str'>
+print(name.upper())       # PUNE
+```
+When you write `marks.append(90)`, you ask the object `marks` to do something to itself. A function that belongs to an object is called a **method**. In this module you learn to write your own classes with your own methods.
+### Your first class
+```
+class Dog:
+    pass
+
+d1 = Dog()
+d2 = Dog()
+print(type(d1))       # <class '__main__.Dog'>
+print(d1 is d2)       # False
+```
+- `class Dog:` creates a new class. By convention class names use **CamelCase**: `Dog`, `BankAccount`, `LinearModel`.
+- `pass` means "nothing here yet". A class body cannot be empty.
+- `Dog()` calls the class like a function. This creates a new object. Each call gives a different object, so `d1 is d2` is `False`.
+- `__main__` is the name of the file that is running directly.
+### Attaching data to an object
+You can put values on an object with a dot. A value stored on an object is called an **attribute**.
+```
+class Dog:
+    pass
+
+d1 = Dog()
+d1.name = "Tommy"
+d1.age = 3
+print(d1.name, d1.age)    # Tommy 3
+```
+This works, but it is fragile. Another dog object may forget to set `name`, and then `d2.name` raises `AttributeError`. The next lesson shows the proper way: the `__init__` method sets up every object the same way.
+```diagram Procedural code versus object-oriented code
+size 232
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 114 32 Question
+text 324 32 Procedural style
+text 529 32 Object-oriented style
+line 10 10 628 10
+text 114 66 Where is the data?
+text 324 66 Loose variables and dicts
+text 529 66 Inside objects
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 114 100 Where is the behaviour?
+text 324 100 Separate functions
+text 529 100 Methods on the class
+line 10 78 628 78
+text 114 134 How do you make ten of
+text 114 155 them?
+text 324 134 Copy dicts and hope keys
+text 324 155 match
+text 529 145 Call the class ten times
+line 10 112 628 112
+curve cream fill M10,167 L628,167 L628,222 L10,222 Z
+text 114 200 Good for
+text 324 200 Short scripts
+text 529 189 Larger programs and
+text 529 210 libraries
+line 10 167 628 167
+line 10 222 628 222
+line 10 10 10 222
+line 218 10 218 222
+line 430 10 430 222
+line 628 10 628 222
+```
+### Why AI engineers care
+Almost every AI library you will use is built from classes. In scikit-learn you write `model = LogisticRegression()` and then `model.fit(X, y)`. In PyTorch you write `class Net(nn.Module):`. In Hugging Face you call `AutoTokenizer.from_pretrained(...)`, which is a method on a class. If you understand classes, these libraries stop feeling like magic. You also become able to write your own models, data loaders and pipelines that plug into them.
+### Common mistakes
+- Forgetting the brackets: `d = Dog` does not make an object. It just gives the class a second name. Write `d = Dog()`.
+- Naming a class in lowercase like `dog`. It works, but it confuses readers, because lowercase names look like functions or variables.
+- Thinking a class is the same as an object. The class is the plan, the object is the thing built from it.
+### Practice
+1. Create an empty class `Book`. Make two objects and print `type()` of one. Hint: you should see `<class '__main__.Book'>`.
+2. Set `title` and `pages` on one book object and print them.
+3. Check with `is` that two objects from the same class are different objects.
+4. Name three objects you have already used in Python and the class each belongs to. Solution: `[1, 2]` is `list`, `"hi"` is `str`, `{"a": 1}` is `dict`.
+Q What is a class in Python? | A blueprint that describes a kind of object | A single value stored in memory | A built-in loop statement | A file that holds data | A class describes data and behaviour; objects are made from it. | E
+Q What does `d = Dog()` do? | Creates a new object of class Dog | Gives the class Dog a second name | Deletes the class Dog | Prints the class Dog | Calling the class with brackets creates a new instance. | E
+Q What is a method? | A function that belongs to an object or class | A variable inside a loop | A type of import | Another word for a module | Methods like `list.append` are functions attached to objects. | E
+Q If `a = Dog()` and `b = Dog()`, what is `a is b`? | False | True | None | It raises an error | Each call to the class makes a new, separate object. | E
+Q Which naming style is the convention for classes? | CamelCase such as BankAccount | snake_case such as bank_account | ALL_CAPS such as BANK_ACCOUNT | lowercase such as bankaccount | PEP 8 recommends CamelCase for class names. | M
+## __init__, self, attributes and methods
+The proper way to give every object its starting data is a special method called `__init__`. The two underscores on each side mean Python calls it for you at a special moment. Here, the moment is right after a new object is created.
+### The __init__ method
+```
+class Student:
+    def __init__(self, name, marks):
+        self.name = name
+        self.marks = marks
+
+s = Student("Asha", 82)
+print(s.name)     # Asha
+print(s.marks)    # 82
+```
+What happens step by step when you write `Student("Asha", 82)`:
+1. Python creates a new, empty `Student` object.
+2. Python calls `__init__` and passes that new object as the first argument, then `"Asha"` and `82`.
+3. Inside `__init__`, `self` is that new object. `self.name = name` stores the name on it.
+4. Python gives the finished object back, and you store it in `s`.
+
+`__init__` is often called the **constructor**. Strictly speaking it is the initialiser, because the object already exists when it runs, but both words are used.
+```diagram What happens when you call a class
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Student("Asha", 82)
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Python makes an empty object
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 __init__(self, "Asha", 82) runs
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 attributes are set on self
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 object stored in s
+```
+### What is self?
+`self` is simply the object the method is working on. It is the first parameter of every normal method. The name `self` is a convention, not a keyword, but always use it; every Python programmer expects it.
+
+When you call `s.greet()`, Python turns it into `Student.greet(s)`. That is why the method needs a first parameter to receive `s`.
+```
+class Student:
+    def __init__(self, name, marks):
+        self.name = name
+        self.marks = marks
+
+    def greet(self):
+        return f"Hello, I am {self.name}"
+
+    def passed(self, cutoff=40):
+        return self.marks >= cutoff
+
+s = Student("Ravi", 38)
+print(s.greet())                 # Hello, I am Ravi
+print(s.passed())                # False
+print(s.passed(cutoff=35))       # True
+print(Student.greet(s))          # Hello, I am Ravi  (same call, long form)
+```
+### Methods that change the object
+A method can change the object's attributes. This is how objects keep **state**, meaning data that changes over time.
+```
+class BankAccount:
+    def __init__(self, owner, balance=0):
+        self.owner = owner
+        self.balance = balance
+
+    def deposit(self, amount):
+        if amount <= 0:
+            raise ValueError("Deposit must be positive")
+        self.balance += amount
+
+    def withdraw(self, amount):
+        if amount > self.balance:
+            raise ValueError("Not enough balance")
+        self.balance -= amount
+
+acc = BankAccount("Asha", 1000)
+acc.deposit(500)
+acc.withdraw(300)
+print(acc.balance)      # 1200
+```
+Notice how the rules (no negative deposits, no overdraft) live inside the class. Any code that uses `BankAccount` gets those rules for free. This idea of hiding details and guarding the data is called **encapsulation**.
+### Each object has its own attributes
+```
+a = BankAccount("Asha", 1000)
+b = BankAccount("Ravi")
+a.deposit(100)
+print(a.balance, b.balance)    # 1100 0
+print(vars(a))                 # {'owner': 'Asha', 'balance': 1100}
+```
+`vars(obj)` shows the attributes stored on one object as a dictionary. It is a handy debugging tool. Internally, each object keeps its attributes in a dictionary called `__dict__`.
+### Methods can return self for chaining
+Some libraries let you chain calls like `model.fit(X, y).predict(X)`. That works because `fit` returns `self`.
+```
+class Counter:
+    def __init__(self):
+        self.count = 0
+
+    def add(self, n=1):
+        self.count += n
+        return self
+
+c = Counter().add().add(5).add(2)
+print(c.count)     # 8
+```
+scikit-learn's `fit` methods return `self` for exactly this reason.
+### Common mistakes
+- Forgetting `self` in the method definition: `def greet():` then `s.greet()` gives `TypeError: Student.greet() takes 0 positional arguments but 1 was given`.
+- Writing `name = name` inside `__init__` instead of `self.name = name`. The first only makes a local variable that disappears when `__init__` ends.
+- Spelling it `__int__` or `_init_`. Python will not call it, and your attributes will never be set.
+- Returning a value from `__init__`. It must return `None`; otherwise Python raises `TypeError`.
+### Practice
+1. Write a class `Rectangle` with `width` and `height`, and methods `area()` and `perimeter()`. Check that `Rectangle(3, 4).area()` is `12`.
+2. Add a method `scale(factor)` that multiplies both sides and returns `self`. Test `Rectangle(1, 2).scale(3).area()`. Answer: `18`.
+3. Write a class `Timer` with `start()` and `stop()` that stores times from `time.perf_counter()` and a method `elapsed()`.
+4. Make a `BankAccount`, try to withdraw more than the balance, and catch the `ValueError` with `try/except`.
+Q What is the first parameter of a normal method? | The object the method is called on, named self by convention | The class name | The first argument the user passes | Always None | Python passes the instance automatically as the first argument. | E
+Q When does Python call `__init__`? | Right after a new object is created by calling the class | When the program ends | When you print the object | Only when you call `obj.__init__()` yourself | Calling the class creates the object and then runs `__init__` on it. | E
+Q Inside `__init__`, what does `name = name` (without self) do? | Creates a local variable that is lost after the method ends | Stores the name on the object | Raises a SyntaxError | Creates a class attribute | Only `self.name = name` stores data on the object. | M
+Q What does `s.greet()` become internally? | Student.greet(s) | greet(Student) | Student.greet() | s.greet(Student) | The instance is passed as the first argument to the function on the class. | M
+Q Why do scikit-learn `fit` methods return self? | So that calls can be chained like `model.fit(X, y).predict(X)` | Because Python requires every method to return self | To delete the old model | To save memory | Returning the object lets you call another method on the result at once. | M
+Q What does `vars(obj)` return? | A dictionary of the attributes stored on that object | A list of all methods of the class | The memory address of the object | The class of the object | `vars` returns the object's `__dict__`. | M
+## Class attributes, instance attributes, classmethod and staticmethod
+There are two places to store data in OOP: on each object, or on the class itself. Knowing the difference avoids one of the most famous Python bugs.
+### Instance attributes versus class attributes
+- An **instance attribute** belongs to one object. You set it with `self.x = ...`, usually in `__init__`.
+- A **class attribute** belongs to the class and is shared by all its objects. You write it directly in the class body.
+```
+class Employee:
+    company = "TechsMantra"      # class attribute, shared
+    count = 0                    # class attribute, shared
+
+    def __init__(self, name, salary):
+        self.name = name         # instance attribute
+        self.salary = salary     # instance attribute
+        Employee.count += 1
+
+e1 = Employee("Asha", 50000)
+e2 = Employee("Ravi", 45000)
+print(e1.company, e2.company)    # TechsMantra TechsMantra
+print(Employee.count)            # 2
+```
+### How Python looks up an attribute
+When you write `e1.company`, Python first looks on the object `e1`. If it is not there, it looks on the class `Employee`. If it is not there either, it looks at parent classes (next lesson). This is why `e1.company` works even though `company` was never set on `e1`.
+```diagram Attribute lookup order
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 obj.x
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 look in the object's own attributes
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 look in the class
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 look in parent classes
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 AttributeError
+```
+### Shadowing: assigning through the object
+```
+e1.company = "OtherCorp"         # creates an instance attribute on e1 only
+print(e1.company)                # OtherCorp
+print(e2.company)                # TechsMantra
+print(Employee.company)          # TechsMantra
+```
+Assigning `e1.company = ...` does not change the class attribute. It creates a new attribute on `e1` that hides (shadows) the class one. To change the shared value, assign on the class: `Employee.company = "NewName"`.
+### The famous mutable class attribute bug
+```
+class Basket:
+    items = []                   # shared by ALL baskets: a bug
+
+    def add(self, x):
+        self.items.append(x)
+
+a = Basket()
+b = Basket()
+a.add("apple")
+print(b.items)                   # ['apple']   b was never touched!
+```
+`self.items.append` does not assign; it changes the one shared list on the class. The fix is to make the list in `__init__`, so each object gets its own list.
+```
+class Basket:
+    def __init__(self):
+        self.items = []          # each basket gets a new list
+
+    def add(self, x):
+        self.items.append(x)
+
+a = Basket(); b = Basket()
+a.add("apple")
+print(b.items)                   # []
+```
+Rule: use class attributes for constants and shared settings (numbers, strings, tuples). Put lists, dicts and sets in `__init__`.
+### classmethod: alternative constructors
+A **class method** receives the class itself, not an instance. Its first parameter is named `cls` by convention. You mark it with the `@classmethod` decorator. (A decorator is a line starting with `@` that changes how the function below it behaves.)
+
+The most common use is an **alternative constructor**: another way to build an object.
+```
+class Student:
+    def __init__(self, name, marks):
+        self.name = name
+        self.marks = marks
+
+    @classmethod
+    def from_csv_line(cls, line):
+        name, marks = line.strip().split(",")
+        return cls(name, int(marks))
+
+s = Student.from_csv_line("Meena,91\n")
+print(s.name, s.marks)    # Meena 91
+```
+Using `cls(...)` instead of `Student(...)` means a child class that inherits this method will build objects of the child class. Hugging Face's `from_pretrained` is a well-known classmethod: it builds a model object from saved files.
+### staticmethod: a plain function inside the class
+A **static method** gets neither `self` nor `cls`. It is just a normal function placed inside the class because it belongs there logically.
+```
+class Temperature:
+    @staticmethod
+    def c_to_f(c):
+        return c * 9 / 5 + 32
+
+print(Temperature.c_to_f(100))    # 212.0
+```
+```diagram Three kinds of methods
+size 240
+curve sky fill M10,10 L627,10 L627,65 L10,65 Z
+text 69 43 Kind
+text 183 32 First
+text 183 53 parameter
+text 297 43 Decorator
+text 492 43 Typical use
+line 10 10 627 10
+text 69 87 Instance
+text 69 108 method
+text 183 87 self (the
+text 183 108 object)
+text 297 98 none
+text 492 98 Read or change one object
+line 10 65 627 65
+curve cream fill M10,120 L627,120 L627,175 L10,175 Z
+text 69 153 Class method
+text 183 153 cls (the class)
+text 297 153 @classmethod
+text 492 142 Alternative constructors, class-wide
+text 492 163 settings
+line 10 120 627 120
+text 69 208 Static method
+text 183 208 none
+text 297 208 @staticmethod
+text 492 197 Helper function that belongs with the
+text 492 218 class
+line 10 175 627 175
+line 10 230 627 230
+line 10 10 10 230
+line 127 10 127 230
+line 238 10 238 230
+line 356 10 356 230
+line 627 10 627 230
+```
+### Common mistakes
+- Putting a list or dict as a class attribute and then appending to it from objects.
+- Expecting `obj.shared = 5` to change the value for all objects. It only creates an attribute on `obj`.
+- Using `self` in a static method. It has no `self`; if you need the object, use a normal method.
+### Practice
+1. Add a class attribute `interest_rate = 0.04` to `BankAccount` and a method `add_interest()` that uses `self.interest_rate`.
+2. Write a classmethod `Rectangle.square(side)` that returns `cls(side, side)`.
+3. Reproduce the shared-list bug, then fix it. Explain in one sentence why the fix works. Answer: each `__init__` call makes a new list object.
+4. Count how many `Student` objects have been made using a class attribute.
+Q Where is a class attribute stored? | On the class, shared by all instances | On each instance separately | In a global variable | In the `__init__` method only | Class attributes live on the class object itself. | E
+Q If `Employee.company = "A"` and you run `e1.company = "B"`, what is `Employee.company`? | "A" | "B" | None | It raises an error | Assigning through the instance creates a new instance attribute that shadows the class one. | M
+Q Why is `items = []` as a class attribute risky? | All objects share and change the same list | Lists cannot be class attributes | It makes the class slower | Python deletes it after the first use | Mutating a shared class-level list affects every instance. | M
+Q What does a classmethod receive as its first argument? | The class itself, usually named cls | The instance, named self | Nothing | The parent class only | `@classmethod` passes the class as the first argument. | E
+Q Which is a common use of a classmethod? | An alternative constructor such as from_csv_line | Deleting an object | Making a loop faster | Printing an object | Classmethods often build objects in a different way, like `from_pretrained`. | M
+Q What does a staticmethod receive automatically? | Nothing extra; it is a plain function on the class | The instance | The class | The module | Static methods get no automatic first argument. | H
+## Inheritance and super()
+**Inheritance** lets a new class reuse an existing class and then add or change a few things. The existing class is called the **parent** (also base class or superclass). The new class is the **child** (also subclass or derived class). The child gets every attribute and method of the parent for free.
+### A first example
+```
+class Animal:
+    def __init__(self, name):
+        self.name = name
+
+    def speak(self):
+        return "..."
+
+    def describe(self):
+        return f"{self.name} says {self.speak()}"
+
+class Dog(Animal):          # Dog inherits from Animal
+    def speak(self):
+        return "Woof"
+
+class Cat(Animal):
+    def speak(self):
+        return "Meow"
+
+print(Dog("Tommy").describe())   # Tommy says Woof
+print(Cat("Kitty").describe())   # Kitty says Meow
+```
+- `class Dog(Animal):` means "Dog is a kind of Animal".
+- `Dog` did not write `__init__` or `describe`. It inherited them.
+- `Dog` wrote its own `speak`. Writing a method with the same name as the parent's is called **overriding**. When `describe` calls `self.speak()`, Python finds the child's version first.
+### The is-a test
+Use inheritance only when the sentence "child **is a** parent" is true. A dog is an animal: good. A savings account is a bank account: good. A car is an engine: wrong. A car **has** an engine, which is composition, the topic of the next lesson.
+### isinstance and issubclass
+```
+d = Dog("Tommy")
+print(isinstance(d, Dog))        # True
+print(isinstance(d, Animal))     # True   a Dog is also an Animal
+print(isinstance(d, Cat))        # False
+print(issubclass(Dog, Animal))   # True
+```
+Prefer `isinstance(x, SomeClass)` over `type(x) == SomeClass`, because `isinstance` also accepts child classes.
+### super(): calling the parent's version
+Often the child wants to do what the parent does, plus something extra. `super()` gives you access to the parent's methods.
+```
+class BankAccount:
+    def __init__(self, owner, balance=0):
+        self.owner = owner
+        self.balance = balance
+
+    def withdraw(self, amount):
+        if amount > self.balance:
+            raise ValueError("Not enough balance")
+        self.balance -= amount
+
+class SavingsAccount(BankAccount):
+    def __init__(self, owner, balance=0, rate=0.04):
+        super().__init__(owner, balance)   # let the parent set owner and balance
+        self.rate = rate                   # then add the new attribute
+
+    def add_interest(self):
+        self.balance += self.balance * self.rate
+
+s = SavingsAccount("Asha", 1000)
+s.add_interest()
+print(s.balance)        # 1040.0
+s.withdraw(40)          # inherited method
+print(s.balance)        # 1000.0
+```
+If the child defines `__init__` and forgets to call `super().__init__(...)`, the parent's setup never runs and `self.owner` will not exist. This is one of the most common inheritance bugs.
+### Extending a method instead of replacing it
+```
+class LimitedAccount(BankAccount):
+    def withdraw(self, amount):
+        if amount > 10000:
+            raise ValueError("Limit is 10000 per withdrawal")
+        super().withdraw(amount)            # reuse the parent's checks
+
+acc = LimitedAccount("Ravi", 50000)
+acc.withdraw(5000)
+print(acc.balance)      # 45000
+```
+### Where this appears in AI work: PyTorch
+Every neural network in PyTorch is a child of `torch.nn.Module`. You must call `super().__init__()` first, because the parent sets up the machinery that tracks layers and parameters.
+```
+import torch
+from torch import nn
+
+class TinyNet(nn.Module):
+    def __init__(self, n_in, n_out):
+        super().__init__()                 # required
+        self.linear = nn.Linear(n_in, n_out)
+
+    def forward(self, x):
+        return self.linear(x)
+
+net = TinyNet(4, 2)
+out = net(torch.randn(3, 4))
+print(out.shape)        # torch.Size([3, 2])
+```
+You only override `forward`. Calling `net(x)` goes through the parent's `__call__`, which runs your `forward`. If you skip `super().__init__()`, PyTorch raises an error as soon as you assign a layer to `self`.
+### The method resolution order (MRO)
+Python can inherit from more than one parent (multiple inheritance). To decide where to look for a method, Python builds a list called the **MRO**. You can print it.
+```
+class A:
+    def hello(self): return "A"
+class B(A):
+    def hello(self): return "B"
+class C(A):
+    def hello(self): return "C"
+class D(B, C):
+    pass
+
+print(D().hello())                          # B
+print([k.__name__ for k in D.__mro__])      # ['D', 'B', 'C', 'A', 'object']
+```
+Every class ultimately inherits from `object`. `super()` follows the MRO, not just "the parent", which is why it works correctly with multiple inheritance. As a beginner, keep inheritance shallow: one parent, one or two levels deep.
+```diagram Inheritance vocabulary
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 125 32 Term
+text 434 32 Meaning
+line 10 10 629 10
+text 125 66 Parent, base, superclass
+text 434 66 The class being inherited from
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 125 100 Child, subclass, derived class
+text 434 100 The class that inherits
+line 10 78 629 78
+text 125 134 Override
+text 434 134 Child defines a method with the same name
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 125 168 super()
+text 434 168 Access to the next class in the MRO, usually the parent
+line 10 146 629 146
+text 125 202 MRO
+text 434 202 The order Python searches classes for an attribute
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 239 10 239 214
+line 629 10 629 214
+```
+### Common mistakes
+- Forgetting `super().__init__(...)` in the child's `__init__`.
+- Writing `super.__init__()` without brackets after `super`. It must be `super().__init__()`.
+- Using inheritance just to reuse a few functions when the is-a sentence is false.
+- Deep chains like `A > B > C > D > E`. They are hard to follow; prefer composition.
+### Practice
+1. Make a `Shape` class with `area()` returning 0 and `describe()` returning `f"area {self.area():.2f}"`. Make `Circle(r)` and `Square(s)` children that override `area`.
+2. Write `Manager(Employee)` that adds a `team` list in `__init__` using `super()`.
+3. Print `Manager.__mro__`. What is the last item? Answer: `<class 'object'>`.
+4. Write a PyTorch module with two `nn.Linear` layers and `torch.relu` between them. Check the output shape for input `torch.randn(5, 3)`.
+Q What does `class Dog(Animal):` mean? | Dog inherits from Animal | Animal inherits from Dog | Dog contains an Animal attribute | Dog and Animal are the same class | The class in brackets is the parent. | E
+Q What is overriding? | A child class defining a method with the same name as the parent's | Deleting a parent method | Calling a method twice | Renaming a class | The child's version is found first and replaces the parent's for that class. | E
+Q What happens if a child `__init__` does not call `super().__init__()`? | The parent's setup code does not run | Python calls it automatically anyway | The child class cannot be created | The parent's methods are deleted | Defining `__init__` in the child replaces the parent's unless you call it. | M
+Q Why must a PyTorch model call `super().__init__()`? | nn.Module sets up the machinery that tracks layers and parameters | It makes the model run on the GPU | It downloads pretrained weights | It is optional and only for style | Without it, assigning layers to self raises an error. | M
+Q If `d` is a Dog and Dog inherits from Animal, what is `isinstance(d, Animal)`? | True | False | None | It raises a TypeError | isinstance also accepts parent classes. | E
+Q What does the MRO decide? | The order in which Python searches classes for an attribute | The order objects are deleted | The speed of a method | Which file a class is saved in | The method resolution order is used for lookup and by super(). | H
+## Composition: has-a instead of is-a
+**Composition** means building an object out of other objects. Instead of saying "a car is an engine", you say "a car has an engine": the `Car` object stores an `Engine` object as an attribute.
+### A simple example
+```
+class Engine:
+    def __init__(self, hp):
+        self.hp = hp
+    def start(self):
+        return f"Engine with {self.hp} hp started"
+
+class Wheel:
+    def __init__(self, size):
+        self.size = size
+
+class Car:
+    def __init__(self, brand, hp):
+        self.brand = brand
+        self.engine = Engine(hp)                   # has an engine
+        self.wheels = [Wheel(15) for _ in range(4)]  # has four wheels
+
+    def start(self):
+        return f"{self.brand}: {self.engine.start()}"
+
+c = Car("Tata", 110)
+print(c.start())             # Tata: Engine with 110 hp started
+print(len(c.wheels))         # 4
+```
+The `Car` **delegates** the work of starting to its engine. Delegation means passing a job to another object that knows how to do it.
+### Why composition is often better
+- **Flexible:** you can swap a part. Give the car an `ElectricEngine` with the same `start()` method and nothing else changes.
+- **Simple:** each class does one job. `Engine` knows nothing about wheels.
+- **Safe:** inheritance copies every parent method into the child, including ones that make no sense for it. Composition exposes only what you choose.
+
+A popular design rule says: **favour composition over inheritance**. Use inheritance for a true is-a relationship, and composition for everything else.
+```diagram Inheritance or composition?
+size 245
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 123 32 Situation
+text 285 32 Use
+text 482 32 Why
+line 10 10 628 10
+text 123 66 SavingsAccount and BankAccount
+text 285 66 Inheritance
+text 482 66 A savings account is a bank account
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 123 100 Car and Engine
+text 285 100 Composition
+text 482 100 A car has an engine
+line 10 78 628 78
+text 123 145 Model and its optimizer
+text 285 145 Composition
+text 482 134 A training loop has a model and an
+text 482 155 optimizer
+line 10 112 628 112
+curve cream fill M10,167 L628,167 L628,201 L10,201 Z
+text 123 189 Your network and nn.Module
+text 285 189 Inheritance
+text 482 189 Your network is a PyTorch module
+line 10 167 628 167
+text 123 223 Pipeline of steps
+text 285 223 Composition
+text 482 223 A pipeline has a list of steps
+line 10 201 628 201
+line 10 235 628 235
+line 10 10 10 235
+line 235 10 235 235
+line 335 10 335 235
+line 628 10 628 235
+```
+### Swapping parts: dependency injection
+Instead of creating the part inside `__init__`, you can pass it in. This is called **dependency injection**. It makes testing and swapping easy.
+```
+class PetrolEngine:
+    def start(self):
+        return "Vroom"
+
+class ElectricEngine:
+    def start(self):
+        return "Hmmm (silent)"
+
+class Car:
+    def __init__(self, brand, engine):
+        self.brand = brand
+        self.engine = engine          # any object with a start() method
+
+    def start(self):
+        return f"{self.brand}: {self.engine.start()}"
+
+print(Car("Maruti", PetrolEngine()).start())   # Maruti: Vroom
+print(Car("Tata", ElectricEngine()).start())   # Tata: Hmmm (silent)
+```
+### Composition in real AI code
+A scikit-learn `Pipeline` is composition: it holds a list of steps and calls them in order. A training loop object usually holds a model, an optimizer, a loss function and a data loader.
+```
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.datasets import load_iris
+
+X, y = load_iris(return_X_y=True)
+pipe = Pipeline([
+    ("scale", StandardScaler()),
+    ("clf", LogisticRegression(max_iter=200)),
+])
+pipe.fit(X, y)
+print(pipe.named_steps["clf"].__class__.__name__)   # LogisticRegression
+print(round(pipe.score(X, y), 2))                   # about 0.97
+```
+Here is a small home-made version of the same idea.
+```
+class Trainer:
+    def __init__(self, model, metric):
+        self.model = model
+        self.metric = metric
+
+    def run(self, X_train, y_train, X_test, y_test):
+        self.model.fit(X_train, y_train)
+        pred = self.model.predict(X_test)
+        return self.metric(y_test, pred)
+
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score
+
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0)
+t = Trainer(DecisionTreeClassifier(random_state=0), accuracy_score)
+print(round(t.run(Xtr, ytr, Xte, yte), 2))   # about 0.98
+```
+`Trainer` does not care which model it gets, as long as the model has `fit` and `predict`. You could pass any scikit-learn classifier.
+### Common mistakes
+- Inheriting from `list` or `dict` just to store items. Usually a class that has a list (`self.items = []`) is simpler and safer.
+- Creating parts inside `__init__` when you want to swap them in tests. Pass them in instead.
+- Reaching deep into parts from outside: `car.engine.pistons[0].temp`. Add a method on `Car` instead, so callers do not depend on the inside structure.
+### Practice
+1. Write a `Library` class that has a list of `Book` objects, with `add(book)` and `find(title)` methods.
+2. Make a `Trainer` that also accepts a list of metric functions and returns a dict of results.
+3. Rewrite a class that inherits from `list` into one that has a list. Which methods did you need to add? Hint: `append`-like and `__len__`.
+4. Decide is-a or has-a: Teacher and Person; School and Classroom; Laptop and Battery. Answer: is-a, has-a, has-a.
+Q What is composition? | Building an object that holds other objects as attributes | A child class inheriting from a parent | Combining two lists | Writing many functions in one file | Composition models a has-a relationship. | E
+Q A car and its engine are best modelled with | Composition, because a car has an engine | Inheritance, because a car is an engine | A staticmethod | A class attribute list | The is-a sentence is false, so use has-a. | E
+Q What is delegation? | An object passing a job to another object it holds | Deleting an attribute | Calling super() | Copying a class | `Car.start` delegates to `self.engine.start()`. | M
+Q What is dependency injection? | Passing the parts an object needs into its constructor | Importing a module inside a function | Inheriting from many classes | Adding attributes after creation | Passing parts in makes them easy to swap and test. | M
+Q A scikit-learn Pipeline is an example of | Composition: it holds a list of steps | Multiple inheritance | A staticmethod | A class attribute bug | The pipeline has steps and calls them in order. | M
+Q What does "favour composition over inheritance" advise? | Use inheritance only for true is-a cases and composition otherwise | Never use classes | Always inherit from object explicitly | Use global variables instead of attributes | Composition is more flexible for has-a relationships. | H
+## Polymorphism and duck typing
+**Polymorphism** means "many forms". In code, it means the same method call can do different things depending on the object it is called on. You write one piece of code, and it works with many kinds of objects.
+### Polymorphism through inheritance
+```
+class Shape:
+    def area(self):
+        raise NotImplementedError
+
+class Circle(Shape):
+    def __init__(self, r):
+        self.r = r
+    def area(self):
+        return 3.14159 * self.r ** 2
+
+class Rect(Shape):
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+    def area(self):
+        return self.w * self.h
+
+shapes = [Circle(1), Rect(2, 3), Circle(2)]
+for s in shapes:
+    print(type(s).__name__, round(s.area(), 2))
+#> Circle 3.14
+#> Rect 6
+#> Circle 12.57
+print(sum(s.area() for s in shapes))   # about 21.71
+```
+The loop never checks "is this a circle?". It just calls `area()`, and each object answers in its own way. Adding a new shape later (a `Triangle`) needs no change to the loop.
+### Duck typing
+Python goes further. It does not care about the class at all, only whether the object has the method you call. The saying is: "If it walks like a duck and quacks like a duck, it is a duck." This style is called **duck typing**.
+```
+class Duck:
+    def sound(self):
+        return "Quack"
+
+class Robot:
+    def sound(self):
+        return "Beep"
+
+def make_noise(thing):
+    return thing.sound()           # works for anything with a sound() method
+
+print(make_noise(Duck()))    # Quack
+print(make_noise(Robot()))   # Beep
+```
+`Robot` does not inherit from `Duck`, but `make_noise` still works. If you pass an object without `sound()`, you get `AttributeError` at the moment of the call.
+### You already rely on duck typing
+- `len(x)` works on lists, strings, dicts and sets, because each has a `__len__` method.
+- `for item in x` works on anything that can be iterated: lists, files, generators, PyTorch `DataLoader` objects.
+- `print(x)` works on any object, because every object can turn itself into text.
+### Polymorphism is the reason ML libraries are easy to swap
+Every scikit-learn estimator follows the same interface: `fit(X, y)`, `predict(X)` and `score(X, y)`. An **interface** is the set of method names and meanings that a group of classes agree to provide. Because of this shared interface, you can try several models with the same loop.
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+X, y = load_breast_cancer(return_X_y=True)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, random_state=42)
+
+models = [
+    make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+    DecisionTreeClassifier(random_state=0),
+    make_pipeline(StandardScaler(), KNeighborsClassifier()),
+]
+for m in models:
+    m.fit(Xtr, ytr)
+    print(type(m).__name__, round(m.score(Xte, yte), 3))
+#> Pipeline 0.9...
+#> DecisionTreeClassifier 0.9...
+#> Pipeline 0.9...
+```
+The exact scores depend on the split, but the point is the loop: one piece of code, many models. That is polymorphism at work in daily AI practice.
+```diagram One loop, many models
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 38 List of
+text 58 59 models
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 for m in
+text 188 59 models
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 48 m.fit(X, y)
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 48 m.score(X, y)
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 Compare
+text 578 59 results
+line 499 43 527 43 thick arrow
+```
+### Checking ability instead of type
+Sometimes you want to check before calling. Use `hasattr` or `callable`, or simply try and handle the error.
+```
+def safe_predict(model, X):
+    if not hasattr(model, "predict"):
+        raise TypeError(f"{type(model).__name__} has no predict method")
+    return model.predict(X)
+```
+Python programmers often prefer "easier to ask forgiveness than permission" (EAFP): just call the method inside `try` and catch `AttributeError` if needed.
+### Common mistakes
+- Long `if type(x) == A: ... elif type(x) == B: ...` chains. Give each class its own method instead, and call it.
+- Child classes that change the meaning of a method. If `area()` returns a string for one shape and a number for another, the shared loop breaks. Keep the same inputs and outputs across the family.
+- Raising `NotImplemented` instead of `NotImplementedError`. `NotImplemented` is a special value, not an exception.
+### Practice
+1. Add a `Triangle(base, height)` class with `area()` to the shapes list. Did the loop need any change? Answer: no.
+2. Write two classes `EmailSender` and `SmsSender`, each with `send(msg)`. Write `notify(senders, msg)` that calls `send` on each.
+3. Write a function `total_length(items)` that works on a list of strings, lists and dicts using `len`.
+4. Add `RandomForestClassifier(random_state=0)` to the model loop above and compare.
+Q What does polymorphism mean in OOP? | The same method call works differently on different objects | One class can only have one object | Methods cannot be overridden | Variables can change type | Each object answers the same call in its own way. | E
+Q What is duck typing? | Using an object based on the methods it has, not its class | Inheriting from a class named Duck | Checking types with type() | Converting all objects to strings | If it has the method you need, Python lets you use it. | M
+Q Why can you swap one scikit-learn model for another with little code change? | All estimators share the fit, predict and score interface | They are all the same class | scikit-learn converts every model to a tree | Python copies the code automatically | A shared interface makes models interchangeable. | M
+Q What happens if you call `thing.sound()` on an object that has no sound method? | AttributeError is raised | It returns None | It returns an empty string | Python adds the method automatically | Missing attributes raise AttributeError at call time. | E
+Q Which should a base class method raise to say "children must implement this"? | NotImplementedError | NotImplemented | ValueError | StopIteration | NotImplementedError is the exception for unimplemented methods. | H
+## Dunder methods: making objects feel built-in
+Methods with double underscores on both sides, like `__init__`, are called **dunder methods** (from "double underscore"), also **magic** or **special methods**. Python calls them for you when you use built-in syntax. By writing them, your objects can be printed nicely, compared, measured with `len`, looped over and even added with `+`.
+```diagram Common dunder methods and what triggers them
+size 394
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 179 32 You write
+text 489 32 Python calls
+line 10 10 629 10
+text 179 66 print(obj) or str(obj)
+text 489 66 obj.__str__()
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 179 100 obj in the console, repr(obj)
+text 489 100 obj.__repr__()
+line 10 78 629 78
+text 179 134 len(obj)
+text 489 134 obj.__len__()
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 179 168 a == b
+text 489 168 a.__eq__(b)
+line 10 146 629 146
+text 179 202 a < b
+text 489 202 a.__lt__(b)
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 179 236 a + b
+text 489 236 a.__add__(b)
+line 10 214 629 214
+text 179 270 obj[i]
+text 489 270 obj.__getitem__(i)
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 179 304 for x in obj
+text 489 304 obj.__iter__()
+line 10 282 629 282
+text 179 338 x in obj
+text 489 338 obj.__contains__(x)
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 179 372 obj(...)
+text 489 372 obj.__call__(...)
+line 10 350 629 350
+line 10 384 629 384
+line 10 10 10 384
+line 348 10 348 384
+line 629 10 629 384
+```
+### __repr__ and __str__
+Without them, printing an object gives something unhelpful.
+```
+class Point:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+print(Point(1, 2))    # <__main__.Point object at 0x7f...>
+```
+- `__repr__` should return an unambiguous text for developers, ideally one that looks like the code to rebuild the object.
+- `__str__` should return a friendly text for users. If `__str__` is missing, Python uses `__repr__`.
+```
+class Point:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+    def __repr__(self):
+        return f"Point(x={self.x!r}, y={self.y!r})"
+
+    def __str__(self):
+        return f"({self.x}, {self.y})"
+
+p = Point(1, 2)
+print(p)            # (1, 2)
+print(repr(p))      # Point(x=1, y=2)
+print([p, p])       # [Point(x=1, y=2), Point(x=1, y=2)]  lists use repr
+```
+`!r` inside an f-string uses `repr` of the value, so strings get quotes. Always write `__repr__` for your classes; it makes debugging much easier. When you print a PyTorch model, the neat layer listing you see comes from its `__repr__`.
+### __eq__: deciding when two objects are equal
+By default `==` checks identity, just like `is`. Two points with the same numbers are "not equal".
+```
+class Point:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+    def __eq__(self, other):
+        if not isinstance(other, Point):
+            return NotImplemented
+        return (self.x, self.y) == (other.x, other.y)
+
+print(Point(1, 2) == Point(1, 2))   # True
+print(Point(1, 2) == Point(2, 1))   # False
+print(Point(1, 2) == "hello")       # False
+```
+Returning `NotImplemented` (the special value) tells Python "I do not know how to compare with this type"; Python then tries the other side and falls back to `False`.
+
+One rule: if you define `__eq__`, Python sets `__hash__` to `None`, so the objects can no longer be put in a set or used as dict keys. If your object never changes, also define `__hash__` that hashes the same fields: `return hash((self.x, self.y))`.
+### __len__ and __getitem__: a sequence of your own
+```
+class Dataset:
+    def __init__(self, texts, labels):
+        self.texts = texts
+        self.labels = labels
+
+    def __len__(self):
+        return len(self.texts)
+
+    def __getitem__(self, i):
+        return self.texts[i], self.labels[i]
+
+ds = Dataset(["good movie", "bad plot", "loved it"], [1, 0, 1])
+print(len(ds))      # 3
+print(ds[0])        # ('good movie', 1)
+for text, label in ds:
+    print(label, text)
+#> 1 good movie
+#> 0 bad plot
+#> 1 loved it
+```
+This is exactly the shape of a PyTorch `Dataset`: you write `__len__` and `__getitem__`, and the `DataLoader` can then make batches from it. Notice that the `for` loop works even without `__iter__`: Python falls back to calling `__getitem__` with 0, 1, 2, ... until it gets `IndexError`.
+### __iter__: making an object iterable
+An **iterable** is anything you can loop over. The cleanest way to make one is to write `__iter__` as a generator (a function with `yield`).
+```
+class Batches:
+    def __init__(self, data, size):
+        self.data = data
+        self.size = size
+
+    def __iter__(self):
+        for start in range(0, len(self.data), self.size):
+            yield self.data[start:start + self.size]
+
+for b in Batches(list(range(7)), 3):
+    print(b)
+#> [0, 1, 2]
+#> [3, 4, 5]
+#> [6]
+```
+Because `__iter__` makes a fresh generator each time, you can loop over the same `Batches` object many times, once per training epoch.
+### __add__ and __call__
+```
+class Vector:
+    def __init__(self, *nums):
+        self.nums = list(nums)
+    def __add__(self, other):
+        return Vector(*[a + b for a, b in zip(self.nums, other.nums)])
+    def __repr__(self):
+        return f"Vector{tuple(self.nums)}"
+
+print(Vector(1, 2) + Vector(10, 20))   # Vector(11, 22)
+
+class Scaler:
+    def __init__(self, factor):
+        self.factor = factor
+    def __call__(self, x):
+        return x * self.factor
+
+double = Scaler(2)
+print(double(21))      # 42   the object is used like a function
+```
+`__call__` is why you can write `net(x)` for a PyTorch model or `tokenizer("hello")` for a Hugging Face tokenizer: those objects define `__call__`.
+### Common mistakes
+- Returning something other than a string from `__repr__` or `__str__` gives `TypeError`.
+- `__len__` must return a non-negative integer, not a float.
+- Defining `__eq__` and then being surprised that objects cannot go in a set. Add `__hash__` if the object is immutable.
+- Calling dunders directly: write `len(ds)`, not `ds.__len__()`.
+### Practice
+1. Add `__repr__` and `__eq__` to `Rectangle`. Check `Rectangle(2, 3) == Rectangle(2, 3)` is `True`.
+2. Give `Vector` a `__len__` and a `__mul__` for multiplying by a number. Test `len(Vector(1, 2, 3))` and `Vector(1, 2) * 3`.
+3. Write `Countdown(n)` with `__iter__` that yields n, n-1, ..., 1.
+4. Make `Point` hashable and put three points (two equal) in a set. How many items does the set have? Answer: 2.
+5. Write a class `Polynomial(coeffs)` with `__call__(x)` that evaluates the polynomial.
+Q Which dunder method does `len(obj)` call? | __len__ | __size__ | __count__ | __length__ | len() calls the object's __len__ method. | E
+Q What does print(obj) use when the class defines only __repr__? | __repr__ | Nothing; it prints an empty line | __str__ from the list class | It raises an error | __str__ falls back to __repr__ when missing. | M
+Q Which two methods make a class look like a PyTorch-style Dataset? | __len__ and __getitem__ | __init__ and __del__ | __add__ and __sub__ | __str__ and __repr__ | A map-style Dataset provides its length and item access. | M
+Q What happens to __hash__ when you define __eq__ but not __hash__? | It is set to None, so objects are unhashable | It stays the default identity hash | Python raises an error at class creation | It is copied from __eq__ | Defining __eq__ alone makes instances unhashable. | H
+Q Why can you write net(x) for a PyTorch model? | nn.Module defines __call__, which runs forward | Python treats every object as a function | net is a function, not an object | Because of __getitem__ | Objects with __call__ can be called like functions. | M
+Q What should __eq__ return when it cannot compare with the other type? | NotImplemented | NotImplementedError | None | 0 | Returning NotImplemented lets Python try the other operand. | H
+## Encapsulation and properties
+**Encapsulation** means keeping an object's data safe behind its methods, so that outside code cannot put the object into a broken state. For example, a bank balance should never become negative, and a model's learning rate should never be zero or below.
+### Public, "protected" and "private" names
+Python has no strict private keyword like Java. Instead it uses naming conventions.
+```diagram Naming conventions for attributes
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 50 32 Name
+text 234 32 Meaning
+text 503 32 Enforced?
+line 10 10 629 10
+text 50 66 balance
+text 234 66 Public: anyone may read and change it
+text 503 66 No
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 50 100 _balance
+text 234 100 Internal: "please do not touch from outside"
+text 503 100 No, only a convention
+line 10 78 629 78
+text 50 134 __balance
+text 234 134 Name-mangled to _ClassName__balance
+text 503 134 Partly, to avoid clashes in child classes
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 90 10 90 146
+line 377 10 377 146
+line 629 10 629 146
+```
+```
+class Account:
+    def __init__(self, balance):
+        self._balance = balance      # internal by convention
+        self.__pin = 1234            # name-mangled
+
+a = Account(100)
+print(a._balance)                    # 100   works, but you are warned by the underscore
+print(a._Account__pin)               # 1234  the mangled name
+print(hasattr(a, "__pin"))           # False  the plain name does not exist
+```
+Outside the class, the name `__pin` does not exist, because Python renamed it to `_Account__pin`. The main rule for beginners: use a single underscore for internal details. Use double underscore rarely, mainly to stop a child class from accidentally overwriting a parent's attribute.
+### Why not getter and setter methods?
+In some languages you write `get_balance()` and `set_balance()` for every attribute. In Python we start with plain attributes. If later we need checks, we turn the attribute into a **property** without changing the code that uses it.
+### The @property decorator
+A **property** looks like an attribute from outside, but runs a method when you read or set it.
+```
+class Temperature:
+    def __init__(self, celsius):
+        self.celsius = celsius        # this goes through the setter below
+
+    @property
+    def celsius(self):
+        return self._celsius
+
+    @celsius.setter
+    def celsius(self, value):
+        if value < -273.15:
+            raise ValueError("Below absolute zero")
+        self._celsius = value
+
+    @property
+    def fahrenheit(self):             # read-only, computed
+        return self._celsius * 9 / 5 + 32
+
+t = Temperature(25)
+print(t.celsius)        # 25
+print(t.fahrenheit)     # 77.0
+t.celsius = 100
+print(t.fahrenheit)     # 212.0
+try:
+    t.celsius = -300
+except ValueError as e:
+    print(e)            # Below absolute zero
+```
+How it works:
+- `@property` above `def celsius(self)` makes `t.celsius` call that method to read.
+- `@celsius.setter` makes `t.celsius = value` call the second method.
+- The real value is stored in `self._celsius`, with an underscore, so the property and the storage do not have the same name.
+- `fahrenheit` has no setter, so `t.fahrenheit = 50` raises `AttributeError`. It is a **computed, read-only** attribute.
+```diagram Reading and writing a property
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 t.celsius =
+text 58 69 100
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 setter runs
+text 188 69 and checks
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 value stored
+text 318 69 in t._celsius
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 59 t.celsius read
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 getter
+text 578 59 returns
+text 578 80 t._celsius
+line 499 53.5 527 53.5 thick arrow
+```
+### A property guarding a hyperparameter
+A **hyperparameter** is a setting you choose before training, such as the learning rate. Guarding it stops silly bugs early.
+```
+class SGDConfig:
+    def __init__(self, lr=0.01, epochs=10):
+        self.lr = lr
+        self.epochs = epochs
+
+    @property
+    def lr(self):
+        return self._lr
+
+    @lr.setter
+    def lr(self, value):
+        if not (0 < value < 1):
+            raise ValueError(f"lr must be between 0 and 1, got {value}")
+        self._lr = float(value)
+
+cfg = SGDConfig(lr=0.05)
+print(cfg.lr)           # 0.05
+try:
+    SGDConfig(lr=5)
+except ValueError as e:
+    print(e)            # lr must be between 0 and 1, got 5
+```
+### Computed properties for derived values
+Properties are also great for values that are calculated from other attributes, so they can never go out of date.
+```
+class Confusion:
+    def __init__(self, tp, fp, fn, tn):
+        self.tp, self.fp, self.fn, self.tn = tp, fp, fn, tn
+
+    @property
+    def precision(self):
+        return self.tp / (self.tp + self.fp)
+
+    @property
+    def recall(self):
+        return self.tp / (self.tp + self.fn)
+
+    @property
+    def f1(self):
+        p, r = self.precision, self.recall
+        return 2 * p * r / (p + r)
+
+c = Confusion(tp=40, fp=10, fn=20, tn=30)
+print(round(c.precision, 3), round(c.recall, 3), round(c.f1, 3))   # 0.8 0.667 0.727
+```
+If someone changes `c.tp`, the next read of `c.f1` is correct at once, because nothing was stored.
+### Common mistakes
+- Storing the value under the same name as the property: `self.celsius = value` inside the setter calls the setter again forever and raises `RecursionError`. Store in `self._celsius`.
+- Putting slow work (like reading a file) in a property. Readers expect attribute access to be fast. Use a normal method for slow work.
+- Treating `_name` as truly private. It is a polite sign, not a lock.
+### Practice
+1. Add a `balance` property to `BankAccount` that is read-only from outside, with deposits and withdrawals done only through methods.
+2. Write a `Circle` with a `radius` property that rejects negative values, and read-only `area` and `diameter` properties.
+3. Add an `accuracy` property to `Confusion`. Answer for the example: `(40 + 30) / 100 = 0.7`.
+4. Write the infinite-recursion bug on purpose, see the error, then fix it.
+Q What does the @property decorator do? | Makes a method run when an attribute is read | Makes a method private | Deletes an attribute | Turns a class into a function | A property looks like an attribute but runs code on access. | E
+Q What does a single leading underscore like `_balance` mean? | It is internal by convention; outside code should not use it | Python blocks all access to it | It is a class attribute | It makes the value read-only | A single underscore is only a convention. | E
+Q Why is the value stored in `self._celsius` and not `self.celsius` inside the setter? | Assigning self.celsius would call the setter again and recurse forever | Python forbids attributes without underscores | It saves memory | Properties cannot be read otherwise | Using the same name triggers the setter again. | M
+Q A property with a getter but no setter is | Read-only; assigning to it raises AttributeError | Write-only | Deleted after first use | A class attribute | Without a setter, assignment fails. | M
+Q What does `__pin` become inside a class named Account? | _Account__pin through name mangling | A truly private value no code can reach | A global variable | A constant that cannot change | Double underscore names are mangled with the class name. | H
+## Dataclasses: classes for data with less typing
+Many classes mainly hold data: a point, a config, a training record. Writing `__init__`, `__repr__` and `__eq__` by hand for each one is boring and error-prone. The `dataclasses` module in the standard library writes them for you.
+### A first dataclass
+```
+from dataclasses import dataclass
+
+@dataclass
+class Point:
+    x: float
+    y: float
+
+p = Point(1.5, 2.0)
+print(p)                     # Point(x=1.5, y=2.0)
+print(p == Point(1.5, 2.0))  # True
+print(p.x)                   # 1.5
+```
+The `@dataclass` decorator reads the **type hints** (`x: float`) and creates `__init__`, `__repr__` and `__eq__`. A type hint is a note about the expected type. Python does not check it at runtime; `Point("a", "b")` still works. Hints help readers, editors and tools like mypy.
+```diagram What @dataclass writes for you
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 169 32 Written by hand
+text 479 32 With @dataclass
+line 10 10 629 10
+text 169 66 def __init__(self, x, y): self.x = x ...
+text 479 66 Generated from the field list
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 169 100 def __repr__ ...
+text 479 100 Point(x=1.5, y=2.0)
+line 10 78 629 78
+text 169 134 def __eq__ ...
+text 479 134 Compares fields in order
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 169 168 About 12 lines
+text 479 168 3 lines
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 328 10 328 180
+line 629 10 629 180
+```
+### Default values and the mutable default trap
+```
+from dataclasses import dataclass, field
+
+@dataclass
+class TrainConfig:
+    model_name: str
+    lr: float = 0.001
+    epochs: int = 10
+    tags: list[str] = field(default_factory=list)
+
+cfg = TrainConfig("tiny-net", epochs=3)
+print(cfg)
+#> TrainConfig(model_name='tiny-net', lr=0.001, epochs=3, tags=[])
+```
+- Fields with defaults must come after fields without defaults, the same rule as function parameters.
+- You cannot write `tags: list = []`. Dataclasses raise `ValueError` for a mutable default, to protect you from the shared-list bug of an earlier lesson. Use `field(default_factory=list)`, which makes a new list for each object.
+### __post_init__: checks after creation
+If you need validation or a derived field, write `__post_init__`. The generated `__init__` calls it at the end.
+```
+from dataclasses import dataclass, field
+
+@dataclass
+class Split:
+    train: float
+    val: float
+    test: float = field(init=False)
+
+    def __post_init__(self):
+        if not (0 < self.train < 1 and 0 <= self.val < 1):
+            raise ValueError("fractions must be between 0 and 1")
+        self.test = round(1 - self.train - self.val, 10)
+        if self.test < 0:
+            raise ValueError("train + val must not exceed 1")
+
+s = Split(0.7, 0.15)
+print(s)           # Split(train=0.7, val=0.15, test=0.15)
+```
+`field(init=False)` means the field is not a parameter of `__init__`; you fill it yourself.
+### Frozen dataclasses: values that cannot change
+```
+from dataclasses import dataclass, FrozenInstanceError
+
+@dataclass(frozen=True)
+class Label:
+    id: int
+    name: str
+
+cat = Label(0, "cat")
+try:
+    cat.name = "dog"
+except FrozenInstanceError:
+    print("cannot change a frozen dataclass")
+print({cat: 120})   # {Label(id=0, name='cat'): 120}  hashable, so it can be a dict key
+```
+Frozen dataclasses are **immutable** (cannot be changed after creation) and hashable. They are good for settings and labels that should never change by accident.
+### Useful helpers: asdict, replace and order
+```
+from dataclasses import dataclass, asdict, replace
+
+@dataclass(order=True)
+class Result:
+    score: float
+    model: str
+
+r1 = Result(0.91, "logreg")
+r2 = Result(0.87, "tree")
+print(asdict(r1))                  # {'score': 0.91, 'model': 'logreg'}
+print(replace(r1, model="svm"))    # Result(score=0.91, model='svm')
+print(max(r1, r2).model)           # logreg
+print(sorted([r1, r2])[0].model)   # tree
+```
+- `asdict` turns a dataclass into a dict, which is handy for saving to JSON or logging an experiment.
+- `replace` makes a copy with some fields changed; useful with frozen dataclasses.
+- `order=True` adds `<`, `>` and so on, comparing fields in order (here `score` first).
+### Where dataclasses appear in AI work
+Experiment configs, results of a training run, records loaded from a CSV and outputs of a model are often dataclasses. Hugging Face uses dataclass-based argument classes, for example for training arguments, and many projects store hyperparameters this way so they can be printed and saved easily.
+### Common mistakes
+- Forgetting the type hint. `x = 5` without `: int` inside a dataclass is just a class attribute, not a field.
+- Using a list or dict as a plain default. Use `field(default_factory=...)`.
+- Expecting type hints to be enforced. Add checks in `__post_init__` if you need them.
+- Putting a field without a default after one with a default: this raises `TypeError` when the class is created.
+### Practice
+1. Write a dataclass `Student(name: str, marks: list[int])` with a property `average`.
+2. Make `TrainConfig` frozen and use `replace` to make a copy with `lr=0.01`.
+3. Write a `__post_init__` that rejects `epochs <= 0`.
+4. Collect three `Result` objects and print the best one using `max`. Then save all of them with `json.dumps([asdict(r) for r in results])`.
+Q What does @dataclass generate automatically? | __init__, __repr__ and __eq__ from the fields | Only __init__ | A database table | Getter and setter methods for every field | By default dataclass writes init, repr and eq. | E
+Q How should you give a dataclass field an empty list as default? | field(default_factory=list) | tags: list = [] | tags = list | tags: list = None always | default_factory makes a new list for each object. | M
+Q Does `@dataclass` check that values match the type hints at runtime? | No; hints are not enforced | Yes, it raises TypeError on a wrong type | Only for int fields | Only when frozen=True | Type hints are for readers and tools, not runtime checks. | M
+Q What does frozen=True do? | Makes instances immutable and hashable | Makes the class faster to import | Removes __repr__ | Saves the object to disk | Assigning to a field of a frozen dataclass raises FrozenInstanceError. | M
+Q When does __post_init__ run? | At the end of the generated __init__ | Before __init__ | Only when the object is printed | When the program exits | The generated init calls __post_init__ last. | H
+Q What does asdict(obj) return? | A dictionary of the dataclass fields and values | A list of method names | A JSON string | A copy of the class | asdict converts fields to a dict. | E
+## Abstract base classes: writing a contract
+In the polymorphism lesson, the `Shape` class raised `NotImplementedError` in `area()`. That works, but the mistake only shows up when someone calls `area()`. An **abstract base class** (ABC) catches the mistake earlier: you cannot even create an object of a class that has not written all the required methods.
+### Abstract classes and abstract methods
+- An **abstract method** is a method the parent only names. Every child must write it.
+- An **abstract class** is a class that has at least one abstract method. You cannot create objects from it directly. It exists only to be inherited.
+- A class that writes all the abstract methods is called **concrete**.
+```
+from abc import ABC, abstractmethod
+
+class Shape(ABC):
+    @abstractmethod
+    def area(self):
+        """Return the area of the shape."""
+
+    def describe(self):                     # normal method, shared by all children
+        return f"{type(self).__name__} with area {self.area():.2f}"
+
+class Circle(Shape):
+    def __init__(self, r):
+        self.r = r
+    def area(self):
+        return 3.14159 * self.r ** 2
+
+print(Circle(1).describe())     # Circle with area 3.14
+
+try:
+    Shape()
+except TypeError as e:
+    print(e)
+#> Can't instantiate abstract class Shape without an implementation for abstract method 'area'
+```
+The exact wording of the error message can differ between Python versions, but it is always a `TypeError` raised at creation time.
+### Forgetting a method is caught at once
+```
+class Square(Shape):
+    def __init__(self, s):
+        self.s = s
+    def aera(self):              # typo!
+        return self.s ** 2
+
+try:
+    Square(2)
+except TypeError:
+    print("Square forgot to write area()")   # this is printed
+```
+Without the ABC, the typo would only be found later, maybe in production when some code calls `area()`. With the ABC, the bug appears the first time you create a `Square`.
+```diagram How an ABC protects you
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 Parent
+text 58 59 marks area()
+text 58 80 abstract
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 Child forgets
+text 188 69 area()
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 Child() is
+text 318 69 called
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 TypeError at
+text 448 69 once
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Bug fixed
+text 578 69 early
+line 499 53.5 527 53.5 thick arrow
+```
+### ABCs as an interface for a team
+An ABC is a written **contract**: "any class that wants to be a `Shape` must provide `area()`". In a team, one person writes the ABC, and others write concrete classes. Code that uses the ABC can trust that every object has the required methods.
+### Abstract properties
+You can combine `@property` and `@abstractmethod` to require a read-only attribute.
+```
+from abc import ABC, abstractmethod
+
+class Model(ABC):
+    @property
+    @abstractmethod
+    def name(self):
+        ...
+
+class Baseline(Model):
+    @property
+    def name(self):
+        return "baseline"
+
+print(Baseline().name)      # baseline
+```
+Put `@property` on top and `@abstractmethod` just above the function.
+### Built-in ABCs in collections.abc
+Python ships ABCs that describe common abilities. You can check them with `isinstance`, and they work with duck typing too.
+```
+from collections.abc import Iterable, Sized, Callable
+
+print(isinstance([1, 2], Iterable))      # True
+print(isinstance(42, Iterable))          # False
+print(isinstance("abc", Sized))          # True
+print(isinstance(len, Callable))         # True
+
+class Batches:
+    def __init__(self, data): self.data = data
+    def __iter__(self): return iter(self.data)
+
+print(isinstance(Batches([1]), Iterable))   # True, just because it has __iter__
+```
+`Batches` never inherited from `Iterable`, yet the check is `True`. Some ABCs in `collections.abc` recognise any class that has the right dunder method.
+### Where this appears in AI work
+- scikit-learn's estimators share a base class, `BaseEstimator`, and mixin classes such as `ClassifierMixin` that add a ready-made `score` method. A **mixin** is a small class that adds one ability and is meant to be combined with other parents.
+- PyTorch's `torch.utils.data.Dataset` expects you to write `__getitem__` (and usually `__len__`).
+- In your own projects, an ABC like `Retriever` with an abstract `search(query, k)` lets you swap a keyword search for a vector search in a RAG system without touching the rest of the code. (RAG, retrieval-augmented generation, is covered in later modules.)
+```diagram Ways to say "children must write this method"
+size 198
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 104 32 Approach
+text 332 32 When the mistake is found
+text 548 32 Good for
+line 10 10 629 10
+text 104 77 Just document it
+text 332 66 When the code crashes, maybe much
+text 332 87 later
+text 548 77 Tiny scripts
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,133 L10,133 Z
+text 104 121 raise NotImplementedError
+text 332 121 When the missing method is called
+text 548 121 Quick prototypes
+line 10 99 629 99
+text 104 155 ABC with
+text 104 176 @abstractmethod
+text 332 166 When the object is created
+text 548 155 Libraries and team
+text 548 176 code
+line 10 133 629 133
+line 10 188 629 188
+line 10 10 10 188
+line 197 10 197 188
+line 466 10 466 188
+line 629 10 629 188
+```
+### Common mistakes
+- Forgetting to inherit from `ABC`. Then `@abstractmethod` has no effect and the class can be created.
+- Thinking an abstract method cannot have a body. It can; a child may call it with `super().area()`. Usually the body is just a docstring or `...`.
+- Making everything abstract. Put shared, finished behaviour (like `describe`) in normal methods on the ABC so children reuse it.
+### Practice
+1. Write an ABC `Notifier` with abstract `send(message)`. Make `EmailNotifier` and `PrintNotifier`. Show that `Notifier()` raises `TypeError`.
+2. Write an ABC `Retriever` with abstract `search(query, k)`. Make `KeywordRetriever(docs)` that returns the k documents containing the most query words.
+3. Check whether a dict, an int and a generator are `Iterable`. Answer: `True`, `False`, `True`.
+4. Add an abstract property `n_features` to an ABC and implement it in a child.
+Q What happens when you try to create an object of a class with an unimplemented abstract method? | TypeError is raised at creation | The object is created but methods return None | A warning is printed and it continues | SyntaxError when the file loads | ABCs block instantiation until all abstract methods are written. | M
+Q Which import gives you ABC and abstractmethod? | from abc import ABC, abstractmethod | from abstract import ABC | import interface | from typing import abstract | They live in the standard library module abc. | E
+Q What is the main benefit of an ABC over raising NotImplementedError? | Missing methods are caught when the object is created, not later | ABCs run faster | ABCs allow multiple inheritance | ABCs remove the need for __init__ | The error appears at instantiation time. | M
+Q What is a mixin? | A small class that adds one ability and is combined with other parents | A class with no methods | A frozen dataclass | A type of loop | Mixins like ClassifierMixin add shared behaviour. | H
+Q Why is `isinstance(Batches([1]), Iterable)` True even without inheriting from Iterable? | Iterable recognises any class that defines __iter__ | Every object is iterable | Batches inherits from list | isinstance always returns True for ABCs | Some collections.abc ABCs check for the dunder method. | H
+## Mini project: a scikit-learn style model from scratch
+Time to use everything from this module. You will build a small machine learning library with a familiar interface: `fit`, `predict` and `score`. You will use an abstract base class, inheritance, properties, dunder methods, a dataclass and composition. NumPy is used for the maths; you only need basic arrays here, and NumPy is covered in depth in a later module.
+### Step 1: the contract
+Every model must be able to `fit` and `predict`. All models share `score`, `__repr__` and an `is_fitted` property.
+```
+from abc import ABC, abstractmethod
+import numpy as np
+
+class NotFittedError(Exception):
+    """Raised when predict is called before fit."""
+
+class BaseModel(ABC):
+    def __init__(self):
+        self._fitted = False
+
+    @abstractmethod
+    def fit(self, X, y):
+        ...
+
+    @abstractmethod
+    def predict(self, X):
+        ...
+
+    @property
+    def is_fitted(self):
+        return self._fitted
+
+    def _check_fitted(self):
+        if not self._fitted:
+            raise NotFittedError(f"{type(self).__name__} is not fitted yet; call fit first")
+
+    def score(self, X, y):
+        """Accuracy for classifiers; children may override."""
+        return float(np.mean(self.predict(X) == np.asarray(y)))
+
+    def __repr__(self):
+        params = ", ".join(f"{k}={v!r}" for k, v in self.get_params().items())
+        return f"{type(self).__name__}({params})"
+
+    def get_params(self):
+        return {}
+```
+Our own exception class `NotFittedError` inherits from `Exception`. Custom exceptions are a simple and very common use of inheritance. The method name `_check_fitted` starts with an underscore, because it is an internal helper.
+### Step 2: a baseline model
+A **baseline** is the simplest possible model. It always predicts the most common class. Any real model must beat it, or it is useless.
+```
+class MajorityClassifier(BaseModel):
+    def fit(self, X, y):
+        values, counts = np.unique(y, return_counts=True)
+        self.majority_ = values[np.argmax(counts)]
+        self._fitted = True
+        return self
+
+    def predict(self, X):
+        self._check_fitted()
+        return np.full(len(X), self.majority_)
+```
+The trailing underscore in `majority_` follows the scikit-learn convention: attributes learned during `fit` end with `_`.
+### Step 3: a k-nearest-neighbours classifier
+**k-nearest neighbours (kNN)** predicts the class of a new point by looking at the k closest training points and taking a vote. Fitting just stores the data.
+```
+class KNNClassifier(BaseModel):
+    def __init__(self, k=3):
+        super().__init__()
+        self.k = k
+
+    @property
+    def k(self):
+        return self._k
+
+    @k.setter
+    def k(self, value):
+        if not isinstance(value, int) or value < 1:
+            raise ValueError("k must be a positive integer")
+        self._k = value
+
+    def get_params(self):
+        return {"k": self.k}
+
+    def fit(self, X, y):
+        self.X_ = np.asarray(X, dtype=float)
+        self.y_ = np.asarray(y)
+        self._fitted = True
+        return self
+
+    def predict(self, X):
+        self._check_fitted()
+        X = np.asarray(X, dtype=float)
+        preds = []
+        for row in X:
+            dist = np.sqrt(((self.X_ - row) ** 2).sum(axis=1))
+            nearest = self.y_[np.argsort(dist)[: self.k]]
+            values, counts = np.unique(nearest, return_counts=True)
+            preds.append(values[np.argmax(counts)])
+        return np.array(preds)
+```
+### Step 4: a scaler, and a pipeline by composition
+kNN uses distances, so features on large scales dominate. A **standard scaler** rescales each column to mean 0 and standard deviation 1. Then a small `Pipeline` class holds a scaler and a model: that is composition.
+```
+class StandardScaler:
+    def fit(self, X):
+        X = np.asarray(X, dtype=float)
+        self.mean_ = X.mean(axis=0)
+        self.std_ = X.std(axis=0)
+        self.std_[self.std_ == 0] = 1.0        # avoid dividing by zero
+        return self
+
+    def transform(self, X):
+        return (np.asarray(X, dtype=float) - self.mean_) / self.std_
+
+class Pipeline(BaseModel):
+    def __init__(self, scaler, model):
+        super().__init__()
+        self.scaler = scaler
+        self.model = model
+
+    def get_params(self):
+        return {"scaler": self.scaler.__class__.__name__, "model": self.model}
+
+    def fit(self, X, y):
+        self.scaler.fit(X)
+        self.model.fit(self.scaler.transform(X), y)
+        self._fitted = True
+        return self
+
+    def predict(self, X):
+        self._check_fitted()
+        return self.model.predict(self.scaler.transform(X))
+```
+`Pipeline` is both a child of `BaseModel` (it is a model) and a holder of other objects (it has a scaler and a model). Real libraries mix inheritance and composition in exactly this way.
+```diagram Pipeline.fit and predict
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 X, y
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 scaler.fit(X)
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 scaler.transform(X)
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 model.fit(scaled X, y)
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 predict: transform then model.predict
+```
+### Step 5: a dataclass to record results, and a comparison loop
+```
+from dataclasses import dataclass
+from sklearn.datasets import load_wine
+from sklearn.model_selection import train_test_split
+
+@dataclass(order=True)
+class Result:
+    accuracy: float
+    name: str
+
+X, y = load_wine(return_X_y=True)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0, stratify=y)
+
+models = {
+    "majority": MajorityClassifier(),
+    "knn k=5 raw": KNNClassifier(k=5),
+    "knn k=5 scaled": Pipeline(StandardScaler(), KNNClassifier(k=5)),
+}
+results = []
+for name, m in models.items():
+    m.fit(Xtr, ytr)
+    results.append(Result(round(m.score(Xte, yte), 3), name))
+
+for r in sorted(results, reverse=True):
+    print(f"{r.name:15} {r.accuracy}")
+print(models["knn k=5 scaled"])
+```
+Output with this split (other splits give slightly different numbers):
+```
+#> knn k=5 scaled  0.963   (best: scaling helps a lot)
+#> knn k=5 raw     0.722   (raw features have very different scales)
+#> majority        0.389   (always predicts the biggest class)
+#> Pipeline(scaler='StandardScaler', model=KNNClassifier(k=5))
+```
+Notice the printed pipeline: `__repr__` of the pipeline uses `{v!r}`, which calls `__repr__` of the inner `KNNClassifier`. Good reprs nest nicely.
+### Step 6: test the safety features
+```
+try:
+    KNNClassifier().predict([[1, 2]])
+except NotFittedError as e:
+    print(e)        # KNNClassifier is not fitted yet; call fit first
+
+try:
+    KNNClassifier(k=0)
+except ValueError as e:
+    print(e)        # k must be a positive integer
+
+class Broken(BaseModel):
+    def fit(self, X, y):
+        return self
+
+try:
+    Broken()
+except TypeError:
+    print("Broken forgot predict()")   # caught by the ABC
+```
+### What each OOP idea did in this project
+```diagram OOP ideas used in the mini project
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 131 32 Idea
+text 440 32 Where it was used
+line 10 10 629 10
+text 131 66 Abstract base class
+text 440 66 BaseModel forces fit and predict
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 131 100 Inheritance and super()
+text 440 100 KNNClassifier and Pipeline extend BaseModel
+line 10 78 629 78
+text 131 134 Property with setter
+text 440 134 k is checked to be a positive integer
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 131 168 Composition
+text 440 168 Pipeline has a scaler and a model
+line 10 146 629 146
+text 131 202 Polymorphism
+text 440 202 One loop fits and scores every model
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 131 236 Dunder method
+text 440 236 __repr__ prints models with their settings
+line 10 214 629 214
+text 131 270 Dataclass
+text 440 270 Result records name and accuracy, sortable
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 131 304 Custom exception
+text 440 304 NotFittedError gives a clear message
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 251 10 251 316
+line 629 10 629 316
+```
+### Extend the project
+1. Add a `LogisticRegressionGD(lr, epochs)` model for two classes that trains with gradient descent. It only needs `fit` and `predict`; `score` comes for free.
+2. Add `fit_transform(X)` to `StandardScaler` that calls `fit` then `transform`.
+3. Make `KNNClassifier.predict` faster by computing all distances at once with broadcasting: `((Xte[:, None, :] - self.X_[None, :, :]) ** 2).sum(axis=2)`.
+4. Add a `__len__` to `Pipeline` that returns the number of steps (2), and a `__getitem__` so `pipe[1]` returns the model.
+5. Check that your `KNNClassifier(k=5)` on scaled data gives the same accuracy as scikit-learn's `KNeighborsClassifier(n_neighbors=5)` on the same split. Small differences can come from how ties are broken.
+### Practice
+1. Explain in two sentences why `score` lives in `BaseModel` and not in each child. Answer: every classifier computes accuracy the same way from `predict`, so writing it once avoids repetition; children can still override it.
+2. Why do learned attributes like `X_` end with an underscore? Answer: scikit-learn convention, so you can tell learned values from settings given in `__init__`.
+3. What would happen if `Pipeline.__init__` forgot `super().__init__()`? Answer: `self._fitted` would not exist before `fit`, so `predict` before `fit` would raise `AttributeError` instead of the clear `NotFittedError`.
+4. Write a `Regressor` base class whose `score` returns the R squared value instead of accuracy, and a `MeanRegressor` baseline.
+Q In the mini project, why does BaseModel use @abstractmethod for fit and predict? | So any model that forgets one cannot be created | So fit runs faster | So predict returns a list | So the class can be frozen | The ABC enforces the fit and predict contract. | M
+Q What does a trailing underscore in names like `majority_` signal in scikit-learn style code? | The attribute was learned during fit | The attribute is private | The attribute is a class attribute | The attribute is a constant | Learned attributes end with an underscore by convention. | M
+Q The Pipeline class holds a scaler and a model. This is an example of | Composition | Multiple inheritance | A staticmethod | Name mangling | Pipeline has other objects as attributes. | E
+Q Why does scaling help kNN on the wine data? | kNN uses distances, so large-scale features would dominate without it | Scaling adds more training rows | Scaling removes the need for k | kNN only accepts values between 0 and 1 | Standardising gives each feature equal weight in distances. | M
+Q What is a baseline model used for? | A simplest reference that any real model must beat | The final production model | A way to scale data | A replacement for the test set | If a model cannot beat the majority class, it is not useful. | E
+Q Calling predict before fit in the project raises | NotFittedError with a clear message | ValueError about k | TypeError from the ABC | Nothing; it returns zeros | _check_fitted raises the custom exception. | E

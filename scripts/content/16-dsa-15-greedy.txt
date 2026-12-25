@@ -1,0 +1,2142 @@
+# dsa15 | Greedy algorithms
+## What makes a greedy algorithm work
+A **greedy algorithm** builds an answer one step at a time. At every step it makes the choice that looks best right now, and it never goes back to change that choice. It does not try all options. It does not remember old states like dynamic programming does. It simply picks, commits and moves on.
+
+This sounds too simple to be correct, and very often it is not correct. The hard part of greedy algorithms is not writing the code. The code is usually a sort followed by one loop. The hard part is knowing **when** the simple choice is safe. This module teaches you how to tell the difference, and then walks through the classic greedy problems that appear in interviews and contests.
+### A first example: making change with Indian coins
+Suppose a shopkeeper must give you Rs 289 using notes and coins of 1, 2, 5, 10, 20, 50, 100, 200 and 500, using as few pieces as possible. Most people do this without thinking: take the largest note that fits, subtract, repeat.
+```
+def make_change(amount, coins):
+    coins = sorted(coins, reverse=True)  # largest first
+    used = []
+    for c in coins:
+        while amount >= c:  # take this coin while it fits
+            amount -= c
+            used.append(c)
+    return used
+
+print(make_change(289, [1, 2, 5, 10, 20, 50, 100, 200, 500]))
+#> [200, 50, 20, 10, 5, 2, 2]
+```
+Seven pieces, and it is the best possible for this coin system. The choice "take the biggest coin that fits" is the **greedy choice**. Later in this module we will see a coin system where the same rule gives a wrong answer. That one fact tells you the whole story of greedy: the same idea can be right for one input family and wrong for another.
+### The two properties
+A greedy algorithm gives the optimal answer when the problem has two properties.
+- **Greedy choice property:** there is always some optimal answer that contains the greedy choice. So making that choice first never closes the door on the best answer.
+- **Optimal substructure:** after making the greedy choice, what remains is a smaller problem of the same kind, and the best answer to the whole problem is the greedy choice plus the best answer to the smaller problem.
+Dynamic programming also needs optimal substructure. The difference is the first property. DP does not know which choice is right, so it tries all choices and keeps the best. Greedy knows (or claims to know) the right choice in advance, so it tries only one. That is why greedy is usually faster, and also why it is more dangerous.
+```diagram Greedy compared with dynamic programming
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 90 32 Point
+text 281 32 Greedy
+text 511 32 Dynamic programming
+line 10 10 629 10
+text 90 66 Choices tried per step
+text 281 66 One, the locally best
+text 511 66 All, then keep the best
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 90 100 Looks back?
+text 281 100 Never
+text 511 100 Yes, through stored subproblems
+line 10 78 629 78
+text 90 134 Typical cost
+text 281 134 O(n log n) for sort plus O(n) loop
+text 511 134 Often O(n^2) or O(n times W)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 90 168 Needs proof?
+text 281 168 Yes, or it may be silently wrong
+text 511 168 Correct if the recurrence is correct
+line 10 146 629 146
+text 90 202 Example
+text 281 202 Activity selection
+text 511 202 0/1 knapsack
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 169 10 169 214
+line 392 10 392 214
+line 629 10 629 214
+```
+### How to prove a greedy choice: the exchange argument
+The most useful proof tool is the **exchange argument**. It goes like this.
+1. Take any optimal answer OPT. Assume it does not use the greedy choice g.
+2. Find the item in OPT that plays the same role as g (for example, the first item chosen).
+3. Swap that item for g. Show that the new answer is still valid and is no worse.
+4. So there is an optimal answer that does use g. The greedy choice is safe.
+Repeating this step by step shows that the whole greedy answer is optimal. You will see this argument used in nearly every lesson below. In an interview you do not need a formal proof, but saying "if the best answer picked something else, I can swap it for my choice without making things worse" shows the interviewer that you understand why your code works.
+### A second tool: "greedy stays ahead"
+Another style of proof says: after every step k, the greedy answer is at least as good as any other answer after k steps. If greedy is never behind at any step, it is not behind at the end. For example, in activity selection, after picking k meetings, the greedy schedule always finishes its k-th meeting no later than any other schedule finishes its k-th meeting. So it always has at least as much free time left.
+### How to find a counterexample quickly
+Before you trust a greedy idea, spend two minutes trying to break it.
+- Try tiny inputs, two or three items.
+- Try items where the "obvious" choice is large in one sense but bad in another, like a long meeting that starts early.
+- Write a brute force for small n and compare it with your greedy on random inputs. This is the single best habit for contests.
+```
+import itertools, random
+
+def brute_max_meetings(meetings):
+    best = 0
+    for r in range(len(meetings) + 1):
+        for combo in itertools.combinations(meetings, r):
+            s = sorted(combo, key=lambda m: m[0])
+            if all(s[i][1] <= s[i + 1][0] for i in range(len(s) - 1)):
+                best = max(best, r)
+    return best
+
+def greedy_by_start(meetings):  # a WRONG greedy: pick earliest start
+    count, end = 0, float("-inf")
+    for s, e in sorted(meetings):
+        if s >= end:
+            count, end = count + 1, e
+    return count
+
+random.seed(1)
+for trial in range(200):
+    ms = []
+    for _ in range(5):
+        s = random.randint(0, 10)
+        ms.append((s, s + random.randint(1, 6)))
+    if brute_max_meetings(ms) != greedy_by_start(ms):
+        print("counterexample:", ms)
+        break
+```
+The loop soon prints an input where one long meeting that starts first blocks several short ones. The exact list depends on the random numbers, but you will see that "earliest start" is not safe. The next lesson shows the rule that is safe.
+### Common mistakes
+- Trusting a greedy rule because it worked on the sample tests.
+- Sorting by the wrong key (start time instead of end time, value instead of value per weight).
+- Forgetting ties. Decide what happens when two items have equal keys and check it still works.
+- Using greedy for a problem that needs DP, like 0/1 knapsack or coin change with odd coins.
+### Where greedy is used in real work
+Greedy ideas are everywhere in practical systems. Huffman coding (used inside formats like ZIP and JPEG) is greedy. Dijkstra's shortest path and Prim's and Kruskal's spanning tree algorithms (modules on graphs) are greedy. In machine learning, a decision tree picks the best split at each node greedily, and **greedy decoding** in a language model picks the most likely next word at every step. Schedulers in operating systems and cloud job queues also use greedy rules such as "shortest job first".
+### Practice
+1. Explain in one sentence the difference between greedy and DP. Hint: how many choices each one tries per step.
+2. Give a two-meeting input where "pick the shortest meeting first" is still fine, and a three-meeting input where it fails. Hint: a short meeting that overlaps two long non-overlapping ones, like (4,6), (1,5), (5,9).
+3. Write the brute force checker above for your own greedy idea of any problem in this module.
+4. In the change-making code, what is the time complexity if the amount is large? Hint: the while loop can run amount/c times; use divmod to make it O(number of coins).
+Q A greedy algorithm at each step | Picks the locally best choice and never undoes it | Tries all choices and keeps the best | Picks a random choice | Stores all subproblem answers in a table | Greedy commits to one choice per step and does not go back. | E
+Q The property that some optimal answer always contains the greedy choice is called | Greedy choice property | Overlapping subproblems | Memoisation | Amortisation | This property makes the first greedy step safe. | E
+Q In an exchange argument you show that | Swapping an item of an optimal answer for the greedy choice keeps it valid and no worse | Greedy is faster than brute force | The input is sorted | Every subproblem is solved once | The swap proves an optimal answer exists that uses the greedy choice. | M
+Q Which property do both greedy and DP need | Optimal substructure | Greedy choice property | Sorted input | Integer weights | Both build the best answer from best answers of smaller parts. | M
+Q The most reliable contest habit for checking a greedy idea is | Compare it with a brute force on many small random inputs | Test only the sample input | Use a bigger data type | Add memoisation | Random testing against brute force finds counterexamples quickly. | M
+Q Greedy decoding in a language model means | Picking the most likely next token at each step | Searching all possible sentences | Sorting the vocabulary | Training with a greedy loss | It chooses the locally best token and never revisits it. | H
+
+## Activity selection and interval scheduling
+**Activity selection** is the most famous greedy problem. You have many activities (meetings, talks, TV shows), each with a start time and an end time. One room can host one activity at a time. Pick the largest number of activities that do not overlap.
+
+Here two activities (s1, e1) and (s2, e2) are **compatible** if one ends before or exactly when the other starts, that is e1 <= s2. Treat the interval as half-open [s, e): a meeting that ends at 10 does not clash with one that starts at 10.
+### Which rule is right?
+There are several tempting rules.
+```diagram Candidate greedy rules for activity selection
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 94 32 Rule
+text 212 32 Safe?
+text 438 32 Why
+line 10 10 629 10
+text 94 66 Earliest start first
+text 212 66 No
+text 438 66 One long early activity can block many short ones
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 94 100 Shortest activity first
+text 212 100 No
+text 438 100 A short activity can overlap two others that fit together
+line 10 78 629 78
+text 94 134 Fewest overlaps first
+text 212 134 No
+text 438 134 There are known inputs where it fails
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 94 168 Earliest end first
+text 212 168 Yes
+text 438 168 It leaves the most free time for the rest
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 177 10 177 180
+line 246 10 246 180
+line 629 10 629 180
+```
+**Intuition:** the activity that finishes first frees the room the soonest. Whatever you pick first, picking the earliest finisher instead can only leave you more room.
+**Exchange proof:** let g be the activity with the smallest end time. Take an optimal schedule and let a be its first activity. Since g ends earliest, end(g) <= end(a). Replace a with g. g ends no later than a, so g does not clash with the second activity of the schedule. The schedule is still valid and has the same size. So some optimal schedule starts with g. Remove g and everything that overlaps it, and repeat on what is left.
+### Dry run
+Activities as (start, end): A(1,4), B(3,5), C(0,6), D(5,7), E(3,9), F(5,9), G(6,10), H(8,11), I(8,12), J(2,14), K(12,16).
+Sorted by end: A4, B5, C6, D7, E9, F9, G10, H11, I12, J14, K16.
+```diagram Dry run of earliest end first (last_end starts at minus infinity)
+size 428
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 57 32 Activity
+text 143 32 Start
+text 217 32 End
+text 330 32 start >= last_end?
+text 452 32 Action
+text 561 32 last_end after
+line 10 10 627 10
+text 57 66 A
+text 143 66 1
+text 217 66 4
+text 330 66 yes
+text 452 66 pick
+text 561 66 4
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 57 100 B
+text 143 100 3
+text 217 100 5
+text 330 100 3 >= 4 no
+text 452 100 skip
+text 561 100 4
+line 10 78 627 78
+text 57 134 C
+text 143 134 0
+text 217 134 6
+text 330 134 no
+text 452 134 skip
+text 561 134 4
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 57 168 D
+text 143 168 5
+text 217 168 7
+text 330 168 5 >= 4 yes
+text 452 168 pick
+text 561 168 7
+line 10 146 627 146
+text 57 202 E
+text 143 202 3
+text 217 202 9
+text 330 202 no
+text 452 202 skip
+text 561 202 7
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 57 236 F
+text 143 236 5
+text 217 236 9
+text 330 236 no
+text 452 236 skip
+text 561 236 7
+line 10 214 627 214
+text 57 270 G
+text 143 270 6
+text 217 270 10
+text 330 270 no
+text 452 270 skip
+text 561 270 7
+line 10 248 627 248
+curve cream fill M10,282 L627,282 L627,316 L10,316 Z
+text 57 304 H
+text 143 304 8
+text 217 304 11
+text 330 304 8 >= 7 yes
+text 452 304 pick
+text 561 304 11
+line 10 282 627 282
+text 57 338 I
+text 143 338 8
+text 217 338 12
+text 330 338 no
+text 452 338 skip
+text 561 338 11
+line 10 316 627 316
+curve cream fill M10,350 L627,350 L627,384 L10,384 Z
+text 57 372 J
+text 143 372 2
+text 217 372 14
+text 330 372 no
+text 452 372 skip
+text 561 372 11
+line 10 350 627 350
+text 57 406 K
+text 143 406 12
+text 217 406 16
+text 330 406 12 >= 11 yes
+text 452 406 pick
+text 561 406 16
+line 10 384 627 384
+line 10 418 627 418
+line 10 10 10 418
+line 104 10 104 418
+line 182 10 182 418
+line 252 10 252 418
+line 408 10 408 418
+line 495 10 495 418
+line 627 10 627 418
+```
+Answer: 4 activities, A, D, H, K.
+### Code
+```
+def max_activities(intervals):
+    chosen = []
+    last_end = float("-inf")
+    for s, e in sorted(intervals, key=lambda x: x[1]):  # sort by end time
+        if s >= last_end:  # compatible with the last chosen one
+            chosen.append((s, e))
+            last_end = e
+    return chosen
+
+acts = [(1, 4), (3, 5), (0, 6), (5, 7), (3, 9), (5, 9),
+        (6, 10), (8, 11), (8, 12), (2, 14), (12, 16)]
+print(max_activities(acts))
+#> [(1, 4), (5, 7), (8, 11), (12, 16)]
+```
+**Time:** O(n log n) for the sort, then O(n) for the loop. **Space:** O(n) for the sorted copy (Python's sort makes a new list here), O(1) extra if you sort in place.
+**Edge cases:** an empty list gives an empty answer. Activities with equal end times: any order works, because the rule only compares start with last_end. Zero-length activities (s == e) are fine with the >= test. If the problem says touching intervals clash, change >= to >.
+### Interview problem 1: minimum removals to make intervals non-overlapping
+**Problem:** given intervals, find the fewest you must delete so that the rest do not overlap.
+**Approach:** keeping the most intervals is the same as deleting the fewest. So run activity selection and answer n minus the number kept.
+```
+def min_removals(intervals):
+    kept, last_end = 0, float("-inf")
+    for s, e in sorted(intervals, key=lambda x: x[1]):
+        if s >= last_end:
+            kept += 1
+            last_end = e
+    return len(intervals) - kept
+
+print(min_removals([[1, 2], [2, 3], [3, 4], [1, 3]]))  #> 1
+print(min_removals([[1, 2], [1, 2], [1, 2]]))          #> 2
+print(min_removals([[1, 2], [2, 3]]))                  #> 0
+```
+Time O(n log n), space O(1) extra.
+### Interview problem 2: fewest arrows to burst balloons
+**Problem:** balloons lie along a line, each covering an interval [x1, x2] (closed, so touching ends count as overlap). An arrow shot at position x bursts every balloon with x1 <= x <= x2. Find the fewest arrows to burst all balloons.
+**Approach:** sort by end. Shoot the first arrow at the end of the first balloon. This position is as far right as possible while still hitting that balloon, so it hits the most others. Any balloon that starts at or before the arrow is burst. When a balloon starts after the arrow, shoot a new arrow at its end.
+```
+def min_arrows(points):
+    if not points:
+        return 0
+    points = sorted(points, key=lambda p: p[1])
+    arrows, pos = 1, points[0][1]
+    for x1, x2 in points[1:]:
+        if x1 > pos:  # this balloon is not hit by the current arrow
+            arrows += 1
+            pos = x2
+    return arrows
+
+print(min_arrows([[10, 16], [2, 8], [1, 6], [7, 12]]))  #> 2
+print(min_arrows([[1, 2], [3, 4], [5, 6], [7, 8]]))     #> 4
+print(min_arrows([[1, 2], [2, 3], [3, 4], [4, 5]]))     #> 2
+```
+Note the strict `>` because ends touch. Time O(n log n).
+### Interview problem 3: merging versus selecting
+A common confusion: **merge intervals** (join all overlapping intervals into one) sorts by **start**, while **selection** sorts by **end**. Merging asks "what is covered", selection asks "how many can I keep". Keep the two apart in your head.
+```
+def merge(intervals):
+    out = []
+    for s, e in sorted(intervals):  # by start
+        if out and s <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out
+
+print(merge([[1, 3], [2, 6], [8, 10], [15, 18]]))  #> [[1, 6], [8, 10], [15, 18]]
+```
+### C++ and Java note
+In C++ sort with a lambda: `sort(v.begin(), v.end(), [](auto& a, auto& b){ return a[1] < b[1]; });`. In Java use `Arrays.sort(arr, (a, b) -> Integer.compare(a[1], b[1]));`. Avoid writing the comparator as `a[1] - b[1]` in Java, because subtraction can overflow when values are near the int limits, giving a wrong order. Balloon problems often use values near 2^31, so this bug is real.
+### Where it is used
+Booking systems, TV and ad slot planners, and CPU schedulers all solve versions of this problem. In data pipelines, deciding which non-overlapping time windows to process is the same pattern.
+### Practice
+1. Print the names, not the intervals, of the chosen activities. Hint: sort tuples (end, start, name).
+2. Change the code so that touching intervals clash. Hint: use > instead of >=.
+3. Weighted activity selection (each activity has a profit, maximise total profit). Does greedy work? Hint: no. It needs DP with binary search, covered in the DP modules.
+4. Given intervals, find the maximum number of intervals that a single point can stab. Hint: this is the peak overlap count, see the meeting rooms lesson.
+Q For maximum non-overlapping activities, sort by | End time | Start time | Length | Number of overlaps | Earliest finish leaves the most room for the rest. | E
+Q Activities (1,4), (3,5), (0,6), (5,7), (8,9). Greedy by end picks how many | 3 | 2 | 4 | 5 | It picks (1,4), (5,7), (8,9). | M
+Q Minimum removals to make intervals non-overlapping equals | n minus the maximum number of compatible intervals | The number of overlapping pairs | n minus 1 | The length of the longest interval | Keeping the most means removing the fewest. | M
+Q In the balloon arrow problem the next arrow is needed when | A balloon starts after the current arrow position | A balloon ends before the arrow | Two balloons have equal ends | A balloon is longer than the last | Strictly after means the current arrow misses it. | M
+Q Why is a[1] - b[1] a risky Java comparator | The subtraction can overflow for large values | Java cannot sort arrays | It sorts in reverse | It is slower than Integer.compare by a factor of n | Overflow flips the sign and breaks the order. | H
+Q Merge intervals sorts by start but activity selection sorts by | End | Length | Start in reverse | Midpoint | Different questions need different sort keys. | E
+
+## Fractional knapsack
+A thief has a bag that can hold weight W. There are n items, each with a value and a weight. In the **fractional knapsack** problem the thief may take any fraction of an item, like taking 2 kg of a 5 kg sack of rice. Maximise the total value in the bag.
+### Intuition
+What matters is **value per unit weight**, also called the value density or ratio. Fill the bag with the richest material first. When the next item does not fully fit, take the fraction that fills the bag exactly.
+**Exchange proof:** suppose an optimal bag has some weight w of a lower-ratio item while some of a higher-ratio item is left outside. Swap w of the low item for w of the high item. Weight stays the same and value goes up (or stays the same if ratios are equal). So an optimal bag always takes higher ratios first.
+### Dry run
+W = 50. Items: A (value 60, weight 10), B (100, 20), C (120, 30). Ratios: A 6, B 5, C 4.
+```diagram Fractional knapsack dry run, W = 50
+size 156
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 46 32 Item
+text 118 32 Ratio
+text 217 32 Room before
+text 325 32 Take
+text 443 32 Value added
+text 571 32 Room after
+line 10 10 627 10
+text 46 66 A
+text 118 66 6
+text 217 66 50
+text 325 66 all 10
+text 443 66 60
+text 571 66 40
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 46 100 B
+text 118 100 5
+text 217 100 40
+text 325 100 all 20
+text 443 100 100
+text 571 100 20
+line 10 78 627 78
+text 46 134 C
+text 118 134 4
+text 217 134 20
+text 325 134 20 of 30
+text 443 134 120 x 20/30 = 80
+text 571 134 0
+line 10 112 627 112
+line 10 146 627 146
+line 10 10 10 146
+line 81 10 81 146
+line 155 10 155 146
+line 278 10 278 146
+line 371 10 371 146
+line 515 10 515 146
+line 627 10 627 146
+```
+Total value 240.
+### Code
+```
+def fractional_knapsack(items, W):
+    items = sorted(items, key=lambda it: it[0] / it[1], reverse=True)  # by value per weight
+    total = 0.0
+    room = W
+    for value, weight in items:
+        if room == 0:
+            break
+        take = min(weight, room)
+        total += value * take / weight
+        room -= take
+    return total
+
+print(fractional_knapsack([(60, 10), (100, 20), (120, 30)], 50))  #> 240.0
+print(fractional_knapsack([(500, 30)], 10))                       #> 166.66666666666666
+print(fractional_knapsack([], 10))                                #> 0.0
+```
+**Time:** O(n log n) for the sort. **Space:** O(n) for the sorted copy.
+**Edge cases:** an item with weight 0 and positive value would divide by zero. Take all such items first (they cost no room) and skip them in the ratio sort. W = 0 gives 0. If exact answers matter, use `fractions.Fraction` instead of floats.
+```
+from fractions import Fraction
+
+def fractional_exact(items, W):
+    items = sorted(items, key=lambda it: Fraction(it[0], it[1]), reverse=True)
+    total, room = Fraction(0), W
+    for v, w in items:
+        take = min(w, room)
+        total += Fraction(v * take, w)
+        room -= take
+    return total
+
+print(fractional_exact([(500, 30)], 10))  #> 500/3
+```
+### Why greedy fails for 0/1 knapsack
+In **0/1 knapsack** each item is all or nothing. Use the same items with W = 50. Greedy by ratio takes A (10 kg) and B (20 kg), value 160, and then C does not fit. But B plus C weighs exactly 50 and is worth 220. The exchange argument breaks because you can no longer swap a small amount of weight; you must swap whole items, and the leftover gap is wasted.
+```diagram Same items, two problems, W = 50
+size 122
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 107 32 Problem
+text 317 32 Greedy by ratio
+text 529 32 True best
+line 10 10 628 10
+text 107 66 Fractional
+text 317 66 240
+text 529 66 240
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 107 100 0/1
+text 317 100 160 (A + B)
+text 529 100 220 (B + C)
+line 10 78 628 78
+line 10 112 628 112
+line 10 10 10 112
+line 203 10 203 112
+line 430 10 430 112
+line 628 10 628 112
+```
+0/1 knapsack needs dynamic programming, O(n x W), covered later in the course.
+### Interview problem 1: maximum units on a truck
+**Problem:** you have box types, each with a count and units per box. A truck holds at most T boxes. Maximise the units loaded.
+**Approach:** every box takes the same space (one slot), so the ratio is just units per box. Load the boxes with the most units first. This is fractional knapsack where items come in whole boxes but all have weight 1, so greedy is exact.
+```
+def max_units(box_types, truck_size):
+    total = 0
+    for count, units in sorted(box_types, key=lambda b: -b[1]):
+        take = min(count, truck_size)
+        total += take * units
+        truck_size -= take
+        if truck_size == 0:
+            break
+    return total
+
+print(max_units([[1, 3], [2, 2], [3, 1]], 4))            #> 8
+print(max_units([[5, 10], [2, 5], [4, 7], [3, 9]], 10))  #> 91
+```
+Time O(n log n). Notice why greedy is safe here even with whole boxes: all boxes have the same weight, so no space is ever wasted.
+### Interview problem 2: assign cookies
+**Problem:** each child has a greed level g, each cookie has a size s. A child is happy if given one cookie with s >= g. Each child gets at most one cookie. Maximise happy children.
+**Approach:** sort both. Give the smallest cookie that satisfies the least greedy child. Using a bigger cookie than needed would waste it, and serving a greedier child first never helps.
+```
+def happy_children(greed, sizes):
+    greed, sizes = sorted(greed), sorted(sizes)
+    child = 0
+    for s in sizes:
+        if child < len(greed) and s >= greed[child]:
+            child += 1  # this cookie satisfies the current child
+    return child
+
+print(happy_children([1, 2, 3], [1, 1]))     #> 1
+print(happy_children([1, 2], [1, 2, 3]))     #> 2
+print(happy_children([10, 9, 8], [5, 6]))    #> 0
+```
+Time O(n log n + m log m), space O(n + m) for sorted copies.
+### Where it is used
+Fractional knapsack is a model for any resource you can split: bandwidth, CPU time, money in a budget. In ML, a simple feature or model selection under a cost budget is often done greedily by "gain per unit cost", which is the same ratio idea, though it is only a heuristic when items cannot be split.
+### Practice
+1. Return which items and what fraction of each was taken. Hint: keep a list of (index, fraction).
+2. Items: (value 10, weight 5), (40, 4), (30, 6), (50, 3), W = 10. Find the answer by hand. Answer: ratios 2, 10, 5, 16.67; take D (3), B (4), then 3 of C, value 50 + 40 + 15 = 105.
+3. Show a 0/1 input where greedy by value (not ratio) fails. Hint: one heavy valuable item against two light ones.
+4. Can you solve fractional knapsack in O(n) without sorting? Hint: yes, with a median-of-ratios selection method, but O(n log n) is fine in interviews.
+Q In fractional knapsack items should be taken in order of | Value per unit weight, highest first | Value, highest first | Weight, lightest first | Input order | The highest density gives the most value for each unit of space. | E
+Q W = 50, items (60,10), (100,20), (120,30). The fractional optimum is | 240 | 220 | 160 | 280 | Take A, B fully and 20 of 30 of C for 80. | M
+Q For the same items as 0/1 knapsack the best value is | 220 | 240 | 160 | 180 | B plus C weighs exactly 50 and gives 220. | M
+Q Greedy by ratio fails for 0/1 knapsack because | Whole items cannot be split so space may be wasted | Sorting is too slow | Ratios can be negative | It needs a heap | Without splitting the exchange argument breaks. | M
+Q In the truck units problem greedy is exact because | Every box uses the same one slot | Boxes can be split | The truck size is small | Units are sorted already | Equal weights mean no space is wasted. | H
+
+## Coin change: when greedy works and when it fails
+We met the change-making greedy in the first lesson. Now we study it properly, because it is the best example of a greedy rule that is correct for some inputs and wrong for others. Interviewers love it for exactly that reason.
+### The problem
+Given coin denominations (with unlimited supply of each) and an amount, find the fewest coins that add up to the amount. The greedy rule: repeatedly take the largest coin that is not more than the remaining amount.
+### A system where greedy fails
+Coins {1, 3, 4}, amount 6.
+```diagram Greedy versus best for coins 1, 3, 4 and amount 6
+size 122
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 139 32 Method
+text 365 32 Coins used
+text 546 32 Count
+line 10 10 629 10
+text 139 66 Greedy (largest first)
+text 365 66 4, 1, 1
+text 546 66 3
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 139 100 Best
+text 365 100 3, 3
+text 546 100 2
+line 10 78 629 78
+line 10 112 629 112
+line 10 10 10 112
+line 267 10 267 112
+line 463 10 463 112
+line 629 10 629 112
+```
+Greedy grabs 4 because it is the biggest, but that leaves 2, which needs two 1s. Taking 3 twice is better. The greedy choice property does not hold: no optimal answer contains the coin 4.
+
+Another classic failure: coins {1, 7, 10}, amount 14. Greedy gives 10 + 1 + 1 + 1 + 1 (5 coins); best is 7 + 7 (2 coins).
+### Canonical coin systems
+A coin system is called **canonical** if greedy gives the fewest coins for every amount. The Indian rupee system (1, 2, 5, 10, 20, 50, 100, 200, 500, 2000) and the old US system (1, 5, 10, 25) are canonical. There is no simple rule that tells you a system is canonical just by looking, but a useful fact is known: if greedy ever fails, it fails for some amount smaller than the sum of the two largest coins. So for a small system you can check by brute force.
+```
+def greedy_count(amount, coins):
+    count = 0
+    for c in sorted(coins, reverse=True):
+        q, amount = divmod(amount, c)  # take as many c as fit, in one step
+        count += q
+    return count if amount == 0 else -1
+
+def dp_count(amount, coins):
+    INF = float("inf")
+    best = [0] + [INF] * amount
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a and best[a - c] + 1 < best[a]:
+                best[a] = best[a - c] + 1
+    return best[amount] if best[amount] != INF else -1
+
+def first_failure(coins):
+    top = sorted(coins)[-2:]
+    for a in range(1, sum(top) + 1):  # failures, if any, appear below this bound
+        if greedy_count(a, coins) != dp_count(a, coins):
+            return a
+    return None
+
+print(first_failure([1, 2, 5, 10, 20, 50, 100, 200, 500]))  #> None
+print(first_failure([1, 3, 4]))                             #> 6
+print(first_failure([1, 7, 10]))                            #> 14
+```
+Note `divmod(amount, c)` gives the quotient and remainder at once, so greedy runs in O(k) for k coin types, not O(amount).
+### Dry run of the DP for coins {1, 3, 4}
+```diagram best[a] for coins 1, 3, 4
+size 122
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 44 32 a
+text 105 32 0
+text 173 32 1
+text 254 32 2
+text 335 32 3
+text 420 32 4
+text 503 32 5
+text 586 32 6
+line 10 10 627 10
+text 44 66 best[a]
+text 105 66 0
+text 173 66 1
+text 254 66 2
+text 335 66 1
+text 420 66 1
+text 503 66 2
+text 586 66 2
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 44 100 from
+text 105 100 none
+text 173 100 0 + coin 1
+text 254 100 1 + coin 1
+text 335 100 0 + coin 3
+text 420 100 0 + coin 4
+text 503 100 4 + coin 1
+text 586 100 3 + coin 3
+line 10 78 627 78
+line 10 112 627 112
+line 10 10 10 112
+line 77 10 77 112
+line 132 10 132 112
+line 214 10 214 112
+line 293 10 293 112
+line 377 10 377 112
+line 462 10 462 112
+line 544 10 544 112
+line 627 10 627 112
+```
+The DP considers every last coin, so it finds 3 + 3. Its cost is O(amount x k) time and O(amount) space. That is the price for correctness on any coin system.
+### Another greedy trap: no coin of value 1
+With coins {5, 10} and amount 3, no answer exists. With coins {3, 5} and amount 7 greedy takes 5, is left with 2 and gets stuck, even though no answer exists either. But with {3, 5} and amount 9 greedy takes 5, is stuck at 4, yet 3 + 3 + 3 works. So greedy can report "impossible" when an answer exists. Always handle the leftover amount check.
+```
+print(greedy_count(9, [3, 5]))  #> -1  (greedy gives up)
+print(dp_count(9, [3, 5]))      #> 3   (3 + 3 + 3)
+```
+### Interview problem: lemonade change
+**Problem:** a stall sells lemonade at Rs 5. Customers come one by one and pay with a 5, 10 or 20 note. You start with no change. Can you give every customer correct change?
+**Approach:** for a 10, you must return one 5. For a 20, you must return 15: either 10 + 5 or 5 + 5 + 5. Greedy: prefer 10 + 5, because 5s are more useful (they can pay change for both 10 and 20, while a 10 is only useful for a 20). This is a small exchange argument: keeping a 5 instead of a 10 never hurts.
+```
+def lemonade_change(bills):
+    fives = tens = 0
+    for b in bills:
+        if b == 5:
+            fives += 1
+        elif b == 10:
+            if fives == 0:
+                return False
+            fives, tens = fives - 1, tens + 1
+        else:  # a 20 note
+            if tens > 0 and fives > 0:
+                tens, fives = tens - 1, fives - 1
+            elif fives >= 3:
+                fives -= 3
+            else:
+                return False
+    return True
+
+print(lemonade_change([5, 5, 5, 10, 20]))   #> True
+print(lemonade_change([5, 5, 10, 10, 20]))  #> False
+print(lemonade_change([10]))                #> False
+```
+Time O(n), space O(1).
+### Common mistakes
+- Assuming greedy works for any coin set because it works for Indian coins.
+- Looping `while amount >= c` for huge amounts like 10^18; use divmod.
+- In C++ or Java, `best[a - c] + 1` with INF set to INT_MAX overflows to a negative number. Use INF = amount + 1 or a large value that is safe to add 1 to.
+### Where it is used
+Cash machines and vending machines use greedy because their coin systems are designed to be canonical. In computing, splitting a memory request into blocks of power-of-two sizes (the buddy allocator) is greedy over a canonical system of sizes 1, 2, 4, 8 and so on.
+### Practice
+1. Is {1, 2, 4, 8, 16} canonical? Answer: yes. Each coin is double the previous, so greedy is the same as writing the amount in binary.
+2. Find the smallest failing amount for {1, 5, 6, 9}. Hint: run first_failure. Answer: 11 (greedy 9 + 1 + 1, best 5 + 6).
+3. Change lemonade change to also allow 50 notes at a price of Rs 5. Hint: change of 45 should use large notes first.
+4. Count the number of ways to make an amount (not the fewest coins). Can greedy do it? Answer: no, it is a DP counting problem.
+Q For coins 1, 3, 4 and amount 6 greedy uses | 3 coins | 2 coins | 4 coins | 6 coins | Greedy takes 4, 1, 1 while 3 plus 3 needs only 2. | E
+Q A coin system where greedy is optimal for every amount is called | Canonical | Complete | Balanced | Fractional | Canonical systems include the Indian rupee coins and notes. | M
+Q For coins 1, 7, 10 the smallest amount where greedy fails is | 14 | 7 | 11 | 17 | Greedy gives 10 plus four 1s, best is 7 plus 7. | H
+Q Using divmod in greedy change makes the time | O(k) for k coin types | O(amount) | O(amount times k) | O(log k) | Each coin type is handled in one division. | M
+Q In lemonade change for a 20 note you should prefer giving | One 10 and one 5 | Three 5s | Nothing | One 20 | Fives are more useful later, so keep them. | M
+Q The DP solution for fewest coins costs | O(amount times k) time | O(k) time | O(log amount) time | O(2 to the power k) time | Each amount tries every coin as the last one. | E
+
+## Jump game
+In the **jump game**, you stand at index 0 of an array of non-negative integers. The value at index i is the **maximum** jump length from that index; you may jump any length from 1 up to that value. Two classic questions: can you reach the last index, and what is the fewest number of jumps to reach it?
+### Part 1: can you reach the end?
+**Intuition:** keep one number, `reach`, the farthest index you can get to so far. Walk left to right. If you ever stand at an index beyond reach, you are stuck. Otherwise update reach to max(reach, i + nums[i]).
+
+Why is this greedy? We never decide which jump to take. We only remember the best reach. Any index up to reach is reachable, because you can always jump shorter.
+```diagram Dry run for nums = [3, 2, 1, 0, 4]
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 62 32 i
+text 184 32 nums[i]
+text 335 32 i <= reach?
+text 522 32 new reach
+line 10 10 628 10
+text 62 66 0
+text 184 66 3
+text 335 66 yes (0)
+text 522 66 3
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 62 100 1
+text 184 100 2
+text 335 100 yes
+text 522 100 max(3, 3) = 3
+line 10 78 628 78
+text 62 134 2
+text 184 134 1
+text 335 134 yes
+text 522 134 max(3, 3) = 3
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 62 168 3
+text 184 168 0
+text 335 168 yes
+text 522 168 3
+line 10 146 628 146
+text 62 202 4
+text 184 202 4
+text 335 202 4 <= 3 no
+text 522 202 stuck, answer False
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 113 10 113 214
+line 255 10 255 214
+line 415 10 415 214
+line 628 10 628 214
+```
+```
+def can_jump(nums):
+    reach = 0
+    for i, step in enumerate(nums):
+        if i > reach:  # this index cannot be reached
+            return False
+        reach = max(reach, i + step)
+        if reach >= len(nums) - 1:
+            return True
+    return True
+
+print(can_jump([2, 3, 1, 1, 4]))  #> True
+print(can_jump([3, 2, 1, 0, 4]))  #> False
+print(can_jump([0]))              #> True
+```
+Time O(n), space O(1). Edge case: a single element array is already at the end, so the answer is True even if it is 0.
+### A backward view
+Another greedy works from the right. Let `goal` be the last index. Walk i from right to left. If i + nums[i] >= goal, then from i you can reach goal, so move goal to i. At the end, the answer is goal == 0. This version is a good way to explain the idea: "the leftmost position from which the end is reachable".
+```
+def can_jump_back(nums):
+    goal = len(nums) - 1
+    for i in range(len(nums) - 2, -1, -1):
+        if i + nums[i] >= goal:
+            goal = i
+    return goal == 0
+
+print(can_jump_back([2, 3, 1, 1, 4]))  #> True
+print(can_jump_back([3, 2, 1, 0, 4]))  #> False
+```
+### Part 2: fewest jumps
+Now assume the end is reachable. Find the fewest jumps.
+
+A DP solution works in O(n^2): best[i] = 1 + min of best[j] over all j that can reach i. Greedy does it in O(n) with an idea like **breadth-first search by levels**. All indices reachable with k jumps form a contiguous window. From that window, the next window goes up to the farthest i + nums[i].
+
+Keep `cur_end`, the end of the current window (farthest index reachable with `jumps` jumps), and `farthest`, the best reach seen so far inside the window. When i reaches cur_end, you must take one more jump, and the new window ends at farthest.
+```diagram Dry run for nums = [2, 3, 1, 1, 4]
+size 190
+curve sky fill M10,10 L626,10 L626,44 L10,44 Z
+text 43 32 i
+text 128 32 nums[i]
+text 234 32 farthest
+text 357 32 i == cur_end?
+text 473 32 jumps
+text 573 32 cur_end
+line 10 10 626 10
+text 43 66 0
+text 128 66 2
+text 234 66 2
+text 357 66 yes (0)
+text 473 66 1
+text 573 66 2
+line 10 44 626 44
+curve cream fill M10,78 L626,78 L626,112 L10,112 Z
+text 43 100 1
+text 128 100 3
+text 234 100 4
+text 357 100 no
+text 473 100 1
+text 573 100 2
+line 10 78 626 78
+text 43 134 2
+text 128 134 1
+text 234 134 4
+text 357 134 yes
+text 473 134 2
+text 573 134 4
+line 10 112 626 112
+curve cream fill M10,146 L626,146 L626,180 L10,180 Z
+text 43 168 3
+text 128 168 1
+text 234 168 4
+text 357 168 no
+text 473 168 2
+text 573 168 4
+line 10 146 626 146
+line 10 180 626 180
+line 10 10 10 180
+line 76 10 76 180
+line 180 10 180 180
+line 288 10 288 180
+line 425 10 425 180
+line 520 10 520 180
+line 626 10 626 180
+```
+We stop the loop at index n - 2, because once we stand at the last index we need no more jumps. Answer: 2 jumps (0 to 1, then 1 to 4).
+```
+def min_jumps(nums):
+    jumps, cur_end, farthest = 0, 0, 0
+    for i in range(len(nums) - 1):  # do not jump from the last index
+        farthest = max(farthest, i + nums[i])
+        if i == cur_end:  # current window used up, take one more jump
+            jumps += 1
+            cur_end = farthest
+            if cur_end >= len(nums) - 1:
+                break
+    return jumps
+
+print(min_jumps([2, 3, 1, 1, 4]))  #> 2
+print(min_jumps([2, 3, 0, 1, 4]))  #> 2
+print(min_jumps([1, 1, 1, 1]))     #> 3
+print(min_jumps([5]))              #> 0
+```
+**Time:** O(n), one pass. **Space:** O(1).
+**Why it is correct:** the window after k jumps contains exactly the indices reachable in k jumps (it is contiguous, because you can always jump shorter). Taking the farthest reach for the next window never skips an index that a smarter path could use. This is the "greedy stays ahead" argument: after k jumps, greedy's window reaches at least as far as any other path's position.
+**Edge case:** if the end may be unreachable, check inside the loop whether farthest <= i at some point (then return -1).
+### Interview problem: jump game with an exact landing set
+A variant asks: from index i you can jump to i + nums[i] or i - nums[i] (exactly), can you reach any index with value 0? Greedy reach does not work here, because jumps are exact, not "up to". This needs BFS or DFS over the indices, O(n). The lesson: greedy reach works only when you can always stop short.
+```
+from collections import deque
+
+def can_reach_zero(arr, start):
+    seen = {start}
+    q = deque([start])
+    while q:
+        i = q.popleft()
+        if arr[i] == 0:
+            return True
+        for j in (i + arr[i], i - arr[i]):
+            if 0 <= j < len(arr) and j not in seen:
+                seen.add(j)
+                q.append(j)
+    return False
+
+print(can_reach_zero([4, 2, 3, 0, 3, 1, 2], 5))  #> True
+print(can_reach_zero([3, 0, 2, 1, 2], 2))        #> False
+```
+### Where it is used
+The "farthest reach" idea is the same as covering a road with petrol pumps or a line with Wi-Fi routers using the fewest devices. Video streaming players use a similar rule to decide how far ahead to buffer.
+### Practice
+1. Return the actual path of jumps, not just the count. Hint: record which index gave the best farthest in each window.
+2. Video stitching: clips [a, b] cover parts of [0, T]. Fewest clips to cover [0, T]? Hint: same window idea; for each start, keep the farthest end.
+3. Fewest taps to water a garden, each tap at i covers [i - r, i + r]. Hint: convert taps to intervals, then use the jump idea.
+4. What does min_jumps return for [0, 1]? Why should you guard against it? Answer: it returns 1, which is wrong because the end is unreachable. Add a check that farthest > i.
+Q In jump game part 1 the greedy keeps track of | The farthest index reachable so far | The number of jumps | The smallest element | A stack of indices | If an index is beyond the farthest reach the answer is False. | E
+Q can_jump on [3, 2, 1, 0, 4] returns | False | True | 2 | An error | Every path gets stuck at index 3 with value 0. | E
+Q The O(n) minimum jumps method is most similar to | BFS by levels | Binary search | Merge sort | Union find | Indices reachable with k jumps form one level. | M
+Q min_jumps for [2, 3, 1, 1, 4] is | 2 | 1 | 3 | 4 | Jump 0 to 1 then 1 to 4. | E
+Q Greedy reach fails for exact-length jumps because | You can no longer stop short so reachable indices are not contiguous | The array is unsorted | It needs negative numbers | It uses too much memory | Contiguity of reachable indices is what makes the greedy work. | H
+
+## Gas station: a circular route
+There are n petrol pumps on a circular road. Pump i gives gas[i] litres of fuel. Driving from pump i to pump i + 1 (and from the last pump back to the first) costs cost[i] litres. Your car has an unlimited tank and starts empty. Find a starting pump from which you can drive round the whole circle once, or return -1 if none exists. It is a well-known interview problem; when an answer exists, the usual statement promises it is unique.
+### Brute force first
+Try every start and simulate the full trip. That is O(n) per start, O(n^2) in total. Fine for n = 1000, too slow for n = 10^5. Greedy gives O(n).
+### Two key facts
+Let diff[i] = gas[i] - cost[i], the net fuel gained by leaving pump i.
+- **Fact 1:** if the total of all diff values is negative, no start works. You cannot gain more fuel than exists on the whole circle.
+- **Fact 2:** if you start at s and first run out of fuel just after pump j, then **no pump between s and j** can be a valid start either. Reason: when you reached any pump k between s and j, you arrived with fuel >= 0. Starting fresh at k means arriving at k with exactly 0, which is no better. If you ran dry with a head start, you will surely run dry without one. So the next candidate is j + 1.
+Fact 2 is what makes the greedy jump forward instead of trying every start.
+```diagram Dry run, gas = [1, 2, 3, 4, 5], cost = [3, 4, 5, 1, 2]
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 48 32 i
+text 129 32 diff
+text 260 32 tank after adding
+text 439 32 tank < 0?
+text 580 32 start
+line 10 10 628 10
+text 48 66 0
+text 129 66 -2
+text 260 66 -2
+text 439 66 yes, reset tank to 0
+text 580 66 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 48 100 1
+text 129 100 -2
+text 260 100 -2
+text 439 100 yes, reset
+text 580 100 2
+line 10 78 628 78
+text 48 134 2
+text 129 134 -2
+text 260 134 -2
+text 439 134 yes, reset
+text 580 134 3
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 48 168 3
+text 129 168 3
+text 260 168 3
+text 439 168 no
+text 580 168 3
+line 10 146 628 146
+text 48 202 4
+text 129 202 3
+text 260 202 6
+text 439 202 no
+text 580 202 3
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 85 10 85 214
+line 172 10 172 214
+line 347 10 347 214
+line 531 10 531 214
+line 628 10 628 214
+```
+Total diff = -2 - 2 - 2 + 3 + 3 = 0, which is not negative, so a start exists. Answer: pump 3. Check: from 3 the tank goes 3, 6, 4, 2, 0, never below zero.
+### Code
+```
+def can_complete_circuit(gas, cost):
+    total = tank = 0
+    start = 0
+    for i in range(len(gas)):
+        d = gas[i] - cost[i]
+        total += d
+        tank += d
+        if tank < 0:  # cannot get past pump i from current start
+            start = i + 1
+            tank = 0
+    return start if total >= 0 else -1
+
+print(can_complete_circuit([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]))  #> 3
+print(can_complete_circuit([2, 3, 4], [3, 4, 3]))              #> -1
+print(can_complete_circuit([5], [4]))                          #> 0
+```
+**Time:** O(n), one pass. **Space:** O(1).
+**Why we never need to wrap around:** if total >= 0 and start is the last reset point, the part from start to the end has a non-negative running sum. The part before start had a total that was negative (that is why we reset), and the whole circle sums to >= 0, so the fuel we carry from start to the end is enough to cover the part before start. A full proof uses prefix sums: the valid start is the index right after the point where the prefix sum of diff is at its minimum.
+### The prefix-minimum view
+This second view is worth knowing because it turns into a one-line idea. Compute running sums of diff. The best start is just after the lowest point, because from there every later running sum is higher.
+```
+from itertools import accumulate
+
+def start_by_prefix(gas, cost):
+    diffs = [g - c for g, c in zip(gas, cost)]
+    if sum(diffs) < 0:
+        return -1
+    prefix = list(accumulate(diffs))
+    low = min(range(len(prefix)), key=lambda i: prefix[i])  # index of lowest point
+    return (low + 1) % len(gas)
+
+print(start_by_prefix([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]))  #> 3
+```
+Prefix sums here: -2, -4, -6, -3, 0. The lowest is -6 at index 2, so start at 3.
+### Common mistakes
+- Returning start without checking total; the last reset point is only valid when the total is non-negative.
+- Simulating the circle with modulo for every start, which is O(n^2).
+- Off-by-one: the start after a failure is i + 1, not i.
+### Interview problem: candy distribution
+**Problem:** children stand in a line, each with a rating. Every child gets at least one candy. A child with a higher rating than a neighbour must get more candies than that neighbour. Find the fewest candies in total.
+**Approach:** two greedy passes. Left to right: if rating[i] > rating[i - 1], give candy[i] = candy[i - 1] + 1, else 1. This fixes every "left neighbour" rule. Right to left: if rating[i] > rating[i + 1], set candy[i] = max(candy[i], candy[i + 1] + 1). This fixes the "right neighbour" rule without breaking the left one, because we only increase values.
+```diagram Two passes for ratings [1, 0, 2]
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 72 32 Index
+text 199 32 Rating
+text 353 32 After left pass
+text 535 32 After right pass
+line 10 10 628 10
+text 72 66 0
+text 199 66 1
+text 353 66 1
+text 535 66 2
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 72 100 1
+text 199 100 0
+text 353 100 1
+text 535 100 1
+line 10 78 628 78
+text 72 134 2
+text 199 134 2
+text 353 134 2
+text 535 134 2
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 134 10 134 146
+line 264 10 264 146
+line 441 10 441 146
+line 628 10 628 146
+```
+```
+def min_candies(ratings):
+    n = len(ratings)
+    candy = [1] * n
+    for i in range(1, n):
+        if ratings[i] > ratings[i - 1]:
+            candy[i] = candy[i - 1] + 1
+    for i in range(n - 2, -1, -1):
+        if ratings[i] > ratings[i + 1]:
+            candy[i] = max(candy[i], candy[i + 1] + 1)
+    return sum(candy)
+
+print(min_candies([1, 0, 2]))        #> 5
+print(min_candies([1, 2, 2]))        #> 4
+print(min_candies([1, 3, 4, 5, 2]))  #> 11
+```
+Time O(n), space O(n). Each pass is greedy: give the smallest number that satisfies the rules seen so far.
+### Where it is used
+The gas station logic is the "running balance" idea used in cash flow checks: find a starting day from which a balance never goes negative. Delivery route planning for electric vehicles uses the same check with charging points instead of pumps.
+### Practice
+1. Prove Fact 1 in one line. Answer: the fuel you can collect in one round is sum(gas), and the fuel you must spend is sum(cost).
+2. Change the code to print the tank level at each pump starting from the answer. Hint: loop k from 0 to n - 1 over index (start + k) % n.
+3. For ratings [1, 2, 87, 87, 87, 2, 1], how many candies? Answer: 1 + 2 + 3 + 1 + 3 + 2 + 1 = 13.
+4. If more than one start were valid, which one would this code return? Hint: think about what a reset means; with a positive total and all-zero diffs any start works and the code returns 0.
+Q In gas station, if the total of gas minus cost is negative then | No start works | Start 0 always works | The last pump works | Two starts work | You cannot spend more fuel than the circle provides. | E
+Q If you start at s and run out after pump j, the next start to try is | j plus 1 | s plus 1 | 0 | j | No pump between s and j can be a valid start. | M
+Q The greedy gas station solution runs in | O(n) time and O(1) space | O(n squared) time | O(n log n) time | O(n) time and O(n) space at least | One pass with a running tank and total. | E
+Q In the prefix view the valid start is | Right after the index of the lowest prefix sum | At the highest prefix sum | At index 0 | At the largest gas value | From the lowest point every later running sum is higher. | H
+Q For candies with ratings [1, 0, 2] the minimum total is | 5 | 3 | 4 | 6 | Candies are 2, 1, 2. | M
+
+## Huffman coding
+Text is stored as bits. A fixed-length code gives every character the same number of bits, for example 8 bits in ASCII. But in real text some characters are very common (e, space) and some are rare (z, q). **Huffman coding** gives short codes to common characters and long codes to rare ones, so the total number of bits goes down. It is a lossless compression method: you get back exactly the original text.
+### Prefix codes
+A code is a **prefix code** if no codeword is the start of another codeword. With codes a = 0, b = 10, c = 11, the bit string 01011 can only mean a, b, c. If instead b = 01, then 01 could be "b" or "a" followed by something, and decoding becomes ambiguous. Any prefix code can be drawn as a binary tree: left edge = 0, right edge = 1, and characters sit only at leaves. The code for a character is the path from the root to its leaf.
+
+The cost of a code is the sum over characters of freq(ch) x depth(ch). Huffman's algorithm builds the tree with the smallest possible cost among all prefix codes.
+### The greedy rule
+1. Make one leaf node per character, weighted by its frequency.
+2. Put all nodes in a min-heap by weight.
+3. Pop the two lightest nodes. Make a new parent node whose weight is their sum, with the two as children. Push the parent.
+4. Repeat until one node is left. That is the root.
+**Why merge the two lightest?** The two rarest characters should be deepest in the tree, because a long code costs least on a rare character. And in an optimal tree, the two deepest leaves can always be made siblings (exchange argument: swap whatever is at the deepest pair of sibling positions with the two rarest characters; the cost can only go down). Merging them into one node of weight f1 + f2 turns the problem into a smaller one of the same kind, which is optimal substructure.
+### Dry run
+Frequencies: a 45, b 13, c 12, d 16, e 9, f 5.
+```diagram Huffman merges, heap shown after each step
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 62 32 Step
+text 204 32 Pop two lightest
+text 363 32 New node
+text 530 32 Heap after
+line 10 10 628 10
+text 62 66 1
+text 204 66 f 5, e 9
+text 363 66 14
+text 530 66 c12 b13 n14 d16 a45
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 62 100 2
+text 204 100 c 12, b 13
+text 363 100 25
+text 530 100 n14 d16 n25 a45
+line 10 78 628 78
+text 62 134 3
+text 204 134 n14, d 16
+text 363 134 30
+text 530 134 n25 n30 a45
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 62 168 4
+text 204 168 n25, n30
+text 363 168 55
+text 530 168 a45 n55
+line 10 146 628 146
+text 62 202 5
+text 204 202 a 45, n55
+text 363 202 100
+text 530 202 root 100
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 114 10 114 214
+line 293 10 293 214
+line 432 10 432 214
+line 628 10 628 214
+```
+```diagram Final Huffman tree (left edge 0, right edge 1, leaves in green)
+size 335
+line 320 51 170 79
+text 233 65 blue 0
+line 320 51 470 79
+text 407 65 blue 1
+line 470 121 370 149
+text 408 135 blue 0
+line 470 121 570 149
+text 532 135 blue 1
+line 370 191 320 219
+text 333 205 blue 0
+line 370 191 420 219
+text 407 205 blue 1
+line 570 191 520 219
+text 533 205 blue 0
+line 570 191 615 219
+text 604 205 blue 1
+line 520 261 480 284
+text 488 272 blue 0
+line 520 261 560 284
+text 552 272 blue 1
+circle 320 30 21 sky fill
+circle 320 30 21
+text 320 35 100
+circle 170 100 21 mint fill
+circle 170 100 21
+text 170 105 a 45
+circle 470 100 21 cream fill
+circle 470 100 21
+text 470 105 55
+circle 370 170 21 cream fill
+circle 370 170 21
+text 370 175 25
+circle 570 170 21 cream fill
+circle 570 170 21
+text 570 175 30
+circle 320 240 21 mint fill
+circle 320 240 21
+text 320 245 c 12
+circle 420 240 21 mint fill
+circle 420 240 21
+text 420 245 b 13
+circle 520 240 21 cream fill
+circle 520 240 21
+text 520 245 14
+circle 615 240 21 mint fill
+circle 615 240 21
+text 615 245 d 16
+circle 480 305 21 mint fill
+circle 480 305 21
+text 480 310 f 5
+circle 560 305 21 mint fill
+circle 560 305 21
+text 560 310 e 9
+```
+Reading the paths gives the codes below.
+```diagram Huffman codes for the example
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 85 32 Char
+text 232 32 Freq
+text 379 32 Code
+text 541 32 Bits used
+line 10 10 628 10
+text 85 66 a
+text 232 66 45
+text 379 66 0
+text 541 66 45
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 85 100 c
+text 232 100 12
+text 379 100 100
+text 541 100 36
+line 10 78 628 78
+text 85 134 b
+text 232 134 13
+text 379 134 101
+text 541 134 39
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 85 168 f
+text 232 168 5
+text 379 168 1100
+text 541 168 20
+line 10 146 628 146
+text 85 202 e
+text 232 202 9
+text 379 202 1101
+text 541 202 36
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 85 236 d
+text 232 236 16
+text 379 236 111
+text 541 236 48
+line 10 214 628 214
+text 85 270 Total
+text 232 270 100
+text 379 270 all
+text 541 270 224
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 159 10 159 282
+line 304 10 304 282
+line 454 10 454 282
+line 628 10 628 282
+```
+A fixed 3-bit code (6 characters need 3 bits) would use 300 bits. Huffman uses 224, about 25 percent less.
+### Code
+```
+import heapq
+from collections import Counter
+from itertools import count
+
+def huffman_codes(text):
+    freq = Counter(text)
+    if len(freq) == 1:  # only one distinct character
+        return {ch: "0" for ch in freq}
+    tie = count()  # breaks ties so the heap never compares nodes
+    heap = [(f, next(tie), ch) for ch, f in freq.items()]
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        f1, _, left = heapq.heappop(heap)
+        f2, _, right = heapq.heappop(heap)
+        heapq.heappush(heap, (f1 + f2, next(tie), (left, right)))
+    codes = {}
+    def walk(node, path):
+        if isinstance(node, str):  # a leaf holds a character
+            codes[node] = path
+        else:
+            walk(node[0], path + "0")
+            walk(node[1], path + "1")
+    walk(heap[0][2], "")
+    return codes
+
+def encode(text, codes):
+    return "".join(codes[ch] for ch in text)
+
+def decode(bits, codes):
+    back = {v: k for k, v in codes.items()}
+    out, cur = [], ""
+    for b in bits:
+        cur += b
+        if cur in back:  # prefix property: the first match is the right one
+            out.append(back[cur])
+            cur = ""
+    return "".join(out)
+
+text = "a" * 45 + "b" * 13 + "c" * 12 + "d" * 16 + "e" * 9 + "f" * 5
+codes = huffman_codes(text)
+bits = encode(text, codes)
+print(len(bits))                    #> 224
+print(decode(bits, codes) == text)  #> True
+print(huffman_codes("aaaa"))        #> {'a': '0'}
+```
+The exact 0s and 1s can differ from the table when ties are broken differently, but the total of 224 bits is always the same, because every Huffman tree for these frequencies has the same optimal cost.
+**Time:** O(k log k) for k distinct characters (k - 1 merges, each with heap operations of O(log k)), plus O(n) to count and encode n characters. **Space:** O(k) for the tree and codes.
+**Edge cases:** empty text (return an empty dict; the code above would fail on heap[0], so guard it), one distinct character (give it code "0", otherwise its code would be the empty string).
+### Why the tie counter matters
+Without the counter, two entries with equal frequency would make Python compare the third items: a string with a tuple, which raises TypeError. Adding a unique increasing number as the second item avoids that. This is a common pattern with heapq.
+### Interview problem: minimum cost to connect ropes
+**Problem:** you have ropes of given lengths. Joining two ropes of lengths x and y costs x + y and makes one rope of length x + y. Join all ropes into one at minimum total cost.
+**Approach:** this is exactly Huffman's cost. Every rope's length is paid once for each join it takes part in, which is its depth in the merge tree. So always join the two shortest.
+```
+import heapq
+
+def connect_ropes(lengths):
+    heapq.heapify(lengths)
+    total = 0
+    while len(lengths) > 1:
+        a = heapq.heappop(lengths)
+        b = heapq.heappop(lengths)
+        total += a + b
+        heapq.heappush(lengths, a + b)
+    return total
+
+print(connect_ropes([4, 3, 2, 6]))  #> 29
+print(connect_ropes([1, 2, 3, 4, 5]))  #> 33
+print(connect_ropes([7]))           #> 0
+```
+Dry run for [4, 3, 2, 6]: join 2 + 3 = 5 (cost 5), join 4 + 5 = 9 (cost 9), join 6 + 9 = 15 (cost 15). Total 29. Time O(n log n). Note that `heapify` changes the caller's list; copy it first if that matters. In C++ use `priority_queue<long long, vector<long long>, greater<long long>>`, and use long long because the total can exceed the int range. In Java use `PriorityQueue<Long>`.
+### Where it is used
+Huffman coding is one stage of DEFLATE (used in ZIP, gzip and PNG) and of baseline JPEG. In AI work, the idea of short codes for frequent symbols shows up in **byte pair encoding** tokenizers, which greedily merge the most frequent pair of symbols into a new token. That is a different greedy (most frequent pair, not lightest pair) but the same spirit of building a vocabulary from frequencies.
+### Practice
+1. Build Huffman codes by hand for frequencies a 5, b 9, c 12, d 13. Answer: merge 5 + 9 = 14, then 12 + 13 = 25, then 14 + 25 = 39; every code has 2 bits, total 78 bits.
+2. Add the empty-text guard to huffman_codes.
+3. Compute the average bits per character for the main example. Answer: 224 / 100 = 2.24.
+4. Is Huffman optimal if you can group two characters into one symbol? Hint: Huffman is optimal among codes for single symbols; coding pairs can do better.
+Q A prefix code means | No codeword is the start of another codeword | All codewords have equal length | Codes are sorted | The first bit is always 0 | This makes decoding unambiguous. | E
+Q Huffman's algorithm repeatedly merges | The two lowest-frequency nodes | The two highest-frequency nodes | The first two characters | A random pair | The rarest characters should be deepest. | E
+Q For frequencies a45 b13 c12 d16 e9 f5 the Huffman total is | 224 bits | 300 bits | 200 bits | 250 bits | It saves about 25 percent over a 3-bit fixed code. | M
+Q Huffman coding with k distinct characters takes | O(k log k) time for building the tree | O(k squared) | O(2 to the power k) | O(1) | There are k minus 1 merges, each with heap work. | M
+Q Ropes [4, 3, 2, 6] joined at minimum cost give | 29 | 15 | 30 | 25 | Costs 5, 9 and 15. | M
+Q Why add a counter as the second item in heap tuples | So the heap never compares a string with a tuple on ties | To make the heap a max heap | To sort by character | To speed up heappop | Equal frequencies would otherwise compare the third items and fail. | H
+
+## Meeting rooms and minimum platforms
+Activity selection asked: with one room, how many meetings can we keep? Now we flip the question. We must hold **every** meeting. How many rooms do we need? This is called **interval partitioning**. The same problem appears at railway stations as **minimum platforms**: given arrival and departure times of trains, find the fewest platforms so that no train waits.
+### Meeting rooms I: can one person attend all?
+First the easy warm-up. One person wants to attend every meeting. That is possible only if no two meetings overlap. Sort by start and check neighbours.
+```
+def can_attend_all(meetings):
+    meetings = sorted(meetings)
+    for i in range(1, len(meetings)):
+        if meetings[i][0] < meetings[i - 1][1]:  # starts before the previous ends
+            return False
+    return True
+
+print(can_attend_all([(0, 30), (5, 10), (15, 20)]))  #> False
+print(can_attend_all([(7, 10), (2, 4)]))             #> True
+```
+Time O(n log n). After sorting by start, if any two meetings overlap, then some neighbouring pair overlaps, so checking neighbours is enough.
+### The key fact: rooms needed equals peak overlap
+At any moment t, the number of meetings running at t is a **lower bound** on rooms: each of them needs its own room. Let the largest such number be the **depth** d. A greedy assignment always manages with exactly d rooms, so the answer is d.
+
+**Greedy rule:** process meetings in order of start time. For each meeting, if some room is already free (its last meeting ended at or before this start), reuse it. Otherwise open a new room. To find a free room fast, keep the end times of busy rooms in a min-heap; the room that frees up first is at the top.
+
+**Why it never opens too many rooms:** greedy opens room number k only when all k - 1 rooms are busy at this start time. That means k meetings (k - 1 running plus this one) overlap at this moment, so depth >= k. Greedy never uses more than the depth.
+### Dry run with a heap
+Meetings: (1,10), (2,7), (3,19), (8,12), (10,20), (11,30).
+```diagram Heap of room end times while scanning by start
+size 258
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 52 32 Meeting
+text 161 32 Heap top before
+text 282 32 Free room?
+text 428 32 Action
+text 574 32 Heap after
+line 10 10 627 10
+text 52 66 (1,10)
+text 161 66 empty
+text 282 66 no
+text 428 66 new room
+text 574 66 10
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 52 100 (2,7)
+text 161 100 10
+text 282 100 no, 10 > 2
+text 428 100 new room
+text 574 100 7, 10
+line 10 78 627 78
+text 52 134 (3,19)
+text 161 134 7
+text 282 134 no, 7 > 3
+text 428 134 new room
+text 574 134 7, 10, 19
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 52 168 (8,12)
+text 161 168 7
+text 282 168 yes, 7 <= 8
+text 428 168 reuse, replace 7 with 12
+text 574 168 10, 12, 19
+line 10 146 627 146
+text 52 202 (10,20)
+text 161 202 10
+text 282 202 yes, 10 <= 10
+text 428 202 reuse, replace 10 with 20
+text 574 202 12, 19, 20
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 52 236 (11,30)
+text 161 236 12
+text 282 236 no, 12 > 11
+text 428 236 new room
+text 574 236 12, 19, 20, 30
+line 10 214 627 214
+line 10 248 627 248
+line 10 10 10 248
+line 94 10 94 248
+line 228 10 228 248
+line 335 10 335 248
+line 520 10 520 248
+line 627 10 627 248
+```
+Answer: 4 rooms. At time 11 the meetings (3,19), (8,12), (10,20), (11,30) all run together, so 4 is also the depth.
+```
+import heapq
+
+def min_rooms_heap(meetings):
+    ends = []  # end times of rooms in use
+    for s, e in sorted(meetings):
+        if ends and ends[0] <= s:  # earliest-free room is free now
+            heapq.heapreplace(ends, e)  # pop it and push the new end in one step
+        else:
+            heapq.heappush(ends, e)
+    return len(ends)
+
+print(min_rooms_heap([(0, 30), (5, 10), (15, 20)]))  #> 2
+print(min_rooms_heap([(1, 10), (2, 7), (3, 19), (8, 12), (10, 20), (11, 30)]))  #> 4
+print(min_rooms_heap([(1, 5), (5, 9), (9, 12)]))     #> 1
+```
+**Time:** O(n log n) for the sort and the heap. **Space:** O(n) for the heap in the worst case (all meetings overlap).
+### The sweep line method
+A second method does not need a heap. Think of every start as +1 and every end as -1 on a time line. Walk through the events in time order and keep a running count. The largest count is the answer. To handle a meeting ending exactly when another starts, process the end first (it frees the room).
+```diagram Sweep line idea
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 59 sort starts
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 59 sort ends
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 walk starts
+text 318 69 in order
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 release ends
+text 448 59 up to this
+text 448 80 start
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 count plus
+text 578 59 one, record
+text 578 80 max
+line 499 53.5 527 53.5 thick arrow
+```
+```
+def min_rooms_sweep(meetings):
+    starts = sorted(s for s, _ in meetings)
+    ends = sorted(e for _, e in meetings)
+    rooms = best = 0
+    j = 0
+    for s in starts:
+        while j < len(ends) and ends[j] <= s:  # meetings that ended by now
+            rooms -= 1
+            j += 1
+        rooms += 1
+        best = max(best, rooms)
+    return best
+
+print(min_rooms_sweep([(1, 10), (2, 7), (3, 19), (8, 12), (10, 20), (11, 30)]))  #> 4
+```
+Same O(n log n) time, but simpler data. The heap version has one advantage: if you also store the room number in the heap, you can say **which** room each meeting gets.
+### Minimum platforms
+Trains arrive and depart at given times (on the same day, as numbers like 940 for 9:40). A train occupies a platform from its arrival to its departure, **including both ends**: if one train departs at 10:00 and another arrives at 10:00, they need two platforms. That inclusive rule is the only difference from meeting rooms, and it changes `<=` into `<` in one place.
+```diagram Platforms, arrivals 900 940 950 1100 1500 1800, departures 910 1200 1120 1130 1900 2000 (sorted separately)
+size 394
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 74 32 Next arrival
+text 214 32 Next departure
+text 339 32 Event
+text 467 32 Platforms in use
+text 586 32 Max
+line 10 10 627 10
+text 74 66 900
+text 214 66 910
+text 339 66 arrive
+text 467 66 1
+text 586 66 1
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 74 100 940
+text 214 100 910
+text 339 100 depart
+text 467 100 0
+text 586 100 1
+line 10 78 627 78
+text 74 134 940
+text 214 134 1120
+text 339 134 arrive
+text 467 134 1
+text 586 134 1
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 74 168 950
+text 214 168 1120
+text 339 168 arrive
+text 467 168 2
+text 586 168 2
+line 10 146 627 146
+text 74 202 1100
+text 214 202 1120
+text 339 202 arrive
+text 467 202 3
+text 586 202 3
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 74 236 1500
+text 214 236 1120
+text 339 236 depart
+text 467 236 2
+text 586 236 3
+line 10 214 627 214
+text 74 270 1500
+text 214 270 1130
+text 339 270 depart
+text 467 270 1
+text 586 270 3
+line 10 248 627 248
+curve cream fill M10,282 L627,282 L627,316 L10,316 Z
+text 74 304 1500
+text 214 304 1200
+text 339 304 depart
+text 467 304 0
+text 586 304 3
+line 10 282 627 282
+text 74 338 1500
+text 214 338 1900
+text 339 338 arrive
+text 467 338 1
+text 586 338 3
+line 10 316 627 316
+curve cream fill M10,350 L627,350 L627,384 L10,384 Z
+text 74 372 1800
+text 214 372 1900
+text 339 372 arrive
+text 467 372 2
+text 586 372 3
+line 10 350 627 350
+line 10 384 627 384
+line 10 10 10 384
+line 138 10 138 384
+line 290 10 290 384
+line 388 10 388 384
+line 545 10 545 384
+line 627 10 627 384
+```
+Answer: 3 platforms.
+```
+def min_platforms(arr, dep):
+    arr, dep = sorted(arr), sorted(dep)
+    i = j = 0
+    cur = best = 0
+    while i < len(arr):
+        if arr[i] <= dep[j]:  # inclusive: a train still there at dep[j] blocks
+            cur += 1
+            i += 1
+            best = max(best, cur)
+        else:
+            cur -= 1
+            j += 1
+    return best
+
+print(min_platforms([900, 940, 950, 1100, 1500, 1800],
+                    [910, 1200, 1120, 1130, 1900, 2000]))  #> 3
+print(min_platforms([900, 1000], [930, 1000]))             #> 1
+print(min_platforms([1000, 1000], [1000, 1000]))           #> 2
+```
+**Why sort arrivals and departures separately?** For counting we do not care which train leaves, only how many have left. Sorting the two lists apart keeps the code short. Time O(n log n), space O(n) for the sorted copies.
+**Edge cases:** trains that run past midnight break the "same day" assumption; add 2400 to such departures, or split the train into two parts. An empty schedule needs 0 platforms (the loop does not run).
+### Interview problem: car pooling
+**Problem:** a car with capacity C drives east. Trips are (passengers, from, to). Passengers get in at from and out at to. Can the car carry everyone?
+**Approach:** sweep line with a difference array. Add passengers at from, remove them at to. If the running sum ever exceeds C, answer False. When locations are small integers, a plain array is O(n + L); otherwise sort events.
+```
+def car_pooling(trips, capacity):
+    events = []
+    for p, a, b in trips:
+        events.append((a, p))   # pick up
+        events.append((b, -p))  # drop off
+    load = 0
+    for _, change in sorted(events):  # at equal place, -p sorts before +p
+        load += change
+        if load > capacity:
+            return False
+    return True
+
+print(car_pooling([[2, 1, 5], [3, 3, 7]], 4))  #> False
+print(car_pooling([[2, 1, 5], [3, 3, 7]], 5))  #> True
+print(car_pooling([[2, 1, 5], [3, 5, 7]], 3))  #> True
+```
+The tuple sort puts a drop-off before a pick-up at the same place, because a negative change sorts first. That is exactly the "end before start" rule of the sweep.
+### C++ and Java note
+In C++, a min-heap of ints is `priority_queue<int, vector<int>, greater<int>>`; the default `priority_queue` is a max-heap, a frequent bug. In Java, `PriorityQueue<Integer>` is a min-heap by default. For the sweep, `sort` on vectors of pairs in C++ compares the first then the second element, like Python tuples.
+### Where it is used
+Railway and airport gate planning, hospital operation theatre booking, and cloud autoscaling (how many machines must run at peak) are all peak-overlap problems. In ML serving, the number of GPUs needed for a set of scheduled batch jobs is the same calculation.
+### Practice
+1. Return the room number assigned to each meeting. Hint: push (end, room_id) into the heap and reuse the popped room_id.
+2. Meetings (9,10), (9,12), (11,13), (12,14). How many rooms? Answer: 2.
+3. Given intervals, find the time at which the most intervals overlap. Hint: record the start s when best increases in the sweep.
+4. Change min_platforms so that a train departing at 1000 frees its platform for one arriving at 1000. Hint: use `<` instead of `<=`.
+5. Why is checking only neighbouring meetings enough in meeting rooms I? Hint: if meeting i overlaps some later meeting j, then meeting i + 1 starts no later than j, so it also starts before meeting i ends.
+Q The minimum number of meeting rooms equals | The largest number of meetings running at the same moment | The number of meetings | The longest meeting | The number of distinct start times | Peak overlap is a lower bound and greedy achieves it. | E
+Q In the heap method the heap stores | End times of rooms in use | Start times of all meetings | Meeting lengths | Room numbers only | The smallest end time tells us if a room is free. | M
+Q Meetings (0,30), (5,10), (15,20) need | 2 rooms | 1 room | 3 rooms | 0 rooms | (0,30) overlaps both others but those two do not overlap. | E
+Q In the sweep line, when an end and a start happen at the same time for meetings | Process the end first | Process the start first | Ignore both | Count both as starts | A meeting ending at t frees its room for one starting at t. | M
+Q For minimum platforms the test arr[i] <= dep[j] means | A train arriving when another departs still needs a new platform | Trains never overlap | The arrival list is reversed | Platforms are reused immediately | Platform occupancy is inclusive at both ends. | H
+Q The default C++ priority_queue is | A max heap | A min heap | A sorted vector | A queue | Use greater of T to get a min heap. | M
+
+## More greedy patterns: deadlines, cooldowns and partitions
+The problems so far mostly sorted intervals. This lesson collects four other greedy patterns that appear often: scheduling jobs with deadlines for profit, spacing tasks with a cooldown, cutting a string into parts, and building the smallest number with a stack. Each one has a different "obvious best choice", and each one comes with a reason why that choice is safe.
+### Pattern 1: job sequencing with deadlines
+**Problem:** each job takes one unit of time, has a deadline d (it must finish by time d) and a profit p earned only if it finishes in time. One machine, one job at a time. Maximise total profit.
+
+**Greedy:** take jobs in order of profit, highest first. Put each job in the **latest** free time slot that is not after its deadline. If no such slot is free, skip it.
+
+**Why latest slot?** Placing a job as late as possible keeps early slots free for jobs with tight deadlines that come later in the order. **Why highest profit first?** Exchange argument: if an optimal answer skips a high-profit job h but takes a lower-profit job l in a slot that h could use, swapping l for h increases profit.
+```diagram Dry run, jobs (name, deadline, profit): a 2 100, b 1 19, c 2 27, d 1 25, e 3 15
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 82 32 Job (by profit)
+text 210 32 Deadline
+text 338 32 Try slots
+text 457 32 Result
+text 567 32 Slots 1, 2, 3
+line 10 10 628 10
+text 82 66 a 100
+text 210 66 2
+text 338 66 2 free
+text 457 66 slot 2
+text 567 66 -, a, -
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 82 100 c 27
+text 210 100 2
+text 338 100 2 taken, 1 free
+text 457 100 slot 1
+text 567 100 c, a, -
+line 10 78 628 78
+text 82 134 d 25
+text 210 134 1
+text 338 134 1 taken
+text 457 134 skip
+text 567 134 c, a, -
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 82 168 b 19
+text 210 168 1
+text 338 168 1 taken
+text 457 168 skip
+text 567 168 c, a, -
+line 10 146 628 146
+text 82 202 e 15
+text 210 202 3
+text 338 202 3 free
+text 457 202 slot 3
+text 567 202 c, a, e
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 153 10 153 214
+line 266 10 266 214
+line 409 10 409 214
+line 505 10 505 214
+line 628 10 628 214
+```
+Total profit 100 + 27 + 15 = 142, order c, a, e.
+```
+def job_sequencing(jobs):
+    jobs = sorted(jobs, key=lambda j: -j[2])  # by profit, high first
+    max_d = max(d for _, d, _ in jobs)
+    slot = [None] * (max_d + 1)  # slot[0] is unused
+    total = 0
+    for name, d, p in jobs:
+        for t in range(min(d, max_d), 0, -1):  # latest free slot first
+            if slot[t] is None:
+                slot[t] = name
+                total += p
+                break
+    return [x for x in slot[1:] if x], total
+
+print(job_sequencing([("a", 2, 100), ("b", 1, 19), ("c", 2, 27),
+                      ("d", 1, 25), ("e", 3, 15)]))
+#> (['c', 'a', 'e'], 142)
+```
+**Time:** O(n log n + n x D) where D is the largest deadline, because each job may scan back over many slots. **Space:** O(D).
+### Speeding it up with union-find
+The slow part is finding the latest free slot at or before d. A **disjoint set union** (union-find, met in the graph modules) answers it almost in O(1). Let parent[t] point to the latest free slot at or before t. When slot t is used, link it to t - 1. Slot 0 means "nothing free".
+```
+def find(parent, t):
+    while parent[t] != t:
+        parent[t] = parent[parent[t]]  # path halving keeps trees flat
+        t = parent[t]
+    return t
+
+def job_sequencing_dsu(jobs):
+    max_d = max(d for _, d, _ in jobs)
+    parent = list(range(max_d + 1))
+    total, done = 0, []
+    for name, d, p in sorted(jobs, key=lambda j: -j[2]):
+        t = find(parent, d)
+        if t > 0:  # a free slot exists
+            parent[t] = t - 1  # slot t is now used
+            total += p
+            done.append(name)
+    return done, total
+
+print(job_sequencing_dsu([("a", 2, 100), ("b", 1, 19), ("c", 2, 27),
+                          ("d", 1, 25), ("e", 3, 15)]))
+#> (['a', 'c', 'e'], 142)
+```
+Now the time is O(n log n) for the sort plus nearly O(n) for the finds. The list shows jobs in the order they were accepted, not the order they run.
+
+A second fast method: sort by deadline, keep a min-heap of the profits of accepted jobs; when the heap size exceeds the current deadline, pop the smallest profit. This is the same greedy seen from the other side and also runs in O(n log n).
+### Pattern 2: task scheduler with cooldown
+**Problem:** a CPU runs tasks labelled by letters, one per time unit. The same letter must have at least n units between two runs. The CPU may stay idle. Find the fewest time units to finish all tasks.
+
+**Intuition:** the most frequent task decides the shape. Suppose A appears top times. Lay out the A's with n gaps between them: A _ _ A _ _ A for n = 2. That makes top - 1 full blocks of length n + 1, plus a last block holding every task that also appears top times. Other tasks fill the gaps. If there are more tasks than gaps, no idle time is needed at all and the answer is just the number of tasks.
+```diagram Layout for tasks A A A B B B with n = 2
+size 88
+curve sky fill M10,10 L624,10 L624,44 L10,44 Z
+text 53 32 Time
+text 127 32 1
+text 189 32 2
+text 259 32 3
+text 329 32 4
+text 391 32 5
+text 461 32 6
+text 531 32 7
+text 593 32 8
+line 10 10 624 10
+text 53 66 Task
+text 127 66 A
+text 189 66 B
+text 259 66 idle
+text 329 66 A
+text 391 66 B
+text 461 66 idle
+text 531 66 A
+text 593 66 B
+line 10 44 624 44
+line 10 78 624 78
+line 10 10 10 78
+line 95 10 95 78
+line 158 10 158 78
+line 220 10 220 78
+line 297 10 297 78
+line 360 10 360 78
+line 422 10 422 78
+line 499 10 499 78
+line 562 10 562 78
+line 624 10 624 78
+```
+```
+from collections import Counter
+
+def least_interval(tasks, n):
+    counts = Counter(tasks)
+    top = max(counts.values())
+    num_top = sum(1 for c in counts.values() if c == top)  # tasks tied for most
+    return max(len(tasks), (top - 1) * (n + 1) + num_top)
+
+print(least_interval(list("AAABBB"), 2))       #> 8
+print(least_interval(list("AAABBB"), 0))       #> 6
+print(least_interval(list("AAAAABCDEFG"), 2))  #> 13
+print(least_interval(list("AABBCCDD"), 1))     #> 8
+```
+Time O(m) for m tasks, space O(1) since there are at most 26 letters. The formula is a greedy result: "always run the available task with the most remaining copies" gives exactly this length, and no schedule can be shorter because the top task forces those gaps.
+### Pattern 3: partition labels
+**Problem:** cut a string into as many pieces as possible so that each letter appears in at most one piece. Return the piece sizes.
+
+**Greedy:** record the last index of every letter. Walk the string, keeping `end`, the farthest last index of any letter seen in the current piece. When i reaches end, no letter of this piece appears later, so cut here. Cutting as early as possible gives the most pieces.
+```diagram Dry run for "abacdcd" (last a = 2, b = 1, c = 5, d = 6)
+size 292
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 50 32 i
+text 132 32 ch
+text 283 32 end = max(end, last[ch])
+text 455 32 i == end?
+text 572 32 pieces
+line 10 10 627 10
+text 50 66 0
+text 132 66 a
+text 283 66 2
+text 455 66 no
+text 572 66 none
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 50 100 1
+text 132 100 b
+text 283 100 2
+text 455 100 no
+text 572 100 none
+line 10 78 627 78
+text 50 134 2
+text 132 134 a
+text 283 134 2
+text 455 134 yes, cut
+text 572 134 3
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 50 168 3
+text 132 168 c
+text 283 168 5
+text 455 168 no
+text 572 168 3
+line 10 146 627 146
+text 50 202 4
+text 132 202 d
+text 283 202 6
+text 455 202 no
+text 572 202 3
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 50 236 5
+text 132 236 c
+text 283 236 6
+text 455 236 no
+text 572 236 3
+line 10 214 627 214
+text 50 270 6
+text 132 270 d
+text 283 270 6
+text 455 270 yes, cut
+text 572 270 3, 4
+line 10 248 627 248
+line 10 282 627 282
+line 10 10 10 282
+line 89 10 89 282
+line 174 10 174 282
+line 392 10 392 282
+line 517 10 517 282
+line 627 10 627 282
+```
+```
+def partition_labels(s):
+    last = {ch: i for i, ch in enumerate(s)}  # later indexes overwrite earlier ones
+    sizes = []
+    start = end = 0
+    for i, ch in enumerate(s):
+        end = max(end, last[ch])
+        if i == end:
+            sizes.append(end - start + 1)
+            start = i + 1
+    return sizes
+
+print(partition_labels("abacdcd"))     #> [3, 4]
+print(partition_labels("xyzzyxpqpr"))  #> [6, 3, 1]
+print(partition_labels("a"))           #> [1]
+```
+Time O(n), space O(k) for k distinct letters. This is the jump game "farthest reach" idea again.
+### Pattern 4: smallest number after removing k digits
+**Problem:** given a number as a string and k, delete exactly k digits to make the smallest possible number.
+
+**Greedy:** a number is smaller when its leftmost digits are smaller. Scan left to right with a stack. While the top of the stack is larger than the current digit and you still may delete, pop it: removing a bigger digit that sits before a smaller one always helps. If deletions are left at the end, remove them from the right (the digits are then non-decreasing, so the last ones are the largest). Strip leading zeros.
+```
+def remove_k_digits(num, k):
+    stack = []
+    for d in num:
+        while k and stack and stack[-1] > d:  # a bigger digit before a smaller one
+            stack.pop()
+            k -= 1
+        stack.append(d)
+    if k:
+        stack = stack[:-k]  # remaining deletions come off the end
+    return "".join(stack).lstrip("0") or "0"
+
+print(remove_k_digits("1432219", 3))  #> 1219
+print(remove_k_digits("10200", 1))    #> 200
+print(remove_k_digits("10", 2))       #> 0
+```
+Each digit is pushed and popped at most once, so time O(n), space O(n). This is a **monotonic stack** (from the stacks module) driven by a greedy rule.
+### Common mistakes
+- In job sequencing, putting each job in the earliest free slot. That wastes early slots that tight-deadline jobs need.
+- In task scheduler, forgetting the max with len(tasks).
+- In remove k digits, forgetting the case where k is still positive after the scan (for example "12345", k = 2 should give "123").
+### Where it is used
+Deadline scheduling with profits models ad slot sales and batch job queues. Cooldown scheduling is how rate limits work: an API key must wait between calls. Partitioning a sequence so that each key stays in one part is used when splitting data for parallel processing so that one user's records land on one worker.
+### Practice
+1. Implement the heap version of job sequencing (sort by deadline, pop the smallest profit when the heap is too big). Check it gives 142.
+2. Extend least_interval to return an actual schedule as a list. Hint: each round, pick up to n + 1 different tasks with the most remaining copies using a max-heap.
+3. Partition labels for "aabbcc". Answer: [2, 2, 2].
+4. remove_k_digits("112", 1). Answer: "11".
+Q In job sequencing with deadlines each job is placed in | The latest free slot not after its deadline | The earliest free slot | Slot 1 always | A random free slot | Keeping early slots free helps tight-deadline jobs. | M
+Q For jobs a 2 100, b 1 19, c 2 27, d 1 25, e 3 15 the best profit is | 142 | 152 | 127 | 167 | Jobs c, a and e are done. | M
+Q Task scheduler for A A A B B B with n = 2 needs | 8 units | 6 units | 7 units | 9 units | (3 minus 1) times 3 plus 2 equals 8. | E
+Q Partition labels for "abacdcd" gives | [3, 4] | [7] | [1, 1, 1, 4] | [2, 5] | Cut after index 2 and after index 6. | E
+Q remove_k_digits("1432219", 3) gives | 1219 | 1223 | 1432 | 2219 | Removing 4, 3 and one 2 gives the smallest result. | H
+Q Union-find speeds up job sequencing by | Finding the latest free slot at or before a deadline quickly | Sorting the jobs faster | Removing the need to sort | Storing profits in a heap | Each used slot links to the slot before it. | H
+
+## Mini project: a conference hall planner
+Let us put the module together in one small program. A college tech fest receives talk requests. Each request has a name, a start time, an end time and a fee the speaker's company will pay. The organisers ask four questions.
+1. If only one hall is available, what is the largest number of talks we can hold? (activity selection)
+2. If every talk must be held, how many halls do we need, and which talk goes to which hall? (interval partitioning with a heap)
+3. When is the fest busiest? (sweep line)
+4. A sponsor will pay for 180 minutes of recorded video, and they pay pro rata, so a part of a talk earns that part of its fee. Which talks should be recorded for the most money? (fractional knapsack)
+```diagram Planner pipeline
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 read and
+text 58 59 clean
+text 58 80 requests
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 one hall:
+text 188 59 earliest end
+text 188 80 first
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 all talks:
+text 318 59 heap of free
+text 318 80 halls
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 peak: sweep
+text 448 69 events
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 recording:
+text 578 59 fee per
+text 578 80 minute
+line 499 53.5 527 53.5 thick arrow
+```
+### Step 1: reading and cleaning input
+Times come as "HH:MM" strings. We turn them into minutes after midnight so they compare and subtract easily. A request whose end is not after its start is bad data; we skip it with a message instead of crashing. Real input is always messy, and handling it is part of the job.
+### Step 2 to 5: the full program
+```
+import heapq
+
+def to_min(hhmm):
+    h, m = map(int, hhmm.split(":"))
+    return h * 60 + m
+
+def to_hhmm(mins):
+    return f"{mins // 60:02d}:{mins % 60:02d}"
+
+def load(requests):
+    talks = []
+    for line in requests:
+        name, start, end, fee = [x.strip() for x in line.split(",")]
+        s, e = to_min(start), to_min(end)
+        if e <= s:
+            print("skipping bad request:", name)
+            continue
+        talks.append({"name": name, "start": s, "end": e, "fee": int(fee)})
+    return talks
+
+def one_hall(talks):
+    chosen, last_end = [], -1
+    for t in sorted(talks, key=lambda t: t["end"]):
+        if t["start"] >= last_end:
+            chosen.append(t)
+            last_end = t["end"]
+    return chosen
+
+def assign_halls(talks):
+    free_at = []
+    plan = {}
+    halls = 0
+    for t in sorted(talks, key=lambda t: t["start"]):
+        if free_at and free_at[0][0] <= t["start"]:
+            _, hall = heapq.heappop(free_at)
+        else:
+            halls += 1
+            hall = halls
+        plan[t["name"]] = hall
+        heapq.heappush(free_at, (t["end"], hall))
+    return plan, halls
+
+def peak_time(talks):
+    events = []
+    for t in talks:
+        events.append((t["start"], 1))
+        events.append((t["end"], -1))
+    cur = best = 0
+    when = None
+    for time, change in sorted(events, key=lambda e: (e[0], e[1])):
+        cur += change
+        if cur > best:
+            best, when = cur, time
+    return best, when
+
+def fill_budget(talks, budget_minutes):
+    order = sorted(talks, key=lambda t: t["fee"] / (t["end"] - t["start"]), reverse=True)
+    picked, used, value = [], 0, 0.0
+    for t in order:
+        length = t["end"] - t["start"]
+        if used == budget_minutes:
+            break
+        take = min(length, budget_minutes - used)
+        used += take
+        value += t["fee"] * take / length
+        picked.append((t["name"], take))
+    return picked, value
+
+requests = [  # one line per request: name, start, end, fee
+    "Intro to Python, 09:00, 10:00, 3000",
+    "Graphs in practice, 09:30, 11:00, 6000",
+    "Clean code, 10:00, 11:00, 2500",
+    "ML pipelines, 10:30, 12:00, 7500",
+    "Lunch talk, 12:00, 12:30, 500",
+    "Greedy tricks, 11:00, 12:30, 4500",
+    "Bad entry, 14:00, 13:00, 100",
+    "Career panel, 12:30, 13:30, 2000",
+]
+
+talks = load(requests)
+best = one_hall(talks)
+print("Most talks in one hall:", len(best))
+for t in best:
+    print(" ", to_hhmm(t["start"]), "-", to_hhmm(t["end"]), t["name"])
+
+plan, halls = assign_halls(talks)
+print("Halls needed for all talks:", halls)
+for name, hall in plan.items():
+    print(" ", "hall", hall, ":", name)
+
+count, when = peak_time(talks)
+print("Peak:", count, "talks at", to_hhmm(when))
+
+picked, value = fill_budget(talks, 180)
+print("Best paid 180 minutes:", picked, round(value, 2))
+```
+Output:
+```
+#> skipping bad request: Bad entry
+#> Most talks in one hall: 4
+#>   09:00 - 10:00 Intro to Python
+#>   10:00 - 11:00 Clean code
+#>   12:00 - 12:30 Lunch talk
+#>   12:30 - 13:30 Career panel
+#> Halls needed for all talks: 3
+#>   hall 1 : Intro to Python
+#>   hall 2 : Graphs in practice
+#>   hall 1 : Clean code
+#>   hall 3 : ML pipelines
+#>   hall 1 : Greedy tricks
+#>   hall 2 : Lunch talk
+#>   hall 3 : Career panel
+#> Peak: 3 talks at 10:30
+#> Best paid 180 minutes: [('ML pipelines', 90), ('Graphs in practice', 90)] 13500.0
+```
+### How each part works
+- **one_hall** sorts by end time and keeps a talk if it starts at or after the last kept end. This is the activity selection rule from lesson 2, so 4 is the true maximum.
+- **assign_halls** sorts by start. The heap holds pairs (time the hall becomes free, hall number). If the hall that frees up first is free by this start, we reuse it; otherwise we open a new hall. The number of halls equals the peak overlap, 3. Because the hall number is in the heap, we can print a real plan, which the plain sweep cannot do.
+- **peak_time** turns each talk into a +1 event at its start and a -1 event at its end. Sorting by (time, change) puts -1 before +1 at the same minute, so a talk ending at 11:00 does not count as overlapping one starting at 11:00. The peak, 3 at 10:30, matches the hall count, as the theory says it must.
+- **fill_budget** sorts by fee per minute and takes talks greedily, cutting the last one if needed. ML pipelines earns about 83 rupees per minute and Graphs in practice about 67, so the 180 minutes go to those two, for Rs 13,500.
+```diagram Complexity of each part, n talks
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 78 32 Part
+text 248 32 Method
+text 417 32 Time
+text 556 32 Extra space
+line 10 10 628 10
+text 78 66 Cleaning
+text 248 66 One pass
+text 417 66 O(n)
+text 556 66 O(n)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 78 100 One hall
+text 248 100 Sort by end, one pass
+text 417 100 O(n log n)
+text 556 100 O(n)
+line 10 78 628 78
+text 78 134 All halls
+text 248 134 Sort by start, heap
+text 417 134 O(n log n)
+text 556 134 O(n)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 78 168 Peak
+text 248 168 Sort 2n events
+text 417 168 O(n log n)
+text 556 168 O(n)
+line 10 146 628 146
+text 78 202 Recording
+text 248 202 Sort by ratio
+text 417 202 O(n log n)
+text 556 202 O(n)
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 145 10 145 214
+line 350 10 350 214
+line 484 10 484 214
+line 628 10 628 214
+```
+### Checking the greedy parts
+A good engineer does not just trust the theory; they test it. Add a brute-force check for one_hall on small random inputs, as in lesson 1, and a check that assign_halls never puts two overlapping talks in the same hall.
+```
+import random
+
+def valid_plan(talks, plan):
+    by_hall = {}
+    for t in talks:
+        by_hall.setdefault(plan[t["name"]], []).append((t["start"], t["end"]))
+    for slots in by_hall.values():
+        slots.sort()
+        for (s1, e1), (s2, e2) in zip(slots, slots[1:]):
+            if s2 < e1:  # overlap inside one hall
+                return False
+    return True
+
+random.seed(7)
+for trial in range(500):
+    ts = []
+    for k in range(8):
+        s = random.randint(0, 50)
+        ts.append({"name": f"t{k}", "start": s, "end": s + random.randint(1, 20), "fee": 1})
+    plan, halls = assign_halls(ts)
+    assert valid_plan(ts, plan)
+    assert halls == peak_time(ts)[0]
+print("all checks passed")
+#> all checks passed
+```
+### Ideas to extend the project
+- Allow a 10-minute cleaning gap between talks in the same hall. Hint: compare free time + 10 with the start.
+- Give some halls a capacity, and some talks an expected audience. This makes the problem harder; greedy by start time may no longer be optimal, and you would study bipartite matching (a later topic).
+- Weighted version: with one hall, maximise total fee instead of the number of talks. Greedy fails here; it needs DP over talks sorted by end with binary search for the last compatible talk.
+- Read requests from a CSV file with the csv module and write the plan to a new CSV.
+### Interview tips for greedy problems
+1. State the greedy rule in one sentence.
+2. Say why it is safe, using an exchange argument or "stays ahead".
+3. Mention a rule that does not work and a tiny counterexample. This shows depth.
+4. Give the complexity, usually O(n log n) for the sort.
+5. If you cannot justify the rule, say you would test it against brute force, and be ready to switch to DP.
+```diagram Module summary: problem, greedy rule, cost
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 112 32 Problem
+text 339 32 Greedy rule
+text 546 32 Time
+line 10 10 628 10
+text 112 66 Activity selection
+text 339 66 Earliest end first
+text 546 66 O(n log n)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 112 100 Fractional knapsack
+text 339 100 Highest value per weight
+text 546 100 O(n log n)
+line 10 78 628 78
+text 112 134 Coin change (canonical)
+text 339 134 Largest coin that fits
+text 546 134 O(k)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 112 168 Jump game
+text 339 168 Track farthest reach
+text 546 168 O(n)
+line 10 146 628 146
+text 112 202 Gas station
+text 339 202 Reset start when tank is negative
+text 546 202 O(n)
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 112 236 Huffman coding
+text 339 236 Merge two lightest
+text 546 236 O(k log k)
+line 10 214 628 214
+text 112 270 Meeting rooms, platforms
+text 339 270 Reuse earliest free room
+text 546 270 O(n log n)
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 112 304 Job sequencing
+text 339 304 Highest profit into latest free slot
+text 546 304 O(n log n) with DSU
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 214 10 214 316
+line 464 10 464 316
+line 628 10 628 316
+```
+### Practice
+1. Add the 10-minute gap rule and rerun. How many halls are needed now for the sample? Hint: Clean code ends at 11:00, so with the gap Greedy tricks (11:00) cannot use that hall; work through the heap by hand.
+2. Print a timetable for each hall in time order. Hint: group plan by hall, then sort by start.
+3. Change fill_budget so that only whole talks may be recorded. Show an input where greedy by fee per minute is then wrong. Hint: this is 0/1 knapsack.
+4. Make the peak report list the names of the talks running at the peak minute.
+Q In the planner, the function that answers how many talks fit in one hall uses | Sort by end time and pick compatible talks | Sort by fee | A heap of start times | Dynamic programming | It is activity selection. | E
+Q The heap in assign_halls stores pairs of | The time a hall becomes free and the hall number | Talk names and fees | Start times and names | Hall numbers only | The smallest free time shows if a hall can be reused. | M
+Q Sorting events by time then change puts an end before a start at the same minute because | -1 sorts before +1 | Ends are always earlier | Python sorts strings first | Starts are removed | Tuples compare the second item on ties. | M
+Q The number of halls found by the greedy always equals | The peak number of talks running at once | The number of talks | The number of distinct fees | Half the number of talks | Peak overlap is both a lower bound and what greedy uses. | E
+Q If recording must use whole talks only, the right method is | Dynamic programming like 0/1 knapsack | The same fee per minute greedy | Huffman coding | A sweep line | Without splitting, greedy by ratio can fail. | M
+Q Which greedy rule is wrong for one hall with maximum talks | Earliest start first | Earliest end first | Every rule is correct | Earliest end first with ties broken by start | A long early talk can block many short ones. | H

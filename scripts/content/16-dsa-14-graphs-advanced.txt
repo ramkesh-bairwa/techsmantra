@@ -1,0 +1,1911 @@
+# dsa14 | Graphs: shortest paths, MST and advanced
+## Shortest paths in unweighted graphs with BFS
+In the last module you learnt how to store a graph and how to walk over it with BFS and DFS. Now we ask harder questions. What is the cheapest way to go from one place to another? How do we connect every city with the least total cable? Which parts of a network break apart if one link fails? This module answers these questions one by one.
+### Words we will use
+- A **path** is a sequence of vertices where each next vertex is joined to the previous one by an edge.
+- The **length** of a path in an unweighted graph is its number of edges.
+- A **weighted graph** gives every edge a number called its **weight** (cost, distance, time). The length of a path is then the sum of its edge weights.
+- The **shortest path** from s to t is a path with the smallest possible length. There can be more than one.
+- **Single-source shortest paths** means: find the shortest distance from one source s to every vertex. **All-pairs shortest paths** means: find it for every pair (u, v).
+### Why BFS gives shortest paths
+BFS visits vertices in waves. First the source (distance 0), then all its neighbours (distance 1), then their new neighbours (distance 2), and so on. A vertex is put in the queue the first time we see it, and at that moment we reach it from a vertex one wave earlier. No later discovery can be shorter, because the queue always holds vertices of distance d before vertices of distance d + 1. So when every edge has the same cost, the first time BFS reaches a vertex is along a shortest path.
+### Code: distances and the path itself
+```
+from collections import deque
+
+def bfs_shortest(n, edges, src):
+    graph = [[] for _ in range(n)]
+    for u, v in edges:
+        graph[u].append(v)
+        graph[v].append(u)  # undirected
+    dist = [-1] * n  # -1 means not reached yet
+    parent = [-1] * n
+    dist[src] = 0
+    q = deque([src])
+    while q:
+        u = q.popleft()
+        for v in graph[u]:
+            if dist[v] == -1:
+                dist[v] = dist[u] + 1
+                parent[v] = u
+                q.append(v)
+    return dist, parent
+
+def build_path(parent, t):
+    path = []
+    while t != -1:
+        path.append(t)
+        t = parent[t]
+    return path[::-1]
+
+edges = [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (4, 5)]
+dist, parent = bfs_shortest(7, edges, 0)
+print(dist)
+#> [0, 1, 1, 2, 3, 4, -1]
+print(build_path(parent, 5))
+#> [0, 1, 3, 4, 5]
+```
+Vertex 6 has no edges, so its distance stays -1. Always handle unreachable vertices; many wrong answers in contests come from printing a garbage distance for them.
+### Dry run
+```diagram BFS from vertex 0 on the sample graph
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 49 32 Step
+text 124 32 Pop
+text 251 32 New vertices found
+text 423 32 dist after the step
+text 566 32 Queue after
+line 10 10 628 10
+text 49 66 1
+text 124 66 0
+text 251 66 1, 2
+text 423 66 d1 = 1, d2 = 1
+text 566 66 [1, 2]
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 49 100 2
+text 124 100 1
+text 251 100 3
+text 423 100 d3 = 2
+text 566 100 [2, 3]
+line 10 78 628 78
+text 49 134 3
+text 124 134 2
+text 251 134 none (3 already seen)
+text 423 134 no change
+text 566 134 [3]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 49 168 4
+text 124 168 3
+text 251 168 4
+text 423 168 d4 = 3
+text 566 168 [4]
+line 10 146 628 146
+text 49 202 5
+text 124 202 4
+text 251 202 5
+text 423 202 d5 = 4
+text 566 202 [5]
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 49 236 6
+text 124 236 5
+text 251 236 none
+text 423 236 no change
+text 566 236 []
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 87 10 87 248
+line 160 10 160 248
+line 342 10 342 248
+line 503 10 503 248
+line 628 10 628 248
+```
+### Complexity
+Every vertex enters the queue at most once, and every edge is looked at twice (once from each end). So time is O(V + E) and extra space is O(V) for dist, parent and the queue.
+### Common mistakes
+- Marking a vertex as seen when it is **popped** instead of when it is **pushed**. The answer stays correct, but the same vertex can enter the queue many times and the run becomes slow.
+- Using a Python list with pop(0) as the queue. pop(0) is O(n), so the whole BFS can become O(V squared). Use collections.deque.
+- Using BFS on a graph whose edges have different weights. BFS counts edges, not cost. For weights, use Dijkstra (next lesson).
+### Interview problem 1: shortest path in a grid
+A well-known problem: you get a grid of 0 (free) and 1 (wall). Find the fewest moves from the top-left cell to the bottom-right cell, moving up, down, left or right. Return -1 if impossible.
+Approach: every free cell is a vertex; neighbours are the four adjacent free cells. Run BFS from (0, 0).
+```
+from collections import deque
+
+def grid_shortest(grid):
+    rows, cols = len(grid), len(grid[0])
+    if grid[0][0] == 1 or grid[rows - 1][cols - 1] == 1:
+        return -1
+    dist = [[-1] * cols for _ in range(rows)]
+    dist[0][0] = 0
+    q = deque([(0, 0)])
+    while q:
+        r, c = q.popleft()
+        if (r, c) == (rows - 1, cols - 1):
+            return dist[r][c]
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 0 and dist[nr][nc] == -1:
+                dist[nr][nc] = dist[r][c] + 1
+                q.append((nr, nc))
+    return -1
+
+grid = [[0, 0, 0],
+        [1, 1, 0],
+        [0, 0, 0]]
+print(grid_shortest(grid))
+#> 4
+print(grid_shortest([[0, 1], [1, 0]]))
+#> -1
+```
+Time O(R x C), space O(R x C).
+### Interview problem 2: multi-source BFS
+Another classic: in a grid, some cells are hospitals (value 2). For every cell, find the distance to the nearest hospital. Running one BFS per hospital is slow. Instead, put **all** hospitals in the queue at distance 0 at the start. The waves spread from all of them at once, and each cell is first reached by its nearest source. This trick is called **multi-source BFS**.
+```
+from collections import deque
+
+def nearest_source(grid):
+    rows, cols = len(grid), len(grid[0])
+    dist = [[-1] * cols for _ in range(rows)]
+    q = deque()
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 2:
+                dist[r][c] = 0
+                q.append((r, c))
+    while q:
+        r, c = q.popleft()
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols and dist[nr][nc] == -1:
+                dist[nr][nc] = dist[r][c] + 1
+                q.append((nr, nc))
+    return dist
+
+for row in nearest_source([[2, 0, 0], [0, 0, 0], [0, 0, 2]]):
+    print(row)
+#> [0, 1, 2]
+#> [1, 2, 1]
+#> [2, 1, 0]
+```
+Time O(R x C) in total, however many sources there are.
+### Where it is used
+BFS shortest paths power "degrees of separation" in social networks, the fewest-hops route in a computer network, puzzle solvers (each state is a vertex, each move is an edge), and the knight-moves style problems common in contests. In AI work, breadth-first search is the base of many planning and game-search methods.
+### Practice
+1. Change bfs_shortest to work on a directed graph. Hint: add only graph[u].append(v).
+2. A knight stands on an 8 x 8 board. Find the fewest knight moves from one square to another. Hint: the 8 knight moves are the neighbours; BFS from the start square.
+3. Count the number of different shortest paths from s to every vertex. Hint: keep ways[v]; when dist[v] == dist[u] + 1, add ways[u] to ways[v].
+4. Why does BFS fail on a graph where one edge has weight 5 and others weight 1? Hint: draw a triangle where the direct edge costs 5 and the two-edge detour costs 2.
+Q What is the time complexity of BFS shortest paths on a graph with V vertices and E edges stored as adjacency lists? | O(V + E) | O(V x E) | O(E log V) | O(V squared) | Each vertex is queued once and each edge is checked a constant number of times. | E
+Q Why should a vertex be marked as seen when it is pushed into the queue? | To stop the same vertex from being queued many times | Because popping is slower than pushing | So that BFS becomes a DFS | It is needed for directed graphs only | Marking at push time keeps every vertex in the queue at most once. | M
+Q In multi-source BFS, what is placed in the queue at the start? | All the sources with distance 0 | Only the source with the smallest index | Every vertex of the graph | Nothing, sources are added later | All sources start together so each cell is reached first by its nearest source. | M
+Q BFS gives correct shortest paths when | every edge has the same weight | edge weights are any positive numbers | the graph has no cycles | the graph is a tree only | BFS counts edges, which equals cost only when all edges cost the same. | E
+Q What does dist[v] = -1 after BFS mean? | v cannot be reached from the source | v is the source | v is at distance 1 | v has a negative edge | We start every distance at -1 and only change it when the vertex is reached. | E
+
+## Dijkstra's algorithm with a heap
+When edges have different non-negative weights, BFS is not enough. **Dijkstra's algorithm** (named after Edsger Dijkstra) finds single-source shortest paths in a graph with **non-negative** edge weights.
+### The idea
+Keep a tentative distance dist[v] for every vertex, starting with 0 for the source and infinity for the rest. Repeatedly pick the vertex u with the **smallest tentative distance** that is not yet finished. Its distance is now final. Then **relax** every edge u to v with weight w: if dist[u] + w < dist[v], set dist[v] = dist[u] + w.
+Why is the smallest one final? Any other route to u must leave the finished set through some vertex x whose tentative distance is at least dist[u]. Since weights are non-negative, the rest of that route cannot make it shorter. This argument breaks if a weight is negative, which is why Dijkstra needs non-negative weights.
+**Relaxation** is the core step of every shortest path algorithm in this module: "can I improve my best known distance to v by going through u?"
+### Using heapq
+To find the smallest tentative distance quickly we use a min-heap from heapq (module 12). We push pairs (distance, vertex). Python's heapq has no "decrease key" operation, so when a distance improves we simply push a new pair. Old pairs stay in the heap; when we pop a pair whose distance is bigger than dist[v], it is **stale** and we skip it. This is called **lazy deletion**.
+```
+import heapq
+
+def dijkstra(n, adj, src):
+    INF = float('inf')
+    dist = [INF] * n
+    parent = [-1] * n
+    dist[src] = 0
+    heap = [(0, src)]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d > dist[u]:
+            continue  # stale entry, skip
+        for v, w in adj[u]:
+            nd = d + w
+            if nd < dist[v]:
+                dist[v] = nd
+                parent[v] = u
+                heapq.heappush(heap, (nd, v))
+    return dist, parent
+
+n = 5
+adj = [[] for _ in range(n)]
+for u, v, w in [(0, 1, 4), (0, 2, 1), (2, 1, 2), (1, 3, 1), (2, 3, 5), (3, 4, 3)]:
+    adj[u].append((v, w))  # directed edges
+print(dijkstra(n, adj, 0)[0])
+#> [0, 3, 1, 4, 7]
+```
+### Dry run
+```diagram Dijkstra from 0 (heap shown as pairs of distance and vertex)
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 61 32 Pop
+text 213 32 Action
+text 393 32 dist after
+text 550 32 Heap after
+line 10 10 628 10
+text 61 66 (0, 0)
+text 213 66 relax 0-1 to 4, 0-2 to 1
+text 393 66 [0, 4, 1, inf, inf]
+text 550 66 (1,2) (4,1)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 61 100 (1, 2)
+text 213 100 relax 2-1 to 3, 2-3 to 6
+text 393 100 [0, 3, 1, 6, inf]
+text 550 100 (3,1) (4,1) (6,3)
+line 10 78 628 78
+text 61 134 (3, 1)
+text 213 134 relax 1-3 to 4
+text 393 134 [0, 3, 1, 4, inf]
+text 550 134 (4,1) (4,3) (6,3)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 61 168 (4, 1)
+text 213 168 stale, 4 > 3, skip
+text 393 168 no change
+text 550 168 (4,3) (6,3)
+line 10 146 628 146
+text 61 202 (4, 3)
+text 213 202 relax 3-4 to 7
+text 393 202 [0, 3, 1, 4, 7]
+text 550 202 (6,3) (7,4)
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 61 236 (6, 3)
+text 213 236 stale, skip
+text 393 236 no change
+text 550 236 (7,4)
+line 10 214 628 214
+text 61 270 (7, 4)
+text 213 270 no edges
+text 393 270 final
+text 550 270 empty
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 112 10 112 282
+line 314 10 314 282
+line 472 10 472 282
+line 628 10 628 282
+```
+### Complexity
+Each edge can push at most one entry, so the heap holds at most E + 1 entries. Each push and pop costs O(log E), which is O(log V) because E is at most V squared. Total time O((V + E) log V). Space O(V + E). For a dense graph with an adjacency matrix, a simple O(V squared) version without a heap (scan for the minimum each round) can be faster.
+### Edge cases and mistakes
+- **Negative weights**: Dijkstra can give wrong answers. Use Bellman-Ford instead.
+- Forgetting the stale check. The answer is still right, but you may do a lot of extra work.
+- Using float('inf') is fine in Python. In C++ or Java, use a large value like 1e18 stored in long long or long, and be careful that dist[u] + w does not overflow when dist[u] is that large value.
+- Stopping early: if you only need dist[t], you may return as soon as t is popped (not when it is pushed).
+### C++ and Java note
+In C++ use priority_queue<pair<long long,int>, vector<...>, greater<...>> for a min-heap, because the default priority_queue is a max-heap. In Java use PriorityQueue<long[]> with a comparator on the distance. Store distances in 64-bit integers, since a sum of many weights can overflow a 32-bit int.
+### Interview problem 1: network delay time
+A well-known problem: a signal starts at node k in a directed weighted network. How long until every node receives it? If some node never receives it, return -1. The answer is simply the largest shortest distance from k.
+```
+import heapq
+
+def network_delay(times, n, k):
+    adj = [[] for _ in range(n + 1)]  # nodes are 1..n
+    for u, v, w in times:
+        adj[u].append((v, w))
+    dist = [float('inf')] * (n + 1)
+    dist[k] = 0
+    heap = [(0, k)]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d > dist[u]:
+            continue
+        for v, w in adj[u]:
+            if d + w < dist[v]:
+                dist[v] = d + w
+                heapq.heappush(heap, (dist[v], v))
+    ans = max(dist[1:])
+    return -1 if ans == float('inf') else ans
+
+print(network_delay([(2, 1, 1), (2, 3, 1), (3, 4, 1)], 4, 2))
+#> 2
+print(network_delay([(1, 2, 1)], 2, 2))
+#> -1
+```
+Time O(E log V).
+### Interview problem 2: path with the least effort
+Another classic: in a grid of heights, the effort of a route is the **largest** height difference between two consecutive cells on it. Find the minimum effort from top-left to bottom-right. Dijkstra still works if we change "sum of weights" to "maximum of weights", because the cost of a path never decreases as the path grows.
+```
+import heapq
+
+def min_effort(h):
+    rows, cols = len(h), len(h[0])
+    best = [[float('inf')] * cols for _ in range(rows)]
+    best[0][0] = 0
+    heap = [(0, 0, 0)]
+    while heap:
+        e, r, c = heapq.heappop(heap)
+        if (r, c) == (rows - 1, cols - 1):
+            return e
+        if e > best[r][c]:
+            continue
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols:
+                ne = max(e, abs(h[nr][nc] - h[r][c]))
+                if ne < best[nr][nc]:
+                    best[nr][nc] = ne
+                    heapq.heappush(heap, (ne, nr, nc))
+    return 0
+
+print(min_effort([[1, 2, 2], [3, 8, 2], [5, 3, 5]]))
+#> 2
+```
+Time O(R C log(R C)).
+### Where it is used
+Map and navigation apps use Dijkstra-style searches (often with speed-ups such as A*, which adds a guess of the remaining distance). Network routing protocols such as OSPF compute shortest paths with Dijkstra. In AI, uniform-cost search is Dijkstra applied to a state space, and A* search, a standard topic in AI courses, is built on top of it.
+### Practice
+1. Print the actual shortest path from 0 to 4 in the sample using parent. Answer: 0, 2, 1, 3, 4.
+2. Modify Dijkstra to count the number of shortest paths to each vertex (mod 10^9 + 7). Hint: when nd == dist[v], add ways[u]; when nd < dist[v], set ways[v] = ways[u].
+3. Find the shortest path where you may make at most one edge free. Hint: state (vertex, used) with two layers of vertices.
+4. Why is the O(V squared) array version better for a complete graph with 2,000 vertices? Hint: E is about V squared, so E log V is larger than V squared.
+Q Dijkstra's algorithm requires that edge weights are | non-negative | all equal | integers only | negative | The proof that the popped vertex is final needs every edge to add zero or more. | E
+Q What is a stale heap entry in lazy Dijkstra? | A pair whose distance is larger than the current best for that vertex | A pair for the source vertex | A pair with weight zero | The last pair pushed | After an improvement we push a new pair, so the old larger pair stays and must be skipped. | M
+Q With a binary heap, Dijkstra runs in | O((V + E) log V) | O(V + E) | O(V x E) | O(V cubed) | Each push and pop costs O(log V) and there are O(V + E) of them. | M
+Q Relaxing an edge u to v with weight w means | updating dist[v] if dist[u] + w is smaller | deleting the edge | setting dist[u] to dist[v] | adding w to every distance | Relaxation checks whether going through u improves the best known distance to v. | E
+Q In C++ the default priority_queue is a | max-heap, so you need greater<> for Dijkstra | min-heap | sorted array | hash table | Dijkstra needs the smallest distance, so the comparator must be reversed. | M
+Q For minimum effort paths, Dijkstra works with max instead of sum because | path cost never decreases as the path grows | max is faster than sum | all weights become equal | the grid has no cycles | The key property is that extending a path cannot lower its cost. | H
+
+## 0-1 BFS
+Sometimes edges have only two possible weights, 0 and 1. For example, moving along an arrow in a grid costs 0, and changing the arrow costs 1. Dijkstra works, but there is a faster and simpler way: **0-1 BFS**.
+### The idea
+Use a deque (double-ended queue). When we relax an edge of weight 0, the neighbour has the **same** distance as the current vertex, so we push it to the **front**. When we relax an edge of weight 1, the neighbour is one more, so we push it to the **back**. The deque then always holds vertices in order of distance, with at most two different distance values, just like the heap in Dijkstra but with O(1) operations.
+```
+from collections import deque
+
+def zero_one_bfs(n, adj, src):
+    dist = [float('inf')] * n
+    dist[src] = 0
+    dq = deque([src])
+    while dq:
+        u = dq.popleft()
+        for v, w in adj[u]:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                if w == 0:
+                    dq.appendleft(v)
+                else:
+                    dq.append(v)
+    return dist
+
+adj = [[] for _ in range(5)]
+for u, v, w in [(0, 1, 1), (0, 2, 0), (2, 1, 0), (1, 3, 1), (2, 4, 1), (4, 3, 0)]:
+    adj[u].append((v, w))
+print(zero_one_bfs(5, adj, 0))
+#> [0, 0, 0, 1, 1]
+```
+### Dry run
+```diagram 0-1 BFS from 0 (front of deque on the left)
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 56 32 Pop
+text 216 32 Relaxed edges
+text 409 32 dist after
+text 557 32 Deque after
+line 10 10 628 10
+text 56 66 0
+text 216 66 0-1 (w 1) to 1, 0-2 (w 0) to 0
+text 409 66 [0, 1, 0, inf, inf]
+text 557 66 [2, 1]
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 56 100 2
+text 216 100 2-1 (w 0) to 0, 2-4 (w 1) to 1
+text 409 100 [0, 0, 0, inf, 1]
+text 557 100 [1, 1, 4]
+line 10 78 628 78
+text 56 134 1
+text 216 134 1-3 (w 1) to 1
+text 409 134 [0, 0, 0, 1, 1]
+text 557 134 [1, 4, 3]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 56 168 1
+text 216 168 1-3 gives 1, not smaller
+text 409 168 no change
+text 557 168 [4, 3]
+line 10 146 628 146
+text 56 202 4
+text 216 202 4-3 gives 1, not smaller
+text 409 202 no change
+text 557 202 [3]
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 56 236 3
+text 216 236 no edges
+text 409 236 final
+text 557 236 []
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 101 10 101 248
+line 331 10 331 248
+line 486 10 486 248
+line 628 10 628 248
+```
+A vertex can be popped more than once (vertex 1 above). That is fine; the second pop finds nothing to improve. Each vertex is improved at most twice in practice, and the total time is O(V + E).
+### Interview problem: minimum walls to break
+A well-known style of problem: in a grid, '.' is open and '#' is a wall. Moving into an open cell costs 0; breaking into a wall cell costs 1. Find the fewest walls to break to go from top-left to bottom-right.
+```
+from collections import deque
+
+def min_breaks(grid):
+    rows, cols = len(grid), len(grid[0])
+    INF = float('inf')
+    dist = [[INF] * cols for _ in range(rows)]
+    dist[0][0] = 0
+    dq = deque([(0, 0)])
+    while dq:
+        r, c = dq.popleft()
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols:
+                w = 1 if grid[nr][nc] == '#' else 0
+                if dist[r][c] + w < dist[nr][nc]:
+                    dist[nr][nc] = dist[r][c] + w
+                    if w == 0:
+                        dq.appendleft((nr, nc))
+                    else:
+                        dq.append((nr, nc))
+    return dist[rows - 1][cols - 1]
+
+print(min_breaks(["..#", "##.", "...", ".#."]))
+#> 1
+```
+Time and space O(R x C).
+### Common mistakes
+- Pushing weight-0 neighbours to the back. Then the deque is no longer in order and answers can be wrong.
+- Using a visited set that blocks a vertex forever after its first push. In 0-1 BFS a vertex can get a better distance later, so compare distances instead.
+- Using 0-1 BFS when weights can be 2 or more. Then use Dijkstra (or "dial's algorithm" with buckets when weights are small integers).
+### Practice
+1. In a grid each cell has an arrow (up, down, left, right). Following the arrow is free; changing it costs 1. Find the minimum cost to reach the bottom-right cell. Hint: four neighbours, weight 0 if it matches the arrow else 1.
+2. Prove that the deque holds at most two different distance values at any time. Hint: front values are d, back values are d + 1.
+3. Rewrite min_breaks with Dijkstra and compare the results on random grids.
+Q 0-1 BFS can be used when edge weights are | only 0 or 1 | any non-negative integers | negative | only 1 | The front/back trick works only for two weights that differ by one. | E
+Q In 0-1 BFS, a neighbour reached by a weight-0 edge is pushed to | the front of the deque | the back of the deque | a separate heap | nowhere, it is skipped | Weight 0 keeps the same distance, so it should be processed next. | E
+Q The time complexity of 0-1 BFS is | O(V + E) | O(E log V) | O(V squared) | O(V x E) | Deque operations are O(1), so it is linear like BFS. | M
+Q Why can a vertex be popped more than once in 0-1 BFS? | It may be pushed again after its distance improves | Because the deque has a bug | Because edges are undirected | It cannot ever be popped twice | A later weight-0 edge may improve a vertex that was already pushed to the back. | H
+
+## Bellman-Ford and negative cycles
+Dijkstra fails when some edges have negative weights. Negative weights are not strange: a refund, an energy gain, or a "log of a profit" can all be negative. The **Bellman-Ford algorithm** handles negative weights, and it can also tell us when a **negative cycle** exists.
+### What is a negative cycle?
+A **cycle** is a path that starts and ends at the same vertex. A **negative cycle** is a cycle whose total weight is below zero. If you can reach one from the source, you can go round it again and again and make the cost as small as you like. Then "shortest path" has no answer for the vertices that the cycle can reach. A good algorithm must detect this instead of looping forever.
+### The idea
+A shortest path without a negative cycle never repeats a vertex, so it has at most V - 1 edges. Bellman-Ford relaxes **every edge** once per round, for V - 1 rounds. After round i, every shortest path that uses at most i edges has been found. After V - 1 rounds, all shortest paths are found.
+Then we do **one more round**. If any edge can still be relaxed, some distance keeps falling forever, so there is a negative cycle reachable from the source.
+```
+def bellman_ford(n, edges, src):
+    INF = float('inf')
+    dist = [INF] * n
+    dist[src] = 0
+    for _ in range(n - 1):
+        changed = False
+        for u, v, w in edges:
+            if dist[u] != INF and dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                changed = True
+        if not changed:
+            break  # early stop: nothing moved this round
+    for u, v, w in edges:
+        if dist[u] != INF and dist[u] + w < dist[v]:
+            return None  # negative cycle reachable from src
+    return dist
+
+edges = [(2, 3, 2), (1, 2, -3), (0, 2, 5), (1, 3, 6), (0, 1, 4)]
+print(bellman_ford(4, edges, 0))
+#> [0, 4, 1, 3]
+print(bellman_ford(4, edges + [(3, 1, -4)], 0))
+#> None
+```
+In the second call the cycle 1 to 2 to 3 to 1 has weight -3 + 2 - 4 = -5, so the function reports it.
+### Dry run (edges in the order given)
+```diagram Bellman-Ford rounds from vertex 0
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 73 32 Round
+text 278 32 Edges that improved something
+text 524 32 dist after the round
+line 10 10 628 10
+text 73 66 start
+text 278 66 none
+text 524 66 [0, inf, inf, inf]
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 73 100 1
+text 278 100 0-2 gives 5, 0-1 gives 4
+text 524 100 [0, 4, 5, inf]
+line 10 78 628 78
+text 73 134 2
+text 278 134 2-3 gives 7, 1-2 gives 1
+text 524 134 [0, 4, 1, 7]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 73 168 3
+text 278 168 2-3 gives 3
+text 524 168 [0, 4, 1, 3]
+line 10 146 628 146
+text 73 202 check
+text 278 202 nothing improves
+text 524 202 no negative cycle
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 135 10 135 214
+line 420 10 420 214
+line 628 10 628 214
+```
+See how a good value travels one edge further each round. The order of edges only changes how many rounds are really needed, never the final answer.
+### Complexity
+V - 1 rounds, each looking at all E edges: O(V x E) time. Space O(V). This is much slower than Dijkstra, so use it only when negative edges exist or when you need cycle detection.
+### Edge cases and mistakes
+- The check dist[u] != INF matters. Without it, INF + (-3) is still INF in Python floats, but in C++ or Java with a big constant like 1e18, adding a negative weight makes a "reachable-looking" value and can give false answers.
+- In an undirected graph, a single negative edge is already a negative cycle (go back and forth). Bellman-Ford is mostly used on directed graphs.
+- To find which vertices are affected by a negative cycle, run V more rounds and mark every vertex that still improves, then spread the mark to everything reachable from them.
+- **SPFA** is a queue-based variant that is often faster in practice, but its worst case is still O(V x E), and contest setters sometimes build tests that make it slow.
+### Interview problem 1: cheapest route with at most k stops
+A well-known problem: flights are directed edges with prices. Find the cheapest price from src to dst using at most k stops (that is, at most k + 1 flights). Return -1 if there is none.
+Approach: Bellman-Ford with exactly k + 1 rounds. In each round, relax from a **copy** of the previous round's distances, so that one round adds at most one flight.
+```
+def cheapest_k_stops(n, flights, src, dst, k):
+    INF = float('inf')
+    dist = [INF] * n
+    dist[src] = 0
+    for _ in range(k + 1):
+        prev = dist[:]  # the copy is the key step
+        for u, v, w in flights:
+            if prev[u] != INF and prev[u] + w < dist[v]:
+                dist[v] = prev[u] + w
+    return -1 if dist[dst] == INF else dist[dst]
+
+flights = [(0, 1, 100), (1, 2, 100), (2, 3, 100), (0, 2, 500)]
+print(cheapest_k_stops(4, flights, 0, 3, 1))
+#> 600
+print(cheapest_k_stops(4, flights, 0, 3, 2))
+#> 300
+```
+Without the copy, one round could chain several flights and break the stop limit. Time O(k x E).
+### Interview problem 2: currency arbitrage
+You get exchange rates between currencies. Is there a loop of trades that ends with more money than you started with? Multiplying rates along a cycle and asking "is the product above 1?" becomes, after taking logs, "is the sum of -log(rate) below 0?". So we put weight -log(rate) on each edge and look for a negative cycle. We start every distance at 0, which is the same as adding a virtual source joined to all vertices, so cycles anywhere are found.
+```
+import math
+
+def has_arbitrage(n, rates):
+    edges = [(u, v, -math.log(r)) for u, v, r in rates]
+    dist = [0.0] * n  # virtual source to every vertex
+    for _ in range(n - 1):
+        for u, v, w in edges:
+            if dist[u] + w < dist[v] - 1e-12:
+                dist[v] = dist[u] + w
+    return any(dist[u] + w < dist[v] - 1e-12 for u, v, w in edges)
+
+print(has_arbitrage(3, [(0, 1, 0.9), (1, 2, 100), (2, 0, 0.0115)]))
+#> True
+print(has_arbitrage(3, [(0, 1, 0.9), (1, 2, 100), (2, 0, 0.011)]))
+#> False
+```
+The small 1e-12 guards against floating point noise. The first loop multiplies to 0.9 x 100 x 0.0115 = 1.035, a profit; the second gives 0.99, a loss.
+### Where it is used
+Distance-vector routing protocols such as RIP are based on the Bellman-Ford idea: each router repeatedly relaxes using its neighbours' tables. In AI, the Bellman equation of reinforcement learning has the same "improve by looking one step ahead" shape, and value iteration repeats such relaxations until nothing changes.
+### Practice
+1. Print the vertices of a negative cycle. Hint: keep parent; take a vertex x that improved in round V, step parent V times to land inside the cycle, then walk parent until you return.
+2. Why does a shortest simple path have at most V - 1 edges? Answer: a path with V edges visits V + 1 vertices, so some vertex repeats.
+3. Run Bellman-Ford on edges sorted in the best order (by BFS layers from the source). How many rounds does it need for the sample? Answer: the early stop ends it after round 2 (1 useful + 1 empty).
+4. Solve cheapest_k_stops with BFS by levels instead. Compare.
+Q Bellman-Ford runs in | O(V x E) | O(E log V) | O(V + E) | O(V cubed) always | It relaxes all E edges in each of V - 1 rounds. | E
+Q How does Bellman-Ford detect a negative cycle? | An edge can still be relaxed after V - 1 rounds | A distance becomes zero | Two edges have the same weight | The queue becomes empty | After V - 1 rounds all true shortest paths are fixed, so further improvement means a negative cycle. | M
+Q In the k-stops problem, why do we relax from a copy of the previous distances? | So that each round adds at most one edge to any path | To save memory | Because Python lists cannot be changed in place | To handle negative cycles | Using fresh values in the same round could chain several flights in one round. | H
+Q To find arbitrage with Bellman-Ford, each edge weight is | minus the log of the rate | the rate itself | one divided by the rate | the square of the rate | A product above 1 becomes a sum of -log values below 0, which is a negative cycle. | H
+Q Why do we need dist[u] != INF before relaxing in C++ with INF = 1e18? | Adding a negative weight to INF gives a value that looks reachable | Because INF is negative | It makes the loop shorter | C++ has no comparison operators for long long | Unreached vertices must not pass on fake finite distances. | M
+
+## Floyd-Warshall: all-pairs shortest paths
+Sometimes we need the distance between **every** pair of vertices, for example to fill a distance table between all cities on a map. **Floyd-Warshall** does this with three nested loops and a beautiful dynamic programming idea.
+### The idea
+Number the vertices 0 to V - 1. Let d_k[i][j] be the shortest distance from i to j using only vertices 0..k as **middle stops**. For k = -1 (no middle stops) it is just the direct edge. When we allow vertex k as well, the best path either avoids k (value d[i][j]) or goes through it once (value d[i][k] + d[k][j]). So:
+d[i][j] = min(d[i][j], d[i][k] + d[k][j])
+We can update one matrix in place, because row k and column k do not change during round k (d[k][k] is 0 when there is no negative cycle).
+```
+def floyd_warshall(n, edges):
+    INF = float('inf')
+    d = [[0 if i == j else INF for j in range(n)] for i in range(n)]
+    for u, v, w in edges:
+        d[u][v] = min(d[u][v], w)  # keep the cheapest of parallel edges
+    for k in range(n):  # k must be the OUTER loop
+        dk = d[k]
+        for i in range(n):
+            dik = d[i][k]
+            if dik == INF:
+                continue
+            di = d[i]
+            for j in range(n):
+                if dik + dk[j] < di[j]:
+                    di[j] = dik + dk[j]
+    return d
+
+edges = [(0, 1, 3), (1, 2, 1), (0, 2, 7), (2, 3, 2), (3, 0, 1)]
+for row in floyd_warshall(4, edges):
+    print(row)
+#> [0, 3, 4, 6]
+#> [4, 0, 1, 3]
+#> [3, 6, 0, 2]
+#> [1, 4, 5, 0]
+```
+### Dry run: what each round adds
+```diagram Floyd-Warshall rounds on the sample (only changed cells listed)
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 61 32 Round k
+text 235 32 Changed cells
+text 493 32 Reason
+line 10 10 628 10
+text 61 66 start
+text 235 66 direct edges only
+text 493 66 d[0][2] = 7, many cells inf
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 61 100 k = 0
+text 235 100 d[3][1] = 4, d[3][2] = 8
+text 493 100 3 to 0 (1) then 0 to 1 (3) or 0 to 2 (7)
+line 10 78 628 78
+text 61 134 k = 1
+text 235 134 d[0][2] = 4, d[3][2] = 5
+text 493 134 0 to 1 to 2 costs 3 + 1
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 61 168 k = 2
+text 235 168 d[0][3] = 6, d[1][3] = 3
+text 493 168 go through 2 then to 3
+line 10 146 628 146
+text 61 202 k = 3
+text 235 202 d[1][0] = 4, d[2][0] = 3, d[2][1] = 6
+text 493 202 go through 3 then back to 0
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 112 10 112 214
+line 358 10 358 214
+line 628 10 628 214
+```
+### Complexity
+Three loops of V: O(V cubed) time and O(V squared) space. That is fine up to about V = 400 to 500 in Python with the small speed-ups above (local variables, skipping INF rows), and much larger in C++. For sparse graphs with non-negative weights, running Dijkstra from every vertex, O(V (V + E) log V), can be faster.
+### Negative weights and cycles
+Floyd-Warshall works with negative edges. If after the run any d[i][i] < 0, vertex i lies on a negative cycle. Then distances between vertices that can pass through that cycle are not defined.
+### Common mistakes
+- Putting k as the inner loop. The loop order must be k, then i, then j. With k inside, the DP order is wrong and some distances come out too large.
+- Forgetting d[i][i] = 0 at the start.
+- In C++ or Java, INF + INF overflows a 32-bit int. Use a value like 1e9 in int only if the sum of two still fits, or use long long and skip when d[i][k] is INF.
+### Interview problem 1: city with the fewest neighbours within a limit
+A well-known problem: for each city, count how many other cities are within distance T. Return the city with the smallest count (break ties by the larger index). With all pairs known this is easy.
+```
+def city_fewest(n, edges, t):
+    INF = float('inf')
+    d = [[0 if i == j else INF for j in range(n)] for i in range(n)]
+    for u, v, w in edges:
+        d[u][v] = min(d[u][v], w)
+        d[v][u] = min(d[v][u], w)  # undirected roads
+    for k in range(n):
+        for i in range(n):
+            for j in range(n):
+                if d[i][k] + d[k][j] < d[i][j]:
+                    d[i][j] = d[i][k] + d[k][j]
+    best, ans = n + 1, -1
+    for i in range(n):
+        cnt = sum(1 for j in range(n) if j != i and d[i][j] <= t)
+        if cnt <= best:
+            best, ans = cnt, i
+    return ans
+
+print(city_fewest(4, [(0, 1, 3), (1, 2, 1), (1, 3, 4), (2, 3, 1)], 4))
+#> 3
+```
+Here cities 0 and 3 can each reach two others within 4, and the tie goes to the larger index, 3.
+### Interview problem 2: transitive closure
+Question: for every pair (i, j), can i reach j at all? Use the same loops with booleans: reach[i][j] = reach[i][j] or (reach[i][k] and reach[k][j]). This is often called **Warshall's algorithm**. It answers prerequisite questions such as "is course A required, directly or indirectly, before course B?".
+```
+def closure(n, edges):
+    r = [[i == j for j in range(n)] for i in range(n)]
+    for u, v in edges:
+        r[u][v] = True
+    for k in range(n):
+        for i in range(n):
+            if r[i][k]:
+                for j in range(n):
+                    if r[k][j]:
+                        r[i][j] = True
+    return r
+
+r = closure(4, [(0, 1), (1, 2), (3, 2)])
+print(r[0][2], r[2][0], r[3][1])
+#> True False False
+```
+### Which shortest path algorithm when?
+```diagram Choosing a shortest path algorithm
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 143 32 Situation
+text 384 32 Algorithm
+text 561 32 Time
+line 10 10 629 10
+text 143 66 all weights equal
+text 384 66 BFS
+text 561 66 O(V + E)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 143 100 weights 0 or 1
+text 384 100 0-1 BFS
+text 561 100 O(V + E)
+line 10 78 629 78
+text 143 134 non-negative weights, one source
+text 384 134 Dijkstra with heap
+text 561 134 O((V + E) log V)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 143 168 negative weights or cycle detection
+text 384 168 Bellman-Ford
+text 561 168 O(V x E)
+line 10 146 629 146
+text 143 202 all pairs, small V
+text 384 202 Floyd-Warshall
+text 561 202 O(V cubed)
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 143 236 DAG with any weights
+text 384 236 topological order then relax
+text 561 236 O(V + E)
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 275 10 275 248
+line 492 10 492 248
+line 629 10 629 248
+```
+### Practice
+1. Rebuild paths in Floyd-Warshall. Hint: keep nxt[i][j], the first step from i to j; when you improve through k, set nxt[i][j] = nxt[i][k].
+2. Detect a negative cycle with Floyd-Warshall on edges [(0, 1, 1), (1, 0, -2)]. Answer: d[0][0] becomes -1.
+3. Find the minimum weight cycle in a directed graph. Hint: after Floyd-Warshall, the answer is the minimum of d[i][j] + w(j, i) over edges j to i.
+4. Why can we update the matrix in place? Hint: in round k, d[i][k] and d[k][j] cannot improve through k itself.
+Q The recurrence of Floyd-Warshall is | d[i][j] = min(d[i][j], d[i][k] + d[k][j]) | d[i][j] = d[i][k] x d[k][j] | d[i][j] = max(d[i][j], d[k][j]) | d[i][j] = d[j][i] + 1 | Each round allows vertex k as an extra middle stop. | E
+Q Which loop must be the outermost in Floyd-Warshall? | The loop over k, the middle vertex | The loop over i | The loop over j | Any order works | The DP is over the set of allowed middle vertices, so k must grow outside. | M
+Q After Floyd-Warshall, d[i][i] < 0 means | vertex i lies on a negative cycle | vertex i is unreachable | the graph has no edges | the graph is undirected | A path from i back to i with negative cost is a negative cycle. | M
+Q The time complexity of Floyd-Warshall is | O(V cubed) | O(V squared) | O(E log V) | O(V x E) | Three nested loops, each over V vertices. | E
+Q For a DAG with negative weights, the fastest single-source method is | relaxing edges in topological order | Floyd-Warshall | Dijkstra | BFS | With no cycles, one pass in topological order fixes every distance in O(V + E). | H
+
+## Disjoint Set Union (Union-Find)
+Before we build minimum spanning trees we need a small but powerful data structure. **Disjoint Set Union (DSU)**, also called **Union-Find**, keeps a collection of groups that never overlap (disjoint sets). It supports two operations:
+- **find(x)**: which group is x in? It returns a **representative** (also called the root or leader) of the group.
+- **union(a, b)**: merge the group of a with the group of b.
+Two items are in the same group exactly when find gives the same representative. It answers "are these two connected?" while edges keep being added, which BFS cannot do cheaply.
+### The forest picture
+Each group is stored as a tree. Every item points to a parent; the root points to itself. find(x) climbs parent pointers until it reaches the root. union(a, b) finds both roots and makes one root the child of the other.
+```diagram Groups as trees: parent pointers lead to the root
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 item 3
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 48 parent 2
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 48 parent 0
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 root 0 points to
+text 564 59 itself
+line 468 43 496 43 thick arrow
+```
+### Two speed-ups
+Without care, the trees can become long chains and find becomes O(n). Two tricks fix this.
+- **Path compression**: during find(x), make every vertex on the path point straight to the root. Later finds on them take one step.
+- **Union by rank (or by size)**: when joining two roots, hang the shorter tree (smaller rank) under the taller one. **Rank** is an upper bound on tree height. Union by size, which hangs the smaller group under the bigger one, works just as well.
+With both tricks, any sequence of m operations on n items takes O(m x alpha(n)) time. alpha is the **inverse Ackermann function**, which grows so slowly that it is at most 4 for any input size you will ever see. So in practice each operation is nearly O(1).
+```
+class DSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.rank = [0] * n
+        self.size = [1] * n
+        self.count = n  # number of groups
+
+    def find(self, x):
+        root = x
+        while self.parent[root] != root:
+            root = self.parent[root]
+        while self.parent[x] != root:  # path compression
+            self.parent[x], x = root, self.parent[x]
+        return root
+
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False  # already together
+        if self.rank[ra] < self.rank[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra  # hang lower rank under higher
+        self.size[ra] += self.size[rb]
+        if self.rank[ra] == self.rank[rb]:
+            self.rank[ra] += 1
+        self.count -= 1
+        return True
+
+d = DSU(6)
+d.union(0, 1)
+d.union(2, 3)
+d.union(1, 3)
+d.union(4, 5)
+print(d.find(0) == d.find(2), d.find(0) == d.find(4))
+#> True False
+print(d.count, d.size[d.find(3)])
+#> 2 4
+print(d.union(0, 3))
+#> False
+```
+We wrote find without recursion on purpose. A recursive find is shorter, but on a long chain before compression it can hit Python's recursion limit.
+### Dry run
+```diagram DSU on 6 items (parent array after each step)
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 78 32 Operation
+text 220 32 Roots found
+text 373 32 parent after
+text 540 32 rank changes
+line 10 10 628 10
+text 78 66 start
+text 220 66 none
+text 373 66 [0, 1, 2, 3, 4, 5]
+text 540 66 all 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 78 100 union(0, 1)
+text 220 100 0 and 1
+text 373 100 [0, 0, 2, 3, 4, 5]
+text 540 100 rank[0] = 1
+line 10 78 628 78
+text 78 134 union(2, 3)
+text 220 134 2 and 3
+text 373 134 [0, 0, 2, 2, 4, 5]
+text 540 134 rank[2] = 1
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 78 168 union(1, 3)
+text 220 168 0 and 2
+text 373 168 [0, 0, 0, 2, 4, 5]
+text 540 168 rank[0] = 2
+line 10 146 628 146
+text 78 202 union(4, 5)
+text 220 202 4 and 5
+text 373 202 [0, 0, 0, 2, 4, 4]
+text 540 202 rank[4] = 1
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 78 236 find(3)
+text 220 236 climbs 3, 2, 0
+text 373 236 [0, 0, 0, 0, 4, 4]
+text 540 236 path compressed
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 146 10 146 248
+line 294 10 294 248
+line 451 10 451 248
+line 628 10 628 248
+```
+### Common mistakes
+- Writing parent[a] = b instead of joining the **roots**. That breaks the trees and gives wrong answers.
+- Forgetting that union should do nothing (and return False) when both are already in the same group. This return value is exactly how we detect cycles.
+- Using DSU when edges are **removed**. Plain DSU cannot split groups. A common trick is to process the operations in reverse, so removals become additions.
+### C++ and Java note
+In C++ a DSU is usually two vector<int> arrays and a short find; there is no DSU in the STL. Java has no built-in one either; write it with int arrays. Recursive find with path compression is common in C++ because its default stack is large enough for typical limits once union by rank keeps trees shallow.
+### Interview problem 1: the extra edge that makes a cycle
+A well-known problem: a tree of n nodes got one extra edge, so now it has a cycle. The edges come as a list. Return the edge that, when removed, leaves a tree; if several work, return the last one in the list.
+Approach: add edges one by one with DSU. The first edge whose two ends are already connected closes the cycle, and it is the last cycle edge in the list.
+```
+def extra_edge(edges):
+    n = len(edges)
+    parent = list(range(n + 1))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]  # path halving, a simple form of compression
+            x = parent[x]
+        return x
+
+    for u, v in edges:
+        ru, rv = find(u), find(v)
+        if ru == rv:
+            return (u, v)
+        parent[ru] = rv
+    return None
+
+print(extra_edge([(1, 2), (1, 3), (2, 3)]))
+#> (2, 3)
+print(extra_edge([(1, 2), (2, 3), (3, 4), (1, 4), (1, 5)]))
+#> (1, 4)
+```
+Time O(n alpha(n)). Here we used **path halving** (each node jumps to its grandparent), which gives the same bound as full compression.
+### Interview problem 2: count groups of friends
+Given n people and pairs of friends, count the friend circles (connected components). Start with count = n and subtract 1 for every successful union.
+```
+def count_groups(n, pairs):
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    groups = n
+    for a, b in pairs:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+            groups -= 1
+    return groups
+
+print(count_groups(5, [(0, 1), (1, 2), (3, 4)]))
+#> 2
+print(count_groups(4, []))
+#> 4
+```
+### Where it is used
+DSU is the engine of Kruskal's algorithm (next lesson). It also groups pixels into connected regions in image processing, merges duplicate user accounts that share an email, and finds clusters: **single-linkage clustering** in machine learning is exactly Kruskal's algorithm stopped early, when k groups remain.
+### Practice
+1. Add a method same(a, b) that returns True when a and b are in one group.
+2. Merge accounts: each account is a name and some emails; two accounts with a shared email are the same person. Hint: give every email an id and union all emails in one account.
+3. Process a stream of edges and after each one print the size of the largest group. Hint: keep a running max of size[root].
+4. Why does union by rank alone give O(log n) height? Hint: a root of rank r has at least 2 to the power r items.
+Q What does find(x) return in DSU? | The representative (root) of the group containing x | The size of the group | The parent of x only | The number of groups | Items in the same group share the same root. | E
+Q Path compression means | pointing every node on the find path straight at the root | deleting the path | storing paths in a list | joining the larger tree under the smaller one | It flattens the tree so later finds are faster. | E
+Q With path compression and union by rank, m operations take about | O(m x alpha(n)), nearly linear | O(m log m) | O(m x n) | O(n squared) | The inverse Ackermann function alpha is at most 4 in practice. | M
+Q When adding edges with DSU, a cycle is detected when | both ends of an edge already have the same root | the rank becomes 2 | an item has no parent | the count reaches 0 | If they are already connected, the new edge closes a cycle. | M
+Q What can plain DSU NOT do efficiently? | Split a group when an edge is removed | Merge two groups | Check if two items are connected | Count groups | DSU only merges; deletions need other tricks such as reversing the operations. | M
+
+## Minimum spanning tree with Kruskal's algorithm
+Suppose you must lay cables to join every village to the network, each possible cable has a cost, and you want the smallest total cost. You do not need cycles, since a cycle means at least one cable is extra. The answer is a **minimum spanning tree**.
+### Definitions
+- A **spanning tree** of a connected undirected graph is a set of V - 1 edges that joins all V vertices with no cycle.
+- A **minimum spanning tree (MST)** is a spanning tree whose total edge weight is as small as possible. If the graph is not connected, we get a **minimum spanning forest**, one tree per component.
+- A **cut** splits the vertices into two sides. An edge **crosses** the cut if its ends are on different sides.
+**Cut property**: for any cut, the lightest edge crossing it belongs to some MST. Both Kruskal and Prim are greedy algorithms whose correctness comes from this property. Intuition: any spanning tree must cross the cut somewhere; swapping that crossing edge for the lightest one cannot raise the cost.
+### Kruskal's idea
+Sort all edges by weight. Go through them from light to heavy. Take an edge if it joins two different components (DSU find gives different roots); skip it if it would make a cycle. Stop after V - 1 edges.
+```
+def kruskal(n, edges):
+    parent = list(range(n))
+    rank = [0] * n
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    total, chosen = 0, []
+    for w, u, v in sorted(edges):
+        ru, rv = find(u), find(v)
+        if ru == rv:
+            continue  # would make a cycle
+        if rank[ru] < rank[rv]:
+            ru, rv = rv, ru
+        parent[rv] = ru
+        if rank[ru] == rank[rv]:
+            rank[ru] += 1
+        total += w
+        chosen.append((u, v, w))
+        if len(chosen) == n - 1:
+            break
+    return total, chosen
+
+edges = [(1, 0, 1), (3, 0, 2), (2, 1, 2), (4, 1, 3), (5, 2, 3), (6, 3, 4), (7, 2, 4)]
+total, chosen = kruskal(5, edges)
+print(total)
+#> 13
+print(chosen)
+#> [(0, 1, 1), (1, 2, 2), (1, 3, 4), (3, 4, 6)]
+```
+Edges are stored as (weight, u, v) so that sorted() orders them by weight first.
+### Dry run
+```diagram Kruskal on the sample (edges in sorted order)
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 88 32 Edge (weight)
+text 254 32 Roots of the ends
+text 436 32 Decision
+text 578 32 Total
+line 10 10 628 10
+text 88 66 0-1 (1)
+text 254 66 different
+text 436 66 take
+text 578 66 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 88 100 1-2 (2)
+text 254 100 different
+text 436 100 take
+text 578 100 3
+line 10 78 628 78
+text 88 134 0-2 (3)
+text 254 134 same
+text 436 134 skip, cycle 0-1-2
+text 578 134 3
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 88 168 1-3 (4)
+text 254 168 different
+text 436 168 take
+text 578 168 7
+line 10 146 628 146
+text 88 202 2-3 (5)
+text 254 202 same
+text 436 202 skip
+text 578 202 7
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 88 236 3-4 (6)
+text 254 236 different
+text 436 236 take, 4 edges done
+text 578 236 13
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 165 10 165 248
+line 343 10 343 248
+line 528 10 528 248
+line 628 10 628 248
+```
+### Complexity
+Sorting costs O(E log E). The DSU work is O(E alpha(V)). So the total is O(E log E), which is the same as O(E log V). Space O(V + E).
+### Edge cases and mistakes
+- **Disconnected graph**: you end with fewer than V - 1 edges. Check len(chosen) == n - 1 if the question needs one tree, and return -1 otherwise.
+- Kruskal is for **undirected** graphs. The directed version (minimum arborescence) needs a different algorithm.
+- Negative weights are fine for MST. Only the order of weights matters, not their sign.
+- If all weights are distinct, the MST is unique. With equal weights there may be several MSTs, all with the same total.
+### Interview problem 1: connect all cities at minimum cost
+A well-known problem: n cities and a list of possible roads with costs. Return the minimum cost to connect all cities, or -1 if impossible. This is Kruskal plus the connectivity check.
+```
+def min_cost_connect(n, roads):
+    parent = list(range(n + 1))  # cities are 1..n
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    cost, used = 0, 0
+    for u, v, w in sorted(roads, key=lambda e: e[2]):
+        ru, rv = find(u), find(v)
+        if ru != rv:
+            parent[ru] = rv
+            cost += w
+            used += 1
+    return cost if used == n - 1 else -1
+
+print(min_cost_connect(3, [(1, 2, 5), (1, 3, 6), (2, 3, 1)]))
+#> 6
+print(min_cost_connect(4, [(1, 2, 3), (3, 4, 4)]))
+#> -1
+```
+### Interview problem 2: clustering into k groups
+Given points and their pairwise distances, split them into k groups so that the closest two points in different groups are as far apart as possible. Run Kruskal and stop when exactly k components remain; the next edge that would join two components is the answer (the **spacing**).
+```
+def max_spacing(n, edges, k):
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    groups = n
+    for w, u, v in sorted(edges):
+        ru, rv = find(u), find(v)
+        if ru == rv:
+            continue
+        if groups == k:
+            return w  # first edge between two of the k groups
+        parent[ru] = rv
+        groups -= 1
+    return None
+
+edges = [(1, 0, 1), (2, 2, 3), (9, 1, 2), (10, 0, 3), (3, 3, 4)]
+print(max_spacing(5, edges, 2))
+#> 9
+```
+Points 0, 1 form one cluster and 2, 3, 4 the other; the closest pair across them is 9 apart.
+### Where it is used
+Network design (cables, pipes, roads), approximation algorithms for the travelling salesman problem (an MST gives a tour at most twice the optimum when distances obey the triangle inequality), image segmentation, and single-linkage hierarchical clustering in machine learning.
+### Practice
+1. Find the maximum spanning tree. Hint: sort in decreasing order.
+2. Is a given edge in every MST? Hint: an edge (u, v, w) is in every MST if u and v are not connected using only edges lighter than w, plus edges of equal weight other than itself.
+3. Find the second-best MST cost. Hint: for each non-tree edge, add it and drop the heaviest tree edge on the cycle it makes.
+4. Show with a 3-vertex example that a greedy "take the lightest edge at each vertex" does not always give a spanning tree. Hint: two vertices may pick the same edge.
+Q A spanning tree of a connected graph with V vertices has | exactly V - 1 edges | exactly V edges | at most V / 2 edges | E - 1 edges | A tree on V vertices always has V - 1 edges. | E
+Q Kruskal's algorithm processes edges | in increasing order of weight | in decreasing order of weight | in BFS order | in random order | It greedily takes the lightest edge that does not form a cycle. | E
+Q Which data structure lets Kruskal check for cycles quickly? | Disjoint Set Union | Stack | Trie | Segment tree | DSU tells in nearly O(1) whether two vertices are already connected. | E
+Q The time complexity of Kruskal's algorithm is | O(E log E) | O(V cubed) | O(V + E) | O(E x V) | Sorting the edges dominates the cost. | M
+Q The cut property says that | the lightest edge crossing any cut is in some MST | the heaviest edge in any cycle is in every MST | every MST contains the heaviest edge | an MST has a cycle | Both Kruskal and Prim rely on it for correctness. | M
+Q Can an MST be found when some edge weights are negative? | Yes, only the order of weights matters | No, never | Only with Bellman-Ford | Only if the graph is a DAG | MST algorithms compare weights and never add path sums, so signs do not matter. | H
+
+## Minimum spanning tree with Prim's algorithm
+Kruskal looks at the whole edge list. **Prim's algorithm** grows one tree from a start vertex, a little like Dijkstra. At every step it adds the **cheapest edge that leaves the tree**. By the cut property (tree on one side, the rest on the other), that edge is safe to take.
+### Prim with a heap (lazy version)
+Keep a min-heap of edges (weight, vertex) that leave the tree. Pop the lightest. If its vertex is already in the tree, the entry is stale; skip it. Otherwise add the vertex, add the weight to the total, and push all edges from the new vertex to vertices outside the tree.
+```
+import heapq
+
+def prim(n, adj, start=0):
+    in_tree = [False] * n
+    total, taken = 0, 0
+    heap = [(0, start)]
+    while heap and taken < n:
+        w, u = heapq.heappop(heap)
+        if in_tree[u]:
+            continue  # stale entry
+        in_tree[u] = True
+        total += w
+        taken += 1
+        for v, wv in adj[u]:
+            if not in_tree[v]:
+                heapq.heappush(heap, (wv, v))
+    return total if taken == n else None  # None: graph not connected
+
+n = 5
+adj = [[] for _ in range(n)]
+for w, u, v in [(1, 0, 1), (3, 0, 2), (2, 1, 2), (4, 1, 3), (5, 2, 3), (6, 3, 4), (7, 2, 4)]:
+    adj[u].append((v, w))
+    adj[v].append((u, w))
+print(prim(n, adj))
+#> 13
+```
+This is the same graph as in the Kruskal lesson, and of course the same total.
+### Dry run from vertex 0
+```diagram Prim from 0 (heap entries are weight and vertex)
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 72 32 Pop
+text 245 32 Action
+text 431 32 Tree
+text 567 32 Total
+line 10 10 628 10
+text 72 66 (0, 0)
+text 245 66 add 0, push (1,1) (3,2)
+text 431 66 {0}
+text 567 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 72 100 (1, 1)
+text 245 100 add 1, push (2,2) (4,3)
+text 431 100 {0, 1}
+text 567 100 1
+line 10 78 628 78
+text 72 134 (2, 2)
+text 245 134 add 2, push (5,3) (7,4)
+text 431 134 {0, 1, 2}
+text 567 134 3
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 72 168 (3, 2)
+text 245 168 2 already in tree, skip
+text 431 168 {0, 1, 2}
+text 567 168 3
+line 10 146 628 146
+text 72 202 (4, 3)
+text 245 202 add 3, push (6,4)
+text 431 202 {0, 1, 2, 3}
+text 567 202 7
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 72 236 (5, 3)
+text 245 236 stale, skip
+text 431 236 {0, 1, 2, 3}
+text 567 236 7
+line 10 214 628 214
+text 72 270 (6, 4)
+text 245 270 add 4, done
+text 431 270 all 5
+text 567 270 13
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 133 10 133 282
+line 357 10 357 282
+line 505 10 505 282
+line 628 10 628 282
+```
+### Complexity
+Lazy Prim pushes at most one entry per edge direction, so O(E log V) time and O(E) space. A version with an array instead of a heap (scan for the cheapest outside vertex each step) is O(V squared), which is better for **dense** graphs such as "every pair of points is connected".
+### Kruskal or Prim?
+```diagram Kruskal and Prim compared
+size 287
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 79 32 Point
+text 259 32 Kruskal
+text 500 32 Prim
+line 10 10 628 10
+text 79 66 grows
+text 259 66 a forest that merges
+text 500 66 one tree from a start vertex
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 79 100 needs
+text 259 100 sorted edge list and DSU
+text 500 100 adjacency list and heap
+line 10 78 628 78
+text 79 145 time
+text 259 145 O(E log E)
+text 500 134 O(E log V), or O(V squared) with an
+text 500 155 array
+line 10 112 628 112
+curve cream fill M10,167 L628,167 L628,222 L10,222 Z
+text 79 200 best for
+text 259 189 sparse graphs, edges given as a
+text 259 210 list
+text 500 200 dense graphs, complete graphs
+line 10 167 628 167
+text 79 244 disconnected
+text 79 265 graph
+text 259 255 gives a spanning forest naturally
+text 500 255 covers one component only
+line 10 222 628 222
+line 10 277 628 277
+line 10 10 10 277
+line 147 10 147 277
+line 371 10 371 277
+line 628 10 628 277
+```
+### Interview problem: connect all points
+A well-known problem: you get points on a plane; the cost to join two points is their Manhattan distance |x1 - x2| + |y1 - y2|. Find the minimum cost to connect all points. Every pair is a possible edge, so the graph is complete with about n squared / 2 edges. The O(n squared) array Prim is the best fit: no edge list is ever built.
+```
+def connect_points(points):
+    n = len(points)
+    INF = float('inf')
+    best = [INF] * n  # cheapest edge from the tree to each point
+    in_tree = [False] * n
+    best[0] = 0
+    total = 0
+    for _ in range(n):
+        u = -1
+        for i in range(n):
+            if not in_tree[i] and (u == -1 or best[i] < best[u]):
+                u = i
+        in_tree[u] = True
+        total += best[u]
+        ux, uy = points[u]
+        for v in range(n):
+            if not in_tree[v]:
+                d = abs(ux - points[v][0]) + abs(uy - points[v][1])
+                if d < best[v]:
+                    best[v] = d
+    return total
+
+print(connect_points([(0, 0), (1, 1), (4, 1), (4, 4)]))
+#> 8
+print(connect_points([(5, 5)]))
+#> 0
+```
+The tree uses 0-1 (cost 2), 1-2 (cost 3) and 2-3 (cost 3). Time O(n squared), space O(n).
+### Common mistakes
+- Adding the weight of a stale entry. Always check in_tree before counting.
+- Forgetting to add both directions of an undirected edge to the adjacency list. Then Prim may never see some edges.
+- Mixing up Prim and Dijkstra. Dijkstra pushes dist[u] + w (the whole path cost); Prim pushes just w (the cost of one edge).
+### Where it is used
+Prim's array form is common when the graph is a full distance matrix, as in clustering many points or designing a network between all sites. The same idea appears in some maze generators, where a random version of Prim carves a maze as a spanning tree of the grid.
+### Practice
+1. Return the list of MST edges from prim(). Hint: push (w, v, u) so you know which tree vertex the edge came from.
+2. Show that Prim's total does not depend on the start vertex. Hint: every run gives an MST, and all MSTs have the same total.
+3. Change connect_points to use Euclidean distance. What changes? Answer: only the formula for d.
+4. Given a graph that is not connected, run Prim from every untouched vertex to get the forest cost.
+Q Prim's algorithm grows the MST by | adding the cheapest edge leaving the current tree | sorting all edges first | removing the heaviest edge in each cycle | using BFS layers | It keeps one tree and extends it greedily, justified by the cut property. | E
+Q The key pushed into the heap in Prim is | the weight of one edge | the total path distance from the start | the degree of the vertex | the vertex number | Unlike Dijkstra, Prim cares about the edge cost, not the path cost. | M
+Q For a complete graph with n points, the best Prim version is | the O(n squared) array version | the heap version with O(n squared log n) | Kruskal with sorting | Floyd-Warshall | With about n squared edges, scanning an array is cheaper than heap work. | M
+Q Lazy Prim with a binary heap runs in | O(E log V) | O(V + E) | O(V cubed) | O(E x V) | Each edge causes at most one push and pop of O(log V). | M
+
+## Strongly connected components (Kosaraju)
+In a **directed** graph, "connected" needs more care. Vertex u may reach v while v cannot reach u. A **strongly connected component (SCC)** is a largest group of vertices where **every vertex can reach every other** vertex of the group by directed paths.
+### The condensation
+If we squeeze every SCC into one big vertex, the resulting graph is always a **DAG** (directed acyclic graph). Why? If two components could reach each other, they would be one component. This squeezed graph is called the **condensation**. Many hard directed graph problems become easy DAG problems on the condensation.
+```diagram Three steps of Kosaraju's algorithm
+size 128
+curve pale fill M10,10 L139,10 L139,118 L10,118 Z
+curve M10,10 L139,10 L139,118 L10,118 Z
+text 75 48 DFS on the graph
+text 75 69 and record finish
+text 75 90 order
+curve cream fill M173,10 L302,10 L302,118 L173,118 Z
+curve M173,10 L302,10 L302,118 L173,118 Z
+text 238 59 reverse every
+text 238 80 edge
+line 142 64 170 64 thick arrow
+curve mint fill M336,10 L465,10 L465,118 L336,118 Z
+curve M336,10 L465,10 L465,118 L336,118 Z
+text 401 38 DFS on the
+text 401 59 reversed graph in
+text 401 80 reverse finish
+text 401 101 order
+line 305 64 333 64 thick arrow
+curve pink fill M499,10 L628,10 L628,118 L499,118 Z
+curve M499,10 L628,10 L628,118 L499,118 Z
+text 564 59 each new DFS
+text 564 80 tree is one SCC
+line 468 64 496 64 thick arrow
+```
+### Why Kosaraju works (intuition)
+In the first DFS, the vertex that finishes **last** is in a "source" component of the condensation (one with no incoming edges from other components). Now reverse the edges. That component becomes a "sink": from it, the reversed DFS cannot leave. So a DFS started there collects exactly that component. We remove it and repeat with the next vertex in reverse finish order. Each DFS is trapped inside one SCC.
+### Code (iterative DFS, safe for big graphs)
+```
+def kosaraju(n, edges):
+    g = [[] for _ in range(n)]
+    rg = [[] for _ in range(n)]
+    for u, v in edges:
+        g[u].append(v)
+        rg[v].append(u)  # reversed edge
+    seen = [False] * n
+    order = []  # vertices by finish time
+    for s in range(n):
+        if seen[s]:
+            continue
+        seen[s] = True
+        stack = [(s, 0)]
+        while stack:
+            u, i = stack[-1]
+            if i < len(g[u]):
+                stack[-1] = (u, i + 1)
+                v = g[u][i]
+                if not seen[v]:
+                    seen[v] = True
+                    stack.append((v, 0))
+            else:
+                stack.pop()
+                order.append(u)  # u is finished
+    comp = [-1] * n
+    c = 0
+    for s in reversed(order):
+        if comp[s] != -1:
+            continue
+        comp[s] = c
+        stack = [s]
+        while stack:
+            u = stack.pop()
+            for v in rg[u]:
+                if comp[v] == -1:
+                    comp[v] = c
+                    stack.append(v)
+        c += 1
+    return c, comp
+
+edges = [(0, 1), (1, 2), (2, 0), (1, 3), (3, 4), (4, 5), (5, 3), (6, 5)]
+count, comp = kosaraju(7, edges)
+print(count)
+#> 3
+print(comp)
+#> [1, 1, 1, 2, 2, 2, 0]
+```
+The three SCCs are {0, 1, 2}, {3, 4, 5} and {6}. The component numbers come out in topological order of the condensation: 6 first, then {0, 1, 2}, then {3, 4, 5}.
+### Dry run
+```diagram Kosaraju on the sample
+size 308
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 70 32 Phase
+text 304 32 What happens
+text 554 32 Result
+line 10 10 629 10
+text 70 77 first DFS from 0
+text 304 77 0, 1, 2 then 3, 4, 5 explored; finish order 2, 5, 4, 3, 1, 0
+text 554 66 order so far [2, 5, 4, 3,
+text 554 87 1, 0]
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,133 L10,133 Z
+text 70 121 first DFS from 6
+text 304 121 5 already seen; 6 finishes
+text 554 121 order [2, 5, 4, 3, 1, 0, 6]
+line 10 99 629 99
+text 70 155 second pass
+text 70 176 from 6
+text 304 166 reversed edges of 6: none
+text 554 166 SCC 0 = {6}
+line 10 133 629 133
+curve cream fill M10,188 L629,188 L629,243 L10,243 Z
+text 70 210 second pass
+text 70 231 from 0
+text 304 221 reversed: 0 from 2, 2 from 1, 1 from 0
+text 554 221 SCC 1 = {0, 1, 2}
+line 10 188 629 188
+text 70 265 second pass
+text 70 286 from 3
+text 304 265 reversed: 3 from 1 (taken) and 5, 5 from 4 and 6
+text 304 286 (taken), 4 from 3
+text 554 276 SCC 2 = {3, 4, 5}
+line 10 243 629 243
+line 10 298 629 298
+line 10 10 10 298
+line 129 10 129 298
+line 478 10 478 298
+line 629 10 629 298
+```
+### Complexity
+Two DFS passes and building the reversed graph: O(V + E) time and O(V + E) space. **Tarjan's algorithm** finds SCCs in one DFS using low-link values (the same tool as the next lesson); it has the same complexity and is also popular.
+### Common mistakes
+- Running the second pass on the **original** graph. It must be on the reversed graph, or components leak into each other.
+- Using recursion in Python on 10^5 vertices without raising the limit. The iterative version above avoids that problem.
+- Taking the order of **discovery** instead of the order of **finishing**.
+### Interview problem 1: fewest starting points to reach everything
+Problem: in a directed graph, what is the smallest number of vertices from which you can reach all vertices? (For example, the fewest people to tell a rumour if each person passes it to their followers.) Answer: count the SCCs that have no incoming edge from another SCC in the condensation. Each such source component needs its own starting point, and one point inside each is enough.
+```
+def min_starts(n, edges):
+    count, comp = kosaraju(n, edges)
+    has_in = [False] * count
+    for u, v in edges:
+        if comp[u] != comp[v]:
+            has_in[comp[v]] = True
+    return sum(1 for c in range(count) if not has_in[c])
+
+print(min_starts(7, [(0, 1), (1, 2), (2, 0), (1, 3), (3, 4), (4, 5), (5, 3), (6, 5)]))
+#> 2
+```
+This block reuses kosaraju from above: run them together. The two starts are vertex 6 and any vertex of {0, 1, 2}.
+### Interview problem 2: is the whole graph strongly connected?
+A one-line use: the graph is strongly connected exactly when kosaraju returns count == 1. A cheaper check: run one DFS from vertex 0 on the graph and one on the reversed graph; both must reach every vertex.
+### Where it is used
+SCCs find groups of web pages that all link to each other, cycles of mutual imports in software packages, and deadlock groups in operating systems. The **2-SAT** problem (each clause has two true/false variables) is solved by building an implication graph and checking whether a variable and its negation fall in the same SCC.
+### Practice
+1. Build the condensation DAG as an edge set between component numbers. Hint: add (comp[u], comp[v]) when they differ.
+2. Find the minimum number of edges to add to make a directed graph strongly connected. Hint: with s sources and t sinks in the condensation (and more than one SCC), the answer is max(s, t).
+3. Find the largest SCC. Hint: count vertices per comp value.
+Q A strongly connected component is a maximal set of vertices where | every vertex can reach every other by directed paths | all vertices have the same degree | there are no cycles | edges have equal weights | Strong connectivity means paths in both directions for every pair. | E
+Q The condensation of a directed graph (SCCs squeezed to single vertices) is always | a DAG | a tree | a complete graph | strongly connected | If two components could reach each other they would be one SCC, so no cycles remain. | M
+Q In Kosaraju's second pass we run DFS on | the reversed graph in reverse finish order | the original graph in discovery order | the undirected version | only the vertex with the largest degree | Reversing makes the next component a sink, so the DFS stays inside it. | M
+Q The time complexity of Kosaraju's algorithm is | O(V + E) | O(V squared) | O(E log V) | O(V x E) | It is two DFS passes plus building the reversed graph. | E
+Q The fewest starting vertices to reach all vertices equals | the number of SCCs with no incoming edge from another SCC | the number of SCCs | the number of vertices with out-degree 0 | always 1 | Each source component of the condensation needs one start, and one is enough. | H
+
+## Bridges and articulation points
+Now we look at weak spots of an **undirected** network. A **bridge** is an edge whose removal splits a connected component into two. An **articulation point** (or **cut vertex**) is a vertex whose removal, together with its edges, splits a component. A city's only road to the airport is a bridge; a router through which every packet between two halves must pass is an articulation point.
+The slow way is to delete each edge (or vertex) and run BFS again, O(E x (V + E)). Tarjan's low-link idea finds all of them in **one DFS**, O(V + E).
+### Discovery time and low-link
+Run DFS and number the vertices in the order they are first visited: tin[u] is the **discovery time** of u. The DFS edges form a tree. Any other edge goes from a vertex to one of its ancestors; it is called a **back edge**.
+low[u] is the smallest discovery time reachable from u by going down tree edges inside u's subtree and then using **at most one back edge**. It answers: "can the subtree of u climb above u without using the edge from its parent?"
+- Tree edge u to child v is a **bridge** when low[v] > tin[u]: nothing in v's subtree reaches u or higher, so cutting u-v cuts v's subtree off.
+- A non-root vertex u is an **articulation point** when it has a child v with low[v] >= tin[u]: v's subtree cannot get above u, so removing u disconnects it.
+- The **root** is an articulation point only when it has two or more DFS children.
+```
+import sys
+
+def bridges_and_cuts(n, edges):
+    sys.setrecursionlimit(10000 + 2 * n)
+    adj = [[] for _ in range(n)]
+    for i, (u, v) in enumerate(edges):
+        adj[u].append((v, i))
+        adj[v].append((u, i))  # store the edge id
+    tin = [-1] * n
+    low = [0] * n
+    timer = 0
+    bridges, cuts = [], set()
+
+    def dfs(u, parent_edge):
+        nonlocal timer
+        tin[u] = low[u] = timer
+        timer += 1
+        children = 0
+        for v, eid in adj[u]:
+            if eid == parent_edge:
+                continue  # do not go back along the same edge
+            if tin[v] != -1:
+                low[u] = min(low[u], tin[v])  # back edge
+            else:
+                dfs(v, eid)
+                children += 1
+                low[u] = min(low[u], low[v])
+                if low[v] > tin[u]:
+                    bridges.append(edges[eid])
+                if parent_edge != -1 and low[v] >= tin[u]:
+                    cuts.add(u)
+        if parent_edge == -1 and children > 1:
+            cuts.add(u)
+
+    for s in range(n):
+        if tin[s] == -1:
+            dfs(s, -1)
+    return bridges, sorted(cuts)
+
+edges = [(0, 1), (1, 2), (2, 0), (1, 3), (3, 4)]
+print(bridges_and_cuts(5, edges))
+#> ([(3, 4), (1, 3)], [1, 3])
+```
+We skip the parent **edge id**, not the parent vertex. With two parallel roads between the same pair, the second road is a real back edge, and the pair is then not a bridge. Skipping by vertex would miss that.
+### Dry run
+```diagram tin and low on the sample (DFS from 0)
+size 224
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 44 32 Vertex
+text 99 32 tin
+text 144 32 low
+text 262 32 Reason for low
+text 491 32 Result
+line 10 10 627 10
+text 44 66 0
+text 99 66 0
+text 144 66 0
+text 262 66 itself, root
+text 491 66 root with 1 child, not a cut
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 44 100 1
+text 99 100 1
+text 144 100 0
+text 262 100 child 2 has back edge to 0
+text 491 100 cut vertex, child 3 has low 3 >= 1
+line 10 78 627 78
+text 44 134 2
+text 99 134 2
+text 144 134 0
+text 262 134 back edge 2-0
+text 491 134 none
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 44 168 3
+text 99 168 3
+text 144 168 3
+text 262 168 child 4 cannot climb
+text 491 168 edge 1-3 is a bridge (3 > 1), and 3 is a cut
+line 10 146 627 146
+text 44 202 4
+text 99 202 4
+text 144 202 4
+text 262 202 no back edge
+text 491 202 edge 3-4 is a bridge (4 > 3)
+line 10 180 627 180
+line 10 214 627 214
+line 10 10 10 214
+line 77 10 77 214
+line 120 10 120 214
+line 168 10 168 214
+line 355 10 355 214
+line 627 10 627 214
+```
+### Complexity
+One DFS: O(V + E) time, O(V + E) space. The recursion depth can reach V. In Python, for 10^5 or more vertices, use an iterative DFS (shown in the mini project) because a very deep recursion can crash the interpreter even after raising the limit.
+### Common mistakes
+- Using >= for bridges or > for articulation points. Bridges need low[v] > tin[u]; cut vertices need low[v] >= tin[u].
+- Forgetting the special rule for the root.
+- Updating low[u] with low[v] for a back edge. For a back edge use tin[v]; low[v] is used only for tree children.
+- Applying these ideas to directed graphs. Bridges and articulation points are defined for undirected graphs; the directed cousin is SCCs.
+### C++ and Java note
+Recursive DFS is normal in C++ for up to about 10^5 to 10^6 vertices, but very deep recursion can overflow the stack on some judges; an explicit stack is the safe choice. In Java, the default thread stack is small, so many contestants run the solution inside a new Thread created with a larger stack size, or write the DFS iteratively.
+### Interview problem 1: critical links in a server network
+A well-known problem: n servers and undirected connections. A connection is critical if removing it makes some server unable to reach another. Return all critical connections. This is exactly "list all bridges". With edges [(0, 1), (1, 2), (2, 0), (1, 3)], the answer is [(1, 3)].
+```
+def critical_links(n, connections):
+    tin = [-1] * n
+    low = [0] * n
+    adj = [[] for _ in range(n)]
+    for i, (u, v) in enumerate(connections):
+        adj[u].append((v, i))
+        adj[v].append((u, i))
+    out, timer = [], 0
+    for root in range(n):
+        if tin[root] != -1:
+            continue
+        tin[root] = low[root] = timer
+        timer += 1
+        stack = [(root, -1, 0)]  # vertex, parent edge id, next index
+        while stack:
+            u, pe, i = stack[-1]
+            if i < len(adj[u]):
+                stack[-1] = (u, pe, i + 1)
+                v, eid = adj[u][i]
+                if eid == pe:
+                    continue
+                if tin[v] != -1:
+                    low[u] = min(low[u], tin[v])
+                else:
+                    tin[v] = low[v] = timer
+                    timer += 1
+                    stack.append((v, eid, 0))
+            else:
+                stack.pop()
+                if stack:
+                    p = stack[-1][0]
+                    low[p] = min(low[p], low[u])
+                    if low[u] > tin[p]:
+                        out.append(connections[pe])
+    return out
+
+print(critical_links(4, [(0, 1), (1, 2), (2, 0), (1, 3)]))
+#> [(1, 3)]
+print(critical_links(2, [(0, 1), (0, 1)]))
+#> []
+```
+The second call has two parallel links, so neither is critical. When a vertex finishes, we pass its low value up to its parent and test the bridge rule there; this is how an iterative DFS copies the "after the recursive call" part.
+### Interview problem 2: which routers are single points of failure?
+Same input, but now we want the vertices. You can read the second list returned by bridges_and_cuts, or use this shorter function that finds only cut vertices. For a "star" network where one hub joins every other router, the hub is the only articulation point and every edge is a bridge.
+```
+import sys
+
+def cut_vertices(n, edges):
+    sys.setrecursionlimit(10000 + 2 * n)
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    tin, low = [-1] * n, [0] * n
+    timer = [0]
+    cuts = set()
+
+    def dfs(u, p):
+        tin[u] = low[u] = timer[0]
+        timer[0] += 1
+        kids = 0
+        for v in adj[u]:
+            if v == p:
+                continue
+            if tin[v] != -1:
+                low[u] = min(low[u], tin[v])
+            else:
+                dfs(v, u)
+                kids += 1
+                low[u] = min(low[u], low[v])
+                if p != -1 and low[v] >= tin[u]:
+                    cuts.add(u)
+        if p == -1 and kids > 1:
+            cuts.add(u)
+
+    dfs(0, -1)
+    return sorted(cuts)
+
+print(cut_vertices(5, [(0, 1), (0, 2), (0, 3), (0, 4)]))
+#> [0]
+print(cut_vertices(4, [(0, 1), (1, 2), (2, 3), (3, 0)]))
+#> []
+```
+For articulation points, skipping the parent **vertex** is fine: parallel edges never change whether a vertex is a cut vertex. A cycle of 4 has no weak vertex at all.
+### Where it is used
+Finding weak links in power grids, road networks and computer networks; planning which roads to double; and **biconnected components** (groups with no cut vertex inside), used in network reliability. Bridge trees (squeeze each 2-edge-connected part into one vertex) turn many hard path questions into tree questions.
+### Practice
+1. Count how many components remain after removing each articulation point. Hint: for non-root u, count children v with low[v] >= tin[u], then add 1.
+2. Build the bridge tree: remove all bridges, find components with BFS, then add the bridges back between components.
+3. Show that in a tree every edge is a bridge and every non-leaf vertex is an articulation point.
+4. Why is the root rule different? Hint: the root has no parent side, so it splits the graph only if it has at least two separate subtrees.
+Q A bridge in an undirected graph is | an edge whose removal increases the number of components | the heaviest edge | an edge inside a cycle | an edge to a leaf only | Removing it disconnects some vertices that were connected. | E
+Q The tree edge u to child v is a bridge when | low[v] > tin[u] | low[v] >= tin[u] | tin[v] > low[u] | low[u] == low[v] | Nothing in v's subtree can climb to u or above without that edge. | M
+Q When is the DFS root an articulation point? | When it has two or more DFS children | When it has a back edge | Always | Never | Its separate subtrees are joined only through the root. | M
+Q Why do we skip the parent edge by id instead of the parent vertex when finding bridges? | So parallel edges are treated as back edges | It is faster | Vertex numbers can repeat | To handle directed graphs | A second edge between the same pair keeps them connected, so neither edge is a bridge. | H
+Q Tarjan's bridge-finding algorithm runs in | O(V + E) | O(V x E) | O(E log V) | O(V cubed) | It needs only one DFS. | E
+
+## Mini project: a city route planner
+Let us combine the main tools of this module in one small program. We model a city as named places joined by two-way roads, each with a travel time in minutes. The planner answers four questions:
+- **fastest(a, b)**: the quickest route, with Dijkstra and parent pointers.
+- **fewest_stops(a, b)**: the route with the fewest roads, with BFS.
+- **cable_plan()**: the cheapest set of roads along which to lay fibre so that every place is joined, with Kruskal and DSU (cost taken as the road length in minutes, just for the demo).
+- **weak_roads()**: roads whose closure splits the city, with an iterative bridge search.
+### Design
+```diagram How the planner works
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 48 read roads
+text 58 69 as name
+text 58 90 pairs
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 59 map names
+text 188 80 to ids
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 38 build
+text 318 59 adjacency
+text 318 80 list and edge
+text 318 101 list
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 38 run Dijkstra,
+text 448 59 BFS, Kruskal
+text 448 80 or bridge
+text 448 101 search
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 59 map ids back
+text 578 80 to names
+line 499 64 527 64 thick arrow
+```
+Names are mapped to integer ids once, so the algorithms work on plain lists, which is faster than dictionaries keyed by strings. Every road is stored both in the adjacency list (for searches) and in an edge list (for Kruskal), with an edge id for the bridge search.
+### The code
+```
+import heapq
+from collections import deque
+
+class CityMap:
+    def __init__(self):
+        self.ids = {}
+        self.names = []
+        self.adj = []
+        self.edges = []
+
+    def _id(self, name):
+        if name not in self.ids:
+            self.ids[name] = len(self.names)
+            self.names.append(name)
+            self.adj.append([])
+        return self.ids[name]
+
+    def add_road(self, a, b, minutes):
+        u, v = self._id(a), self._id(b)
+        self.adj[u].append((v, minutes, len(self.edges)))
+        self.adj[v].append((u, minutes, len(self.edges)))
+        self.edges.append((minutes, u, v))
+
+    def _path(self, parent, t):
+        out = []
+        while t != -1:
+            out.append(self.names[t])
+            t = parent[t]
+        return out[::-1]
+
+    def fastest(self, a, b):
+        s, t = self.ids[a], self.ids[b]
+        dist = [float('inf')] * len(self.names)
+        parent = [-1] * len(self.names)
+        dist[s] = 0
+        heap = [(0, s)]
+        while heap:
+            d, u = heapq.heappop(heap)
+            if u == t:
+                break  # target popped, its distance is final
+            if d > dist[u]:
+                continue
+            for v, w, _ in self.adj[u]:
+                if d + w < dist[v]:
+                    dist[v] = d + w
+                    parent[v] = u
+                    heapq.heappush(heap, (dist[v], v))
+        if dist[t] == float('inf'):
+            return None, []
+        return dist[t], self._path(parent, t)
+
+    def fewest_stops(self, a, b):
+        s, t = self.ids[a], self.ids[b]
+        parent = [-1] * len(self.names)
+        seen = [False] * len(self.names)
+        seen[s] = True
+        q = deque([s])
+        while q:
+            u = q.popleft()
+            for v, _, _ in self.adj[u]:
+                if not seen[v]:
+                    seen[v] = True
+                    parent[v] = u
+                    q.append(v)
+        return self._path(parent, t) if seen[t] else []
+
+    def cable_plan(self):
+        parent = list(range(len(self.names)))
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        total, used = 0, []
+        for w, u, v in sorted(self.edges):
+            ru, rv = find(u), find(v)
+            if ru != rv:
+                parent[ru] = rv
+                total += w
+                used.append((self.names[u], self.names[v]))
+        return total, used
+
+    def weak_roads(self):
+        n = len(self.names)
+        tin, low = [-1] * n, [0] * n
+        timer, found = 0, []
+        for root in range(n):
+            if tin[root] != -1:
+                continue
+            tin[root] = low[root] = timer
+            timer += 1
+            stack = [(root, -1, iter(self.adj[root]))]
+            while stack:
+                u, pe, it = stack[-1]
+                step = next(it, None)
+                if step is None:
+                    stack.pop()
+                    if stack:
+                        p = stack[-1][0]
+                        low[p] = min(low[p], low[u])
+                        if low[u] > tin[p]:
+                            found.append((self.names[p], self.names[u]))
+                    continue
+                v, _, eid = step
+                if eid == pe:
+                    continue
+                if tin[v] != -1:
+                    low[u] = min(low[u], tin[v])
+                else:
+                    tin[v] = low[v] = timer
+                    timer += 1
+                    stack.append((v, eid, iter(self.adj[v])))
+        return found
+
+m = CityMap()
+for a, b, t in [("Central", "Market", 4), ("Market", "Fort", 3), ("Central", "Fort", 9),
+                ("Fort", "Lake", 5), ("Market", "Lake", 10), ("Lake", "Airport", 12),
+                ("Airport", "Park", 6)]:
+    m.add_road(a, b, t)
+print(m.fastest("Central", "Lake"))
+#> (12, ['Central', 'Market', 'Fort', 'Lake'])
+print(m.fewest_stops("Central", "Lake"))
+#> ['Central', 'Market', 'Lake']
+print(m.cable_plan())
+#> (30, [('Market', 'Fort'), ('Central', 'Market'), ('Fort', 'Lake'), ('Airport', 'Park'), ('Lake', 'Airport')])
+print(m.weak_roads())
+#> [('Airport', 'Park'), ('Lake', 'Airport')]
+```
+### Reading the output
+- The fastest route to Lake takes 12 minutes through Market and Fort, even though the direct Market-Lake road needs fewer roads. That is the difference between weighted and unweighted shortest paths.
+- The fewest-stops route uses only two roads but costs 14 minutes.
+- The cable plan picks 5 roads for 6 places (V - 1 edges) with total 30, skipping Central-Fort (9) and Market-Lake (10) because they would close cycles.
+- Lake-Airport and Airport-Park are the weak roads: the triangle Central, Market, Fort and the edges into Lake all lie on cycles, so closing any one of them keeps the city connected.
+### Complexity of each feature
+```diagram Cost of each planner query (V places, E roads)
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 100 32 Query
+text 312 32 Algorithm
+text 531 32 Time
+line 10 10 628 10
+text 100 66 fastest
+text 312 66 Dijkstra with heap
+text 531 66 O((V + E) log V)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 100 100 fewest_stops
+text 312 100 BFS
+text 531 100 O(V + E)
+line 10 78 628 78
+text 100 134 cable_plan
+text 312 134 Kruskal with DSU
+text 531 134 O(E log E)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 100 168 weak_roads
+text 312 168 iterative Tarjan bridges
+text 531 168 O(V + E)
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 190 10 190 180
+line 434 10 434 180
+line 628 10 628 180
+```
+### Extensions to try
+1. Add one-way roads. Which features still make sense? Hint: Dijkstra and BFS work on directed graphs; Kruskal and bridges need undirected graphs; use SCCs to find places you can enter but not leave.
+2. Add a toll road with a negative "reward" and switch fastest() to Bellman-Ford when any weight is negative.
+3. Precompute an all-pairs table with Floyd-Warshall for a small city and answer many queries in O(1) each.
+4. Add closures: mark a road as closed and recompute fastest() while skipping it. If the road is a bridge, report at once that some places are cut off.
+5. Read the roads from a CSV file with the csv module and print a route like "Central to Market (4 min), Market to Fort (3 min)".
+### Practice
+1. Why do we break out of the Dijkstra loop when the target is popped, not when it is pushed? Answer: a pushed distance may still improve; a popped one is final.
+2. What does fastest() return for a place in another component? Answer: (None, []).
+3. Write a test with a city of two separate parts and check that cable_plan() returns fewer than V - 1 roads.
+4. Change weak_roads() to also return the articulation places. Hint: use low[u] >= tin[p] for non-root p, and count root children.
+Q In the planner, fastest() and fewest_stops() can give different routes because | one minimises total minutes and the other the number of roads | BFS has a bug | Dijkstra ignores weights | they use different graphs | Weighted and unweighted shortest paths answer different questions. | E
+Q The cable plan for 6 connected places always uses | 5 roads | 6 roads | 7 roads | all roads | A spanning tree on V vertices has V - 1 edges. | E
+Q Why are place names mapped to integer ids first? | So the algorithms can use fast list indexing | Because Python cannot hash strings | To sort the names | To remove duplicate roads | Lists indexed by small integers are simple and fast for graph algorithms. | M
+Q If a closed road is a bridge, closing it | splits the city into two parts | never changes any route | creates a negative cycle | makes the MST cost zero | By definition removing a bridge disconnects the graph. | M
+Q Which feature should switch to Bellman-Ford if a road gets a negative weight? | fastest | fewest_stops | weak_roads | none of them | Dijkstra is wrong with negative weights; BFS and bridges ignore weights. | H

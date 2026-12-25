@@ -1,0 +1,1792 @@
+# aipy13 | Regression and classification models
+
+## Linear regression and the closed-form solution
+
+### The problem we want to solve
+In module 12 you met supervised learning. There are two big kinds of supervised task. In regression the answer is a number, such as the rent of a flat, the price of a used car or tomorrow's electricity demand. In classification the answer is a category, such as spam or not spam, or which digit is in an image. This module builds the two most important models for these tasks: linear regression and logistic regression. They are simple, fast and easy to explain, and they are the building blocks of neural networks. A single neuron in a neural network is almost exactly a linear or logistic regression.
+
+### The idea of a straight line
+Linear regression assumes the answer is a weighted sum of the inputs plus a constant:
+
+prediction = w1 * x1 + w2 * x2 + ... + wn * xn + b
+
+Each x is a feature (an input column). Each w is a weight that says how much that feature matters. The constant b is the bias or intercept: the prediction when every feature is zero. With one feature this is the school formula of a line, y = m x + c, where m is the slope and c is the intercept.
+
+"Training" means finding the weights and bias that make predictions as close as possible to the true answers. To measure "close", we use a loss function. For linear regression the usual loss is the mean squared error (MSE): take each error (prediction minus truth), square it, and average. Squaring makes every error positive and punishes big errors more than small ones.
+
+### The normal equation
+For linear regression with MSE loss there is a direct formula for the best weights. Put the features in a matrix X, one row per example. Add a first column of ones so the bias is learned like any other weight. Put the answers in a vector y. Then the best weight vector is
+
+w = (X^T X)^-1 X^T y
+
+Here X^T is the transpose of X and ^-1 means the matrix inverse (module 8). This is called the normal equation or closed-form solution, because it gives the answer in one step with no loop.
+
+Example: flat rents in Pune. Area in square feet, rent in thousand rupees per month.
+
+```
+import numpy as np
+
+area = np.array([500, 750, 1000, 1250, 1500])
+rent = np.array([9, 13, 16, 21, 24])
+
+X = np.column_stack([np.ones(len(area)), area])   # column of ones for the bias
+w = np.linalg.inv(X.T @ X) @ X.T @ rent
+print(w)                     #> [1.4    0.0152]
+print(w[0] + w[1] * 1100)    #> 18.12 (approximately)
+```
+
+The model says: rent = 1.4 + 0.0152 * area. Each extra square foot adds about 15 rupees of monthly rent. A 1100 square foot flat should rent for about 18,120 rupees.
+
+### A safer way: lstsq
+Computing an inverse is slow for many features and can be numerically unstable when columns are nearly copies of each other. NumPy has a solver built for this exact problem:
+
+```
+w2, *_ = np.linalg.lstsq(X, rent, rcond=None)
+print(w2)                    #> [1.4    0.0152]
+```
+
+lstsq means least squares. It returns the same answer using a more stable method. In real code prefer lstsq (or scikit-learn) to writing the inverse yourself.
+
+### The scikit-learn way
+scikit-learn hides the matrix work. You do not add the column of ones; the model fits the intercept for you.
+
+```
+from sklearn.linear_model import LinearRegression
+
+m = LinearRegression().fit(area.reshape(-1, 1), rent)
+print(m.coef_, m.intercept_)      #> [0.0152] 1.4000000000000004
+print(m.predict([[1100]]))        #> [18.12]
+```
+
+The tiny 0.0000000000000004 is floating-point rounding, not a real difference.
+
+### Many features at once
+The same code works for any number of features. Here we generate data where we know the true rule, y = 3 x1 - 2 x2 + 5 plus noise, and check that the model recovers it.
+
+```
+rng = np.random.default_rng(0)
+X = rng.uniform(0, 10, size=(100, 2))
+y = 3 * X[:, 0] - 2 * X[:, 1] + 5 + rng.normal(0, 1, 100)
+
+m = LinearRegression().fit(X, y)
+print(m.coef_.round(3), round(m.intercept_, 3))   #> [ 2.993 -1.988] 4.832
+```
+
+The learned weights are very close to 3, -2 and 5. They are not exact because of the noise. With more data they would get closer.
+
+### How to read the weights
+A weight tells you how much the prediction changes when that feature goes up by one unit and the other features stay the same. A positive weight pushes the prediction up; a negative one pushes it down. Be careful: weights depend on the units. Area in square feet gives a small weight; the same area in square metres gives a weight about 10.76 times bigger. To compare weights fairly, scale the features first (StandardScaler, module 12).
+
+```diagram Closed form versus gradient descent
+size 232
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 93 32 Point
+text 275 32 Normal equation
+text 501 32 Gradient descent
+line 10 10 628 10
+text 93 66 Steps
+text 275 66 One formula
+text 501 66 Many small updates
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 93 100 Needs a learning rate
+text 275 100 No
+text 501 100 Yes
+line 10 78 628 78
+text 93 134 Speed with many
+text 93 155 features
+text 275 145 Slow (matrix inverse)
+text 501 145 Fast per step
+line 10 112 628 112
+curve cream fill M10,167 L628,167 L628,222 L10,222 Z
+text 93 200 Works for other models
+text 275 189 Only linear regression with
+text 275 210 MSE
+text 501 189 Almost every model, including neural
+text 501 210 nets
+line 10 167 628 167
+line 10 222 628 222
+line 10 10 10 222
+line 176 10 176 222
+line 374 10 374 222
+line 628 10 628 222
+```
+
+### Common mistakes
+- Forgetting the column of ones when you write the formula yourself. The line is then forced through zero.
+- Passing a 1D array to fit. Use `reshape(-1, 1)` for a single feature.
+- Reading a weight as cause and effect. A weight shows association in this data, not proof that changing the feature causes the change.
+- Extrapolating far outside the data. Our rent model was trained on 500 to 1500 square feet; its guess for 10,000 square feet is not trustworthy.
+
+### Where this is used in real AI work
+Linear regression is the first model data teams try for price, demand and time estimates, because it trains in milliseconds and its weights can be explained to a manager. It is also used as a baseline: a complex model must beat it to be worth the extra cost. The last layer of many neural networks that predict a number is a linear regression on learned features.
+
+### Practice
+1. Add a sixth flat (1750 sq ft, rent 28) and refit with lstsq. Does the slope change much? Hint: compare w[1] before and after.
+2. Convert area to square metres (divide by 10.764) and refit. Show that the slope grows by about 10.764 while predictions stay the same.
+3. Generate data with y = 2 x1 + 0 x2 + 1 and fit. What weight does x2 get? Solution: close to 0, since x2 has no effect.
+4. Why do we square errors instead of just adding them? Solution: positive and negative errors would cancel, and squaring punishes big errors more.
+
+Q What does linear regression predict? | A weighted sum of features plus a bias | A category label | A probability between 0 and 1 only | The median of the training answers | Linear regression outputs w1 x1 + ... + wn xn + b, a number. | E
+Q Why do we add a column of ones to X in the normal equation? | So the bias is learned like a weight | To avoid division by zero | To scale the features | To make X square | The weight on the ones column becomes the intercept b. | M
+Q Which NumPy function is preferred over writing the inverse yourself? | np.linalg.lstsq | np.linalg.det | np.dot | np.linalg.norm | lstsq solves least squares with a more stable method. | M
+Q A weight of 0.0152 on area (in square feet) for rent in thousands means what? | Each extra square foot adds about 0.0152 thousand rupees | The rent is 0.0152 rupees | Area has no effect | Each extra thousand rupees adds 0.0152 square feet | A weight is the change in prediction per unit change in that feature. | M
+Q What happens to a weight if you change a feature's units from square feet to square metres? | It grows by about 10.76 while predictions stay the same | It stays exactly the same | Predictions double | The intercept becomes zero | One square metre is about 10.76 square feet, so the weight per unit grows. | H
+
+## Linear regression with gradient descent
+
+### Why another method
+The normal equation is perfect for linear regression, but it only works there. Most models, including logistic regression and every neural network, have no closed-form answer. They are trained with gradient descent. Learning it on linear regression, where we already know the right answer, is the best way to understand it.
+
+### The idea
+Imagine standing on a hill in fog and wanting to reach the valley. You cannot see the bottom, but you can feel which way the ground slopes. You take a small step downhill, feel again, and repeat. Gradient descent does the same with the loss. The gradient is the direction in which the loss increases fastest (module 8). We step in the opposite direction. The size of each step is controlled by the learning rate.
+
+For MSE with one feature, prediction = w x + b, the gradients are:
+- dLoss/dw = 2 * mean((prediction - y) * x)
+- dLoss/db = 2 * mean(prediction - y)
+
+The update rule is: w = w - learning_rate * dw, and b = b - learning_rate * db.
+
+```diagram Gradient descent loop
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Start with w = 0, b = 0
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Predict
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Measure loss
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Compute gradients
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Step against the gradient
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Repeat until loss stops falling
+```
+
+### Gradient descent from scratch
+```
+import numpy as np
+
+rng = np.random.default_rng(42)
+x = rng.uniform(0, 5, 50)
+y = 4 * x + 7 + rng.normal(0, 1, 50)    #- true rule: w = 4, b = 7
+
+w, b = 0.0, 0.0
+lr = 0.02
+for step in range(2001):
+    pred = w * x + b
+    err = pred - y
+    loss = (err ** 2).mean()
+    dw = 2 * (err * x).mean()
+    db = 2 * err.mean()
+    w -= lr * dw
+    b -= lr * db
+    if step in (0, 100, 500, 1000, 2000):
+        print(step, round(loss, 4), round(w, 4), round(b, 4))
+#> 0 339.4048 2.188 0.7015
+#> 100 1.7273 4.7194 4.4575
+#> 500 0.5757 4.0545 6.6678
+#> 1000 0.5735 4.0248 6.7666
+#> 2000 0.5735 4.0242 6.7687
+```
+
+The loss falls fast at first and then flattens. After 2000 steps w and b match the closed-form answer:
+
+```
+X = np.column_stack([np.ones(len(x)), x])
+print(np.linalg.lstsq(X, y, rcond=None)[0].round(4))   #> [6.7687 4.0242]
+```
+
+Notice that at step 100 the weight had overshot to 4.72 while b was still catching up. Weights and bias learn at different speeds; this is normal.
+
+### The learning rate matters
+If the learning rate is too small, training is slow. If it is too big, each step jumps over the valley and lands higher up the other side. The loss then explodes.
+
+```
+w, b = 0.0, 0.0
+for step in range(6):
+    err = w * x + b - y
+    w -= 0.2 * 2 * (err * x).mean()
+    b -= 0.2 * 2 * err.mean()
+    print(step, round((err ** 2).mean(), 1))
+#> 0 339.4
+#> 1 2923.0
+#> 2 25545.5
+#> 3 223584.6
+#> 4 1957183.2
+#> 5 17132761.5
+```
+
+The loss grows about nine times each step. This is called divergence. The fix is a smaller learning rate. When you see a loss of nan or inf in deep learning, a too-large learning rate is the first suspect.
+
+### Vectorised gradient descent for many features
+With a matrix X (ones column included) and weight vector theta, the gradient of MSE is (2 / n) X^T (X theta - y). One line handles any number of features.
+
+```
+def gd(X, y, lr=0.1, steps=1000):
+    Xb = np.column_stack([np.ones(len(X)), X])
+    theta = np.zeros(Xb.shape[1])
+    for _ in range(steps):
+        grad = 2 / len(y) * Xb.T @ (Xb @ theta - y)
+        theta -= lr * grad
+    return theta
+
+X2 = rng.normal(size=(200, 3))
+y2 = X2 @ np.array([1.5, -2.0, 0.5]) + 3 + rng.normal(0, 0.1, 200)
+print(gd(X2, y2).round(3))     #> [ 2.994  1.502 -1.996  0.505]
+```
+
+The first number is the bias (true 3), then the three weights (true 1.5, -2, 0.5).
+
+### Why scaling helps gradient descent
+If one feature is in rupees (values like 50,000) and another is in years (values like 5), the loss surface is a long narrow valley. One learning rate cannot suit both directions: it is too big for one and too small for the other. Standardising features to mean 0 and standard deviation 1 makes the valley round, and gradient descent walks straight down. Always scale before gradient-based training.
+
+### Batch, mini-batch and stochastic
+- Batch gradient descent uses all rows for each step (what we did).
+- Stochastic gradient descent (SGD) uses one random row per step. Each step is noisy but very cheap.
+- Mini-batch uses a small group, such as 32 or 256 rows. This is what deep learning uses.
+
+scikit-learn has SGDRegressor, which trains linear regression with SGD:
+
+```
+from sklearn.linear_model import SGDRegressor
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+
+sgd = make_pipeline(StandardScaler(), SGDRegressor(max_iter=1000, random_state=0))
+sgd.fit(X2, y2)
+print(sgd[-1].coef_.round(2), sgd[-1].intercept_.round(2))   #> [ 1.46 -2.11  0.5 ] [2.99]
+```
+
+These weights are on the scaled features, so they are close to, but not equal to, the raw weights. SGDRegressor also applies a little regularisation by default.
+
+### Common mistakes
+- Forgetting to scale features, then blaming the learning rate.
+- Stopping too early: check that the loss has flattened before trusting the weights.
+- Updating w and then using the new w to compute the gradient for b in the same step. Compute both gradients first, then update.
+- Using the training loss alone to judge the model. You still need a test set.
+
+### Where this is used in real AI work
+Every neural network, from image models to large language models, is trained by a version of gradient descent. Optimisers such as Adam (module on deep learning) are smarter step rules, but the loop is the one you just wrote: predict, measure loss, compute gradients, step.
+
+### Practice
+1. Run the scratch loop with lr = 0.001 for 2000 steps. How far are w and b from the answer? Hint: b will still be far from 6.77.
+2. Find, by trying, the largest learning rate that still converges on this data. Hint: try 0.05, 0.08, 0.1.
+3. Add early stopping: break the loop when the loss changes by less than 1e-8 between steps. Print the step number.
+4. Write the stochastic version: in each step pick one random index i and use only x[i], y[i]. Plot or print the loss every 500 steps and note the noise.
+
+Q What does the learning rate control? | The size of each gradient descent step | The number of features | The test set size | The number of classes | Each update is learning_rate times the gradient. | E
+Q What usually happens if the learning rate is far too large? | The loss grows and training diverges | Training becomes slower but stable | The model overfits instantly | Nothing changes | Steps overshoot the minimum and land higher each time. | M
+Q Why do we move against the gradient? | The gradient points toward faster increase of the loss | The gradient points to the minimum | It makes the weights positive | It avoids overfitting | To reduce the loss we go in the opposite direction of steepest increase. | M
+Q Which variant uses one random example per update? | Stochastic gradient descent | Batch gradient descent | The normal equation | Ridge regression | SGD uses a single example, giving cheap but noisy steps. | E
+Q Why does feature scaling help gradient descent? | It makes the loss surface rounder so one learning rate suits all directions | It removes outliers | It increases the number of features | It makes the loss zero | Features on very different scales create a narrow valley that is hard to descend. | H
+
+## Regression metrics: MAE, MSE, RMSE and R2
+
+### Why we need more than one number
+After training, we must ask: how good are the predictions? A metric is a number that answers this. Different metrics answer slightly different questions, and choosing the right one depends on what a mistake costs in your problem. Always compute metrics on the test set, never only on training data.
+
+Let y be the true values and p the predictions. The error for one row is y - p, also called the residual.
+
+### Mean absolute error (MAE)
+MAE is the average size of the errors, ignoring sign: mean(|y - p|). It is in the same units as y. "MAE of 2 lakh rupees" is easy to explain: on average the price guess is off by 2 lakh. MAE treats a 10-unit error as exactly ten times as bad as a 1-unit error.
+
+### Mean squared error (MSE) and RMSE
+MSE is mean((y - p)^2). Squaring punishes big errors heavily: one error of 10 counts as much as a hundred errors of 1. MSE is in squared units (rupees squared), which is hard to read, so we often take its square root, the root mean squared error (RMSE). RMSE is back in the original units, and it is always at least as large as MAE. A large gap between RMSE and MAE means a few big errors.
+
+### R squared (R2)
+R2 compares your model to the laziest possible model: always predicting the mean of y.
+
+R2 = 1 - (sum of squared errors of the model) / (sum of squared errors of the mean)
+
+- R2 = 1 means perfect predictions.
+- R2 = 0 means no better than predicting the mean.
+- R2 below 0 means worse than predicting the mean. Yes, R2 can be negative.
+
+R2 has no units, so it lets you compare across problems, but it says nothing about how big the errors are in rupees or minutes.
+
+### Computing them by hand and with scikit-learn
+```
+import numpy as np
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score, root_mean_squared_error
+
+y = np.array([20, 25, 30, 35, 40])     #- delivery times in minutes
+p = np.array([22, 24, 29, 38, 37])
+
+print(np.abs(y - p).mean())                       #> 2.0
+print(((y - p) ** 2).mean())                      #> 4.8
+print(np.sqrt(((y - p) ** 2).mean()).round(3))    #> 2.191
+print(1 - ((y - p) ** 2).sum() / ((y - y.mean()) ** 2).sum())   #> 0.904
+
+print(mean_absolute_error(y, p), mean_squared_error(y, p))      #> 2.0 4.8
+print(round(root_mean_squared_error(y, p), 3), r2_score(y, p))  #> 2.191 0.904
+```
+
+`root_mean_squared_error` was added in scikit-learn 1.4. In older code you will see `np.sqrt(mean_squared_error(y, p))`, which gives the same number.
+
+### One bad prediction
+Now suppose the last prediction is 60 minutes instead of 37.
+
+```
+p2 = np.array([22, 24, 29, 38, 60])
+print(mean_absolute_error(y, p2))                 #> 5.4
+print(mean_squared_error(y, p2))                  #> 83.0
+print(round(root_mean_squared_error(y, p2), 3))   #> 9.11
+print(round(r2_score(y, p2), 3))                  #> -0.66
+```
+
+MAE rose from 2.0 to 5.4, but MSE jumped from 4.8 to 83. One outlier pushed R2 below zero. This shows the key difference: squared metrics are very sensitive to large errors.
+
+```
+print(r2_score(y, np.full(5, 30.0)))   #> 0.0   (always predict the mean)
+print(r2_score(y, np.full(5, 50.0)))   #> -8.0  (always predict 50)
+```
+
+```diagram Which regression metric to use
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 44 32 Metric
+text 123 32 Units
+text 250 32 Sensitive to big errors
+text 480 32 Use when
+line 10 10 628 10
+text 44 66 MAE
+text 123 66 Same as y
+text 250 66 No, linear
+text 480 66 Every unit of error costs the same
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 44 100 MSE
+text 123 100 y squared
+text 250 100 Very
+text 480 100 As a training loss; maths is smooth
+line 10 78 628 78
+text 44 134 RMSE
+text 123 134 Same as y
+text 250 134 Yes
+text 480 134 Big misses are much worse than small ones
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 44 168 R2
+text 123 168 None
+text 250 168 Yes
+text 480 168 Comparing to the mean baseline
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 78 10 78 180
+line 167 10 167 180
+line 332 10 332 180
+line 628 10 628 180
+```
+
+### Always compare with a baseline
+A number like "RMSE 53" means nothing alone. Compare it with a dummy model that predicts the training mean. scikit-learn's DummyRegressor does this.
+
+```
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.dummy import DummyRegressor
+
+X, yy = load_diabetes(return_X_y=True)
+Xtr, Xte, ytr, yte = train_test_split(X, yy, test_size=0.2, random_state=42)
+for m in [DummyRegressor(), LinearRegression()]:
+    m.fit(Xtr, ytr)
+    pr = m.predict(Xte)
+    print(type(m).__name__, round(mean_absolute_error(yte, pr), 2),
+          round(root_mean_squared_error(yte, pr), 2), round(r2_score(yte, pr), 3))
+#> DummyRegressor 64.01 73.22 -0.012
+#> LinearRegression 42.79 53.85 0.453
+```
+
+The diabetes dataset predicts a disease progression score one year later from ten measurements. Linear regression cuts the RMSE from 73 to 54 and explains about 45 percent of the variance. The dummy gets a slightly negative R2 on the test set because the training mean is not exactly the test mean.
+
+### Looking at residuals
+Metrics are averages and can hide patterns. Plot residuals (y - p) against predictions. If the cloud is a flat band around zero, the model is fine. A curve means the true relation is not straight, a hint to add polynomial features (next lesson). A funnel that widens means errors grow with the size of y; predicting the log of y often helps then.
+
+### Common mistakes
+- Reporting only training metrics. They are always too optimistic.
+- Comparing MSE across datasets with different units. Use R2 or relative errors.
+- Calling R2 "accuracy". It is not a percentage of correct answers.
+- Mixing up the argument order. scikit-learn metrics take (y_true, y_pred). For R2, swapping them changes the answer.
+
+### Where this is used in real AI work
+Food delivery apps track MAE of arrival-time predictions because customers feel each minute equally. Energy companies care about RMSE for demand forecasts, because a big miss can black out a grid. MSE is the standard training loss for regression heads in neural networks.
+
+### Practice
+1. For y = [100, 200, 300] and p = [110, 190, 330], compute MAE, RMSE and R2 by hand, then check with scikit-learn. Solution: MAE 16.67, RMSE about 19.15, R2 = 1 - 1100/20000 = 0.945.
+2. Make a prediction array with R2 exactly 0. Hint: predict the mean for every row.
+3. Explain to a non-technical friend why RMSE is bigger than MAE when one prediction is very wrong.
+4. Fit LinearRegression on diabetes and print the residuals for the first ten test rows. Which row is worst?
+
+Q Which metric is in the same units as the target and treats all errors linearly? | MAE | MSE | R2 | Log loss | MAE averages absolute errors, so a 10-unit error counts ten times a 1-unit one. | E
+Q What does an R2 of 0 mean? | The model is no better than predicting the mean | The model is perfect | Every prediction is zero | The model has 0 percent accuracy | R2 compares the model to always predicting the mean of y. | M
+Q Can R2 be negative? | Yes, when the model is worse than predicting the mean | No, never | Only on training data | Only with more than ten features | If the model's squared error exceeds the mean baseline's, R2 drops below zero. | M
+Q One very large error affects which metric most? | MSE | MAE | Median absolute error | Number of rows | Squaring makes large errors dominate the average. | M
+Q Why compare a model with DummyRegressor? | To see if it beats a trivial mean predictor | To speed up training | To scale the features | To remove outliers | A baseline gives meaning to a metric value. | E
+
+## Polynomial features: fitting curves with a linear model
+
+### When a straight line is not enough
+Many relations are curved. Fuel use rises slowly with speed and then sharply. Crop yield rises with fertiliser and then falls when there is too much. A straight line cannot follow these shapes. The trick is to keep linear regression but give it new features: x squared, x cubed and so on. The model is still "linear" because the prediction is a weighted sum of features; only the features are curved.
+
+prediction = w1 x + w2 x^2 + b
+
+### PolynomialFeatures
+scikit-learn's PolynomialFeatures creates these columns. For two features a and b with degree 2 it creates 1, a, b, a^2, a*b and b^2. The a*b column is an interaction term: it lets the effect of a depend on b.
+
+```
+from sklearn.preprocessing import PolynomialFeatures
+
+pf = PolynomialFeatures(degree=2)
+print(pf.fit_transform([[2, 3]]))               #> [[1. 2. 3. 4. 6. 9.]]
+print(pf.get_feature_names_out(["a", "b"]))     #> ['1' 'a' 'b' 'a^2' 'a b' 'b^2']
+
+pf2 = PolynomialFeatures(degree=2, include_bias=False)
+print(pf2.fit_transform([[2, 3]]))              #> [[2. 3. 4. 6. 9.]]
+```
+
+Use include_bias=False when the next step is LinearRegression, which already fits its own intercept.
+
+### Recovering a curve
+We generate data from y = 0.5 x^2 - x + 2 plus noise, and fit a degree-2 model.
+
+```
+import numpy as np
+from sklearn.pipeline import make_pipeline
+from sklearn.linear_model import LinearRegression
+
+rng = np.random.default_rng(1)
+x = rng.uniform(-3, 3, 40)
+y = 0.5 * x ** 2 - x + 2 + rng.normal(0, 0.5, 40)
+X = x.reshape(-1, 1)
+
+m = make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression()).fit(X, y)
+print(m[-1].coef_.round(3), round(m[-1].intercept_, 3))   #> [-1.052  0.485] 1.977
+```
+
+The weights are close to the truth: -1 for x, 0.5 for x^2 and 2 for the intercept.
+
+### Underfitting and overfitting
+Which degree should we choose? We compare training and test RMSE for several degrees.
+
+```
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import root_mean_squared_error
+
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0)
+for d in [1, 2, 5, 15]:
+    m = make_pipeline(PolynomialFeatures(d), StandardScaler(), LinearRegression()).fit(Xtr, ytr)
+    print(d, round(root_mean_squared_error(ytr, m.predict(Xtr)), 3),
+             round(root_mean_squared_error(yte, m.predict(Xte)), 3))
+#> 1 1.547 1.071
+#> 2 0.348 0.38
+#> 5 0.306 0.349
+#> 15 0.24 1.709
+```
+
+Read the table like a doctor reads a report:
+- Degree 1 has high error on both sets. It is too simple: underfitting (high bias).
+- Degrees 2 and 5 have low error on both sets. Good fits. Degree 5 is a touch better on this small test set by luck; the simpler degree 2 is the safer choice.
+- Degree 15 has the lowest training error but test error jumps to 1.7. It has memorised the noise: overfitting (high variance).
+
+```diagram Diagnosing fit from errors
+size 177
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 63 32 Training error
+text 166 32 Test error
+text 264 32 Diagnosis
+text 470 32 What to try
+line 10 10 627 10
+text 63 77 High
+text 166 77 High
+text 264 77 Underfitting
+text 470 66 More features, higher degree, less
+text 470 87 regularisation
+line 10 44 627 44
+curve cream fill M10,99 L627,99 L627,133 L10,133 Z
+text 63 121 Low
+text 166 121 Low
+text 264 121 Good fit
+text 470 121 Ship it, monitor it
+line 10 99 627 99
+text 63 155 Low
+text 166 155 Much higher
+text 264 155 Overfitting
+text 470 155 Lower degree, more data, regularisation
+line 10 133 627 133
+line 10 167 627 167
+line 10 10 10 167
+line 116 10 116 167
+line 215 10 215 167
+line 312 10 312 167
+line 627 10 627 167
+```
+
+Choose the degree with cross-validation (module 12), never by looking at the test set many times.
+
+### The feature explosion
+The number of polynomial columns grows fast. With 10 features and degree 3 you get 286 columns (including the bias):
+
+```
+print(PolynomialFeatures(3).fit(np.zeros((1, 10))).n_output_features_)   #> 286
+```
+
+With 100 features, degree 3 gives over 170,000 columns. High degrees are only practical with few features, and they almost always need regularisation.
+
+### Why scale after PolynomialFeatures
+If x goes up to 3, x^15 goes up to about 14 million. Columns on such different scales cause numerical trouble. Putting StandardScaler after PolynomialFeatures, as in our pipeline, keeps every column on a similar scale.
+
+### Common mistakes
+- Picking the degree with the lowest training error. That is always the highest degree.
+- Using high degrees with many features and running out of memory.
+- Extrapolating a polynomial. Outside the training range, x^5 terms shoot off to huge values.
+- Forgetting that polynomial features must be created the same way for test data. A pipeline does this automatically.
+
+### Where this is used in real AI work
+Polynomial and interaction features are a standard part of feature engineering for tabular data, for example price times quantity, or age times income in credit scoring. The bias-variance trade-off you saw here is the central idea behind choosing model size in every area of ML, including how many layers a neural network should have.
+
+### Practice
+1. Fit degrees 1 to 10 and print test RMSE for each. Which degree is best? Hint: loop with range(1, 11).
+2. Use cross_val_score with 5 folds to choose the degree instead of a single split.
+3. Print the feature names for PolynomialFeatures(3) on three features named a, b, c. How many are there? Solution: 20 with the bias column.
+4. Make a sine-shaped dataset (y = sin(x) + noise) and find a degree that fits it well between -3 and 3.
+
+Q Why is a model with x and x squared still called linear regression? | The prediction is still a weighted sum of features | Because the curve is a straight line | Because x squared is always small | Because it uses gradient descent | Linearity refers to the weights, not to the shape in x. | M
+Q For features a and b, what does PolynomialFeatures(degree=2) add besides squares? | The interaction term a times b | The square root of a | The log of b | Nothing else | Degree 2 includes all products of up to two features, such as a b. | E
+Q Low training error but much higher test error indicates what? | Overfitting | Underfitting | A perfect model | Data leakage always | The model has memorised training noise and does not generalise. | E
+Q High error on both training and test sets indicates what? | Underfitting | Overfitting | Too much data | A good fit | The model is too simple to capture the pattern. | E
+Q Why add StandardScaler after PolynomialFeatures? | High powers create columns on hugely different scales | To create more features | To remove the bias column | It is needed for MAE | Values like x to the 15th power need rescaling for stable fitting. | H
+
+## Regularisation: Ridge, Lasso and ElasticNet
+
+### The idea
+When a model overfits, its weights often become huge. Our degree-15 model from the last lesson had a weight of more than 16,000 on one scaled column. Huge weights mean the model reacts wildly to tiny changes in the input, which is how it chases noise. Regularisation adds a penalty to the loss for large weights. The model must now balance two goals: fit the data, and keep the weights small. This usually reduces overfitting.
+
+loss = MSE + alpha * penalty(weights)
+
+alpha (called lambda in many books) controls the strength. alpha = 0 is plain linear regression. A very large alpha pushes all weights towards zero, and the model underfits. The bias b is not penalised.
+
+### Ridge (L2 penalty)
+Ridge uses the sum of squared weights as the penalty. It shrinks all weights smoothly towards zero but rarely makes any exactly zero. It is very good when many features each carry a little signal, and when features are correlated with each other.
+
+Ridge also has a closed form: w = (X^T X + alpha I)^-1 X^T y, where I is the identity matrix (for centred data). Adding alpha to the diagonal also makes the matrix always invertible, which fixes the instability of the plain normal equation.
+
+### Lasso (L1 penalty)
+Lasso uses the sum of absolute weights. Its special property is that it drives some weights to exactly zero. That means Lasso also performs feature selection: it tells you which features it decided to ignore. Lasso has no closed form and is solved by an iterative method called coordinate descent.
+
+### ElasticNet
+ElasticNet mixes both penalties. The parameter l1_ratio sets the mix: 1.0 is pure Lasso, 0.0 is pure Ridge. It is useful when you want some sparsity (zero weights) but you have groups of correlated features; pure Lasso tends to pick one feature from a group at random, while ElasticNet keeps the group together.
+
+```diagram Ridge, Lasso and ElasticNet compared
+size 240
+curve sky fill M10,10 L628,10 L628,65 L10,65 Z
+text 52 43 Model
+text 172 43 Penalty
+text 295 32 Zero
+text 295 53 weights?
+text 484 43 Best when
+line 10 10 628 10
+text 52 98 Ridge
+text 172 87 Sum of squared
+text 172 108 weights (L2)
+text 295 98 Rarely
+text 484 87 Many small useful features, correlated
+text 484 108 inputs
+line 10 65 628 65
+curve cream fill M10,120 L628,120 L628,175 L10,175 Z
+text 52 153 Lasso
+text 172 142 Sum of absolute
+text 172 163 weights (L1)
+text 295 153 Yes, often
+text 484 153 Only a few features matter
+line 10 120 628 120
+text 52 208 ElasticNet
+text 172 208 Mix of L1 and L2
+text 295 208 Some
+text 484 197 Few features matter but they come in
+text 484 218 correlated groups
+line 10 175 628 175
+line 10 230 628 230
+line 10 10 10 230
+line 93 10 93 230
+line 251 10 251 230
+line 339 10 339 230
+line 628 10 628 230
+```
+
+### Taming the degree-15 model
+```
+import numpy as np
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.linear_model import LinearRegression, Ridge, Lasso
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import root_mean_squared_error
+
+rng = np.random.default_rng(1)
+x = rng.uniform(-3, 3, 40)
+y = 0.5 * x ** 2 - x + 2 + rng.normal(0, 0.5, 40)
+Xtr, Xte, ytr, yte = train_test_split(x.reshape(-1, 1), y, test_size=0.3, random_state=0)
+
+for name, reg in [("plain", LinearRegression()), ("ridge1", Ridge(alpha=1.0)),
+                  ("ridge10", Ridge(alpha=10)), ("lasso", Lasso(alpha=0.05, max_iter=50000))]:
+    m = make_pipeline(PolynomialFeatures(15, include_bias=False), StandardScaler(), reg)
+    m.fit(Xtr, ytr)
+    c = m[-1].coef_
+    print(name, round(root_mean_squared_error(yte, m.predict(Xte)), 3),
+          round(np.abs(c).max(), 2), int((np.abs(c) < 1e-6).sum()))
+#> plain 1.709 16712.01 0
+#> ridge1 0.409 1.22 0
+#> ridge10 0.704 0.73 0
+#> lasso 0.341 1.45 10
+```
+
+The columns are: test RMSE, the largest weight, and the number of zero weights. Without regularisation the largest weight is over 16,000 and test RMSE is 1.71. Ridge with alpha 1 cuts the largest weight to 1.22 and test RMSE to 0.41. Alpha 10 is too strong: the model starts to underfit (0.70). Lasso set 10 of the 15 weights to exactly zero and got the best test error. It effectively found that only a few powers of x are needed.
+
+### Lasso as a feature selector
+Now ten features, of which only the first three matter: y = 4 x1 - 3 x2 + 2 x3 + noise.
+
+```
+from sklearn.linear_model import ElasticNet
+
+rng = np.random.default_rng(7)
+X = rng.normal(size=(200, 10))
+y = 4 * X[:, 0] - 3 * X[:, 1] + 2 * X[:, 2] + rng.normal(0, 1, 200)
+
+print(LinearRegression().fit(X, y).coef_.round(2))
+#> [ 4.05 -3.03  1.93 -0.09  0.01 -0.07  0.11 -0.06 -0.05 -0.14]
+print(Ridge(alpha=10).fit(X, y).coef_.round(2))
+#> [ 3.8  -2.87  1.84 -0.07  0.03 -0.08  0.12 -0.07 -0.04 -0.15]
+print(Lasso(alpha=0.1).fit(X, y).coef_.round(2))
+#> [ 3.92 -2.94  1.83 -0.    0.   -0.    0.   -0.   -0.   -0.02]
+print(ElasticNet(alpha=0.1, l1_ratio=0.5).fit(X, y).coef_.round(2))
+#> [ 3.74 -2.83  1.78 -0.02  0.   -0.03  0.06 -0.   -0.   -0.08]
+```
+
+Plain regression gives small non-zero weights to the seven useless features. Ridge shrinks everything a little. Lasso sets almost all useless weights to zero (the -0. is a zero with a sign). ElasticNet sits in between.
+
+You can check the Ridge formula yourself on centred data:
+
+```
+Xc = X - X.mean(0)
+yc = y - y.mean()
+w = np.linalg.solve(Xc.T @ Xc + 10 * np.eye(10), Xc.T @ yc)
+print(w.round(2))
+#> [ 3.8  -2.87  1.84 -0.07  0.03 -0.08  0.12 -0.07 -0.04 -0.15]
+```
+
+It matches Ridge(alpha=10) exactly.
+
+### Choosing alpha with cross-validation
+Alpha is a hyperparameter: you choose it, the model does not learn it. RidgeCV and LassoCV try many values with cross-validation and keep the best.
+
+```
+from sklearn.linear_model import RidgeCV, LassoCV
+
+r = RidgeCV(alphas=np.logspace(-3, 3, 13)).fit(X, y)
+print(r.alpha_)                                  #> 0.1
+l = LassoCV(cv=5, random_state=0).fit(X, y)
+print(round(l.alpha_, 4), l.coef_.round(2))
+#> 0.0696 [ 3.96 -2.97  1.86 -0.01 -0.   -0.01  0.02 -0.   -0.   -0.06]
+```
+
+np.logspace(-3, 3, 13) gives 13 values from 0.001 to 1000, evenly spaced on a log scale. Always search alpha on a log scale, because its useful values span many orders of magnitude.
+
+### Scaling is required
+The penalty treats all weights equally. If one feature is in rupees and another in lakhs, their weights are on different scales and the penalty is unfair. Always put StandardScaler before Ridge, Lasso or ElasticNet, inside a pipeline.
+
+### Common mistakes
+- Regularising unscaled features.
+- Picking alpha on the test set. Use RidgeCV, LassoCV or GridSearchCV on training data.
+- Reading a zero Lasso weight as "this feature is useless in the real world". It may simply be correlated with another feature that Lasso kept.
+- Getting a ConvergenceWarning from Lasso and ignoring it. Increase max_iter or scale the data.
+
+### Where this is used in real AI work
+Ridge is a default choice for linear models on tabular data with many columns, such as marketing or sensor data. Lasso is used when a short, explainable list of drivers is wanted, for example which of 200 survey answers predict customer churn. In deep learning, the same L2 idea appears as weight decay, a standard setting in optimisers like AdamW.
+
+### Practice
+1. Plot (or print) the ten Lasso weights for alpha = 0.01, 0.1, 0.5, 1, 2. At which alpha does x3 become zero? Hint: try larger values until it disappears.
+2. Copy feature x1 into a new column (two identical columns) and fit Lasso and Ridge. How do they split the weight? Solution: Ridge shares it roughly equally; Lasso tends to put it all on one column.
+3. Use RidgeCV inside a pipeline with StandardScaler on the diabetes dataset and report test R2.
+4. Explain in two sentences why a large alpha causes underfitting.
+
+Q What does regularisation add to the loss? | A penalty for large weights | More training data | A second test set | Extra polynomial features | The loss becomes error plus alpha times a penalty on the weights. | E
+Q Which model can set weights to exactly zero? | Lasso | Ridge | Plain linear regression | Polynomial regression without a penalty | The L1 penalty drives some weights exactly to zero, selecting features. | E
+Q What happens when alpha is very large? | Weights shrink towards zero and the model underfits | The model overfits more | Nothing, alpha is ignored | The bias becomes huge | A strong penalty forces weights to be tiny, so the model is too simple. | M
+Q In ElasticNet, l1_ratio = 1.0 is the same as what? | Lasso | Ridge | Plain linear regression | Logistic regression | l1_ratio sets the mix; 1.0 means pure L1. | M
+Q Why should alpha values be searched on a log scale? | Useful values span many orders of magnitude | Because alpha must be negative | Because log is faster | Cross-validation needs it | Values like 0.001, 0.01 and 100 can all be sensible, so log spacing covers them evenly. | H
+
+## Logistic regression: sigmoid and log loss
+
+### From numbers to yes or no
+Now the answer is a category. Will this loan default? Is this transaction fraud? Is this tumour malignant? With two classes we write the label as y = 1 (the "positive" class, the thing we look for) or y = 0. We want the model to output a probability: how likely is y = 1 for this row?
+
+Linear regression can output any number, such as -3 or 7.5, which makes no sense as a probability. Logistic regression fixes this. It computes the same weighted sum, z = w x + b, called the logit or score, and then passes z through the sigmoid function, which squeezes any number into the range 0 to 1.
+
+sigmoid(z) = 1 / (1 + e^(-z))
+
+```
+import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+print(sigmoid(np.array([-5, -1, 0, 1, 5])).round(4))
+#> [0.0067 0.2689 0.5    0.7311 0.9933]
+```
+
+A large positive z gives a probability near 1, a large negative z gives near 0, and z = 0 gives exactly 0.5. The curve is S-shaped.
+
+```diagram How logistic regression predicts
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 69 Features x
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 59 Score z = w x
+text 188 80 + b
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 48 Sigmoid
+text 318 69 gives
+text 318 90 probability p
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 38 Compare p
+text 448 59 with
+text 448 80 threshold
+text 448 101 0.5
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 69 Class 0 or 1
+line 499 64 527 64 thick arrow
+```
+
+### The decision boundary
+By default the model predicts class 1 when p is at least 0.5, which happens exactly when z is at least 0. The set of points where z = 0 is the decision boundary. With one feature it is a single cut-off value; with two features it is a straight line; with more, a flat plane. So logistic regression is a linear classifier: it separates classes with a straight boundary.
+
+### Why not use MSE? Log loss
+For classification we use log loss, also called binary cross-entropy:
+
+loss for one row = -( y log(p) + (1 - y) log(1 - p) )
+
+If the true label is 1, only -log(p) remains. If the model says p = 0.9, the loss is small. If it says p = 0.01, confidently wrong, the loss is large.
+
+```
+def log_loss_one(y, p):
+    return -(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+for p in [0.9, 0.6, 0.5, 0.1, 0.01]:
+    print(p, round(log_loss_one(1, p), 3))
+#> 0.9 0.105
+#> 0.6 0.511
+#> 0.5 0.693
+#> 0.1 2.303
+#> 0.01 4.605
+```
+
+Log loss punishes confident mistakes very hard. That pushes the model to give honest probabilities. It is also convex for logistic regression, so gradient descent always finds the single best answer, while MSE with a sigmoid would give a bumpy surface. scikit-learn computes the average over rows:
+
+```
+from sklearn.metrics import log_loss
+print(round(log_loss([1, 0, 1, 1], [0.9, 0.2, 0.7, 0.4]), 4))   #> 0.4004
+```
+
+A useful reference point: a model that always says 0.5 gets a log loss of 0.693 (that is, log 2). A useful model must do better.
+
+### Fitting with scikit-learn
+Students' study hours and whether they passed:
+
+```
+from sklearn.linear_model import LogisticRegression
+
+hours = np.array([0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5])
+passed = np.array([0, 0, 0, 0, 1, 0, 1, 1, 1, 1])
+
+m = LogisticRegression().fit(hours.reshape(-1, 1), passed)
+print(m.coef_.round(3), m.intercept_.round(3))       #> [[1.224]] [-3.366]
+print(m.predict_proba([[1], [2.75], [4.5]]).round(3))
+#> [[0.895 0.105]
+#>  [0.5   0.5  ]
+#>  [0.105 0.895]]
+print(m.predict([[1], [2.75], [4.5]]))                #> [0 0 1]
+print(round(-m.intercept_[0] / m.coef_[0, 0], 3))     #> 2.75
+```
+
+predict_proba returns two columns: probability of class 0 and of class 1. They add up to 1. The boundary is where z = 0, so hours = -b / w = 2.75. At exactly 2.75 hours the probability is 0.5. The tiny rounding inside the computer put it just below 0.5, so predict gave 0. Do not build logic that depends on values exactly at the threshold.
+
+### Reading the weight: odds
+The weight 1.224 means each extra hour adds 1.224 to the log of the odds of passing. Odds are p / (1 - p). e^1.224 is about 3.4, so each extra hour multiplies the odds of passing by about 3.4. This "odds ratio" reading is widely used in medicine and credit risk.
+
+### Logistic regression from scratch
+The gradient of log loss has a beautiful form: mean((p - y) x), the same shape as for linear regression.
+
+```
+X, y = hours, passed
+w, b = 0.0, 0.0
+for step in range(20000):
+    p = sigmoid(w * X + b)
+    w -= 0.1 * ((p - y) * X).mean()
+    b -= 0.1 * (p - y).mean()
+print(round(w, 3), round(b, 3), round(log_loss(y, sigmoid(w * X + b)), 4))
+#> 2.603 -7.158 0.2509
+```
+
+Why is this different from scikit-learn's 1.224? Because scikit-learn applies L2 regularisation by default, controlled by C, where smaller C means stronger regularisation (C is like 1 / alpha). With almost no regularisation scikit-learn agrees with our loop:
+
+```
+m2 = LogisticRegression(C=1e6).fit(hours.reshape(-1, 1), passed)
+print(m2.coef_.round(3), m2.intercept_.round(3))   #> [[2.603]] [-7.159]
+```
+
+Note: the newest scikit-learn releases are moving from C to an alpha parameter (alpha = 1 / C) and show a FutureWarning for C. The idea is identical; check the documentation for your installed version.
+
+### A real dataset
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+
+X, y = load_breast_cancer(return_X_y=True)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, stratify=y, random_state=42)
+clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(Xtr, ytr)
+print(X.shape, np.bincount(y), round(clf.score(Xte, yte), 4))   #> (569, 30) [212 357] 0.986
+```
+
+569 tumours, 30 measurements each. 98.6 percent of test tumours are classified correctly. Scaling plus max_iter=1000 avoids the common "failed to converge" warning.
+
+### Common mistakes
+- Calling it a regression model because of its name. It is a classifier; it regresses the log-odds.
+- Using predict when you need probabilities. Use predict_proba and pick column 1.
+- Forgetting scaling, which slows convergence and makes regularisation unfair.
+- Ignoring the default regularisation and wondering why weights differ from a textbook.
+
+### Where this is used in real AI work
+Logistic regression is the standard model for credit scoring in banks, where regulators need explainable weights. It is used for click-through prediction in advertising, and as a quick, strong baseline for text classification. The final layer of a neural network classifier is a logistic regression (sigmoid for two classes, softmax for many) on learned features, trained with the same cross-entropy loss.
+
+### Practice
+1. Compute sigmoid(2) and sigmoid(-2) by hand with e^2 about 7.389. Solution: 0.881 and 0.119; they add to 1.
+2. Compute the log loss of predicting p = 0.8 when y = 0. Solution: -log(0.2) = 1.609.
+3. Fit LogisticRegression with C = 0.01 on the study-hours data. What happens to the probabilities? Hint: they move towards 0.5.
+4. For the study-hours model, how many hours give a 90 percent pass probability? Hint: solve 1.224 h - 3.366 = log(9).
+
+Q What does the sigmoid function do? | Maps any number into the range 0 to 1 | Squares the input | Picks the largest class | Removes negative features | sigmoid(z) = 1 / (1 + e^(-z)) turns a score into a probability. | E
+Q What is sigmoid(0)? | 0.5 | 0 | 1 | Undefined | e to the 0 is 1, so the result is 1 / 2. | E
+Q Why is log loss preferred over MSE for logistic regression? | It punishes confident mistakes and is convex for this model | It is always zero | It needs no labels | It is in rupees | Log loss gives honest probabilities and a single minimum. | M
+Q In scikit-learn's LogisticRegression, what does a smaller C mean? | Stronger regularisation | Weaker regularisation | More classes | A higher threshold | C is the inverse of regularisation strength. | M
+Q A weight of 1.224 on hours means each extra hour multiplies the odds of passing by about what? | 3.4 | 1.224 | 0.5 | 12.24 | e to the power 1.224 is about 3.4, the odds ratio. | H
+
+## Classification metrics: confusion matrix, precision, recall and F1
+
+### Accuracy is not enough
+Accuracy is the share of predictions that are correct. It is simple, but it hides what kind of mistakes the model makes. In a cancer test, calling a healthy person sick (a false alarm) and calling a sick person healthy (a missed case) have very different costs. To see the kinds of mistakes, we use the confusion matrix.
+
+### The confusion matrix
+For two classes there are four possible outcomes:
+- True positive (TP): truly 1, predicted 1. A caught case.
+- True negative (TN): truly 0, predicted 0. A correct all-clear.
+- False positive (FP): truly 0, predicted 1. A false alarm. Also called a type I error.
+- False negative (FN): truly 1, predicted 0. A missed case. Also called a type II error.
+
+```diagram The confusion matrix layout in scikit-learn
+size 122
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 127 32 Actual / Predicted
+text 341 32 Predicted 0
+text 534 32 Predicted 1
+line 10 10 629 10
+text 127 66 Actual 0
+text 341 66 TN
+text 534 66 FP
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 127 100 Actual 1
+text 341 100 FN
+text 534 100 TP
+line 10 78 629 78
+line 10 112 629 112
+line 10 10 10 112
+line 244 10 244 112
+line 438 10 438 112
+line 629 10 629 112
+```
+
+scikit-learn puts actual classes in rows and predicted classes in columns, in sorted label order. Some books draw it the other way round, so always check.
+
+### The main metrics
+- Accuracy = (TP + TN) / all.
+- Precision = TP / (TP + FP). Of everything we flagged as positive, how much was really positive? High precision means few false alarms.
+- Recall = TP / (TP + FN). Of all the real positives, how many did we catch? Also called sensitivity or true positive rate. High recall means few missed cases.
+- Specificity = TN / (TN + FP). Of all the real negatives, how many did we clear correctly?
+- F1 = 2 * precision * recall / (precision + recall). The harmonic mean of precision and recall. It is high only when both are high.
+
+A memory trick: precision is about the predictions (the column you flagged); recall is about the real cases (the row of true positives).
+
+### Computing everything
+Ten patients, four of whom have the disease. The model flags three people.
+
+```
+import numpy as np
+from sklearn.metrics import (confusion_matrix, accuracy_score, precision_score,
+                             recall_score, f1_score, fbeta_score)
+
+y_true = np.array([1, 1, 1, 1, 0, 0, 0, 0, 0, 0])
+y_pred = np.array([1, 1, 0, 0, 1, 0, 0, 0, 0, 0])
+
+print(confusion_matrix(y_true, y_pred))
+#> [[5 1]
+#>  [2 2]]
+tn, fp, fn, tp = confusion_matrix(y_true, y_pred).ravel()
+print(tn, fp, fn, tp)                                      #> 5 1 2 2
+print(accuracy_score(y_true, y_pred))                      #> 0.7
+print(round(precision_score(y_true, y_pred), 3))           #> 0.667
+print(recall_score(y_true, y_pred))                        #> 0.5
+print(round(f1_score(y_true, y_pred), 3))                  #> 0.571
+```
+
+Work it by hand: precision = 2 / (2 + 1) = 0.667. Recall = 2 / (2 + 2) = 0.5. The model missed half of the sick patients even though accuracy is 70 percent. F1 = 2 * 0.667 * 0.5 / 1.167 = 0.571.
+
+### F-beta: when one side matters more
+F1 weighs precision and recall equally. The F-beta score lets you tilt it. beta = 2 counts recall as more important; beta = 0.5 counts precision as more important.
+
+```
+print(round(fbeta_score(y_true, y_pred, beta=2), 3))      #> 0.526
+print(round(fbeta_score(y_true, y_pred, beta=0.5), 3))    #> 0.625
+```
+
+Our model has better precision than recall, so F0.5 is higher than F2.
+
+### Precision or recall: which one?
+It depends on the cost of each mistake.
+
+```diagram Which metric matters most
+size 287
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 98 32 Problem
+text 326 32 Worse mistake
+text 548 32 Focus on
+line 10 10 628 10
+text 98 66 Cancer screening
+text 326 66 Missing a sick patient (FN)
+text 548 66 Recall
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 98 100 Spam filter
+text 326 100 Hiding a real email (FP)
+text 548 100 Precision
+line 10 78 628 78
+text 98 134 Fraud alerts on UPI
+text 98 155 payments
+text 326 134 Missing fraud, but too many alerts annoy
+text 326 155 users
+text 548 134 Recall with a floor on
+text 548 155 precision
+line 10 112 628 112
+curve cream fill M10,167 L628,167 L628,222 L10,222 Z
+text 98 189 Recommending a loan to
+text 98 210 approve
+text 326 189 Approving a future defaulter (FP if positive
+text 326 210 means good)
+text 548 200 Precision
+line 10 167 628 167
+text 98 255 Search results
+text 326 255 Showing junk at the top
+text 548 244 Precision of the top
+text 548 265 results
+line 10 222 628 222
+line 10 277 628 277
+line 10 10 10 277
+line 185 10 185 277
+line 467 10 467 277
+line 628 10 628 277
+```
+
+### The classification report
+classification_report prints precision, recall and F1 for each class at once. Here is a real model on the breast cancer data, with labels flipped so that 1 means malignant, the class we care about.
+
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import classification_report
+
+X, y = load_breast_cancer(return_X_y=True)
+y = 1 - y                      #- now 1 = malignant, 0 = benign
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, stratify=y, random_state=42)
+clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(Xtr, ytr)
+p = clf.predict(Xte)
+print(confusion_matrix(yte, p))
+#> [[89  1]
+#>  [ 4 49]]
+print(classification_report(yte, p, target_names=["benign", "malignant"], digits=3))
+#>               precision    recall  f1-score   support
+#>
+#>       benign      0.957     0.989     0.973        90
+#>    malignant      0.980     0.925     0.951        53
+#>
+#>     accuracy                          0.965       143
+#>    macro avg      0.968     0.957     0.962       143
+#> weighted avg      0.966     0.965     0.965       143
+```
+
+Support is the number of true rows of each class. Four malignant tumours were missed (recall 0.925). For a screening tool, that is the number a doctor would ask about first. The next lesson shows how to reduce it by moving the threshold.
+
+### Macro and weighted averages
+- Macro average: plain mean over classes. Each class counts equally, so a small class matters as much as a big one.
+- Weighted average: mean weighted by support. Big classes dominate.
+If the small class is the important one, look at its own row or the macro average.
+
+### Common mistakes
+- Celebrating 97 percent accuracy without checking recall on the class you care about.
+- Mixing up which class is positive. precision_score uses pos_label=1 by default; make sure 1 is the class you search for.
+- Reading the confusion matrix with rows and columns swapped.
+- Computing precision when the model predicts no positives at all. It is 0 / 0; scikit-learn warns and returns 0. Control this with the zero_division argument.
+
+### Where this is used in real AI work
+Every classifier in production is reported with a confusion matrix and per-class precision and recall. Medical AI papers report sensitivity and specificity. Content moderation teams track precision (how many removed posts really broke rules) and recall (how many bad posts were caught). Choosing which one to optimise is a business decision, not only a technical one.
+
+### Practice
+1. A fraud model flags 50 transactions; 40 are really fraud. There were 80 fraud cases in total. Compute precision and recall. Solution: precision 40 / 50 = 0.8, recall 40 / 80 = 0.5.
+2. Build y_true and y_pred arrays where accuracy is 90 percent but recall is 0. Hint: 9 negatives, 1 positive, predict all 0.
+3. Print specificity for the breast cancer model using tn and fp. Solution: 89 / 90 = 0.989.
+4. Compute F1 for precision 0.9 and recall 0.1. Why is it so much lower than the plain average 0.5? Solution: 0.18; the harmonic mean is dragged down by the smaller value.
+
+Q Precision answers which question? | Of the items flagged positive, how many were truly positive | Of all true positives, how many were caught | How many predictions were correct overall | How many negatives were cleared | Precision = TP / (TP + FP). | E
+Q Recall is also known as what? | Sensitivity or true positive rate | Specificity | Positive predictive value | False positive rate | Recall = TP / (TP + FN), the share of real positives found. | E
+Q In scikit-learn's confusion matrix for labels 0 and 1, where is the false negative count? | Row 1, column 0 | Row 0, column 1 | Row 0, column 0 | Row 1, column 1 | Rows are actual classes and columns are predicted, so actual 1 predicted 0 is row 1 column 0. | M
+Q For cancer screening, which metric usually matters most? | Recall | Precision | Accuracy | Specificity alone | Missing a sick patient is the costliest error, so we want few false negatives. | M
+Q What is the F1 score for precision 0.9 and recall 0.1? | 0.18 | 0.5 | 0.9 | 0.1 | F1 = 2 * 0.09 / 1.0 = 0.18; the harmonic mean is pulled towards the smaller value. | H
+
+## ROC-AUC, precision-recall curves and thresholds
+
+### Scores, not just labels
+A classifier like logistic regression gives a probability for each row. predict turns it into a label by comparing with 0.5. But 0.5 is just a default. If we lower the threshold, more rows are flagged positive: recall goes up and precision usually goes down. Raising it does the opposite. Curves show the whole trade-off over every possible threshold, so we can judge the model before choosing one.
+
+### The ROC curve
+For every threshold, compute:
+- True positive rate (TPR) = recall = TP / (TP + FN).
+- False positive rate (FPR) = FP / (FP + TN), the share of negatives wrongly flagged.
+
+Plot TPR (y axis) against FPR (x axis). This is the ROC curve (receiver operating characteristic, a name from radar engineering). A perfect model goes straight up to TPR 1 at FPR 0. A random guesser lies on the diagonal line.
+
+The area under the ROC curve (ROC-AUC) sums the curve into one number from 0 to 1. It has a lovely meaning: AUC is the probability that a randomly chosen positive row gets a higher score than a randomly chosen negative row. 0.5 is random; 1.0 is perfect ranking.
+
+### A tiny example by hand
+Eight rows with true labels and model scores, sorted by score:
+
+```
+import numpy as np
+from sklearn.metrics import roc_curve, roc_auc_score
+
+y = np.array([0, 0, 1, 0, 1, 1, 0, 1])
+s = np.array([0.1, 0.3, 0.35, 0.4, 0.6, 0.7, 0.8, 0.9])
+
+fpr, tpr, thr = roc_curve(y, s)
+print(fpr)    #> [0.   0.   0.25 0.25 0.5  0.5  1.  ]
+print(tpr)    #> [0.   0.25 0.25 0.75 0.75 1.   1.  ]
+print(thr)    #> [ inf 0.9  0.8  0.6  0.4  0.35 0.1 ]
+print(roc_auc_score(y, s))   #> 0.75
+```
+
+Check the AUC meaning: there are 4 positives and 4 negatives, so 16 positive-negative pairs. Count pairs where the positive has the higher score. The positive with 0.9 beats all 4 negatives. 0.7 and 0.6 each beat 3 (all except 0.8). 0.35 beats 2 (0.1 and 0.3). Total 4 + 3 + 3 + 2 = 12, and 12 / 16 = 0.75. The first threshold, inf, is a starting point where nothing is flagged. roc_curve also drops points that do not change the shape, so not every score appears.
+
+### The precision-recall curve
+The PR curve plots precision (y axis) against recall (x axis) for every threshold. Its summary is average precision (AP), roughly the area under the PR curve.
+
+```
+from sklearn.metrics import precision_recall_curve, average_precision_score
+
+prec, rec, th = precision_recall_curve(y, s)
+print(prec.round(3))   #> [0.5   0.571 0.667 0.6   0.75  0.667 0.5   1.    1.   ]
+print(rec)             #> [1.   1.   1.   0.75 0.75 0.5  0.25 0.25 0.  ]
+print(th)              #> [0.1  0.3  0.35 0.4  0.6  0.7  0.8  0.9 ]
+print(round(average_precision_score(y, s), 4))   #> 0.7708
+```
+
+Note the arrays: prec and rec have one more value than th. The last point (precision 1, recall 0) is added by convention and has no threshold. Forgetting this causes off-by-one bugs.
+
+### ROC or PR?
+ROC-AUC is a good general ranking score and does not change when the class ratio changes. But when positives are rare (fraud, rare disease), FPR stays tiny even with many false alarms, because there are so many negatives. ROC-AUC can then look excellent while precision is poor. The PR curve uses precision, which shows false alarms directly. For rare positive classes, look at the PR curve and AP. The baseline AP of a random model equals the share of positives, for example 0.02 when 2 percent of rows are positive.
+
+```diagram ROC-AUC versus average precision
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 90 32 Point
+text 282 32 ROC-AUC
+text 511 32 Average precision
+line 10 10 628 10
+text 90 66 Axes
+text 282 66 TPR against FPR
+text 511 66 Precision against recall
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 90 100 Random baseline
+text 282 100 0.5
+text 511 100 Share of positives
+line 10 78 628 78
+text 90 134 Affected by class ratio
+text 282 134 No
+text 511 134 Yes
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 90 168 Best for
+text 282 168 Balanced classes, ranking quality
+text 511 168 Rare positives, cost of false alarms
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 170 10 170 180
+line 394 10 394 180
+line 628 10 628 180
+```
+
+### Moving the threshold
+```
+from sklearn.metrics import precision_score, recall_score
+
+for t in [0.3, 0.5, 0.75]:
+    p = (s >= t).astype(int)
+    print(t, round(precision_score(y, p), 3), recall_score(y, p))
+#> 0.3 0.571 1.0
+#> 0.5 0.75 0.75
+#> 0.75 0.5 0.25
+```
+
+Now with the real breast cancer model (1 = malignant):
+
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import confusion_matrix
+
+X, yy = load_breast_cancer(return_X_y=True)
+yy = 1 - yy
+Xtr, Xte, ytr, yte = train_test_split(X, yy, test_size=0.25, stratify=yy, random_state=42)
+clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(Xtr, ytr)
+pr = clf.predict_proba(Xte)[:, 1]
+print(round(roc_auc_score(yte, pr), 4), round(average_precision_score(yte, pr), 4))   #> 0.9962 0.9943
+
+for t in [0.2, 0.3, 0.5, 0.7]:
+    p = (pr >= t).astype(int)
+    print(t, confusion_matrix(yte, p).ravel(), round(precision_score(yte, p), 3), round(recall_score(yte, p), 3))
+#> 0.2 [87  3  2 51] 0.944 0.962
+#> 0.3 [89  1  2 51] 0.981 0.962
+#> 0.5 [89  1  4 49] 0.98 0.925
+#> 0.7 [90  0  5 48] 1.0 0.906
+```
+
+The ravel order is tn, fp, fn, tp. Lowering the threshold from 0.5 to 0.3 catches two more cancers (fn 4 to 2) at no extra false alarm. At 0.2 we pay two more false alarms and catch nothing more. A doctor would likely prefer 0.3.
+
+### Choosing a threshold properly
+The threshold is a choice, like a hyperparameter. Choose it on validation data (or cross-validated predictions), not on the test set, or your test results become optimistic. A common recipe: "highest precision among thresholds with recall at least 0.98".
+
+```
+P, R, T = precision_recall_curve(yte, pr)
+ok = np.where(R[:-1] >= 0.98)[0]        #- R[:-1] lines up with T
+best = ok[np.argmax(P[ok])]
+print(round(T[best], 4), round(P[best], 3), round(R[best], 3))   #> 0.1771 0.929 0.981
+```
+
+This is on the test set only to show the code; the mini project does it properly. scikit-learn 1.5 added TunedThresholdClassifierCV, which picks the threshold with cross-validation for a metric you choose:
+
+```
+from sklearn.model_selection import TunedThresholdClassifierCV
+
+tt = TunedThresholdClassifierCV(make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+                                scoring="f1").fit(Xtr, ytr)
+print(round(tt.best_threshold_, 3))   #> 0.545
+```
+
+### Calibration in one paragraph
+Moving thresholds assumes the scores are meaningful. A model is well calibrated if, among rows given probability 0.8, about 80 percent are truly positive. Logistic regression is usually well calibrated. Many other models (trees, boosted models, SVMs) are not, and scikit-learn's CalibratedClassifierCV can fix them. Calibration matters whenever the probability itself is used, such as expected loss = probability of default times loan amount.
+
+### Common mistakes
+- Passing labels from predict into roc_auc_score. It needs scores or probabilities, usually predict_proba(X)[:, 1].
+- Trusting a high ROC-AUC on very imbalanced data without checking precision.
+- Tuning the threshold on the test set.
+- Forgetting that the threshold arrays are one shorter than precision and recall arrays.
+
+### Where this is used in real AI work
+Banks set credit thresholds to match a risk appetite. Fraud teams set the alert threshold to match how many cases their analysts can review in a day. Medical tools pick a threshold for a required sensitivity. Model comparison in competitions and research very often uses ROC-AUC or AP because they do not depend on any single threshold.
+
+### Practice
+1. For the eight-row example, compute TPR and FPR at threshold 0.5 by hand. Solution: flagged rows are 0.6, 0.7, 0.8, 0.9; TP = 3, FP = 1; TPR 0.75, FPR 0.25.
+2. What ROC-AUC would you get if you used 1 - s as the score? Solution: 0.25, since the ranking is reversed.
+3. On the breast cancer model, find the threshold that maximises F1 using precision_recall_curve.
+4. Plot the ROC and PR curves with matplotlib using RocCurveDisplay.from_predictions and PrecisionRecallDisplay.from_predictions.
+
+Q What does ROC-AUC measure? | How well the model ranks positives above negatives | The accuracy at threshold 0.5 | The average log loss | The share of positive rows | AUC is the chance a random positive scores higher than a random negative. | M
+Q What is the ROC-AUC of a random guesser? | 0.5 | 0 | 1 | Equal to the share of positives | Random scores give the diagonal line, area 0.5. | E
+Q Lowering the classification threshold usually does what? | Raises recall and lowers precision | Raises precision and lowers recall | Changes nothing | Raises both always | More rows are flagged, so more positives are caught along with more false alarms. | M
+Q For a fraud dataset with 1 percent positives, which summary is more informative? | Average precision from the PR curve | ROC-AUC alone | Accuracy | R2 | With rare positives, PR curves show false alarms clearly while FPR stays tiny. | H
+Q What must you pass to roc_auc_score? | True labels and predicted scores or probabilities | True labels and predicted labels only | Only the probabilities | The confusion matrix | AUC is computed over thresholds, so it needs continuous scores. | M
+
+## Class imbalance
+
+### What imbalance means
+A dataset is imbalanced when one class is much rarer than the other. Fraud may be 1 in 500 payments; a rare disease 1 in 1000 patients; a machine failure a few times a year. The rare class is usually the one we care about. Imbalance causes two problems:
+- Metrics lie. A model that always says "not fraud" gets 99.8 percent accuracy and catches nothing.
+- Training is lazy. The loss is dominated by the many easy negatives, so the model can ignore the positives and still look good.
+
+### Seeing the problem
+We make a synthetic dataset with 2 percent positives.
+
+```
+import numpy as np
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.dummy import DummyClassifier
+from sklearn.metrics import (accuracy_score, precision_score, recall_score, f1_score,
+                             roc_auc_score, average_precision_score, confusion_matrix,
+                             balanced_accuracy_score)
+
+X, y = make_classification(n_samples=10000, n_features=10, n_informative=5,
+                           weights=[0.98, 0.02], flip_y=0, class_sep=0.8, random_state=0)
+print(np.bincount(y))    #> [9800  200]
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, stratify=y, random_state=0)
+
+d = DummyClassifier(strategy="most_frequent").fit(Xtr, ytr)
+pd_ = d.predict(Xte)
+print(accuracy_score(yte, pd_), recall_score(yte, pd_), f1_score(yte, pd_))   #> 0.98 0.0 0.0
+print(balanced_accuracy_score(yte, pd_))    #> 0.5
+```
+
+The dummy model is 98 percent accurate and completely useless. Balanced accuracy, the average of recall on each class, exposes it at 0.5. stratify=y in train_test_split keeps the same 2 percent ratio in both sets; always use it with imbalanced data.
+
+### A plain logistic regression
+```
+m = LogisticRegression(max_iter=1000).fit(Xtr, ytr)
+p = m.predict(Xte)
+s = m.predict_proba(Xte)[:, 1]
+print(confusion_matrix(yte, p))
+#> [[2939    1]
+#>  [  60    0]]
+print(round(roc_auc_score(yte, s), 3), round(average_precision_score(yte, s), 3))   #> 0.9 0.134
+```
+
+At the default threshold the model catches none of the 60 positives. Yet its ROC-AUC is 0.9: it ranks positives fairly well, its probabilities are just all below 0.5. This is the key lesson. The model is not useless; the threshold is wrong for this problem. Average precision of 0.134 is still well above the random baseline of 0.02, but it warns us that precision will be low.
+
+### Fix 1: class weights
+class_weight="balanced" tells the model to weigh each positive row more in the loss, so both classes count equally in total. The weight of a class is n_samples / (n_classes * count of that class).
+
+```
+from sklearn.utils.class_weight import compute_class_weight
+print(compute_class_weight("balanced", classes=np.array([0, 1]), y=ytr).round(3))   #> [ 0.51 25.  ]
+
+mb = LogisticRegression(class_weight="balanced", max_iter=1000).fit(Xtr, ytr)
+p = mb.predict(Xte)
+print(confusion_matrix(yte, p))
+#> [[2321  619]
+#>  [   4   56]]
+print(round(precision_score(yte, p), 3), round(recall_score(yte, p), 3), round(f1_score(yte, p), 3))
+#> 0.083 0.933 0.152
+```
+
+Each positive row now counts 25 times. Recall jumps from 0 to 0.93, but there are 619 false alarms, so precision is only 0.083. Whether that is acceptable depends on the cost of checking an alert compared with the cost of missing a case.
+
+### Fix 2: resampling
+Instead of weights, change the training data:
+- Random oversampling: copy positive rows (with replacement) until classes balance.
+- Random undersampling: drop negative rows. Fast, but throws data away.
+- SMOTE: creates new synthetic positives between existing ones. It lives in the separate imbalanced-learn package (imblearn), not in scikit-learn.
+
+Oversampling by hand, applied only to training data:
+
+```
+rng = np.random.default_rng(0)
+pos = np.where(ytr == 1)[0]
+neg = np.where(ytr == 0)[0]
+extra = rng.choice(pos, size=len(neg) - len(pos), replace=True)
+idx = np.concatenate([neg, pos, extra])
+
+mo = LogisticRegression(max_iter=1000).fit(Xtr[idx], ytr[idx])
+p = mo.predict(Xte)
+print(round(precision_score(yte, p), 3), round(recall_score(yte, p), 3), round(f1_score(yte, p), 3))
+#> 0.081 0.917 0.149
+```
+
+The result is very close to class weights, which is expected: for logistic regression, duplicating rows and weighting rows do almost the same thing to the loss.
+
+### Fix 3: move the threshold
+Since the plain model ranks well, you can keep it and lower its threshold, choosing the value on validation data for the precision or recall you need. This is often the simplest fix, and unlike resampling it keeps the probabilities honest (class weights and oversampling inflate the predicted probabilities of the rare class).
+
+```diagram Ways to handle class imbalance
+size 363
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 68 32 Method
+text 226 32 How
+text 396 32 Good
+text 547 32 Watch out
+line 10 10 628 10
+text 68 77 Better metrics
+text 226 66 Use recall, precision, F1, AP,
+text 226 87 balanced accuracy
+text 396 77 Shows the truth
+text 547 66 Does not change the
+text 547 87 model
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 68 132 Stratified split
+text 226 132 stratify=y
+text 396 121 Same ratio in train
+text 396 142 and test
+text 547 132 Always do this
+line 10 99 628 99
+text 68 187 Class weights
+text 226 187 class_weight="balanced"
+text 396 176 One argument, no
+text 396 197 data copied
+text 547 176 Probabilities shifted
+text 547 197 upwards
+line 10 154 628 154
+curve cream fill M10,209 L628,209 L628,264 L10,264 Z
+text 68 231 Oversampling
+text 68 252 or SMOTE
+text 226 231 Add positive rows to training
+text 226 252 data
+text 396 231 Works with any
+text 396 252 model
+text 547 231 Only on training folds,
+text 547 252 never on test
+line 10 209 628 209
+text 68 286 Undersampling
+text 226 286 Drop negative rows
+text 396 286 Fast on huge data
+text 547 286 Loses information
+line 10 264 628 264
+curve cream fill M10,298 L628,298 L628,353 L10,353 Z
+text 68 320 Threshold
+text 68 341 tuning
+text 226 320 Pick threshold on validation
+text 226 341 data
+text 396 320 Keeps calibrated
+text 396 341 scores
+text 547 331 Needs a validation set
+line 10 298 628 298
+line 10 353 628 353
+line 10 10 10 353
+line 125 10 125 353
+line 326 10 326 353
+line 466 10 466 353
+line 628 10 628 353
+```
+
+### The golden rule of resampling
+Resample only the training data, and inside cross-validation, only the training folds. If you oversample before splitting, copies of the same positive row land in both train and test. The model then "recognises" test rows it has already seen, and the scores are falsely high. This is a form of data leakage.
+
+### Common mistakes
+- Reporting accuracy on imbalanced data.
+- Oversampling before the train-test split.
+- Assuming a low default-threshold recall means the model is bad. Check ROC-AUC or AP first.
+- Using class weights and then treating predicted probabilities as real-world risk without recalibrating.
+
+### Where this is used in real AI work
+Payment fraud, insurance claims fraud, network intrusion detection, factory defect detection and rare disease screening are all heavily imbalanced. Teams there report AP or recall at a fixed precision, use class weights or threshold tuning, and size the alert volume to the human team that reviews alerts.
+
+### Practice
+1. Compute the "balanced" weights by hand for 7000 training rows with 140 positives. Solution: 7000 / (2 * 6860) = 0.51 and 7000 / (2 * 140) = 25.
+2. Take the plain model and find the threshold on a validation split that gives recall of at least 0.8. Report precision at that threshold.
+3. Try class_weight={0: 1, 1: 5}. Where do precision and recall land compared with "balanced"?
+4. Explain to a teammate why oversampling before the split inflates test scores.
+
+Q A model always predicts the majority class on data with 2 percent positives. What is its accuracy? | About 98 percent | About 2 percent | 50 percent | 0 percent | It is right on every negative row, which are 98 percent of the data. | E
+Q What does class_weight="balanced" do? | Gives rare-class rows more weight in the loss | Deletes majority rows | Creates synthetic rows | Changes the threshold to 0.5 | Weights are inversely proportional to class frequency. | M
+Q When must oversampling be applied? | Only to the training data after splitting | Before the train-test split | Only to the test data | To both sets equally | Oversampling before splitting leaks copies into the test set. | M
+Q Balanced accuracy of a majority-class dummy on two classes is what? | 0.5 | 0.98 | 0 | 1 | It averages recall per class: 1 for the majority and 0 for the minority. | H
+Q A model has 0 recall at threshold 0.5 but ROC-AUC 0.9. What is the best first step? | Lower the threshold using validation data | Throw the model away | Report 98 percent accuracy | Add more negative rows | The model ranks well; its probabilities are just below 0.5. | H
+
+## Multiclass classification
+
+### More than two classes
+Many tasks have more than two classes: which of three iris species, which of ten digits, which department should get this complaint. Logistic regression extends naturally to K classes.
+
+### Softmax
+Instead of one score, the model computes one score per class, z1 to zK, each from its own weights. The softmax function turns the scores into probabilities that are positive and add up to 1:
+
+softmax(z)_k = e^(z_k) / (e^(z_1) + ... + e^(z_K))
+
+```
+import numpy as np
+
+def softmax(z):
+    e = np.exp(z - z.max())    #- subtracting the max avoids overflow, same result
+    return e / e.sum()
+
+print(softmax(np.array([2.0, 1.0, 0.1])).round(3))   #> [0.659 0.242 0.099]
+```
+
+The class with the highest score gets the highest probability, but the others keep some share. With two classes softmax reduces to the sigmoid. The loss is categorical cross-entropy: -log of the probability given to the true class. This is exactly the loss used to train large language models, where the classes are the words in the vocabulary.
+
+### Multinomial versus one-vs-rest
+There are two ways to build a multiclass linear classifier:
+- Multinomial (softmax): one model with K sets of weights trained together. scikit-learn's LogisticRegression does this by default for multiclass data with its default solver.
+- One-vs-rest (OvR): train K separate binary models, "class k versus everything else", and pick the class whose model is most confident. Wrap any binary classifier in OneVsRestClassifier.
+
+```diagram One-vs-rest with three classes
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 38 Model A: setosa
+text 75 59 vs rest
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 Model B:
+text 238 59 versicolor vs rest
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 Model C: virginica
+text 401 59 vs rest
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 Pick the class with
+text 564 59 the highest score
+line 468 43 496 43 thick arrow
+```
+
+### Iris with logistic regression
+```
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.multiclass import OneVsRestClassifier
+from sklearn.metrics import confusion_matrix, accuracy_score, f1_score, roc_auc_score, log_loss
+
+X, y = load_iris(return_X_y=True)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, stratify=y, random_state=1)
+clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(Xtr, ytr)
+p = clf.predict(Xte)
+
+print(clf.predict_proba(Xte[:3]).round(3))
+#> [[0.001 0.095 0.904]
+#>  [0.983 0.017 0.   ]
+#>  [0.985 0.015 0.   ]]
+print(p[:3], yte[:3])               #> [2 0 0] [2 0 0]
+print(clf[-1].coef_.shape)          #> (3, 4)
+print(confusion_matrix(yte, p))
+#> [[15  0  0]
+#>  [ 0 15  0]
+#>  [ 0  1 14]]
+```
+
+predict_proba now has three columns, one per class, each row adding up to 1. The weight matrix has shape (3, 4): one row of four weights per class. The confusion matrix is 3 by 3. Read row 2: of 15 virginica flowers, 14 were right and 1 was called versicolor. Setosa is never confused, which matches what you saw in module 11's scatter plots.
+
+### Averaging metrics over classes
+Precision, recall and F1 are defined per class, treating each class in turn as "positive". To get one number you average:
+- average="macro": plain mean over classes.
+- average="weighted": mean weighted by class size.
+- average="micro": pool all TP, FP and FN first. For single-label multiclass problems, micro F1 equals accuracy.
+
+```
+print(round(accuracy_score(yte, p), 4))                       #> 0.9778
+print(round(f1_score(yte, p, average="macro"), 4))            #> 0.9778
+print(round(f1_score(yte, p, average="micro"), 4))            #> 0.9778
+print(round(f1_score(yte, p, average="weighted"), 4))         #> 0.9778
+```
+
+Here all four agree because the classes are equal in size and only one mistake was made. On imbalanced multiclass data they differ, and macro F1 is the one that reveals poor performance on small classes.
+
+Probability-based metrics also extend:
+
+```
+print(round(roc_auc_score(yte, clf.predict_proba(Xte), multi_class="ovr"), 4))   #> 0.9956
+print(round(log_loss(yte, clf.predict_proba(Xte)), 4))                           #> 0.1769
+```
+
+With multi_class="ovr", one ROC-AUC is computed for each class against the rest and the results are averaged.
+
+### One-vs-rest for comparison
+```
+ovr = make_pipeline(StandardScaler(), OneVsRestClassifier(LogisticRegression(max_iter=1000)))
+ovr.fit(Xtr, ytr)
+print(round(ovr.score(Xte, yte), 4))   #> 0.9333
+```
+
+On this split OvR makes a few more mistakes. Softmax models learn all classes together and usually give better-calibrated probabilities, so prefer the default multinomial logistic regression. OvR is useful for models that only support two classes.
+
+```diagram Multiclass at a glance
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 98 32 Item
+text 294 32 Binary
+text 516 32 Multiclass with K classes
+line 10 10 629 10
+text 98 66 Output
+text 294 66 One probability
+text 516 66 K probabilities that add to 1
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 98 100 Squashing function
+text 294 100 Sigmoid
+text 516 100 Softmax
+line 10 78 629 78
+text 98 134 Loss
+text 294 134 Binary cross-entropy
+text 516 134 Categorical cross-entropy
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 98 168 Weights in sklearn
+text 294 168 coef_ shape (1, n_features)
+text 516 168 coef_ shape (K, n_features)
+line 10 146 629 146
+text 98 202 Confusion matrix
+text 294 202 2 by 2
+text 516 202 K by K
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 186 10 186 214
+line 402 10 402 214
+line 629 10 629 214
+```
+
+### Multiclass is not multilabel
+In multiclass problems each row has exactly one class. In multilabel problems a row can have several labels at once, such as a news article tagged both "sports" and "business". Multilabel uses one independent sigmoid per label, not a softmax. Do not mix them up.
+
+### Common mistakes
+- Using average="binary" (the default in f1_score) on multiclass labels. scikit-learn raises an error; pass average explicitly.
+- Forgetting to subtract the max inside a hand-written softmax and getting overflow for large scores.
+- Treating class numbers as ordered quantities. Class 2 is not "more" than class 1; they are just names.
+- Looking only at overall accuracy when one class is small and important.
+
+### Where this is used in real AI work
+Customer support tickets are routed into departments, product images are sorted into categories, and language identification picks one of many languages. Every large language model predicts the next token with a softmax over tens of thousands of tokens, trained with the same cross-entropy loss you just met.
+
+### Practice
+1. Compute softmax([1, 1, 1]) by hand. Solution: each is 1/3.
+2. Train multinomial logistic regression on load_digits (10 classes) and print the 10 by 10 confusion matrix. Which digits get confused most often?
+3. Show that softmax([z, 0]) equals [sigmoid(z), 1 - sigmoid(z)] for z = 2.
+4. On load_digits, print classification_report and compare macro and weighted F1.
+
+Q What does softmax guarantee about its outputs? | They are positive and sum to 1 | They are all equal | They are integers | They sum to the number of classes | Softmax exponentiates scores and divides by their total. | E
+Q For iris (3 classes, 4 features), what is the shape of LogisticRegression coef_? | (3, 4) | (4, 3) | (1, 4) | (3, 1) | There is one row of weights per class. | M
+Q In one-vs-rest with K classes, how many binary models are trained? | K | 1 | K squared | 2 | Each class gets its own class-versus-rest model. | M
+Q For single-label multiclass data, micro-averaged F1 equals what? | Accuracy | Macro F1 always | Recall of class 0 | ROC-AUC | Pooling TP, FP and FN over all classes gives the share of correct predictions. | H
+Q A news article can be tagged both sports and business. What kind of problem is this? | Multilabel | Multiclass | Binary | Regression | Several labels per row means multilabel, using one sigmoid per label. | M
+
+## Mini project: a regression model and a screening classifier
+
+### The brief
+A health-tech startup asks you for two models:
+1. A regression model that predicts disease progression one year ahead (the diabetes dataset), with a short list of the measurements that drive it.
+2. A screening classifier for breast tumours (1 = malignant) that must catch at least 98 percent of malignant cases on held-out data during development, with as few false alarms as possible.
+
+You will use everything from this module: baselines, pipelines with scaling, regularisation chosen by cross-validation, regression metrics, logistic regression, cross-validated probabilities, threshold choice and the confusion matrix.
+
+```diagram Project workflow
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Split off a test set
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Compare models with cross-validation on training data
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Pick the best and tune it
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Choose the threshold on cross-validated predictions
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Evaluate once on the test set
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Report
+```
+
+### Part 1: comparing regression models
+```
+import numpy as np
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.linear_model import LinearRegression, RidgeCV, LassoCV
+from sklearn.preprocessing import StandardScaler, PolynomialFeatures
+from sklearn.pipeline import make_pipeline
+from sklearn.dummy import DummyRegressor
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_score
+
+d = load_diabetes()
+X, y, cols = d.data, d.target, d.feature_names
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.2, random_state=42)
+
+alphas = np.logspace(-3, 3, 25)
+models = {
+    "baseline": DummyRegressor(),
+    "linear": make_pipeline(StandardScaler(), LinearRegression()),
+    "ridge": make_pipeline(StandardScaler(), RidgeCV(alphas=alphas)),
+    "lasso": make_pipeline(StandardScaler(), LassoCV(cv=5, random_state=0)),
+    "poly2_ridge": make_pipeline(PolynomialFeatures(2, include_bias=False),
+                                 StandardScaler(), RidgeCV(alphas=alphas)),
+}
+for name, m in models.items():
+    cv = cross_val_score(m, Xtr, ytr, cv=5, scoring="neg_root_mean_squared_error")
+    print(name, round(-cv.mean(), 2))
+#> baseline 77.98
+#> linear 55.97
+#> ridge 56.25
+#> lasso 56.28
+#> poly2_ridge 57.65
+```
+
+scikit-learn's scoring always treats "higher is better", so error metrics come with a minus sign ("neg_"). We flip the sign to read RMSE.
+
+What do we learn?
+- Every linear model beats the baseline by about 22 points of RMSE.
+- Linear, Ridge and Lasso are almost tied. With only 10 features and 353 training rows there is little overfitting to fix, so regularisation does not help much here.
+- Degree-2 features add 55 columns and make things slightly worse. The extra curvature is not supported by this amount of data.
+
+When models tie, prefer the one that is easiest to explain. Lasso gives a shorter list of drivers, which is what the brief asked for.
+
+### Part 2: evaluating the chosen regression model
+```
+best = models["lasso"].fit(Xtr, ytr)
+pr = best.predict(Xte)
+print(round(mean_absolute_error(yte, pr), 2), round(root_mean_squared_error(yte, pr), 2),
+      round(r2_score(yte, pr), 3))                      #> 42.79 52.92 0.471
+print(round(best[-1].alpha_, 4))                        #> 1.6552
+for c, w in zip(cols, best[-1].coef_.round(1)):
+    print(c, w)
+#> age 0.0
+#> sex -8.0
+#> bmi 26.2
+#> bp 15.0
+#> s1 -4.8
+#> s2 -0.0
+#> s3 -11.1
+#> s4 0.0
+#> s5 22.0
+#> s6 1.7
+```
+
+On the untouched test set the model has MAE about 43, RMSE about 53 and R2 0.47. Lasso dropped age, s2 and s4. Because the features were standardised, the weights are comparable: bmi (body mass index) and s5 (a blood serum measurement) are the strongest drivers, followed by blood pressure. These are associations in this dataset, not proof of cause, and that caveat belongs in your report.
+
+### Part 3: the screening classifier
+The threshold must be chosen without touching the test set. We use cross_val_predict, which gives an out-of-fold probability for every training row: each row is scored by a model that never saw it.
+
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import cross_val_predict
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (precision_recall_curve, roc_auc_score, average_precision_score,
+                             confusion_matrix, precision_score, recall_score, f1_score)
+
+X, y = load_breast_cancer(return_X_y=True)
+y = 1 - y                                   #- 1 = malignant
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.2, stratify=y, random_state=0)
+
+clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+oof = cross_val_predict(clf, Xtr, ytr, cv=5, method="predict_proba")[:, 1]
+print(round(roc_auc_score(ytr, oof), 4))    #> 0.9941
+
+P, R, T = precision_recall_curve(ytr, oof)
+ok = np.where(R[:-1] >= 0.98)[0]
+i = ok[np.argmax(P[ok])]
+t = T[i]
+print(round(t, 3), round(P[i], 3), round(R[i], 3))   #> 0.144 0.888 0.982
+```
+
+On out-of-fold predictions, a threshold of about 0.144 reaches 98 percent recall with about 89 percent precision. Now train on all training data and evaluate both thresholds once on the test set:
+
+```
+clf.fit(Xtr, ytr)
+st = clf.predict_proba(Xte)[:, 1]
+for th in [0.5, t]:
+    p = (st >= th).astype(int)
+    print(round(th, 3), confusion_matrix(yte, p).ravel(), round(precision_score(yte, p), 3),
+          round(recall_score(yte, p), 3), round(f1_score(yte, p), 3))
+#> 0.5 [71  1  2 40] 0.976 0.952 0.964
+#> 0.144 [61 11  1 41] 0.788 0.976 0.872
+print(round(roc_auc_score(yte, st), 4), round(average_precision_score(yte, st), 4))   #> 0.9934 0.9908
+```
+
+### Reading the result honestly
+- At the default 0.5 threshold the model misses 2 of 42 malignant tumours (recall 0.952) with 1 false alarm.
+- At the screening threshold it misses only 1 (recall 0.976) but raises 11 false alarms.
+- Test recall 0.976 is just below the 0.98 target. With only 42 positive test cases, one tumour changes recall by about 2.4 points, so the estimate is noisy. The honest report says: "about 98 percent recall in cross-validation, 97.6 percent on a small test set; more data is needed to confirm".
+- F1 went down at the lower threshold. That is fine: F1 was not the goal. The brief valued catching cancers over avoiding extra checks.
+- Never go back and lower the threshold again after looking at the test set. That would turn the test set into a training set.
+
+```diagram Final screening report
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 111 32 Item
+text 308 32 Default threshold 0.5
+text 517 32 Screening threshold 0.144
+line 10 10 628 10
+text 111 66 Missed malignant (FN)
+text 308 66 2
+text 517 66 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 111 100 False alarms (FP)
+text 308 100 1
+text 517 100 11
+line 10 78 628 78
+text 111 134 Recall
+text 308 134 0.952
+text 517 134 0.976
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 111 168 Precision
+text 308 168 0.976
+text 517 168 0.788
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 211 10 211 180
+line 405 10 405 180
+line 628 10 628 180
+```
+
+### Extensions
+1. Replace LogisticRegression with LogisticRegression(class_weight="balanced") and repeat the threshold search. Does the chosen threshold move?
+2. Use TunedThresholdClassifierCV with a custom scorer that values a missed cancer ten times more than a false alarm.
+3. For the regression part, predict log(y) instead of y and compare test MAE after converting back.
+4. Write a function report(model, X, y) that prints the confusion matrix, precision, recall, F1, ROC-AUC and AP, and reuse it in later modules.
+
+### Practice
+1. Repeat Part 1 with KFold(n_splits=10, shuffle=True, random_state=0) as cv. Do the rankings change? Hint: pass the KFold object to cross_val_score.
+2. In Part 3, change the recall target to 0.95. What threshold and test confusion matrix do you get?
+3. Explain in plain words why cross_val_predict is used to pick the threshold instead of the test set.
+4. Write a five-line summary of both models for a doctor who does not know ML. Avoid words like "logit" and "regularisation".
+
+Q Why is the threshold chosen on cross-validated training predictions? | So the test set stays unseen and its scores stay honest | Because the test set is too large | Because cross_val_predict is faster | Because thresholds must be 0.5 | Tuning on the test set makes test results optimistic. | M
+Q What does cross_val_predict with method="predict_proba" return? | An out-of-fold probability for each training row | Test set accuracy | The best alpha | A fitted model | Each row is scored by a model trained on the other folds. | M
+Q Why does scikit-learn use scoring="neg_root_mean_squared_error"? | Scorers follow the rule that higher is better | RMSE can be negative | It is faster | It means RMSE on negative rows | Error metrics are negated so that maximising the score minimises the error. | M
+Q Linear, Ridge and Lasso tie on cross-validation. Which is a sensible choice for a short list of drivers? | Lasso, because it sets some weights to zero | The degree-2 polynomial model | The dummy model | The model with the most features | Lasso gives a sparse, easy-to-explain model at similar accuracy. | E
+Q Lowering the threshold raised recall but lowered F1. Is that a failure? | No, the brief valued recall over F1 | Yes, F1 must always rise | Yes, the model must be retrained | No, because accuracy went up | The metric to optimise follows the cost of mistakes, here missed cancers. | H
+

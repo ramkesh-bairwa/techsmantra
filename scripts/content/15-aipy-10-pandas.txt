@@ -1,0 +1,2200 @@
+# aipy10 | Pandas and data cleaning
+## Why pandas, and the Series
+In the NumPy module you worked with arrays: grids of numbers, all of one type, found by position. Real data is not so tidy. A sales file has a date column, a city name column, a price column and some empty cells. Rows have meaning ("order 1042"), and columns have names ("price"). **pandas** is the Python library built for exactly this kind of table. Almost every AI project starts with pandas: you load the data, look at it, clean it, and only then hand it to a model.
+### What pandas gives you
+- **Labels:** rows and columns have names, so you write `df["price"]` instead of "column 3"
+- **Mixed types:** one column of text, one of dates, one of numbers, in the same table
+- **Missing values:** empty cells are understood and handled, not a crash
+- **Fast group work:** "average sales per city" is one line
+- **Input and output:** CSV, Excel, JSON, SQL, Parquet and more
+pandas is built on top of NumPy. Each column is stored as a NumPy array (or a similar array), so the speed of NumPy is still there underneath.
+### Installing and importing
+```
+pip install pandas
+```
+```
+import pandas as pd
+import numpy as np
+print(pd.__version__)   # for example 2.2.3
+```
+`pd` is the short name everyone uses. You will see it in every tutorial, notebook and job codebase, so use it too. As in earlier modules, a line starting with `#>` inside a code block shows what the code prints.
+### The Series: one labelled column
+A **Series** is a one-dimensional array with a label for every value. The labels are called the **index**.
+```
+import pandas as pd
+marks = pd.Series([78, 92, 65, 88])
+print(marks)
+#> 0    78
+#> 1    92
+#> 2    65
+#> 3    88
+#> dtype: int64
+```
+The left column (0, 1, 2, 3) is the index. pandas made it for you because you did not give one. The right column holds the values. `dtype: int64` says every value is a 64-bit integer.
+### Giving your own index
+```
+marks = pd.Series([78, 92, 65, 88], index=["Asha", "Ravi", "Meena", "Karan"])
+print(marks)
+#> Asha     78
+#> Ravi     92
+#> Meena    65
+#> Karan    88
+#> dtype: int64
+print(marks["Ravi"])    # 92   (by label)
+print(marks.iloc[0])    # 78   (by position)
+```
+Now each mark is tied to a name. This is the big change from a plain list: a list only knows positions, a Series knows labels **and** positions. Use `.iloc[...]` when you mean "position". Writing `marks[0]` on a Series with text labels still works in pandas 2 but gives a warning, and it will stop working in future versions, so build the habit of `.iloc` now.
+### A Series from a dictionary
+```
+prices = pd.Series({"pen": 10, "notebook": 45, "bag": 650})
+print(prices)
+#> pen          10
+#> notebook     45
+#> bag         650
+#> dtype: int64
+```
+Dictionary keys become the index, values become the data. This is handy when your data already comes as key and value pairs, such as a JSON response.
+### Maths on a whole Series at once
+Like NumPy, operations work on every value without a loop. This is called **vectorised** work.
+```
+print(marks + 5)
+#> Asha     83
+#> Ravi     97
+#> Meena    70
+#> Karan    93
+#> dtype: int64
+print(marks.mean(), marks.max(), marks.idxmax())
+#> 80.75 92 Ravi
+```
+`idxmax()` gives the **label** of the largest value, not the value. "Who scored highest?" is answered in one call.
+### Filtering with a condition
+```
+print(marks > 80)
+#> Asha     False
+#> Ravi      True
+#> Meena    False
+#> Karan     True
+#> dtype: bool
+print(marks[marks > 80])
+#> Ravi     92
+#> Karan    88
+#> dtype: int64
+```
+`marks > 80` makes a Series of True and False, called a **boolean mask**. Putting the mask inside `[ ]` keeps only the True rows. You will use this pattern hundreds of times.
+### Alignment: the surprise that is actually a feature
+When you add two Series, pandas matches values **by label**, not by position.
+```
+a = pd.Series([1, 2, 3], index=["x", "y", "z"])
+b = pd.Series([10, 20, 30], index=["y", "z", "w"])
+print(a + b)
+#> w     NaN
+#> x     NaN
+#> y    12.0
+#> z    23.0
+#> dtype: float64
+print(a.add(b, fill_value=0))
+#> w    30.0
+#> x     1.0
+#> y    12.0
+#> z    23.0
+#> dtype: float64
+```
+"y" was added to "y", and "z" to "z". "x" exists only in `a` and "w" only in `b`, so the answer there is **NaN** ("Not a Number"), the pandas mark for a missing value. `fill_value=0` says "treat a missing side as 0". Alignment protects you: sales of Delhi are never added to sales of Mumbai by accident just because they sat at the same position.
+### Counting and summary
+```
+s = pd.Series([3, 1, 2, 3, 3, 1])
+print(s.value_counts())
+#> 3    3
+#> 1    2
+#> 2    1
+#> Name: count, dtype: int64
+print(s.unique(), s.nunique())
+#> [3 1 2] 3
+```
+`value_counts()` is the first thing to run on any category column: how many "Male" and "Female", how many orders per city, how many of each class label. If one class is 95% of the data, your model will need special care (you will meet this as **class imbalance**).
+`describe()` gives count, mean, standard deviation, minimum, the quartiles and maximum in one go.
+### Going back to NumPy
+```
+print(marks.to_numpy())   # [78 92 65 88]
+print(marks.index)        # Index(['Asha', 'Ravi', 'Meena', 'Karan'], dtype='object')
+```
+Libraries such as scikit-learn accept pandas objects directly, but sometimes you need the raw array. `.to_numpy()` is the modern way; `.values` also works and you will see it in older code.
+### Why an integer column turned into float
+```
+s = pd.Series([1, 2, None])
+print(s)
+#> 0    1.0
+#> 1    2.0
+#> 2    NaN
+#> dtype: float64
+```
+`NaN` is a float value, so a column of whole numbers with one gap becomes float. This surprises beginners: "why is my age column 25.0?" The usual reason is one missing value. Later in this module you will see the nullable type `"Int64"` (capital I) that keeps whole numbers and still allows gaps.
+### Common mistakes
+- Writing `marks[0]` on a text-labelled Series. Use `marks.iloc[0]` for position
+- Expecting `a + b` to add by position. It adds by label
+- Using Python `and` / `or` on a Series. Use `&` and `|` with brackets (shown in the filtering lesson)
+### Where this is used in AI work
+The target column of a dataset (house price, spam or not) is usually held as a Series, often called `y`. `y.value_counts()` tells you if the classes are balanced before you train anything.
+```diagram Series = index labels + values + one dtype
+size 200
+curve sky fill M150,30 L250,30 L250,170 L150,170 Z
+curve cream fill M250,30 L350,30 L350,170 L250,170 Z
+line 150 65 350 65
+line 150 100 350 100
+line 150 135 350 135
+text 200 22 blue index
+text 300 22 brown values
+text 200 52 Asha
+text 300 52 78
+text 200 87 Ravi
+text 300 87 92
+text 200 122 Meena
+text 300 122 65
+text 200 157 Karan
+text 300 157 88
+text 470 100 start dtype: int64
+line 360 100 460 100 muted arrow
+```
+### Practice
+1. Make a Series of the daily temperature for 7 days, with the day names as the index. Print the hottest day with `idxmax()`.
+   Hint: `pd.Series([31, 33, 35, 30, 29, 34, 36], index=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).idxmax()` gives `'Sun'`.
+2. From the same Series keep only the days above 32 degrees.
+   Hint: `t[t > 32]`.
+3. Add 2 Series of shop sales whose index is only partly the same. Get totals where a missing shop counts as 0.
+   Hint: `s1.add(s2, fill_value=0)`.
+4. Run `value_counts(normalize=True)` on `pd.Series(["spam", "ham", "ham", "ham"])`. What do you get?
+   Answer: shares instead of counts, ham 0.75 and spam 0.25.
+Q What is the index of a pandas Series? | The labels attached to each value | The data type of the values | The number of values | The largest value | The index holds the labels that name each value; positions are a separate thing. | E
+Q Which call gives the label of the largest value in a Series? | idxmax() | max() | argmaxlabel() | top() | max() gives the value itself; idxmax() gives its label. | E
+Q You add two Series with indexes [x, y] and [y, z]. What is the result at x? | NaN | The x value unchanged | 0 | An error | pandas aligns by label; x has no partner, so the sum is missing unless fill_value is given. | M
+Q Why does pd.Series([1, 2, None]) have dtype float64? | NaN is a float, so the whole column becomes float | pandas always uses float | None is converted to 0.0 | Because of the default index | A missing value is stored as NaN, which is a float, so integers are upcast to float64. | M
+Q Which is the safe way to get the first value of a Series with text labels? | s.iloc[0] | s[0] | s.loc[0] | s.first | iloc works by position; s[0] on a text index relies on old behaviour that is being removed. | M
+## The DataFrame: a whole table
+A **DataFrame** is a table: rows and columns, where every column is a Series and all columns share one row index. If a Series is one column of a spreadsheet, a DataFrame is the whole sheet. Nearly all your pandas work happens with DataFrames, and the common variable name for one is `df`.
+### Building a DataFrame from a dictionary
+```
+import pandas as pd
+df = pd.DataFrame({
+    "name": ["Asha", "Ravi", "Meena", "Karan", "Divya"],
+    "city": ["Jaipur", "Delhi", "Jaipur", "Mumbai", "Delhi"],
+    "age": [22, 25, 21, 24, 23],
+    "marks": [78, 92, 65, 88, 71],
+})
+print(df)
+#>     name    city  age  marks
+#> 0   Asha  Jaipur   22     78
+#> 1   Ravi   Delhi   25     92
+#> 2  Meena  Jaipur   21     65
+#> 3  Karan  Mumbai   24     88
+#> 4  Divya   Delhi   23     71
+```
+Each dictionary key becomes a column name, each list becomes that column. All lists must have the same length, or pandas raises `ValueError: All arrays must be of the same length`.
+### Building from a list of rows
+Data from an API often arrives as a list of dictionaries, one per record.
+```
+rows = [
+    {"item": "pen", "qty": 3, "price": 10},
+    {"item": "bag", "qty": 1, "price": 650},
+    {"item": "ink", "qty": 2},
+]
+orders = pd.DataFrame(rows)
+print(orders)
+#>   item  qty  price
+#> 0  pen    3   10.0
+#> 1  bag    1  650.0
+#> 2  ink    2    NaN
+```
+The third record had no price, so pandas filled NaN and the column became float. This is real life: records are often incomplete.
+### The first five things to run on any new table
+```
+print(df.shape)       # (5, 4)   rows, columns
+print(df.columns)     # Index(['name', 'city', 'age', 'marks'], dtype='object')
+print(df.head(3))     # first 3 rows (default 5)
+print(df.tail(2))     # last 2 rows
+print(df.dtypes)
+#> name     object
+#> city     object
+#> age       int64
+#> marks     int64
+#> dtype: object
+```
+- `shape` tells you the size. A file you expected to have 10,000 rows but has 9,200 means something was lost
+- `head()` and `tail()` let you see real values. Always look at the data with your own eyes
+- `dtypes` shows the type of each column. `object` usually means text
+### info() and describe()
+```
+df.info()
+#> <class 'pandas.core.frame.DataFrame'>
+#> RangeIndex: 5 entries, 0 to 4
+#> Data columns (total 4 columns):
+#>  #   Column  Non-Null Count  Dtype
+#> ---  ------  --------------  -----
+#>  0   name    5 non-null      object
+#>  1   city    5 non-null      object
+#>  2   age     5 non-null      int64
+#>  3   marks   5 non-null      int64
+#> dtypes: int64(2), object(2)
+#> memory usage: 292.0+ bytes
+print(df.describe())
+#>              age      marks
+#> count   5.000000   5.000000
+#> mean   23.000000  78.800000
+#> std     1.581139  11.300442
+#> min    21.000000  65.000000
+#> 25%    22.000000  71.000000
+#> 50%    23.000000  78.000000
+#> 75%    24.000000  88.000000
+#> max    25.000000  92.000000
+```
+`info()` shows the **non-null count** per column: if a column says 4,812 non-null out of 5,000 rows, 188 values are missing. `describe()` summarises the number columns. Look at min and max: an age of -3 or 240 is a data error you must fix before training.
+### Getting one column, or several
+```
+print(df["marks"])          # a Series
+print(type(df["marks"]))    # <class 'pandas.core.series.Series'>
+print(df[["name", "marks"]])   # a DataFrame with 2 columns
+#>     name  marks
+#> 0   Asha     78
+#> 1   Ravi     92
+#> 2  Meena     65
+#> 3  Karan     88
+#> 4  Divya     71
+```
+One name in single brackets gives a Series. A **list** of names (note the double brackets) gives a DataFrame. You may also see `df.marks`. It works for simple names, but fails for names with spaces or names like `count` that clash with a method, so prefer `df["marks"]`.
+### Adding, changing and removing columns
+```
+df["passed"] = df["marks"] >= 70
+df["marks_pct"] = df["marks"] / 100
+df = df.rename(columns={"marks": "score"})
+df = df.drop(columns=["marks_pct"])
+print(df)
+#>     name    city  age  score  passed
+#> 0   Asha  Jaipur   22     78    True
+#> 1   Ravi   Delhi   25     92    True
+#> 2  Meena  Jaipur   21     65   False
+#> 3  Karan  Mumbai   24     88    True
+#> 4  Divya   Delhi   23     71    True
+```
+New columns are made from old ones with whole-column maths, no loop. This is called **feature engineering** when you do it for a model: making new, more useful inputs from the raw ones.
+Most pandas methods (`rename`, `drop`, `sort_values` and so on) **return a new DataFrame** and leave the old one alone. That is why we write `df = df.rename(...)`. Forgetting the `df =` is the most common beginner bug: the code runs, nothing changes.
+### The index of a DataFrame
+```
+students = df.set_index("name")
+print(students.loc["Ravi"])
+#> city      Delhi
+#> age          25
+#> score        92
+#> passed     True
+#> Name: Ravi, dtype: object
+print(students.reset_index().head(2))
+#>    name    city  age  score  passed
+#> 0  Asha  Jaipur   22     78    True
+#> 1  Ravi   Delhi   25     92    True
+```
+`set_index` turns a column into the row labels; `reset_index` turns them back into a normal column. Use a meaningful index (an ID, a date) when you look rows up by it often.
+```diagram Series and DataFrame side by side
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 109 32 Question
+text 298 32 Series
+text 508 32 DataFrame
+line 10 10 628 10
+text 109 66 Shape
+text 298 66 one dimension
+text 508 66 two dimensions
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 109 100 Has an index
+text 298 100 yes
+text 508 100 yes, shared by all columns
+line 10 78 628 78
+text 109 134 Has column names
+text 298 134 no, only a name
+text 508 134 yes
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 109 168 Types
+text 298 168 one dtype
+text 508 168 one dtype per column
+line 10 146 628 146
+text 109 202 Typical use
+text 298 202 the target y
+text 508 202 the features X
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 208 10 208 214
+line 387 10 387 214
+line 628 10 628 214
+```
+### Common mistakes
+- `df["name", "marks"]` with single brackets. For many columns pass a list: `df[["name", "marks"]]`
+- Calling `df.drop(columns=["x"])` and not saving the result
+- Lists of different lengths when building a DataFrame
+- Trusting the data without `head()`, `info()` and `describe()`
+### Where this is used in AI work
+A dataset for scikit-learn is split into `X = df.drop(columns=["target"])` (the features, a DataFrame) and `y = df["target"]` (a Series). The first notebook cell of almost every Kaggle solution is `df.head()`, `df.info()` and `df.describe()`.
+### Practice
+1. Build a DataFrame of 4 products with columns `name`, `price`, `stock`. Add a column `value = price * stock`.
+   Hint: `df["value"] = df["price"] * df["stock"]`.
+2. Print only the `name` and `value` columns.
+   Hint: double brackets.
+3. Rename `stock` to `qty` and check with `df.columns`.
+   Hint: `df = df.rename(columns={"stock": "qty"})`.
+4. Make `name` the index, then look up one product with `.loc`.
+   Hint: `df.set_index("name").loc["pen"]`.
+5. Which method tells you how many values are missing in each column at a glance?
+   Answer: `info()` (the non-null count), or `isna().sum()` which you will meet soon.
+Q What does df.shape return for a table of 200 rows and 6 columns? | (200, 6) | (6, 200) | 1200 | [200, 6, 1] | shape is a tuple of rows then columns. | E
+Q What does df[["a", "b"]] return? | A DataFrame with columns a and b | A Series | A tuple of two Series | An error | A list of names inside the brackets selects several columns as a DataFrame. | E
+Q You ran df.rename(columns={"x": "y"}) but the column is still x. Why? | rename returns a new DataFrame and the result was not saved | rename only works on the index | Column names cannot be changed | You must call df.update() after rename | Most pandas methods return a new object; write df = df.rename(...). | M
+Q Which method shows the non-null count and dtype of every column? | info() | describe() | head() | shape | info() lists each column with its non-null count and dtype. | E
+Q In machine learning code, what is usually stored as X? | The feature columns as a DataFrame | The target column | The row index | The test results | X holds the inputs (features); y holds the target. | E
+## Reading and writing files: CSV, Excel, JSON
+Data rarely starts inside Python. It comes as a file from a website, an export from a company system, or a response from an API. pandas has a `read_...` function for each format and a matching `to_...` method for writing back.
+### CSV: the most common format
+**CSV** means comma-separated values: plain text, one row per line, cells split by commas. Save this as `orders.csv`:
+```
+order_id,date,city,amount
+1001,2024-01-05,Jaipur,250
+1002,2024-01-05,Delhi,1200
+1003,2024-01-06,Jaipur,
+1004,2024-01-07,Mumbai,560
+```
+```
+import pandas as pd
+df = pd.read_csv("orders.csv")
+print(df)
+#>    order_id        date    city  amount
+#> 0      1001  2024-01-05  Jaipur   250.0
+#> 1      1002  2024-01-05   Delhi  1200.0
+#> 2      1003  2024-01-06  Jaipur     NaN
+#> 3      1004  2024-01-07  Mumbai   560.0
+print(df.dtypes)
+#> order_id      int64
+#> date         object
+#> city         object
+#> amount      float64
+#> dtype: object
+```
+Two things to notice. The empty cell became NaN, which turned `amount` into float. And `date` is `object`, meaning plain text: pandas does not guess dates unless you ask.
+### The read_csv options you will use most
+```
+df = pd.read_csv("orders.csv", parse_dates=["date"], index_col="order_id")
+print(df.dtypes)
+#> date      datetime64[ns]
+#> city              object
+#> amount           float64
+#> dtype: object
+```
+- `parse_dates=["date"]`: turn these columns into real dates
+- `index_col="order_id"`: use this column as the row index
+- `usecols=["city", "amount"]`: read only some columns (saves memory on wide files)
+- `dtype={"city": "category"}`: force a type while reading
+- `nrows=1000`: read only the first rows, to peek at a huge file
+- `sep=";"`: for files split by semicolons (common in European exports)
+- `encoding="utf-8"`: for text with Hindi or other non-English letters. If you see `UnicodeDecodeError`, try `encoding="latin-1"` or find out the real encoding
+### Messy markers for missing values
+Many files write "-", "NA" or "unknown" for a missing value. Tell pandas about them with `na_values`.
+```
+import io
+text = "id,score\n1,45\n2,-\n3,NA\n4,unknown\n"
+print(pd.read_csv(io.StringIO(text), na_values=["-", "unknown"]))
+#>    id  score
+#> 0   1   45.0
+#> 1   2    NaN
+#> 2   3    NaN
+#> 3   4    NaN
+```
+`io.StringIO` makes a text string behave like a file, which is a neat trick for testing without saving files. pandas already treats "NA", "NaN", "null" and empty cells as missing; `na_values` adds your own markers. Without it, the score column would be text, because "-" is not a number.
+### Decimal commas
+```
+text = "name;price\npen;10,5\nbag;650,0\n"
+print(pd.read_csv(io.StringIO(text), sep=";", decimal=","))
+#>   name  price
+#> 0  pen   10.5
+#> 1  bag  650.0
+```
+### Files too big for memory: chunks
+A 20 GB log file will not fit in a laptop's memory. Read it in pieces with `chunksize`. Each piece is a normal DataFrame.
+```
+total = 0
+for chunk in pd.read_csv("orders.csv", chunksize=2):
+    total += chunk["amount"].sum()
+print(total)   # 2010.0
+```
+`sum()` skips NaN by default, which is why the empty amount did not break the total.
+### Writing CSV
+```
+df.to_csv("clean.csv")               # index written as the first column
+df.to_csv("clean.csv", index=False)  # no index column
+```
+If you do not want the row numbers 0, 1, 2 in the file, pass `index=False`. Forgetting this and reading the file again gives a strange extra column called `Unnamed: 0`, a classic sign of this mistake.
+### Excel files
+```
+pip install openpyxl
+```
+```
+df.to_excel("orders.xlsx", sheet_name="jan")
+x = pd.read_excel("orders.xlsx", sheet_name="jan")
+all_sheets = pd.read_excel("orders.xlsx", sheet_name=None)  # dict of sheet name -> DataFrame
+```
+pandas needs the `openpyxl` package for `.xlsx` files. Excel files often have a title row or merged cells at the top; use `skiprows=2` or `header=1` to start at the real header. Dates in Excel usually come in as real dates already.
+### JSON: data from APIs
+**JSON** is the text format most web APIs return. A list of records maps straight to a table.
+```
+js = '[{"id": 1, "name": "Asha", "skills": ["python", "sql"]}, {"id": 2, "name": "Ravi", "skills": ["excel"]}]'
+print(pd.read_json(io.StringIO(js)))
+#>    id  name         skills
+#> 0   1  Asha  [python, sql]
+#> 1   2  Ravi        [excel]
+```
+In recent pandas, pass a file path or a file-like object such as `StringIO`; passing a raw JSON string directly gives a deprecation warning.
+### Nested JSON: json_normalize
+```
+nested = [{"id": 1, "user": {"name": "Asha", "city": "Jaipur"}, "total": 250},
+          {"id": 2, "user": {"name": "Ravi", "city": "Delhi"}, "total": 1200}]
+print(pd.json_normalize(nested))
+#>    id  total user.name user.city
+#> 0   1    250      Asha    Jaipur
+#> 1   2   1200      Ravi     Delhi
+```
+`json_normalize` flattens inner dictionaries into columns with dotted names. API data is often nested like this.
+### Writing JSON
+```
+print(df.reset_index().to_json(orient="records", date_format="iso"))
+#> [{"order_id":1001,"date":"2024-01-05T00:00:00.000","city":"Jaipur","amount":250.0}, ...]
+```
+`orient="records"` gives one dictionary per row, the shape most web apps expect.
+### Other formats you will meet
+- **Parquet** (`read_parquet`, `to_parquet`): a compressed column format. Much faster and smaller than CSV, keeps dtypes. Needs the `pyarrow` package. Common in data teams
+- **SQL** (`read_sql`): reads the result of a query from a database connection
+- **Clipboard** (`read_clipboard`): paste a table you copied from a web page
+```diagram Which reader for which file
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 52 32 File
+text 195 32 Read with
+text 344 32 Write with
+text 510 32 Notes
+line 10 10 628 10
+text 52 66 .csv
+text 195 66 read_csv
+text 344 66 to_csv
+text 510 66 plain text, no types kept
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 52 100 .xlsx
+text 195 100 read_excel
+text 344 100 to_excel
+text 510 100 needs openpyxl
+line 10 78 628 78
+text 52 134 .json
+text 195 134 read_json or json_normalize
+text 344 134 to_json
+text 510 134 API data, can be nested
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 52 168 .parquet
+text 195 168 read_parquet
+text 344 168 to_parquet
+text 510 168 fast, keeps dtypes, needs pyarrow
+line 10 146 628 146
+text 52 202 database
+text 195 202 read_sql
+text 344 202 to_sql
+text 510 202 needs a connection
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 94 10 94 214
+line 296 10 296 214
+line 392 10 392 214
+line 628 10 628 214
+```
+### Common mistakes
+- Not checking `dtypes` after reading. A number column read as `object` means some cell holds text
+- Saving with the index and getting `Unnamed: 0` on the next read
+- Using a Windows path like `"C:\new\data.csv"`: `\n` becomes a new line. Use `r"C:\new\data.csv"` or forward slashes
+- Reading a huge file whole when only three columns are needed
+### Where this is used in AI work
+Training data for a model is usually a CSV or Parquet file; predictions are written back with `to_csv` for a report or a Kaggle submission. Logs from an app arrive as JSON and are flattened with `json_normalize` before analysis.
+### Practice
+1. Write a small CSV string with a column that uses "?" for missing values. Read it so that "?" becomes NaN.
+   Hint: `na_values=["?"]`.
+2. Read `orders.csv` with only the `city` and `amount` columns.
+   Hint: `usecols=["city", "amount"]`.
+3. Save a DataFrame with and without `index=False`, read both back, and compare the columns.
+   Answer: the first file has an extra `Unnamed: 0` column.
+4. Flatten a list of 3 nested records with a `"address": {"pin": ..., "state": ...}` field.
+   Hint: `pd.json_normalize(records)` gives `address.pin` and `address.state`.
+Q Which argument makes read_csv turn a text column into dates? | parse_dates | to_dates | datetime=True | date_col | parse_dates takes a list of column names to parse as datetimes. | E
+Q A CSV uses "-" for missing values. How do you read them as NaN? | na_values=["-"] | missing="-" | fillna("-") | skip_values="-" | na_values adds extra strings that should count as missing. | E
+Q After saving and reloading a CSV you see a column called Unnamed: 0. What happened? | The index was written to the file | The file was corrupted | A column had no data | Excel added it | to_csv writes the index by default; use index=False. | M
+Q Which function flattens nested JSON objects into columns? | pd.json_normalize | pd.read_csv | pd.flatten | pd.concat | json_normalize turns inner dictionaries into dotted column names. | M
+Q Why is Parquet often preferred over CSV in data teams? | It is compressed, fast, and keeps column types | It can be opened in Notepad | It has no size limit at all | It needs no library | Parquet is a binary column format that is smaller, faster and stores dtypes. | M
+Q How can you process a CSV file that is larger than your memory? | Read it in pieces with chunksize | Use read_excel instead | Set index_col=None | It is not possible in pandas | chunksize returns an iterator of smaller DataFrames. | H
+## Selecting data: loc and iloc
+You can already take whole columns with `df["col"]`. Real work needs more: "the score of student 102", "rows 10 to 20", "the name and city of everyone from Delhi". pandas has two main tools for this, and knowing which to use is one of the most important pandas skills.
+- **`loc`** selects by **label**: index labels and column names
+- **`iloc`** selects by **integer position**: 0, 1, 2 ... like a Python list
+Both take `[rows, columns]`, with a comma between the two parts.
+### A table with a non-default index
+To see the difference clearly, give the rows labels that are not 0, 1, 2:
+```
+import pandas as pd
+df = pd.DataFrame({
+    "name": ["Asha", "Ravi", "Meena", "Karan", "Divya"],
+    "city": ["Jaipur", "Delhi", "Jaipur", "Mumbai", "Delhi"],
+    "age": [22, 25, 21, 24, 23],
+    "score": [78, 92, 65, 88, 71],
+}, index=[101, 102, 103, 104, 105])
+print(df)
+#>       name    city  age  score
+#> 101   Asha  Jaipur   22     78
+#> 102   Ravi   Delhi   25     92
+#> 103  Meena  Jaipur   21     65
+#> 104  Karan  Mumbai   24     88
+#> 105  Divya   Delhi   23     71
+```
+Think of 101 to 105 as roll numbers.
+### loc: by label
+```
+print(df.loc[102])                 # one row, as a Series
+#> name      Ravi
+#> city     Delhi
+#> age         25
+#> score       92
+#> Name: 102, dtype: object
+print(df.loc[102, "score"])        #> 92
+print(df.loc[[101, 103], ["name", "score"]])
+#>       name  score
+#> 101   Asha     78
+#> 103  Meena     65
+print(df.loc[102:104, "name":"age"])
+#>       name    city  age
+#> 102   Ravi   Delhi   25
+#> 103  Meena  Jaipur   21
+#> 104  Karan  Mumbai   24
+```
+Look at the last example carefully: **label slices in loc include the end**. `102:104` gives 102, 103 **and** 104, and `"name":"age"` includes `age`. This is different from normal Python slicing, and it makes sense for labels: if you ask for "January to March", you want March too.
+### iloc: by position
+```
+print(df.iloc[0])            # first row (label 101)
+print(df.iloc[1:3, 0:2])     # rows at positions 1 and 2, first two columns
+#>       name    city
+#> 102   Ravi   Delhi
+#> 103  Meena  Jaipur
+print(df.iloc[-1, -1])       #> 71   (last row, last column)
+print(df.iloc[[0, 2, 4], [0, 3]])
+#>       name  score
+#> 101   Asha     78
+#> 103  Meena     65
+#> 105  Divya     71
+```
+Position slices in iloc work like Python lists: **the end is excluded**. `1:3` gives positions 1 and 2. Negative positions count from the end.
+### The rule to remember
+- You know the **name** of the row or column: use `loc`
+- You know **where it sits** (first, last, rows 0 to 99): use `iloc`
+If the index is the default 0, 1, 2 ..., then `loc[2]` and `iloc[2]` happen to give the same row. After sorting or filtering they do not: the labels move with the rows, positions do not. This is exactly where bugs hide.
+```diagram loc counts labels, iloc counts positions
+size 230
+curve sky fill M140,40 L560,40 L560,190 L140,190 Z
+line 140 70 560 70
+line 140 100 560 100
+line 140 130 560 130
+line 140 160 560 160
+text 105 60 blue 101
+text 105 90 blue 102
+text 105 120 blue 103
+text 105 150 blue 104
+text 105 180 blue 105
+text 40 60 red 0
+text 40 90 red 1
+text 40 120 red 2
+text 40 150 red 3
+text 40 180 red 4
+text 40 25 red iloc
+text 105 25 blue loc
+text 350 25 rows of the table
+text 350 90 df.loc[102] and df.iloc[1] are the same row
+text 350 215 muted after sorting, labels move with rows, positions stay 0 to 4
+```
+### loc with a condition
+`loc` also accepts a boolean mask for the rows. This is the clean way to filter and choose columns in one step.
+```
+print(df.loc[df["score"] > 80, ["name", "score"]])
+#>       name  score
+#> 102   Ravi     92
+#> 104  Karan     88
+```
+### Changing values safely
+```
+df.loc[103, "score"] = 68                       # fix one cell
+df.loc[df["city"] == "Delhi", "zone"] = "North"  # set a new column for some rows
+print(df)
+#>       name    city  age  score   zone
+#> 101   Asha  Jaipur   22     78    NaN
+#> 102   Ravi   Delhi   25     92  North
+#> 103  Meena  Jaipur   21     68    NaN
+#> 104  Karan  Mumbai   24     88    NaN
+#> 105  Divya   Delhi   23     71  North
+```
+Rows that did not match get NaN in the new column.
+### The SettingWithCopyWarning
+```
+sub = df[df["age"] > 22]
+sub["score"] = 0
+#> SettingWithCopyWarning: A value is trying to be set on a copy of a slice from a DataFrame.
+```
+`sub` may be a copy of part of `df`, so pandas cannot promise whether `df` changes too (here it does not). Two clean ways out:
+- To change the original: `df.loc[df["age"] > 22, "score"] = 0`
+- To work on a separate piece: `sub = df[df["age"] > 22].copy()`
+Newer pandas uses **Copy-on-Write**, where a selection always behaves like a copy and this warning goes away. Writing code in the two clean ways above works in every version.
+### at and iat for one cell
+```
+print(df.at[101, "name"], df.iat[0, 0])   #> Asha Asha
+```
+`at` (label) and `iat` (position) read or write exactly one value. They are faster than `loc` inside a loop, but you should rarely need a loop at all.
+```diagram loc versus iloc
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 109 32 Feature
+text 313 32 loc
+text 523 32 iloc
+line 10 10 628 10
+text 109 66 Selects by
+text 313 66 labels and names
+text 523 66 integer positions
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 109 100 Slice end
+text 313 100 included
+text 523 100 excluded
+line 10 78 628 78
+text 109 134 Accepts a mask
+text 313 134 yes
+text 523 134 only a plain array
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 109 168 Example
+text 313 168 df.loc[102, "age"]
+text 523 168 df.iloc[1, 2]
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 208 10 208 180
+line 418 10 418 180
+line 628 10 628 180
+```
+### Common mistakes
+- `df.loc[0:3]` on a table whose index is 101 to 105: there is no label 0, so you get an empty or wrong result
+- Expecting `iloc[1:3]` to include position 3
+- `df.iloc[:, "age"]`: iloc does not accept names
+- Chained setting such as `df[df.a > 1]["b"] = 5`; use `df.loc[df.a > 1, "b"] = 5`
+### Where this is used in AI work
+Splitting a time series by position (`iloc[:800]` for training, `iloc[800:]` for testing), picking the features of one customer by ID with `loc`, and fixing wrong labels found during data review (`df.loc[bad_ids, "label"] = "spam"`).
+### Practice
+1. With the table above, get the city of roll number 104 using `loc`, then the same with `iloc`.
+   Answer: `df.loc[104, "city"]` and `df.iloc[3, 1]`, both `'Mumbai'`.
+2. Get the last two rows and only the `name` column, by position.
+   Hint: `df.iloc[-2:, 0]`.
+3. Set `score` to 100 for everyone from Mumbai in one line.
+   Hint: `df.loc[df["city"] == "Mumbai", "score"] = 100`.
+4. Sort the table by score, then compare `df.loc[101]` with `df.iloc[0]`. Why are they different now?
+   Answer: after sorting, position 0 holds the highest scorer, but label 101 still belongs to Asha.
+Q Which selects by label? | loc | iloc | iat | at_pos | loc uses index labels and column names; iloc uses positions. | E
+Q The index is 101 to 105. What does df.loc[102:104] return? | Rows 102, 103 and 104 | Rows 102 and 103 | Rows at positions 102 to 104 | An error | Label slices with loc include the end label. | M
+Q What does df.iloc[1:3] return? | The rows at positions 1 and 2 | Positions 1, 2 and 3 | Labels 1 to 3 | Only position 3 | iloc slicing works like Python lists, excluding the end. | E
+Q How do you set a column to 0 only for rows where age is above 30, without a warning? | df.loc[df["age"] > 30, "col"] = 0 | df[df["age"] > 30]["col"] = 0 | df.iloc[df["age"] > 30]["col"] = 0 | df.set(age > 30, col=0) | loc with a row mask and a column name changes the original in one step. | M
+Q Why can df.loc[2] and df.iloc[2] give different rows? | Labels move with rows after sorting or filtering, positions do not | loc is slower | iloc counts from 1 | They never differ | Once the index is not 0, 1, 2 in order, label 2 and position 2 point to different rows. | H
+## Filtering and sorting
+Filtering means keeping only the rows you want. Sorting means putting rows in order. Together they answer most everyday questions: "top 10 customers", "orders from Jaipur above Rs 1,000", "students who failed".
+We use this table in the lesson:
+```
+import pandas as pd
+df = pd.DataFrame({
+    "name": ["Asha", "Ravi", "Meena", "Karan", "Divya", "Imran"],
+    "city": ["Jaipur", "Delhi", "Jaipur", "Mumbai", "Delhi", "Pune"],
+    "age": [22, 25, 21, 24, 23, 26],
+    "score": [78, 92, 65, 88, 71, 92],
+})
+```
+### Combining conditions: &, |, ~
+```
+print(df[(df["city"] == "Jaipur") & (df["score"] > 70)])
+#>    name    city  age  score
+#> 0  Asha  Jaipur   22     78
+print(df[(df["city"] == "Delhi") | (df["age"] >= 25)])
+#>     name   city  age  score
+#> 1   Ravi  Delhi   25     92
+#> 4  Divya  Delhi   23     71
+#> 5  Imran   Pune   26     92
+print(df[~(df["city"] == "Delhi")])     # NOT Delhi
+```
+- `&` means AND, `|` means OR, `~` means NOT
+- Each condition **must** be in brackets. `df["city"] == "Jaipur" & df["score"] > 70` fails, because `&` binds more tightly than `==` in Python
+- Python's `and` and `or` do not work here: they raise `ValueError: The truth value of a Series is ambiguous`. The words want one True or False; a Series holds many
+### isin and between
+```
+print(df[df["city"].isin(["Delhi", "Mumbai"])])
+#>     name    city  age  score
+#> 1   Ravi   Delhi   25     92
+#> 3  Karan  Mumbai   24     88
+#> 4  Divya   Delhi   23     71
+print(df[df["age"].between(22, 24)])    # both ends included
+#>     name    city  age  score
+#> 0   Asha  Jaipur   22     78
+#> 3  Karan  Mumbai   24     88
+#> 4  Divya   Delhi   23     71
+```
+`isin` replaces a long chain of `|` conditions. `between` replaces `(x >= a) & (x <= b)`.
+### query: filters as readable text
+```
+print(df.query("score > 80 and age < 26"))
+#>     name    city  age  score
+#> 1   Ravi   Delhi   25     92
+#> 3  Karan  Mumbai   24     88
+limit = 75
+print(df.query("score > @limit")["name"].tolist())
+#> ['Asha', 'Ravi', 'Karan', 'Imran']
+```
+Inside `query`, you may write `and`, `or`, `not`, and use `@name` to refer to a Python variable. Column names with spaces go in backticks: ``df.query("`total sales` > 100")``. Many people find long filters easier to read this way.
+### Counting matches
+```
+mask = df["score"] > 80
+print(mask.sum())    #> 3     True counts as 1
+print(mask.mean())   #> 0.5   share of rows that match
+```
+`mask.mean()` is a fast way to get a percentage: "50% of students scored above 80". In AI work, `(y_pred == y_true).mean()` is exactly how accuracy is calculated.
+### Sorting by values
+```
+print(df.sort_values("score", ascending=False))
+#>     name    city  age  score
+#> 1   Ravi   Delhi   25     92
+#> 5  Imran    Pune   26     92
+#> 3  Karan  Mumbai   24     88
+#> 0   Asha  Jaipur   22     78
+#> 4  Divya   Delhi   23     71
+#> 2  Meena  Jaipur   21     65
+print(df.sort_values(["score", "age"], ascending=[False, True]))
+```
+The second call sorts by score (high first), and when two scores tie, by age (young first). Notice the index labels travel with the rows: Ravi keeps label 1. Add `.reset_index(drop=True)` if you want fresh labels 0, 1, 2.
+### Top and bottom shortcuts
+```
+print(df.nlargest(2, "score"))
+#>     name   city  age  score
+#> 1   Ravi  Delhi   25     92
+#> 5  Imran   Pune   26     92
+print(df.nsmallest(1, "age")["name"].item())   #> Meena
+```
+`nlargest(n, col)` is shorter and faster than sorting the whole table when you only need the top few rows.
+### Ranking
+```
+df["rank"] = df["score"].rank(ascending=False, method="min")
+print(df[["name", "score", "rank"]])
+#>     name  score  rank
+#> 0   Asha     78   4.0
+#> 1   Ravi     92   1.0
+#> 2  Meena     65   6.0
+#> 3  Karan     88   3.0
+#> 4  Divya     71   5.0
+#> 5  Imran     92   1.0
+```
+`method="min"` gives ties the same, best rank (both 92s get 1, next is 3), like a class merit list.
+### Sorting by the index
+`df.sort_index()` puts rows back in label order. It matters most for dates: always sort a time series by date before you compute moving averages or split it into past and future.
+```diagram A typical filter-sort question
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 48 Full table
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 Filter rows
+text 188 59 with a mask
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 Choose
+text 318 59 columns
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 48 Sort values
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 Take the top
+text 578 59 n
+line 499 43 527 43 thick arrow
+```
+### Common mistakes
+- Missing brackets around each condition
+- `and` / `or` instead of `&` / `|`
+- Forgetting that `sort_values` returns a new table (save it, or use it directly)
+- Comparing text with different case: "delhi" is not "Delhi" (fix with string methods, next lessons)
+### Where this is used in AI work
+Removing rows with impossible values before training, choosing one class to study its errors (`df[df["pred"] != df["label"]]`), and looking at the most confident wrong predictions with `sort_values("prob", ascending=False)`. Reading the worst mistakes of a model is one of the fastest ways to improve it.
+### Practice
+1. Keep students from Delhi or Pune whose score is at least 90.
+   Hint: `df[df["city"].isin(["Delhi", "Pune"]) & (df["score"] >= 90)]` gives Ravi and Imran.
+2. Write the same filter with `query`.
+   Hint: `df.query("city in ['Delhi', 'Pune'] and score >= 90")`.
+3. What share of students are older than 23?
+   Answer: `(df["age"] > 23).mean()` gives 0.5.
+4. Sort by city A to Z and, inside each city, by score high to low.
+   Hint: `df.sort_values(["city", "score"], ascending=[True, False])`.
+Q Which operator means AND when combining pandas conditions? | & | and | && | + | pandas uses the element-wise operators &, the pipe and the tilde. | E
+Q Why does df[df.a > 1 and df.b < 5] raise an error? | Python's and needs a single True or False, but a Series has many | and is not a Python keyword | Columns cannot be compared | b must be a string | Use & with brackets around each condition. | M
+Q What does (df["score"] > 80).mean() give? | The share of rows with score above 80 | The mean score above 80 | The number of rows | The highest score | True counts as 1 and False as 0, so the mean is the fraction of True. | M
+Q Which method keeps rows whose city is one of a list? | isin | contains | between | match | isin checks membership in a list of values. | E
+Q In query, how do you use a Python variable called limit? | @limit | $limit | {limit} | limit() | query uses the @ prefix for local variables. | M
+Q What does rank(method="min", ascending=False) give two tied top scores? | Both get rank 1 | 1 and 2 | Both get 1.5 | Both get rank 2 | min gives every tied value the smallest rank of the group. | H
+## Missing values and data types
+Real datasets have holes. A form field was optional, a sensor was offline, a join found no match. Most machine learning models in scikit-learn refuse to train on NaN and raise `ValueError: Input X contains NaN`. Handling missing values well is a core part of the job, and so is making sure every column has the right **data type** (dtype).
+### Our example table
+```
+import pandas as pd
+import numpy as np
+df = pd.DataFrame({
+    "name": ["Asha", "Ravi", None, "Karan", "Divya"],
+    "age": [22, np.nan, 21, 24, np.nan],
+    "city": ["Jaipur", "Delhi", "Jaipur", None, "Delhi"],
+    "income": [32000, 45000, np.nan, 51000, 39000],
+})
+print(df)
+#>     name   age    city   income
+#> 0   Asha  22.0  Jaipur  32000.0
+#> 1   Ravi   NaN   Delhi  45000.0
+#> 2   None  21.0  Jaipur      NaN
+#> 3  Karan  24.0    None  51000.0
+#> 4  Divya   NaN   Delhi  39000.0
+```
+pandas shows a missing number as `NaN` and a missing value in a text column as `None` (or `NaN`). Both count as missing.
+### Step 1: measure the problem
+```
+print(df.isna().sum())
+#> name      1
+#> age       2
+#> city      1
+#> income    1
+#> dtype: int64
+print(df.isna().mean().round(2))     # share missing per column
+#> name      0.2
+#> age       0.4
+#> city      0.2
+#> income    0.2
+#> dtype: float64
+print(df.isna().any(axis=1).sum())   #> 4   rows with at least one gap
+```
+`isna()` gives a True/False table of the same shape. `.sum()` counts per column. `axis=1` means "across each row". Always measure before choosing a fix: 2% missing and 60% missing need very different treatment.
+### Option A: drop
+```
+print(df.dropna())                    # rows with no gaps at all
+#>    name   age    city   income
+#> 0  Asha  22.0  Jaipur  32000.0
+df.dropna(subset=["name"])            # drop only rows where name is missing
+df.dropna(thresh=3)                   # keep rows with at least 3 non-missing values
+df.dropna(axis=1)                     # drop columns that have any gap
+```
+Here `dropna()` threw away 4 of 5 rows. That is the danger: dropping is simple, but it can delete most of your data and can **bias** it. If older people skip the income question more often, dropping those rows makes your data look younger than reality. Drop rows when very few are missing, or when the missing value is the target itself (a row with no label cannot teach a supervised model).
+### Option B: fill (impute)
+Filling a gap with a sensible guess is called **imputation**.
+```
+f = df.copy()
+f["age"] = f["age"].fillna(f["age"].median())
+f["city"] = f["city"].fillna(f["city"].mode()[0])
+f["income"] = f["income"].fillna(f["income"].mean())
+print(f)
+#>     name   age    city   income
+#> 0   Asha  22.0  Jaipur  32000.0
+#> 1   Ravi  22.0   Delhi  45000.0
+#> 2   None  21.0  Jaipur  41750.0
+#> 3  Karan  24.0   Delhi  51000.0
+#> 4  Divya  22.0   Delhi  39000.0
+```
+- **Median** for numbers with outliers (incomes, prices): one billionaire does not move it
+- **Mean** for numbers that are roughly symmetric
+- **Mode** (most common value) for categories. `mode()` returns a Series because there can be ties (here Delhi and Jaipur both appear twice), so `[0]` takes the first, alphabetically Delhi
+- A fixed value such as `"Unknown"` or `0` when the gap itself has a meaning ("no phone number given")
+### Filling in order: time data
+```
+t = pd.Series([20.5, np.nan, np.nan, 22.0, np.nan])
+print(t.ffill().tolist())         #> [20.5, 20.5, 20.5, 22.0, 22.0]
+print(t.interpolate().tolist())   #> [20.5, 21.0, 21.5, 22.0, 22.0]
+```
+For readings over time, `ffill` (forward fill) carries the last known value forward, and `interpolate` draws a straight line between known values. Mean filling makes no sense for a temperature series because it ignores time.
+### Option C: flag, then fill
+```
+f["age_missing"] = df["age"].isna().astype(int)
+```
+A **missing indicator** column (1 if the value was missing) lets the model learn whether "missing" itself carries information. A loan applicant who leaves "current employer" empty may be different from one who fills it in.
+### Avoiding leakage when filling
+Compute the median **on the training data only**, then use that same number for the test data. If you take the median of the full dataset, information from the test set leaks into training. In scikit-learn this is done by `SimpleImputer` inside a pipeline, which you will use in the ML modules. In pandas: `med = train["age"].median()`, then `train["age"].fillna(med)` and `test["age"].fillna(med)`.
+```diagram Choosing a fix for missing values
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 171 32 Situation
+text 480 32 Good choice
+line 10 10 629 10
+text 171 66 Very few rows missing
+text 480 66 dropna on those rows
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 171 100 Target value missing
+text 480 100 drop the row
+line 10 78 629 78
+text 171 134 Number column with outliers
+text 480 134 fill with median
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 171 168 Category column
+text 480 168 fill with mode or "Unknown"
+line 10 146 629 146
+text 171 202 Time series
+text 480 202 ffill or interpolate
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 171 236 Missing may mean something
+text 480 236 add a missing flag column
+line 10 214 629 214
+text 171 270 Column mostly empty (over 60%)
+text 480 270 consider dropping the column
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 331 10 331 282
+line 629 10 629 282
+```
+### Data types: why they matter
+Every column has one dtype. The common ones:
+- `int64`, `float64`: whole and decimal numbers
+- `object`: usually text (Python strings); pandas 2 also offers a `"string"` dtype
+- `bool`: True / False
+- `datetime64[ns]`: dates and times
+- `category`: a small set of repeated labels
+A wrong dtype silently breaks things: `"10" + "25"` is `"1025"`, and a number column stored as text cannot be averaged or fed to a model.
+### Converting types
+```
+d = pd.DataFrame({"price": ["10", "25", "40"], "qty": ["1", "2", "x"], "paid": ["yes", "no", "yes"]})
+print(d.dtypes)          # all three are object
+d["price"] = d["price"].astype(int)
+d["qty"] = pd.to_numeric(d["qty"], errors="coerce")
+d["paid"] = d["paid"].map({"yes": True, "no": False})
+print(d)
+#>    price  qty   paid
+#> 0     10  1.0   True
+#> 1     25  2.0  False
+#> 2     40  NaN   True
+print(d.dtypes)
+#> price      int64
+#> qty      float64
+#> paid        bool
+#> dtype: object
+```
+- `astype(int)` converts, but **fails** on any bad value such as "x"
+- `pd.to_numeric(..., errors="coerce")` turns bad values into NaN instead of crashing. Then count them with `isna().sum()` and decide what to do
+- `map` with a dictionary translates labels into values
+### Numbers hidden in text
+```
+m = pd.Series(["Rs 1,200", "Rs 450", "Rs 12,000"])
+print(m.str.replace("Rs ", "").str.replace(",", "").astype(int).tolist())
+#> [1200, 450, 12000]
+```
+Prices, percentages ("12%") and sizes ("1.2 GB") often arrive as text. Strip the extra characters, then convert. The `.str` methods used here are explained fully in the next lesson.
+### Nullable integers
+```
+print(d["qty"].astype("Int64"))
+#> 0       1
+#> 1       2
+#> 2    <NA>
+#> Name: qty, dtype: Int64
+```
+`"Int64"` with a capital I is a pandas type that keeps whole numbers and still allows a gap, shown as `<NA>`. Useful for counts and IDs.
+### The category type saves memory
+```
+rng = np.random.default_rng(0)
+big = pd.DataFrame({"city": rng.choice(["Jaipur", "Delhi", "Mumbai"], 100_000)})
+print(big.memory_usage(deep=True)["city"])   #> 5466510   (about 5.5 MB)
+big["city"] = big["city"].astype("category")
+print(big.memory_usage(deep=True)["city"])   #> 100272    (about 0.1 MB)
+```
+A category column stores each distinct label once and keeps small integer codes for the rows. Here memory fell more than 50 times. Use it for columns with few distinct values, like city, gender, grade or product type.
+### Choosing columns by type
+```
+print(df.select_dtypes(include="number").columns.tolist())   #> ['age', 'income']
+```
+Very handy for "scale all number columns, encode all text columns" in ML preparation.
+### Common mistakes
+- Calling `fillna` and not saving the result
+- Using the mean of the whole dataset (train and test together) to fill gaps
+- `astype(int)` on a column that still has NaN: it fails. Fill first, or use `"Int64"`
+- Not noticing a number column is `object` because one cell contains "N/A" or "1,200"
+### Where this is used in AI work
+Every training pipeline has an imputation step and a type-fixing step. Kaggle notebooks start with a "missing values per column" table. Correct dtypes also cut memory, so a dataset that crashed your laptop may fit after converting text columns to `category` and float64 to float32.
+### Practice
+1. For the example `df`, print the names of columns where more than 30% of values are missing.
+   Hint: `s = df.isna().mean(); s[s > 0.3].index.tolist()` gives `['age']`.
+2. Fill missing `income` with the median income of the same city.
+   Hint: `df["income"].fillna(df.groupby("city")["income"].transform("median"))`. You will learn `transform` in the groupby lesson.
+3. Convert `pd.Series(["5", "seven", "9"])` to numbers without crashing. How many NaN do you get?
+   Answer: `pd.to_numeric(s, errors="coerce")`, one NaN.
+4. Make a missing-flag column for `city`, then fill `city` with "Unknown".
+   Hint: `df["city_missing"] = df["city"].isna().astype(int)`, then `fillna("Unknown")`.
+Q What does df.isna().sum() give? | The number of missing values in each column | The total of every column | The number of rows | The rows with gaps | isna gives True for gaps; summing counts the True values per column. | E
+Q Why is the median often better than the mean to fill an income column? | The median is not pulled by a few very large values | The median is always larger | The mean cannot be computed with NaN | The median keeps the dtype as int | Incomes are skewed; outliers move the mean a lot but the median very little. | M
+Q What does pd.to_numeric(s, errors="coerce") do with the text "abc"? | Turns it into NaN | Raises an error | Turns it into 0 | Keeps it as text | coerce replaces values that cannot be parsed with NaN. | E
+Q Why should the fill value be computed on training data only? | Using test data to compute it leaks information into training | Test data has no missing values | It is faster | scikit-learn requires it | Statistics from the test set must not influence training, or the evaluation is too optimistic. | H
+Q Which method is the most suitable to fill gaps in hourly temperature readings? | interpolate or ffill | fillna with the mode | dropna on all columns | fillna with 0 | Time series values depend on nearby times; interpolation or carrying forward respects that. | M
+Q What is the main benefit of the category dtype? | It stores repeated labels once, using much less memory | It sorts the column | It removes missing values | It converts text to numbers for models | Categories store small integer codes plus one copy of each label. | M
+## Text and date columns
+Two kinds of columns cause more cleaning work than any other: **text** typed by humans ("jaipur ", "JAIPUR", "Jaipur") and **dates** written in many formats ("05/01/2024", "2024-01-05", "5 Jan 24"). pandas gives each a toolbox: the `.str` accessor for text and the `.dt` accessor for dates. An **accessor** is a group of methods reached through a dot, which applies a normal string or date operation to every value of a column at once.
+### The .str accessor
+```
+import pandas as pd
+s = pd.Series(["  Asha Sharma", "RAVI kumar ", "meena  joshi", None])
+print(s.str.strip().str.title().tolist())
+#> ['Asha Sharma', 'Ravi Kumar', 'Meena  Joshi', None]
+c = s.str.strip().str.lower().str.replace(r"\s+", " ", regex=True)
+print(c.tolist())
+#> ['asha sharma', 'ravi kumar', 'meena joshi', None]
+```
+- `strip()` removes spaces at both ends; `lower()`, `upper()`, `title()` change case
+- `replace(r"\s+", " ", regex=True)` turns any run of spaces into one space. `\s+` is a **regular expression** (regex): a small pattern language for text, where `\s` means "a space-like character" and `+` means "one or more"
+- Missing values stay missing (`None`) instead of crashing, a big advantage over a Python loop
+### Splitting into columns
+```
+parts = c.str.split(" ", expand=True)
+print(parts)
+#>        0       1
+#> 0   asha  sharma
+#> 1   ravi   kumar
+#> 2  meena   joshi
+#> 3   None    None
+df_names = parts.rename(columns={0: "first", 1: "last"})
+```
+`expand=True` gives a DataFrame, one column per piece. Without it you get a Series of lists.
+### Searching: contains, startswith, extract
+```
+mail = pd.Series(["asha@gmail.com", "ravi@yahoo.in", "bad-email", "meena@gmail.com"])
+print(mail.str.contains("@gmail").tolist())
+#> [True, False, False, True]
+print(mail.str.extract(r"@(\w+)\.")[0].tolist())
+#> ['gmail', 'yahoo', nan, 'gmail']
+print(mail.str.contains(r"^[\w.]+@\w+\.\w+$", regex=True).tolist())
+#> [True, True, False, True]
+```
+`extract` returns the part of the text inside the round brackets of the pattern, here the mail provider. The last line is a simple email check: letters before `@`, a word, a dot, a word. Real email rules are more complex, but this catches obvious junk.
+If a column has gaps, `contains` returns NaN for them, and NaN inside a filter raises an error. Use `na=False`: `s.str.contains("App", na=False)`.
+### Making categories consistent
+```
+city = pd.Series(["Jaipur", "jaipur ", "JAIPUR", "Delhi", "New Delhi", "delhi"])
+clean = city.str.strip().str.title().replace({"New Delhi": "Delhi"})
+print(clean.value_counts())
+#> Jaipur    3
+#> Delhi     3
+#> Name: count, dtype: int64
+```
+Before cleaning, `value_counts()` would have shown six different "cities". A model would treat "jaipur " and "Jaipur" as unrelated, wasting data. Always run `value_counts()` on text columns to spot such spellings, then fix them with `strip`, a case change and a `replace` dictionary.
+### Cleaning phone numbers
+```
+ph = pd.Series(["+91 98290-12345", "098290 12346", "9829012347"])
+print(ph.str.replace(r"\D", "", regex=True).str[-10:].tolist())
+#> ['9829012345', '9829012346', '9829012347']
+```
+`\D` means "any character that is not a digit". Removing them, then keeping the last 10 digits with `.str[-10:]`, gives one standard form for Indian mobile numbers.
+### Other useful .str methods
+- `len()`: length of each text (review length is a good feature for sentiment models)
+- `startswith("IN")`, `endswith(".pdf")`
+- `zfill(6)`: pad with zeros, for PIN codes read as numbers that lost a leading zero
+- `str[0:3]`: slice each text
+- `get_dummies(sep=",")`: turn "python,sql" style tag lists into 0/1 columns
+### Dates: convert first
+Text that looks like a date is just text until you convert it with `pd.to_datetime`.
+```
+d = pd.DataFrame({"when": ["2024-01-05 09:30", "2024-02-14 18:05", "2024-03-31 23:59"]})
+d["when"] = pd.to_datetime(d["when"])
+print(d.dtypes)
+#> when    datetime64[ns]
+#> dtype: object
+```
+### Indian date formats: day first
+"05/01/2024" is 5 January in India but 1 May in the USA. Never let pandas guess. Give the format:
+```
+print(pd.to_datetime(pd.Series(["05/01/2024", "14/02/2024"]), format="%d/%m/%Y").tolist())
+#> [Timestamp('2024-01-05 00:00:00'), Timestamp('2024-02-14 00:00:00')]
+print(pd.to_datetime(pd.Series(["2024-01-05", "not a date"]), errors="coerce").tolist())
+#> [Timestamp('2024-01-05 00:00:00'), NaT]
+```
+`%d` is day, `%m` month, `%Y` the four-digit year, `%H:%M` hours and minutes. `errors="coerce"` turns bad dates into **NaT** ("Not a Time"), the date version of NaN.
+### The .dt accessor: features from dates
+```
+d["year"] = d["when"].dt.year
+d["month"] = d["when"].dt.month
+d["weekday"] = d["when"].dt.day_name()
+d["hour"] = d["when"].dt.hour
+d["is_weekend"] = d["when"].dt.dayofweek >= 5
+print(d)
+#>                  when  year  month    weekday  hour  is_weekend
+#> 0 2024-01-05 09:30:00  2024      1     Friday     9       False
+#> 1 2024-02-14 18:05:00  2024      2  Wednesday    18       False
+#> 2 2024-03-31 23:59:00  2024      3     Sunday    23        True
+```
+`dayofweek` counts Monday as 0 and Sunday as 6, so `>= 5` means Saturday or Sunday. A model cannot use a raw date, but it can use "hour 23" or "weekend". Sales, traffic and fraud all follow these patterns: food orders peak at dinner time, fraud often happens at night.
+### Differences between dates
+```
+o = pd.DataFrame({"ordered": pd.to_datetime(["2024-01-01", "2024-01-03"]),
+                  "delivered": pd.to_datetime(["2024-01-04", "2024-01-10"])})
+o["days"] = (o["delivered"] - o["ordered"]).dt.days
+print(o)
+#>      ordered  delivered  days
+#> 0 2024-01-01 2024-01-04     3
+#> 1 2024-01-03 2024-01-10     7
+print(pd.Timestamp("2024-01-31") + pd.DateOffset(months=1))   #> 2024-02-29 00:00:00
+```
+Subtracting dates gives a **Timedelta** (a length of time); `.dt.days` turns it into a number. `DateOffset(months=1)` knows that February 2024 has 29 days.
+### Time series: date index, resample, rolling
+```
+import numpy as np
+rng = np.random.default_rng(1)
+sales = pd.DataFrame({"date": pd.date_range("2024-01-01", periods=60, freq="D"),
+                      "amount": rng.integers(100, 500, 60)})
+ts = sales.set_index("date")
+print(ts.loc["2024-02"].shape)          #> (29, 1)    all February rows
+print(ts.resample("MS")["amount"].sum())
+#> date
+#> 2024-01-01    9288
+#> 2024-02-01    8548
+#> Freq: MS, Name: amount, dtype: int64
+print(ts["amount"].rolling(7).mean().round(1).iloc[5:8])
+#> date
+#> 2024-01-06      NaN
+#> 2024-01-07    310.6
+#> 2024-01-08    337.7
+#> Name: amount, dtype: float64
+```
+- `date_range` makes a sequence of dates; `freq="D"` is daily
+- With a date index, `ts.loc["2024-02"]` selects a whole month by a partial string
+- `resample("MS")` groups by month (MS = month start) like a groupby for time. `"W"` is weekly
+- `rolling(7).mean()` is a 7-day moving average. The first 6 values are NaN because a full window of 7 days is not yet available
+```diagram Text and date toolbox
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 128 32 Need
+text 437 32 Code
+line 10 10 629 10
+text 128 66 Trim and fix case
+text 437 66 s.str.strip().str.title()
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 128 100 Find a word
+text 437 100 s.str.contains("x", na=False)
+line 10 78 629 78
+text 128 134 Pull out a part
+text 437 134 s.str.extract(r"(\d+)")
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 128 168 Text to date
+text 437 168 pd.to_datetime(s, format="%d/%m/%Y")
+line 10 146 629 146
+text 128 202 Date parts
+text 437 202 s.dt.year, s.dt.month, s.dt.day_name()
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 128 236 Days between
+text 437 236 (b - a).dt.days
+line 10 214 629 214
+text 128 270 Monthly totals
+text 437 270 ts.resample("MS").sum()
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 128 304 Moving average
+text 437 304 s.rolling(7).mean()
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 245 10 245 316
+line 629 10 629 316
+```
+### Common mistakes
+- Using `.str` on a column that is not text (for example numbers): `AttributeError: Can only use .str accessor with string values`
+- Letting pandas guess dates that are day-first
+- Forgetting to sort by date before `rolling` or before a past/future split
+- Treating "jaipur" and "Jaipur" as different categories
+### Where this is used in AI work
+Text cleaning is the first step of every natural language processing (NLP) project: lower-casing, removing extra spaces, pulling out numbers. Date features (hour, weekday, month, days since last purchase) are among the strongest inputs for demand forecasting, churn prediction and fraud detection.
+### Practice
+1. Clean `pd.Series([" Pune", "PUNE", "pune ", "Pune City"])` so all four read "Pune".
+   Hint: `s.str.strip().str.title().replace({"Pune City": "Pune"})`.
+2. From `pd.Series(["Order #123", "Order #4567"])` extract the number as an integer.
+   Hint: `s.str.extract(r"#(\d+)")[0].astype(int)`.
+3. Convert `["31-12-2023", "01-01-2024"]` to dates and print the weekday names.
+   Hint: `format="%d-%m-%Y"`, then `.dt.day_name()` gives Sunday and Monday.
+4. For the `sales` table, find the weekday with the highest average amount.
+   Hint: `sales.groupby(sales["date"].dt.day_name())["amount"].mean().idxmax()`.
+Q What is the .str accessor used for? | Applying string methods to every value of a column | Converting a column to str dtype only | Printing a column | Joining two tables | .str gives vectorised string methods that also handle missing values. | E
+Q Why pass format="%d/%m/%Y" to pd.to_datetime for Indian dates? | So 05/01/2024 is read as 5 January, not 1 May | It makes parsing slower but safer for US dates | It is required for every date | It removes the time part | Giving the format removes guessing about which number is the day. | M
+Q What does errors="coerce" do in pd.to_datetime? | Turns unparseable values into NaT | Raises an error | Drops those rows | Uses today's date | Bad dates become NaT, the missing value for datetimes. | E
+Q Which expression gives True for Saturday and Sunday? | s.dt.dayofweek >= 5 | s.dt.dayofweek <= 1 | s.dt.day > 5 | s.dt.weekday_name == 0 | dayofweek is 0 for Monday up to 6 for Sunday. | M
+Q Why does rolling(7).mean() give NaN for the first six rows? | A full window of 7 values is not available yet | The data is missing | rolling ignores the first week by design of the data | Dates were not sorted | By default rolling needs as many values as the window size. | M
+Q What does s.str.contains("x", na=False) change? | Missing values give False instead of NaN | It ignores case | It searches whole words only | Nothing | na=False fills the result for missing values so the mask can be used to filter. | H
+## Grouping and aggregation
+"Total revenue per city." "Average marks per class." "Number of orders per customer." Questions like these split the data into groups, calculate something for each group, and put the answers together. pandas calls this **split, apply, combine**, and the tool is `groupby`. An **aggregation** is a calculation that turns many values into one, such as sum, mean, count, min or max.
+### The example
+```
+import pandas as pd
+sales = pd.DataFrame({
+    "city": ["Jaipur", "Delhi", "Jaipur", "Mumbai", "Delhi", "Mumbai", "Jaipur", "Delhi"],
+    "product": ["tea", "tea", "coffee", "tea", "coffee", "coffee", "tea", "tea"],
+    "qty": [10, 25, 5, 30, 12, 8, 7, 20],
+    "price": [20, 20, 50, 20, 50, 50, 20, 20],
+})
+sales["revenue"] = sales["qty"] * sales["price"]
+```
+### One group, one number
+```
+print(sales.groupby("city")["revenue"].sum())
+#> city
+#> Delhi     1500
+#> Jaipur     590
+#> Mumbai    1000
+#> Name: revenue, dtype: int64
+```
+Read it as a sentence: "group the sales by city, take the revenue column, sum it". The group names become the index of the result, sorted A to Z.
+```diagram Split, apply, combine
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 8 rows of sales
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 split by city into 3
+text 238 59 groups
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 sum revenue in
+text 401 59 each group
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 48 one row per city
+line 468 43 496 43 thick arrow
+```
+### Several aggregations at once
+```
+print(sales.groupby("city")["revenue"].agg(["sum", "mean", "count"]))
+#>          sum        mean  count
+#> city
+#> Delhi   1500  500.000000      3
+#> Jaipur   590  196.666667      3
+#> Mumbai  1000  500.000000      2
+```
+### Named aggregation: clear column names
+```
+summary = sales.groupby("city").agg(
+    total_qty=("qty", "sum"),
+    avg_rev=("revenue", "mean"),
+    orders=("qty", "size"),
+)
+print(summary)
+#>         total_qty     avg_rev  orders
+#> city
+#> Delhi          57  500.000000       3
+#> Jaipur         22  196.666667       3
+#> Mumbai         38  500.000000       2
+```
+Each argument is `new_name=(column, function)`. This is the style to use in real projects, because the result explains itself.
+### Grouping by two columns
+```
+print(sales.groupby(["city", "product"])["qty"].sum().reset_index())
+#>      city product  qty
+#> 0   Delhi  coffee   12
+#> 1   Delhi     tea   45
+#> 2  Jaipur  coffee    5
+#> 3  Jaipur     tea   17
+#> 4  Mumbai  coffee    8
+#> 5  Mumbai     tea   30
+```
+Without `reset_index()` the result has a two-level index called a **MultiIndex**. `reset_index()` turns it back into normal columns, which is usually easier to work with and to save.
+### count versus size
+- `size` counts rows in each group, including rows with NaN
+- `count` counts non-missing values of a column
+If they differ, the column has gaps in that group. `sales.groupby("product").size()` gives coffee 3 and tea 5.
+### transform: a group value on every row
+`agg` shrinks each group to one row. `transform` gives back a value for **every original row**, so you can add it as a new column.
+```
+sales["city_total"] = sales.groupby("city")["revenue"].transform("sum")
+sales["share"] = (sales["revenue"] / sales["city_total"]).round(2)
+print(sales[["city", "revenue", "city_total", "share"]].head(4))
+#>      city  revenue  city_total  share
+#> 0  Jaipur      200         590   0.34
+#> 1   Delhi      500        1500   0.33
+#> 2  Jaipur      250         590   0.42
+#> 3  Mumbai      600        1000   0.60
+```
+Now each order knows what share of its city's revenue it is. This is one of the most useful feature-engineering tricks: "this customer's spend compared with the average in their city", "this price compared with the average price of the category". It is also how you fill gaps with a group median, as in the missing-values practice.
+### filter: keep whole groups
+```
+big = sales.groupby("city").filter(lambda g: g["revenue"].sum() > 1000)
+print(big["city"].unique())   #> ['Delhi']
+```
+`filter` runs a function on each group and keeps all rows of the groups where it returns True. Useful for "only customers with at least 5 orders".
+### Running totals per group
+```
+sales["running"] = sales.groupby("city")["revenue"].cumsum()
+print(sales.loc[sales["city"] == "Delhi", ["city", "revenue", "running"]])
+#>     city  revenue  running
+#> 1  Delhi      500      500
+#> 4  Delhi      600     1100
+#> 7  Delhi      400     1500
+```
+`cumsum`, `cumcount`, `shift` and `rank` also work per group. `groupby("customer")["amount"].shift(1)` gives each customer's previous purchase, a classic feature for predicting the next one.
+### Top groups
+```
+print(sales.groupby("city")["revenue"].sum().sort_values(ascending=False).head(2))
+#> city
+#> Delhi     1500
+#> Mumbai    1000
+#> Name: revenue, dtype: int64
+```
+```diagram agg, transform and filter
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 83 32 Method
+text 259 32 Result size
+text 495 32 Use it for
+line 10 10 629 10
+text 83 66 agg
+text 259 66 one row per group
+text 495 66 summary tables and reports
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 83 100 transform
+text 259 100 same rows as input
+text 495 100 group features on each row
+line 10 78 629 78
+text 83 134 filter
+text 259 134 some whole groups
+text 495 134 dropping small or rare groups
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 83 168 apply
+text 259 168 anything
+text 495 168 custom logic, slower
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 156 10 156 180
+line 361 10 361 180
+line 629 10 629 180
+```
+### Common mistakes
+- Forgetting to pick a column, so `sales.groupby("city").mean()` tries to average text columns too. Pick columns, or pass `numeric_only=True`
+- Using `agg` when you need a new column on every row (use `transform`)
+- Grouping on a text column with messy spellings: "Delhi" and "delhi " become two groups. Clean first
+- NaN group keys are dropped by default; pass `dropna=False` to keep them as their own group
+### Where this is used in AI work
+Building customer-level features from order-level data (total spend, number of orders, days since last order) is a groupby. So is checking a model's fairness: `results.groupby("gender")["correct"].mean()` shows whether accuracy is equal across groups. Error analysis by category (`groupby("product")["error"].mean()`) shows where a model is weak.
+### Practice
+1. Find the average price per product.
+   Answer: `sales.groupby("product")["price"].mean()` gives coffee 50.0 and tea 20.0.
+2. For each city, find the largest single order quantity and the number of orders, with named columns.
+   Hint: `sales.groupby("city").agg(max_qty=("qty", "max"), orders=("qty", "size"))`.
+3. Add a column with each row's quantity minus its city's average quantity.
+   Hint: `sales["qty"] - sales.groupby("city")["qty"].transform("mean")`.
+4. Keep only products sold in at least 4 orders.
+   Hint: `sales.groupby("product").filter(lambda g: len(g) >= 4)` keeps tea.
+Q What does sales.groupby("city")["revenue"].sum() return? | A Series of total revenue per city | The total revenue of all cities | A DataFrame with every row | The number of cities | groupby splits by city, sums revenue in each group, and returns one value per city. | E
+Q What is the difference between transform and agg? | transform returns a value for every original row; agg returns one row per group | transform is faster but less accurate | agg works only with sum | There is no difference | transform keeps the original shape, so its result can become a new column. | M
+Q Which is the correct named aggregation? | agg(total=("qty", "sum")) | agg(total="qty".sum) | agg("qty" -> "sum") | agg(sum="total") | Named aggregation uses new_name=(column, function). | M
+Q What does reset_index() do after a groupby on two columns? | Turns the MultiIndex levels back into normal columns | Deletes the grouping | Sorts the result | Resets values to zero | The group keys move from the index into columns. | E
+Q How do size and count differ in a groupby? | size counts all rows; count counts non-missing values of a column | count includes NaN; size does not | They are always equal | size counts groups | size is the number of rows in each group, count ignores NaN. | H
+## Combining tables: merge, join, concat
+Company data is spread over many tables. Orders are in one, customer details in another, product prices in a third. To answer "how much did customers from Jaipur spend?" you must **combine** them. pandas has three tools:
+- **`merge`**: match rows of two tables on a shared key column, like SQL `JOIN` or Excel `VLOOKUP`
+- **`join`**: a shortcut for merging on the index
+- **`concat`**: stack tables on top of each other, or side by side
+A **key** is a column that identifies a row, such as `cust_id`. The same key in two tables is how the rows are linked.
+### Two small tables
+```
+import pandas as pd
+orders = pd.DataFrame({"order_id": [1, 2, 3, 4, 5],
+                       "cust_id": [10, 11, 10, 12, 14],
+                       "amount": [250, 1200, 300, 560, 90]})
+customers = pd.DataFrame({"cust_id": [10, 11, 12, 13],
+                          "name": ["Asha", "Ravi", "Meena", "Karan"],
+                          "city": ["Jaipur", "Delhi", "Jaipur", "Mumbai"]})
+```
+Note two problems that real data always has: customer 14 placed an order but is not in the customer table, and customer 13 (Karan) has no orders.
+### Inner merge: only matches
+```
+print(pd.merge(orders, customers, on="cust_id"))
+#>    order_id  cust_id  amount   name    city
+#> 0         1       10     250   Asha  Jaipur
+#> 1         2       11    1200   Ravi   Delhi
+#> 2         3       10     300   Asha  Jaipur
+#> 3         4       12     560  Meena  Jaipur
+```
+The default `how="inner"` keeps only keys found in **both** tables. Order 5 silently disappeared. Silent loss of rows is the biggest danger of merging.
+### Left merge: keep every row of the left table
+```
+print(pd.merge(orders, customers, on="cust_id", how="left"))
+#>    order_id  cust_id  amount   name    city
+#> 0         1       10     250   Asha  Jaipur
+#> 1         2       11    1200   Ravi   Delhi
+#> 2         3       10     300   Asha  Jaipur
+#> 3         4       12     560  Meena  Jaipur
+#> 4         5       14      90    NaN     NaN
+```
+All 5 orders stay; the unknown customer gets NaN. Use a left merge when the left table is your main data (here, orders) and you are adding details to it. This is the merge you will use most.
+### Outer merge with an indicator
+```
+print(pd.merge(orders, customers, on="cust_id", how="outer", indicator=True))
+#>    order_id  cust_id  amount   name    city      _merge
+#> 0       1.0       10   250.0   Asha  Jaipur        both
+#> 1       3.0       10   300.0   Asha  Jaipur        both
+#> 2       2.0       11  1200.0   Ravi   Delhi        both
+#> 3       4.0       12   560.0  Meena  Jaipur        both
+#> 4       NaN       13     NaN  Karan  Mumbai  right_only
+#> 5       5.0       14    90.0    NaN     NaN   left_only
+```
+`outer` keeps everything from both sides. `indicator=True` adds a `_merge` column telling you where each row came from. It is an excellent checking tool: `value_counts()` on `_merge` shows at once how many keys failed to match.
+```diagram The four kinds of merge
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 69 32 how
+text 247 32 Keeps
+text 498 32 Typical use
+line 10 10 629 10
+text 69 66 inner
+text 247 66 keys in both tables
+text 498 66 only complete records
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 69 100 left
+text 247 100 all rows of the left table
+text 498 100 add details to main data
+line 10 78 629 78
+text 69 134 right
+text 247 134 all rows of the right table
+text 498 134 same as left, sides swapped
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 69 168 outer
+text 247 168 all keys from both
+text 498 168 finding what does not match
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 127 10 127 180
+line 367 10 367 180
+line 629 10 629 180
+```
+### Keys with different names
+```
+c2 = customers.rename(columns={"cust_id": "id"})
+print(orders.merge(c2, left_on="cust_id", right_on="id", how="left").head(2))
+#>    order_id  cust_id  amount    id  name    city
+#> 0         1       10     250  10.0  Asha  Jaipur
+#> 1         2       11    1200  11.0  Ravi   Delhi
+```
+Both key columns are kept; drop one afterwards. You can also merge on several columns: `on=["city", "date"]`.
+### The duplicate key trap
+If the right table accidentally has a customer twice, every matching order is copied twice, and your total sales grow out of nowhere.
+```
+dup = pd.concat([customers, customers.iloc[[0]]])   # Asha appears twice
+m = orders.merge(dup, on="cust_id")
+print(len(orders), len(m))   #> 5 6
+orders.merge(dup, on="cust_id", validate="many_to_one")
+#> MergeError: Merge keys are not unique in right dataset; not a many-to-one merge
+```
+`validate="many_to_one"` says "many orders may share a customer, but each customer must appear once". pandas checks and raises an error instead of quietly multiplying rows. Also check `len()` before and after every merge.
+### Same column names on both sides
+```
+a = pd.DataFrame({"id": [1, 2], "score": [70, 80]})
+b = pd.DataFrame({"id": [1, 2], "score": [75, 85]})
+print(a.merge(b, on="id", suffixes=("_math", "_sci")))
+#>    id  score_math  score_sci
+#> 0   1          70         75
+#> 1   2          80         85
+```
+Without `suffixes` you would get `score_x` and `score_y`, which nobody remembers the meaning of a week later.
+### join: merging on the index
+```
+left = customers.set_index("cust_id")
+spend = orders.groupby("cust_id")["amount"].sum().rename("total")
+print(left.join(spend))
+#>           name    city   total
+#> cust_id
+#> 10        Asha  Jaipur   550.0
+#> 11        Ravi   Delhi  1200.0
+#> 12       Meena  Jaipur   560.0
+#> 13       Karan  Mumbai     NaN
+```
+`join` is a left merge on the index by default. It pairs well with groupby results, whose index is the group key. Here each customer gets their total spend; Karan spent nothing, so NaN (fill it with 0 for a model).
+### concat: stacking rows
+```
+jan = pd.DataFrame({"day": [1, 2], "sales": [100, 120]})
+feb = pd.DataFrame({"day": [1, 2], "sales": [90, 130]})
+print(pd.concat([jan, feb], ignore_index=True))
+#>    day  sales
+#> 0    1    100
+#> 1    2    120
+#> 2    1     90
+#> 3    2    130
+print(pd.concat([jan, feb], keys=["jan", "feb"]))   # remembers the source in the index
+```
+Use this to combine monthly files into one table. A common pattern reads many files with a list comprehension: `pd.concat([pd.read_csv(f) for f in files], ignore_index=True)`. Never grow a DataFrame row by row inside a loop; collect pieces in a list and concat once at the end, which is far faster.
+### concat with different columns
+```
+print(pd.concat([jan, pd.DataFrame({"day": [3], "promo": [True]})], ignore_index=True))
+#>    day  sales promo
+#> 0    1  100.0   NaN
+#> 1    2  120.0   NaN
+#> 2    3    NaN  True
+```
+Columns are matched by **name**, and missing ones are filled with NaN. A misspelt column ("Sales" in one file, "sales" in another) gives two half-empty columns, so check `columns` first.
+`pd.concat([...], axis=1)` puts tables side by side, matching rows by index.
+### Common mistakes
+- Using the default inner merge and losing rows without noticing
+- Duplicate keys in the lookup table multiplying rows
+- Keys with different types: `10` (int) in one table and `"10"` (text) in the other never match. Fix with `astype` first
+- `concat` with misspelt column names
+### Where this is used in AI work
+Building a training table almost always means merging: user details + their activity + their labels. A typical churn dataset joins a customer table with an aggregated usage table and a table of who cancelled. Wrong merges are among the most common causes of strange model results, so check row counts at every step.
+### Practice
+1. Make a table of total amount per city.
+   Hint: left merge orders with customers, then `groupby("city")["amount"].sum()`. Jaipur gets 1110 and Delhi 1200.
+2. Find orders whose customer is unknown.
+   Hint: outer or left merge with `indicator=True`, then keep `_merge == "left_only"`.
+3. Find customers with no orders.
+   Answer: `customers[~customers["cust_id"].isin(orders["cust_id"])]` gives Karan.
+4. Combine three DataFrames `q1`, `q2`, `q3` with the same columns into one with a clean index.
+   Hint: `pd.concat([q1, q2, q3], ignore_index=True)`.
+Q Which merge keeps every row of the left table? | how="left" | how="inner" | how="right" | how="cross" | A left merge keeps all left rows and fills NaN where there is no match. | E
+Q After an inner merge, your table has fewer rows than before. Why? | Keys that are not in both tables were dropped | Inner merges remove duplicates | NaN values are always dropped | The index was reset | inner keeps only keys found on both sides. | M
+Q Why can a merge increase the number of rows unexpectedly? | The other table has duplicate keys | Merges always add a header row | Because of suffixes | Because of the indicator | Each duplicate key in the lookup table repeats the matching rows. | M
+Q What does validate="many_to_one" do? | Raises an error if keys in the right table are not unique | Removes duplicates automatically | Keeps only one row | Converts keys to integers | It checks the relationship and stops a merge that would multiply rows. | H
+Q Which function stacks two tables with the same columns one below the other? | pd.concat | pd.merge | df.join | df.stack | concat appends rows; merge and join match rows on keys. | E
+Q Two key columns hold 10 as int and "10" as text. What happens in a merge? | They do not match | They match automatically | pandas raises a type error always | The key becomes 1010 | Keys must have the same type to match. | M
+## Reshaping: pivot tables, crosstab, melt
+The same data can be laid out in two shapes. **Long** format has one row per observation: "Asha, maths, 78". **Wide** format spreads one variable across columns: one row per student, a column per subject. Reports and humans like wide tables; groupby, plotting libraries and many models like long ones. Moving between the two is called **reshaping**.
+### The example
+```
+import pandas as pd
+sales = pd.DataFrame({
+    "city": ["Jaipur", "Delhi", "Jaipur", "Mumbai", "Delhi", "Mumbai", "Jaipur", "Delhi"],
+    "product": ["tea", "tea", "coffee", "tea", "coffee", "coffee", "tea", "tea"],
+    "month": ["Jan", "Jan", "Jan", "Feb", "Feb", "Feb", "Feb", "Feb"],
+    "revenue": [200, 500, 250, 600, 600, 400, 140, 400],
+})
+```
+### pivot_table: an Excel pivot in one line
+```
+print(sales.pivot_table(index="city", columns="product", values="revenue", aggfunc="sum"))
+#> product  coffee  tea
+#> city
+#> Delhi       600  900
+#> Jaipur      250  340
+#> Mumbai      400  600
+```
+- `index`: what goes down the rows
+- `columns`: what goes across
+- `values`: the number to put in the cells
+- `aggfunc`: how to combine several values in one cell. The default is `"mean"`, which surprises people who expected a sum, so always write it
+### Totals and empty cells
+```
+print(sales.pivot_table(index="city", columns="product", values="revenue",
+                        aggfunc="sum", fill_value=0, margins=True))
+#> product  coffee   tea   All
+#> city
+#> Delhi       600   900  1500
+#> Jaipur      250   340   590
+#> Mumbai      400   600  1000
+#> All        1250  1840  3090
+```
+`margins=True` adds row and column totals named "All". `fill_value=0` puts 0 in a cell that has no data instead of NaN. A pivot table is really a groupby on two keys followed by a reshape: `sales.groupby(["city", "product"])["revenue"].sum().unstack()` gives the same grid.
+### crosstab: counting combinations
+```
+print(pd.crosstab(sales["city"], sales["product"]))
+#> product  coffee  tea
+#> city
+#> Delhi         1    2
+#> Jaipur        1    2
+#> Mumbai        1    1
+print(pd.crosstab(sales["city"], sales["product"], normalize="index").round(2))
+#> product  coffee   tea
+#> city
+#> Delhi      0.33  0.67
+#> Jaipur     0.33  0.67
+#> Mumbai     0.50  0.50
+```
+`crosstab` counts how often each pair appears. `normalize="index"` turns each row into shares that add to 1. In ML, `pd.crosstab(y_true, y_pred)` is a quick **confusion matrix**: true classes down, predicted classes across.
+### melt: wide to long
+```
+wide = pd.DataFrame({"student": ["Asha", "Ravi"], "maths": [78, 92], "science": [85, 70]})
+long = wide.melt(id_vars="student", var_name="subject", value_name="marks")
+print(long)
+#>   student  subject  marks
+#> 0    Asha    maths     78
+#> 1    Ravi    maths     92
+#> 2    Asha  science     85
+#> 3    Ravi  science     70
+```
+`id_vars` are the columns to keep as they are; every other column is "melted" into two columns: the old column name (`subject`) and its value (`marks`). Now "average marks per subject" is a simple groupby.
+### pivot: long back to wide
+```
+print(long.pivot(index="student", columns="subject", values="marks"))
+#> subject  maths  science
+#> student
+#> Asha        78       85
+#> Ravi        92       70
+```
+`pivot` only rearranges, it does not aggregate. If a student has two maths rows, it raises `ValueError: Index contains duplicate entries`. Then use `pivot_table` with an `aggfunc`.
+```diagram melt makes long, pivot makes wide
+size 210
+curve sky fill M20,50 L230,50 L230,80 L20,80 Z
+text 125 40 blue wide
+text 60 70 student
+text 130 70 maths
+text 195 70 science
+text 60 100 Asha
+text 130 100 78
+text 195 100 85
+text 60 130 Ravi
+text 130 130 92
+text 195 130 70
+line 245 80 375 80 green thick arrow
+text 310 70 green melt
+line 375 130 245 130 orange thick arrow
+text 310 150 orange pivot
+curve cream fill M390,30 L620,30 L620,55 L390,55 Z
+text 505 22 brown long
+text 430 48 student
+text 505 48 subject
+text 585 48 marks
+text 430 80 Asha
+text 505 80 maths
+text 585 80 78
+text 430 105 Ravi
+text 505 105 maths
+text 585 105 92
+text 430 130 Asha
+text 505 130 science
+text 585 130 85
+text 430 155 Ravi
+text 505 155 science
+text 585 155 70
+```
+### Two related tools: binning and one-hot columns
+Reshaping often goes with turning columns into model-ready forms.
+```
+ages = pd.Series([5, 17, 25, 42, 67])
+print(pd.cut(ages, bins=[0, 12, 19, 59, 120], labels=["child", "teen", "adult", "senior"]).tolist())
+#> ['child', 'teen', 'adult', 'adult', 'senior']
+print(pd.get_dummies(sales[["city"]].head(3), dtype=int))
+#>    city_Delhi  city_Jaipur
+#> 0           0            1
+#> 1           1            0
+#> 2           0            1
+```
+- `pd.cut` puts numbers into ranges you choose (**binning**). Each bin includes its right edge, so 12 is a child and 19 a teen
+- `pd.qcut(s, q=4)` makes 4 bins with about the same number of rows in each (quartiles)
+- `pd.get_dummies` makes one 0/1 column per category, called **one-hot encoding**. Models need numbers, not text. In a real pipeline you will use scikit-learn's `OneHotEncoder`, which remembers the categories seen in training
+### Common mistakes
+- Forgetting `aggfunc` and getting averages instead of totals
+- Using `pivot` when there are duplicate index and column pairs
+- Making a wide table with hundreds of mostly empty columns, which wastes memory; keep data long until you need the wide view
+### Where this is used in AI work
+Turning sensor readings (one column per sensor) into long format for plotting, building user-by-item tables for recommender systems (users as rows, products as columns, ratings in cells), quick confusion matrices with `crosstab`, and one-hot encoding categories before training.
+### Practice
+1. Make a pivot table of total revenue with months as rows and cities as columns, with 0 for empty cells.
+   Hint: `sales.pivot_table(index="month", columns="city", values="revenue", aggfunc="sum", fill_value=0)`.
+2. What share of each product's orders came from each city?
+   Hint: `pd.crosstab(sales["product"], sales["city"], normalize="index")`.
+3. Melt `wide` and find the average mark per subject.
+   Answer: `long.groupby("subject")["marks"].mean()` gives maths 85.0 and science 77.5.
+4. Put the incomes `[8000, 25000, 60000, 150000]` into bins low, middle and high with your own edges.
+   Hint: `pd.cut(s, bins=[0, 20000, 100000, float("inf")], labels=["low", "middle", "high"])`.
+Q What is the default aggfunc of pivot_table? | mean | sum | count | first | pivot_table averages by default, so write aggfunc="sum" when you want totals. | M
+Q Which function turns a wide table into a long one? | melt | pivot | crosstab | unstack_all | melt moves many columns into two columns of names and values. | E
+Q When does pivot raise a duplicate entries error? | When an index and column pair appears more than once | When values are missing | When columns are text | When the table is long | pivot cannot combine values; use pivot_table with an aggfunc. | H
+Q What does pd.crosstab(y_true, y_pred) give? | A table counting each pair of true and predicted classes | The accuracy | A merged table | A list of errors | crosstab counts combinations, which is a confusion matrix. | M
+Q What does margins=True add to a pivot table? | Row and column totals named All | Empty cells | A percentage column | Borders | margins adds an All row and an All column of totals. | E
+Q What is one-hot encoding? | One 0/1 column for each category | Sorting categories | Turning numbers into ranges | Removing rare categories | get_dummies or OneHotEncoder make a column per category with 1 where it applies. | E
+## apply versus vectorised code, duplicates and outliers
+This lesson covers three cleaning skills that decide whether your code is fast and your data is honest: writing column operations without slow loops, removing repeated records, and dealing with extreme values.
+### apply: a function on every row or value
+`apply` runs your own Python function. It is flexible, but it calls Python once per row, which is slow.
+```
+import pandas as pd
+import numpy as np
+import time
+rng = np.random.default_rng(42)
+df = pd.DataFrame({"price": rng.integers(100, 1000, 1_000_000),
+                   "qty": rng.integers(1, 10, 1_000_000)})
+
+t = time.perf_counter()
+a = df.apply(lambda r: r["price"] * r["qty"], axis=1)   # one Python call per row
+slow = time.perf_counter() - t
+
+t = time.perf_counter()
+b = df["price"] * df["qty"]                              # whole columns at once
+fast = time.perf_counter() - t
+print(round(slow, 2), round(fast, 4), (a == b).all())
+#> 2.08 0.0016 True
+```
+The times depend on your computer, but the gap is typically hundreds or thousands of times. The vectorised line hands the whole column to NumPy, which loops in fast compiled C code. On a million rows that is the difference between waiting and not noticing.
+### Vectorised replacements for common apply uses
+```
+s = pd.Series([450, 1200, 80])
+print(np.where(s > 500, "high", "low").tolist())
+#> ['low', 'high', 'low']
+print(np.select([s < 100, s < 1000], ["small", "medium"], default="large").tolist())
+#> ['medium', 'large', 'small']
+```
+- **If / else on a column:** `np.where(condition, value_if_true, value_if_false)`
+- **Several conditions:** `np.select(list_of_conditions, list_of_values, default=...)`; the first true condition wins
+- **Look-up a label:** `s.map({"M": "male", "F": "female"})`
+- **Text work:** the `.str` methods
+- **Date parts:** the `.dt` methods
+- **Ranges:** `pd.cut`
+### When apply is fine
+- Small tables (a few thousand rows): clarity matters more than speed
+- Truly custom logic with no vectorised form, such as calling a text-parsing library on each review
+- `Series.map(func)` or `Series.apply(func)` on one column is cheaper than row-wise `df.apply(..., axis=1)`
+```
+print(s.map(lambda x: f"Rs {x:,}").tolist())   #> ['Rs 450', 'Rs 1,200', 'Rs 80']
+```
+A good habit: write the clear version first, measure, and replace the slow part only if it matters.
+### Duplicates: the same record twice
+Duplicates come from double-clicked forms, files loaded twice, or merges with repeated keys. They make counts and sums wrong and, worse, the same row may land in both training and test sets, making a model look better than it is.
+```
+d = pd.DataFrame({"email": ["a@x.com", "b@x.com", "a@x.com", "A@x.com ", "c@x.com"],
+                  "amount": [100, 200, 100, 100, 50]})
+print(d.duplicated().tolist())
+#> [False, False, True, False, False]
+print(len(d.drop_duplicates()))   #> 4
+```
+`duplicated()` marks a row True if an identical row appeared **earlier**. `drop_duplicates()` removes those. But row 3, `"A@x.com "`, is the same person written differently, and was not caught.
+### Clean first, then remove duplicates by key
+```
+d["email"] = d["email"].str.strip().str.lower()
+print(d.duplicated(subset=["email"]).sum())   #> 2
+print(d.drop_duplicates(subset=["email"], keep="last"))
+#>      email  amount
+#> 1  b@x.com     200
+#> 3  a@x.com     100
+#> 4  c@x.com      50
+```
+- `subset=[...]`: compare only these columns (the key that identifies a record)
+- `keep="first"` (default), `"last"` (for example the latest update), or `False` (drop every copy, to inspect them)
+- Always normalise text (strip, lower) before checking, or duplicates hide
+### Outliers: values far from the rest
+An **outlier** is a value very different from most others. It may be an error (age 240, a price typed with extra zeros) or a real but rare case (a very rich customer, a real fraud). Your job is to find them, then decide: **fix, remove, cap, or keep**. Never delete them blindly: in fraud detection the outliers are the very thing you are looking for.
+### Finding outliers with the IQR rule
+The **IQR** (interquartile range) is the spread of the middle half of the data: Q3 minus Q1, where Q1 is the 25th percentile and Q3 the 75th. Values more than 1.5 IQR below Q1 or above Q3 are flagged. This is the same rule a box plot uses.
+```
+inc = pd.Series([32, 35, 38, 40, 41, 45, 47, 50, 52, 900])   # monthly income in thousands
+q1, q3 = inc.quantile(0.25), inc.quantile(0.75)
+iqr = q3 - q1
+low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+print(q1, q3, iqr, low, high)   #> 38.5 49.25 10.75 22.375 65.375
+print(inc[(inc < low) | (inc > high)].tolist())   #> [900]
+```
+### The z-score and its weakness
+A **z-score** says how many standard deviations a value is from the mean. A common rule flags values with a z-score above 3.
+```
+z = (inc - inc.mean()) / inc.std()
+print(z.round(2).tolist()[-1])   #> 2.85
+print(inc.mean(), inc.median())  #> 128.0 43.0
+```
+Here the z-score of 900 is only 2.85, so the rule misses it. The outlier itself inflated the mean and standard deviation that are used to judge it. With small or skewed data, prefer the IQR rule or the median, which outliers barely move. Notice too how one value pushed the mean to 128 while the median stays at 43: a mean income of 128 describes nobody in this list.
+```diagram The IQR fences on a number line
+size 170
+line 30 90 610 90 muted
+curve sky fill M150,70 L260,70 L260,110 L150,110 Z
+line 205 70 205 110 blue thick
+line 70 90 150 90 blue
+line 260 90 340 90 blue
+line 70 60 70 120 red dash
+line 340 60 340 120 red dash
+text 70 50 red low fence
+text 340 50 red high fence
+text 150 132 Q1
+text 260 132 Q3
+text 205 60 blue median
+circle 560 90 6 orange fill
+text 560 70 orange outlier
+text 320 160 muted the box is the middle half of the data, its width is the IQR
+```
+### What to do with an outlier
+```
+print(inc.clip(upper=high).tolist()[-1])   #> 65.375
+print(np.log1p(inc).round(2).tolist()[-2:])   #> [3.97, 6.8]
+```
+- **Fix** it if it is a clear typing error and you know the right value
+- **Remove** the row if the value is impossible (age 240) and cannot be fixed
+- **Cap** it (`clip`, also called winsorising) to the fence, so it stays large but no longer dominates
+- **Transform** the column with a log (`np.log1p`, which is log of 1 + x and works with zeros). Skewed money columns become much more even, which helps linear models
+- **Keep** it if it is real and important, and choose a model that is robust to it, such as tree-based models
+As with filling gaps, compute the fences on the **training data** and apply the same numbers to test data.
+```diagram Outlier options
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 112 32 Action
+text 422 32 When
+line 10 10 629 10
+text 112 66 Fix
+text 422 66 obvious typing error with a known correct value
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 112 100 Remove
+text 422 100 impossible value that cannot be fixed
+line 10 78 629 78
+text 112 134 Cap with clip
+text 422 134 real but extreme values dominate the model
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 112 168 Log transform
+text 422 168 money or count columns with a long right tail
+line 10 146 629 146
+text 112 202 Keep
+text 422 202 the rare cases are the point, as in fraud
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 214 10 214 214
+line 629 10 629 214
+```
+### Common mistakes
+- Using `df.apply(axis=1)` for simple maths on big tables
+- `drop_duplicates()` without cleaning text first, or without `subset`
+- Removing all outliers by reflex and throwing away the most interesting rows
+- Using mean and standard deviation rules on heavily skewed data
+### Where this is used in AI work
+Vectorised feature code keeps training pipelines fast on millions of rows. Removing duplicates before the train/test split prevents leakage. Outlier checks catch sensor faults and data-entry errors, and in anomaly detection the outliers are the prediction itself.
+### Practice
+1. Add a column `band` that is "budget" for price below 300, "mid" below 700, otherwise "premium", without apply.
+   Hint: `np.select([df["price"] < 300, df["price"] < 700], ["budget", "mid"], default="premium")`.
+2. In `d`, list every row whose email appears more than once, keeping all copies.
+   Hint: `d[d.duplicated(subset=["email"], keep=False)]`.
+3. Find IQR outliers in `pd.Series([5, 6, 7, 6, 5, 40, 6])`.
+   Answer: Q1 is 5.5, Q3 is 6.5, IQR 1, fences 4 and 8, so 40 is the outlier.
+4. Cap the outliers of `inc` at its 95th percentile.
+   Hint: `inc.clip(upper=inc.quantile(0.95))`.
+Q Why is df["a"] * df["b"] much faster than df.apply(lambda r: r["a"] * r["b"], axis=1)? | It runs as one operation in compiled NumPy code instead of a Python call per row | apply uses a different algorithm for multiplication | apply converts the data to text | They are equally fast | Vectorised operations avoid the per-row Python overhead. | M
+Q Which function is a vectorised if/else for a column? | np.where | df.ifelse | pd.if_then | Series.case | np.where(condition, a, b) picks a or b for each value. | E
+Q What does duplicated(keep=False) mark? | Every row that has a copy, including the first | Only the later copies | Only the first copies | Rows with missing values | keep=False marks all members of a duplicate group as True. | H
+Q Using the IQR rule, a value is an outlier if it is above | Q3 + 1.5 × IQR | the mean + 1 | the median × 2 | Q1 + IQR | The upper fence is Q3 plus 1.5 times the interquartile range. | M
+Q Why can a z-score rule miss an extreme value in a small dataset? | The outlier itself inflates the mean and standard deviation | z-scores ignore large values | z-scores only work on text | It never misses one | One huge value raises the standard deviation, which lowers its own z-score. | H
+Q Why remove duplicate records before the train/test split? | The same record could appear in both sets and leak information | Duplicates make training impossible | It makes the test set larger | scikit-learn rejects duplicates | A model scored on rows it has already seen looks better than it really is. | M
+## Mini project: cleaning a messy orders dataset
+Time to use everything together. You will create a realistic, messy dataset of 500 online orders, the kind a data analyst gets from a shop's export, then clean it step by step into a table ready for analysis and machine learning. Run each block in order in one notebook or script.
+### The plan
+```diagram Cleaning workflow
+size 545
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Load and look
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Remove duplicates
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Fix types
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Clean text
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Handle missing values
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Check outliers
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 Add features
+line 320 414 320 436 thick arrow
+curve mint fill M105,437 L535,437 L535,474 L105,474 Z
+curve M105,437 L535,437 L535,474 L105,474 Z
+text 320 461 Validate
+line 320 475 320 497 thick arrow
+curve pink fill M105,498 L535,498 L535,535 L105,535 Z
+curve M105,498 L535,498 L535,535 L105,535 Z
+text 320 522 Summarise and save
+```
+Keep the raw data untouched and work on a copy. If a step goes wrong, you can always start again from `raw`.
+### Step 0: generate the messy data
+We build the data with a fixed random seed, so you get exactly the same numbers. Then we add the problems real data has: messy city spellings, missing cities, amounts stored as text with "Rs" and commas, "N/A" values, four absurd amounts, missing ratings, and 12 repeated rows.
+```
+import pandas as pd
+import numpy as np
+
+rng = np.random.default_rng(7)
+n = 500
+cities = ["Jaipur", "Delhi", "Mumbai", "Pune", "Kolkata"]
+raw = pd.DataFrame({
+    "order_id": np.arange(1, n + 1),
+    "order_date": pd.date_range("2024-01-01", periods=n, freq="7h").strftime("%d/%m/%Y %H:%M"),
+    "city": rng.choice(cities, n),
+    "category": rng.choice(["Grocery", "Electronics", "Fashion"], n, p=[0.5, 0.2, 0.3]),
+    "amount": rng.gamma(2.0, 400, n).round(2),
+    "rating": rng.choice([1, 2, 3, 4, 5], n, p=[0.05, 0.1, 0.2, 0.35, 0.3]).astype(float),
+})
+mess = rng.random(n)
+raw.loc[mess < 0.08, "city"] = raw.loc[mess < 0.08, "city"].str.lower() + " "
+raw.loc[(mess >= 0.08) & (mess < 0.12), "city"] = None
+raw["amount"] = raw["amount"].map(lambda x: f"Rs {x:,.2f}")
+raw.loc[rng.choice(n, 15, replace=False), "amount"] = "N/A"
+raw.loc[rng.choice(n, 4, replace=False), "amount"] = "Rs 999,999.00"
+raw.loc[rng.choice(n, 40, replace=False), "rating"] = np.nan
+raw = pd.concat([raw, raw.sample(12, random_state=1)], ignore_index=True)
+```
+A **gamma distribution** (`rng.gamma`) gives positive numbers with a long right tail: most orders are small, a few are large, which is how real order amounts look. Dates are turned into Indian-style text with `strftime`, the reverse of `to_datetime`.
+### Step 1: load and look
+```
+print(raw.shape)   #> (512, 6)
+print(raw.head(3))
+#>    order_id        order_date     city     category     amount  rating
+#> 0         1  01/01/2024 00:00  Kolkata      Grocery  Rs 151.34     5.0
+#> 1         2  01/01/2024 07:00     Pune  Electronics  Rs 611.71     NaN
+#> 2         3  01/01/2024 14:00    pune       Grocery  Rs 629.65     3.0
+print(raw.dtypes)
+#> order_id        int64
+#> order_date     object
+#> city           object
+#> category       object
+#> amount         object
+#> rating        float64
+#> dtype: object
+print(raw.isna().sum())
+#> order_id       0
+#> order_date     0
+#> city          16
+#> category       0
+#> amount         0
+#> rating        42
+#> dtype: int64
+```
+Write down what you see before changing anything. This list is your cleaning plan:
+- 512 rows, but order IDs should be 1 to 500, so there are repeats
+- `order_date` and `amount` are text (`object`), not date and number
+- "pune " in lower case with a trailing space: the city column needs cleaning
+- City and rating have gaps. `amount` shows 0 missing only because "N/A" is text, not NaN: hidden missing values
+### Step 2: check text categories
+```
+print(raw["city"].value_counts(dropna=False))
+#> city
+#> Kolkata     108
+#> Mumbai       95
+#> Pune         89
+#> Jaipur       86
+#> Delhi        79
+#> None         16
+#> jaipur       10
+#> kolkata       8
+#> pune          7
+#> delhi         7
+#> mumbai        7
+#> Name: count, dtype: int64
+```
+Eleven "cities" where there should be five. `dropna=False` makes the missing ones visible too.
+### Step 3: remove duplicates
+```
+print(raw.duplicated().sum())   #> 12
+df = raw.copy()
+df = df.drop_duplicates(subset=["order_id"])
+print(df.shape)   #> (500, 6)
+```
+`order_id` is the key that identifies an order, so duplicates are judged on it. Do this early, so later counts and medians are not distorted.
+### Step 4: fix types and clean text
+```
+df["order_date"] = pd.to_datetime(df["order_date"], format="%d/%m/%Y %H:%M")
+df["city"] = df["city"].str.strip().str.title().fillna("Unknown")
+df["amount"] = pd.to_numeric(
+    df["amount"].str.replace("Rs ", "").str.replace(",", ""), errors="coerce")
+print(df["amount"].isna().sum())   #> 15
+```
+The 15 "N/A" amounts are now real NaN, and the computer can count them. Missing cities become "Unknown" rather than being guessed: we have no good basis for a guess, and "Unknown" stays honest.
+### Step 5: look at the numbers and find outliers
+```
+print(df["amount"].describe().round(1))
+#> count       485.0
+#> mean       8990.4
+#> std       90467.4
+#> min          24.5
+#> 25%         324.8
+#> 50%         608.7
+#> 75%        1042.5
+#> max      999999.0
+#> Name: amount, dtype: float64
+q1, q3 = df["amount"].quantile([0.25, 0.75])
+high = q3 + 1.5 * (q3 - q1)
+print(round(high, 1), (df["amount"] > high).sum(), (df["amount"] > 100000).sum())
+#> 2119.0 18 4
+```
+The mean (8,990) is nearly 15 times the median (609): a clear sign of extreme values. The IQR rule flags 18 orders above Rs 2,119, but only 4 are absurd (Rs 9,99,999 for groceries is a placeholder or a typing error). The other 14 are believable large orders from the long tail. This is the judgement step: we treat only the impossible values as errors and keep the real large orders.
+```
+df.loc[df["amount"] > 100000, "amount"] = np.nan
+```
+The 4 bad values join the 15 gaps, so 19 amounts are now missing.
+### Step 6: fill missing values, with flags
+```
+df["amount_missing"] = df["amount"].isna().astype(int)
+df["amount"] = df["amount"].fillna(df.groupby("category")["amount"].transform("median"))
+df["rating_missing"] = df["rating"].isna().astype(int)
+df["rating"] = df["rating"].fillna(df["rating"].median())
+```
+Amounts are filled with the median of the **same category**, because electronics and grocery orders differ. Flag columns remember which values were guessed. In a real ML project, you would split into training and test sets first and compute these medians on the training part only.
+### Step 7: better types and new features
+```
+df["city"] = df["city"].astype("category")
+df["category"] = df["category"].astype("category")
+df["weekday"] = df["order_date"].dt.day_name()
+df["hour"] = df["order_date"].dt.hour
+df["is_weekend"] = (df["order_date"].dt.dayofweek >= 5).astype(int)
+df["month"] = df["order_date"].dt.month
+print(df.isna().sum().sum(), df.shape)   #> 0 (500, 12)
+```
+No gaps remain, and we have 12 columns, including 4 time features a model can use.
+### Step 8: validate with assertions
+```
+assert df["order_id"].is_unique
+assert df["amount"].between(0, 100000).all()
+assert df["city"].nunique() == 6          # five cities plus Unknown
+assert df.isna().sum().sum() == 0
+```
+An `assert` stops the program with an error if the condition is False. These lines are **data tests**: if next month's file breaks a rule, you find out at once instead of after a wrong report. Data teams run checks like these every time new data arrives.
+### Step 9: answer business questions
+```
+report = (df.groupby("city", observed=True)
+            .agg(orders=("order_id", "size"),
+                 revenue=("amount", "sum"),
+                 avg_rating=("rating", "mean"))
+            .round(1)
+            .sort_values("revenue", ascending=False))
+print(report)
+#>          orders  revenue  avg_rating
+#> city
+#> Kolkata     114  83947.1         3.8
+#> Mumbai      100  76354.8         3.9
+#> Delhi        84  74150.9         3.9
+#> Jaipur       93  68373.2         3.7
+#> Pune         94  59348.9         3.9
+#> Unknown      15   9580.3         3.9
+print(df.pivot_table(index="category", columns="is_weekend", values="amount",
+                     aggfunc="mean", observed=True).round(0))
+#> is_weekend       0      1
+#> category
+#> Electronics  789.0  811.0
+#> Fashion      739.0  625.0
+#> Grocery      745.0  758.0
+print(df.groupby(df["order_date"].dt.to_period("M"))["amount"].sum().round(0))
+#> order_date
+#> 2024-01    77940.0
+#> 2024-02    68478.0
+#> 2024-03    82485.0
+#> 2024-04    84822.0
+#> 2024-05    58031.0
+#> Freq: M, Name: amount, dtype: float64
+```
+`observed=True` tells groupby to show only categories that actually appear, the recommended setting for category columns. `to_period("M")` turns each date into its month. May looks low because the data ends on 25 May (500 orders 7 hours apart cover about 145 days), so the last week of May is missing. Sales did not fall. Always ask whether a pattern is real or an artefact of how the data was collected.
+Had we not cleaned the data, the four fake Rs 9,99,999 orders alone would have added about 40 lakh rupees of revenue that never existed, and lower-case "pune " orders would have formed their own city.
+### Step 10: save the clean data
+```
+df.to_csv("orders_clean.csv", index=False)
+```
+For a larger project, `to_parquet` keeps the dates and categories as they are. Save the cleaning code as a function or script too, so the exact same steps run on next month's file.
+### Turning it into a reusable function
+```
+def clean_orders(raw: pd.DataFrame) -> pd.DataFrame:
+    df = raw.drop_duplicates(subset=["order_id"]).copy()
+    df["order_date"] = pd.to_datetime(df["order_date"], format="%d/%m/%Y %H:%M")
+    df["city"] = df["city"].str.strip().str.title().fillna("Unknown").astype("category")
+    df["amount"] = pd.to_numeric(df["amount"].str.replace("Rs ", "").str.replace(",", ""), errors="coerce")
+    df.loc[df["amount"] > 100000, "amount"] = np.nan
+    df["amount_missing"] = df["amount"].isna().astype(int)
+    df["amount"] = df["amount"].fillna(df.groupby("category")["amount"].transform("median"))
+    df["rating_missing"] = df["rating"].isna().astype(int)
+    df["rating"] = df["rating"].fillna(df["rating"].median())
+    df["is_weekend"] = (df["order_date"].dt.dayofweek >= 5).astype(int)
+    return df
+
+clean = clean_orders(raw)
+print(clean.shape)   #> (500, 9)
+```
+A cleaning function is easy to test, easy to reuse and easy to review. You could also chain the steps with `.pipe(step_function)`, which you will see in many professional codebases.
+```diagram What we fixed and how
+size 360
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 154 32 Problem
+text 463 32 Tool used
+line 10 10 629 10
+text 154 66 12 repeated orders
+text 463 66 drop_duplicates(subset=["order_id"])
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 154 100 dates stored as text
+text 463 100 pd.to_datetime with a format
+line 10 78 629 78
+text 154 134 "Rs 1,234.00" amounts
+text 463 134 str.replace, then pd.to_numeric
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 154 168 "N/A" hidden missing values
+text 463 168 errors="coerce"
+line 10 146 629 146
+text 154 202 messy city names
+text 463 202 str.strip().str.title()
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 154 236 missing cities
+text 463 236 fillna("Unknown")
+line 10 214 629 214
+text 154 270 impossible amounts
+text 463 270 rule on a limit, set to NaN
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 154 304 missing amounts and ratings
+text 463 304 group median, with flag columns
+line 10 282 629 282
+text 154 338 no time features
+text 463 338 .dt.day_name(), .dt.hour, dayofweek
+line 10 316 629 316
+line 10 350 629 350
+line 10 10 10 350
+line 297 10 297 350
+line 629 10 629 350
+```
+### Extend the project
+1. Add a column `customer_id` with `rng.integers(1, 120, n)` before the duplicates are added, then build a customer table with total spend, number of orders and days since the last order.
+   Hint: `groupby("customer_id").agg(...)`, and for recency `df["order_date"].max() - last_order`.
+2. Find the busiest hour of the day for each city.
+   Hint: `df.groupby(["city", "hour"], observed=True).size()`, then `idxmax` per city, or sort and take the first row of each group.
+3. Make a one-hot encoded version of `city` and `category`, ready for scikit-learn.
+   Hint: `pd.get_dummies(df, columns=["city", "category"], dtype=int)`.
+4. Write three more `assert` checks you think a new file should pass, such as ratings between 1 and 5.
+   Hint: `assert df["rating"].between(1, 5).all()`.
+### Practice
+1. Why did we remove duplicates before computing the median amount?
+   Answer: repeated rows would count some orders twice and shift the medians and totals.
+2. Why were 14 of the 18 IQR outliers kept?
+   Answer: they are believable large orders from a long-tailed distribution, not errors.
+3. What would go wrong if you filled missing cities with the most common city?
+   Answer: Kolkata would get orders it never had, distorting city reports. "Unknown" is honest.
+4. Rewrite Step 9's city report to show revenue per order instead of total revenue.
+   Hint: add `avg_order=("amount", "mean")` to the named aggregation.
+Q Why is raw data kept untouched while cleaning a copy? | You can always restart from the original if a step goes wrong | pandas cannot change raw data | Copies are faster | It removes duplicates | Working on a copy keeps the source safe and the steps repeatable. | E
+Q The amount column showed 0 missing values but contained "N/A". Why? | "N/A" was text, so pandas did not count it as missing | isna ignores text columns | The column was category | N/A means zero | Missing markers inside text stay hidden until converted with errors="coerce" or na_values. | M
+Q The mean amount was 8990 and the median 609. What does this suggest? | A few extreme values are pulling the mean up | The data is perfectly symmetric | The median is wrong | There are no outliers | A mean far above the median signals a long right tail or extreme values. | M
+Q Why were missing amounts filled with the median of the same category? | Order sizes differ by category, so a group median is a better guess | It is the only method pandas allows | It removes outliers | It is faster than the overall median | Group-wise filling respects real differences between groups. | M
+Q What does an assert line do in a cleaning script? | Stops with an error if a data rule is broken | Fixes the data automatically | Prints a summary | Deletes bad rows | assert is a quick data test that fails loudly when a condition is False. | E
+Q Why does May show low revenue in the monthly summary? | The data ends partway through May | Sales fell in May | Duplicates were removed from May | May has fewer days | 500 orders 7 hours apart end on 25 May, so the month is incomplete. | H

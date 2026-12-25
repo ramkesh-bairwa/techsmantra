@@ -1,0 +1,2284 @@
+# aipy05 | Files, errors, modules and packages
+## Reading and writing text files
+### Why files matter in AI work
+Until now, every program we wrote forgot everything the moment it stopped. The variables lived in memory (RAM), and memory is cleared when the program ends. Real AI work is different. A model learns from data that sits in files: a CSV of house prices, a folder of images, a JSON file of chat messages. After training, the model itself is saved to a file so that another program can load it later. Results, logs and reports are also written to files.
+
+So reading and writing files is not a side skill. It is the first step of almost every AI project. In this lesson we learn how Python talks to plain text files.
+
+A **file** is a named block of data stored on disk. A **text file** stores characters, such as letters, digits and punctuation. Examples are .txt, .csv, .json and .py files. A **binary file** stores raw bytes that are not meant to be read as text, such as .png images or saved model weights.
+
+### Opening a file
+Python gives us the built-in function open(). It takes a file name and a **mode**. The mode tells Python what we want to do with the file.
+
+```diagram Common file modes
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 55 32 Mode
+text 182 32 Meaning
+text 355 32 If the file does not exist
+text 537 32 If the file exists
+line 10 10 629 10
+text 55 66 "r"
+text 182 66 read text (the default)
+text 355 66 error: FileNotFoundError
+text 537 66 read from the start
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 55 100 "w"
+text 182 100 write text
+text 355 100 creates it
+text 537 100 erases it first, then writes
+line 10 78 629 78
+text 55 134 "a"
+text 182 134 append text
+text 355 134 creates it
+text 537 134 adds at the end
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 55 168 "x"
+text 182 168 create only
+text 355 168 creates it
+text 537 168 error: FileExistsError
+line 10 146 629 146
+text 55 202 "rb" / "wb"
+text 182 202 read / write bytes
+text 355 202 as "r" / "w"
+text 537 202 as "r" / "w"
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 100 10 100 214
+line 264 10 264 214
+line 445 10 445 214
+line 629 10 629 214
+```
+
+The safest way to open a file is with the with statement. We study with in depth in a later lesson. For now, remember this: with closes the file for you when the block ends, even if an error happens.
+
+### Writing a text file
+```
+with open("notes.txt", "w", encoding="utf-8") as f:
+    f.write("Line one\n")
+    f.write("Line two\n")
+    f.write("नमस्ते AI\n")
+
+print("done")
+#> done
+```
+Three things to notice:
+1. write() does not add a newline. You must put "\n" yourself.
+2. We passed encoding="utf-8". An **encoding** is the rule that turns characters into bytes. UTF-8 can store every language, including Hindi. On Windows the default encoding may be different, so always pass encoding="utf-8" for text files. This single habit prevents many strange errors.
+3. Mode "w" erases the old content. If notes.txt already had 100 lines, they are gone.
+
+### Reading a whole file
+```
+with open("notes.txt", "r", encoding="utf-8") as f:
+    text = f.read()
+
+print(repr(text))
+#> 'Line one\nLine two\nनमस्ते AI\n'
+print(len(text.splitlines()))
+#> 3
+```
+read() returns the full content as one string. repr() shows the hidden "\n" characters, which is useful when you debug.
+
+### Reading line by line
+For a big file (say a 2 GB log), reading everything at once can fill your memory. A file object is **iterable**: a for loop gives you one line at a time, and only that line is in memory.
+```
+with open("notes.txt", encoding="utf-8") as f:
+    for number, line in enumerate(f, start=1):
+        print(number, line.rstrip("\n"))
+#> 1 Line one
+#> 2 Line two
+#> 3 नमस्ते AI
+```
+Each line still ends with "\n", so we remove it with rstrip("\n"). If you forget, print() adds its own newline and you see blank lines between your output lines.
+
+Other reading methods:
+- f.readline() reads one line.
+- f.readlines() reads all lines into a list. It is fine for small files only.
+
+### Appending
+```
+with open("notes.txt", "a", encoding="utf-8") as f:
+    f.write("Line four\n")
+
+with open("notes.txt", encoding="utf-8") as f:
+    print(f.read().count("\n"))
+#> 4
+```
+Append mode is how training scripts add one line per epoch to a results file without losing earlier lines.
+
+### Writing many lines at once
+```
+scores = [0.71, 0.78, 0.83]
+with open("scores.txt", "w", encoding="utf-8") as f:
+    f.writelines(f"{s}\n" for s in scores)
+
+with open("scores.txt", encoding="utf-8") as f:
+    numbers = [float(line) for line in f]
+print(numbers)
+#> [0.71, 0.78, 0.83]
+```
+Everything you read from a text file is a string. To do maths, convert it: float(line) works even with the trailing "\n", because float() ignores surrounding whitespace.
+
+### Binary files
+```
+data = bytes([137, 80, 78, 71])
+with open("tiny.bin", "wb") as f:
+    f.write(data)
+
+with open("tiny.bin", "rb") as f:
+    print(f.read())
+#> b'\x89PNG'
+```
+In binary mode you write and read bytes objects, not strings, and you do not pass an encoding. Libraries such as PIL (images) and PyTorch (torch.save) open files in binary mode for you.
+
+### Common mistakes
+- Forgetting "\n" with write(), so everything lands on one line.
+- Opening with "w" when you meant "a", and losing data.
+- Leaving out encoding="utf-8", then getting UnicodeDecodeError on another computer.
+- Forgetting that numbers read from a file are strings: "5" + "3" gives "53", not 8.
+- Using a relative file name and running the script from a different folder. The file is then "not found". The next lesson fixes this with pathlib.
+
+### Where this is used in AI
+- Reading a text corpus (many documents) to train a language model.
+- Writing predictions, one per line, for a competition submission.
+- Saving a vocabulary list, one word per line, for a tokenizer.
+
+### Practice
+1. Write the numbers 1 to 10 into a file, one per line. Then read them back and print their sum. Hint: the sum is 55.
+2. Count how many lines in a file contain the word "error". Hint: loop over the file and use "error" in line.lower().
+3. Copy a text file to a new file, but make every line upper case. Hint: open two files in one with statement: with open(a) as src, open(b, "w") as dst.
+4. Explain in one sentence why reading line by line is better for a 5 GB file. Answer: only one line is kept in memory at a time.
+
+Q Which mode erases an existing file before writing? | "w" | "a" | "r" | "x" | Mode "w" truncates the file to zero length and then writes. | E
+Q What does f.read() return for a text file? | One string with the whole content | A list of lines | A list of bytes | The number of characters | read() returns the full content as a single str in text mode. | E
+Q Why should you pass encoding="utf-8" when opening text files? | The default encoding differs between systems and may not handle all characters | It makes the file smaller | It is required for binary files | It makes reading faster | UTF-8 handles every language and makes your code behave the same on every computer. | M
+Q A file has the line "42\n". What is float(line)? | 42.0 | An error because of the newline | "42" | 42 | float() ignores leading and trailing whitespace, including newlines. | M
+Q What happens when you open a missing file with mode "x"? | The file is created | FileExistsError is raised | FileNotFoundError is raised | Nothing happens | Mode "x" creates a new file and fails only if the file already exists. | H
+## Working with paths using pathlib
+### The problem with plain strings
+A **path** is the address of a file or folder, such as data/train.csv. Windows writes paths with backslashes (data\train.csv) and Linux and macOS use forward slashes. If you build paths by gluing strings together, your code breaks on another system, and you make silly mistakes like a missing slash.
+
+Python's standard library has a module named pathlib. Its Path class represents a path as an object with useful methods. Modern Python code, and most AI codebases, use pathlib.
+
+### Creating paths
+```
+from pathlib import Path
+
+data_dir = Path("data")
+train_file = data_dir / "train.csv"
+print(train_file)
+#> data/train.csv     (on Windows: data\train.csv)
+print(train_file.name, train_file.stem, train_file.suffix)
+#> train.csv train .csv
+print(train_file.parent)
+#> data
+```
+The / operator joins parts of a path. It is not division here. Path chooses the correct separator for your system.
+
+- name is the last part, with extension.
+- stem is the name without the extension.
+- suffix is the extension, including the dot.
+- parent is the folder that contains it.
+
+### Absolute and relative paths
+A **relative path** like data/train.csv is measured from the **current working directory**, which is the folder your terminal was in when you started Python. An **absolute path** starts from the root of the disk, such as /home/asha/project/data/train.csv.
+```
+from pathlib import Path
+
+print(Path.cwd())                 # the current working directory
+print(Path("data").resolve())     # the absolute form of a relative path
+print(Path.home())                # your home folder
+```
+A very useful pattern is to find files relative to the script itself, not relative to wherever the user ran it:
+```
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DATA = HERE / "data" / "train.csv"
+```
+__file__ is a special variable that holds the path of the current .py file. (It does not exist in a Jupyter notebook; there you use Path.cwd().)
+
+### Checking and creating
+```
+from pathlib import Path
+
+out = Path("outputs") / "run1"
+print(out.exists())
+#> False
+out.mkdir(parents=True, exist_ok=True)
+print(out.exists(), out.is_dir(), out.is_file())
+#> True True False
+```
+mkdir(parents=True) also creates missing parent folders. exist_ok=True means "do not complain if it is already there". Together they make the line safe to run many times. Training scripts call this at the start to create a folder for checkpoints.
+
+### Reading and writing in one line
+```
+from pathlib import Path
+
+p = Path("outputs/run1/config.txt")
+p.write_text("lr=0.01\nepochs=5\n", encoding="utf-8")
+print(p.read_text(encoding="utf-8").splitlines())
+#> ['lr=0.01', 'epochs=5']
+```
+read_text() and write_text() open and close the file for you. Use them for small files. For big files or line-by-line work, use p.open() inside a with statement.
+
+### Listing files
+```
+from pathlib import Path
+
+folder = Path("images")
+folder.mkdir(exist_ok=True)
+for name in ["cat1.jpg", "cat2.jpg", "notes.txt"]:
+    (folder / name).write_text("x")
+
+print(sorted(p.name for p in folder.iterdir()))
+#> ['cat1.jpg', 'cat2.jpg', 'notes.txt']
+print(sorted(p.name for p in folder.glob("*.jpg")))
+#> ['cat1.jpg', 'cat2.jpg']
+print(len(list(Path(".").rglob("*.txt"))) >= 1)
+#> True
+```
+- iterdir() gives every item in a folder.
+- glob("*.jpg") gives items whose names match a **pattern**. The star means "any characters".
+- rglob() searches inside all subfolders too (recursive glob).
+
+We wrap results in sorted() because the order from the file system is not guaranteed. This matters in AI: if your image list comes in a random order, your train and test split can change between runs.
+
+### Renaming, deleting and changing extensions
+```
+from pathlib import Path
+
+p = Path("images/notes.txt")
+new = p.with_suffix(".md")
+p.rename(new)
+print(new.exists())
+#> True
+new.unlink()          # delete the file
+print(new.exists())
+#> False
+```
+with_suffix() returns a new path with a different extension. It does not touch the disk. rename() and unlink() do change the disk, so be careful with them.
+
+```diagram A typical data-loading path in a project
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Path(__file__).parent
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 / "data"
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 glob("*.csv")
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 sorted()
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 open each file
+```
+
+### Common mistakes
+- Writing Path("data" / "x.csv"). The left side must already be a Path: Path("data") / "x.csv".
+- Expecting glob() results to be sorted.
+- Using a relative path and running the script from another folder.
+- Calling unlink() on the wrong path. Print the path first when deleting.
+
+### Where this is used in AI
+- Image classification datasets are folders like data/cats/*.jpg and data/dogs/*.jpg. You collect files with glob and use the parent folder name as the label: p.parent.name.
+- Experiment tracking: each run saves to outputs/run_<number>/.
+
+### Practice
+1. Create the folder structure data/raw and data/clean in one call each. Hint: mkdir(parents=True, exist_ok=True).
+2. Given Path("dataset/dogs/d001.jpg"), print the label "dogs". Answer: p.parent.name.
+3. List all .py files in your project, including subfolders, and print how many there are. Hint: rglob("*.py").
+4. Change "report.txt" to "report.csv" using a Path method. Answer: Path("report.txt").with_suffix(".csv").
+
+Q What does Path("data") / "train.csv" do? | Joins the two parts into one path | Divides two numbers | Raises a TypeError | Opens the file | The / operator is overloaded by Path to join path parts. | E
+Q For Path("model.final.pt"), what is the suffix? | .pt | .final.pt | model | pt | suffix is the last extension with its dot. | M
+Q Why wrap glob() results in sorted()? | The file system does not guarantee any order | glob returns a set | sorted removes duplicates | glob is slow without it | Order from the file system can differ between machines, which can change data splits. | M
+Q What does mkdir(parents=True, exist_ok=True) do if the folder already exists? | Nothing, and no error | Raises FileExistsError | Deletes and recreates it | Creates a copy | exist_ok=True suppresses the error when the folder is already present. | E
+Q What is a relative path measured from? | The current working directory | The location of Python | The home folder always | The root of the disk | Relative paths are resolved from the folder where the program was started. | M
+## CSV and JSON files
+### Two formats you will meet every day
+Most AI data you download is in one of two text formats.
+
+A **CSV** (comma-separated values) file stores a table. Each line is a row and commas separate the columns. The first line usually holds the column names, called the **header**. Spreadsheets and databases export to CSV.
+
+A **JSON** (JavaScript Object Notation) file stores nested data: objects with keys and values, lists, numbers, strings, true, false and null. Web APIs, configuration files and LLM chat datasets use JSON.
+
+```diagram CSV versus JSON
+size 232
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 66 32 Point
+text 222 32 CSV
+text 475 32 JSON
+line 10 10 628 10
+text 66 77 Shape
+text 222 66 flat table of rows and
+text 222 87 columns
+text 475 77 nested objects and lists
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,133 L10,133 Z
+text 66 121 Types
+text 222 121 everything is text
+text 475 121 numbers, strings, booleans, null, lists, objects
+line 10 99 628 99
+text 66 155 Python module
+text 222 155 csv
+text 475 155 json
+line 10 133 628 133
+curve cream fill M10,167 L628,167 L628,222 L10,222 Z
+text 66 200 Best for
+text 222 200 tabular datasets
+text 475 189 configs, API responses, records with nested
+text 475 210 fields
+line 10 167 628 167
+line 10 222 628 222
+line 10 10 10 222
+line 122 10 122 222
+line 321 10 321 222
+line 628 10 628 222
+```
+
+Later in this course you will use pandas, which reads CSV in one line. But you should first understand the standard library modules, because they need no installation and show what is really inside the file.
+
+### Writing a CSV file
+```
+import csv
+
+rows = [
+    ["name", "age", "city"],
+    ["Asha", 23, "Jaipur"],
+    ["Ravi", 31, "Pune, MH"],
+]
+with open("people.csv", "w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerows(rows)
+
+print(open("people.csv", encoding="utf-8").read())
+#> name,age,city
+#> Asha,23,Jaipur
+#> Ravi,31,"Pune, MH"
+```
+Look at the last line. The value "Pune, MH" contains a comma, so the csv module wrapped it in quotes. This is why you should never build CSV lines by hand with ",".join(): a comma inside a value would break the columns.
+
+Always pass newline="" when you open a file for the csv module. Without it, on Windows you get an empty line after every row. The csv module handles line endings itself.
+
+### Reading a CSV file
+```
+import csv
+
+with open("people.csv", newline="", encoding="utf-8") as f:
+    reader = csv.reader(f)
+    header = next(reader)
+    for row in reader:
+        print(row)
+#> ['Asha', '23', 'Jaipur']
+#> ['Ravi', '31', 'Pune, MH']
+print(header)
+#> ['name', 'age', 'city']
+```
+next(reader) takes the first row, which is the header. Notice that age is now the string '23'. CSV has no types; you must convert.
+
+### DictReader and DictWriter
+Using column positions like row[1] is easy to get wrong. DictReader gives each row as a dictionary keyed by the header.
+```
+import csv
+
+with open("people.csv", newline="", encoding="utf-8") as f:
+    people = list(csv.DictReader(f))
+
+print(people[0])
+#> {'name': 'Asha', 'age': '23', 'city': 'Jaipur'}
+ages = [int(p["age"]) for p in people]
+print(sum(ages) / len(ages))
+#> 27.0
+```
+And DictWriter writes dictionaries:
+```
+import csv
+
+results = [{"epoch": 1, "loss": 0.92}, {"epoch": 2, "loss": 0.61}]
+with open("history.csv", "w", newline="", encoding="utf-8") as f:
+    w = csv.DictWriter(f, fieldnames=["epoch", "loss"])
+    w.writeheader()
+    w.writerows(results)
+
+print(open("history.csv", encoding="utf-8").read().splitlines())
+#> ['epoch,loss', '1,0.92', '2,0.61']
+```
+
+### JSON in Python
+The json module converts between Python objects and JSON text. The mapping is simple:
+
+```diagram Python and JSON types
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 166 32 Python
+text 475 32 JSON
+line 10 10 629 10
+text 166 66 dict
+text 475 66 object {}
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 166 100 list, tuple
+text 475 100 array []
+line 10 78 629 78
+text 166 134 str
+text 475 134 string
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 166 168 int, float
+text 475 168 number
+line 10 146 629 146
+text 166 202 True / False
+text 475 202 true / false
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 166 236 None
+text 475 236 null
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 321 10 321 248
+line 629 10 629 248
+```
+
+Four functions, two pairs:
+- json.dumps(obj) turns an object into a JSON string. json.loads(text) turns a string back into an object. (The s stands for string.)
+- json.dump(obj, f) writes to a file. json.load(f) reads from a file.
+
+```
+import json
+
+config = {"model": "tiny-net", "lr": 0.001, "layers": [64, 32], "use_gpu": False, "seed": None}
+text = json.dumps(config)
+print(text)
+#> {"model": "tiny-net", "lr": 0.001, "layers": [64, 32], "use_gpu": false, "seed": null}
+back = json.loads(text)
+print(back == config)
+#> True
+```
+Note how False became false and None became null.
+
+### Saving and loading a JSON file
+```
+import json
+from pathlib import Path
+
+config = {"model": "tiny-net", "lr": 0.001, "layers": [64, 32]}
+path = Path("config.json")
+with path.open("w", encoding="utf-8") as f:
+    json.dump(config, f, indent=2)
+
+print(path.read_text(encoding="utf-8"))
+#> {
+#>   "model": "tiny-net",
+#>   "lr": 0.001,
+#>   "layers": [
+#>     64,
+#>     32
+#>   ]
+#> }
+with path.open(encoding="utf-8") as f:
+    loaded = json.load(f)
+print(loaded["layers"][0])
+#> 64
+```
+indent=2 makes the file easy for humans to read. Without it, everything is on one line.
+
+For Hindi or other non-English text, add ensure_ascii=False, or the file will contain codes like \u0928 instead of the letters:
+```
+import json
+print(json.dumps({"word": "नमस्ते"}))
+#> {"word": "\u0928\u092e\u0938\u094d\u0924\u0947"}
+print(json.dumps({"word": "नमस्ते"}, ensure_ascii=False))
+#> {"word": "नमस्ते"}
+```
+
+### JSON Lines
+Large AI datasets often use **JSON Lines** (.jsonl): one complete JSON object per line. You can read it line by line without loading the whole file, and you can append new records easily. Many fine-tuning datasets for LLMs are stored this way.
+```
+import json
+
+records = [{"prompt": "2+2?", "answer": "4"}, {"prompt": "Capital of India?", "answer": "New Delhi"}]
+with open("train.jsonl", "w", encoding="utf-8") as f:
+    for r in records:
+        f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+with open("train.jsonl", encoding="utf-8") as f:
+    data = [json.loads(line) for line in f if line.strip()]
+print(len(data), data[1]["answer"])
+#> 2 New Delhi
+```
+
+### What JSON cannot store
+```
+import json
+json.dumps({"tags": {"a", "b"}})
+#> TypeError: Object of type set is not JSON serializable
+```
+Sets, dates, NumPy arrays and your own class objects are not JSON types. Convert them first: list(my_set), my_date.isoformat(), array.tolist(). Also note that JSON keys are always strings: json.loads(json.dumps({1: "a"})) gives {'1': 'a'}.
+
+### Common mistakes
+- Mixing up load and loads. load reads from a file object; loads reads from a string.
+- Forgetting newline="" with csv, giving blank rows on Windows.
+- Forgetting that csv values are strings and doing "23" > "100", which is True because strings compare letter by letter.
+- Writing a NumPy number or array directly to JSON. Use float(x) or arr.tolist().
+
+### Where this is used in AI
+- CSV: Kaggle-style tabular datasets, saving training history for plotting.
+- JSON: model and training configs, API requests to LLM services, labels for object detection (bounding boxes).
+- JSON Lines: instruction datasets and chat logs for fine-tuning.
+
+### Practice
+1. Write a CSV of 5 students with columns name and marks, then read it and print the topper. Hint: max(rows, key=lambda r: int(r["marks"])).
+2. Save a dictionary of hyperparameters to params.json with indent=4, then load it and print one key.
+3. Convert a list of three dictionaries to a .jsonl file and count its lines.
+4. What does json.loads("[1, 2, null]") return? Answer: [1, 2, None].
+5. Store the set {3, 1, 2} in JSON. Hint: sorted(my_set) gives [1, 2, 3].
+
+Q Which function reads JSON from a string? | json.loads | json.load | json.dump | json.read | The s in loads means string; load reads from a file object. | E
+Q What does Python None become in JSON? | null | None | "None" | 0 | JSON uses null for a missing value. | E
+Q Why does the csv module put "Pune, MH" in quotes? | The value contains a comma, the column separator | All strings are quoted | It has a space | City names are always quoted | Quoting keeps a comma inside a value from being read as a new column. | M
+Q What is json.loads(json.dumps({1: "a"}))? | {'1': 'a'} | {1: 'a'} | An error | ['1', 'a'] | JSON object keys are always strings, so the int key comes back as a string. | H
+Q Why is JSON Lines popular for big datasets? | Each line is one record, so you can stream and append | It is a binary format | It compresses data | It needs no json module | One object per line allows reading and appending one record at a time. | M
+Q What does csv.DictReader give for each row? | A dictionary keyed by the header names | A list of floats | A tuple | A JSON string | DictReader uses the first row as keys for every later row. | E
+## Context managers and the with statement
+### What problem does with solve?
+When you open a file, the operating system gives your program a **file handle**, a limited resource. If you never close it, data you wrote may not be saved to disk yet (it waits in a buffer), and if you open thousands of files you can run out of handles.
+
+The old way was:
+```
+f = open("log.txt", "w", encoding="utf-8")
+f.write("start\n")
+f.close()
+```
+But if an error happens between open and close, close() never runs. The with statement guarantees the cleanup.
+```
+with open("log.txt", "w", encoding="utf-8") as f:
+    f.write("start\n")
+print(f.closed)
+#> True
+```
+
+### What is a context manager?
+A **context manager** is any object that knows how to set something up and tear it down. It has two special methods:
+- __enter__() runs at the start of the with block. Whatever it returns is bound to the name after as.
+- __exit__() runs when the block ends, normally or because of an error.
+
+```diagram How a with block runs
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 call __enter__
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 48 run the block
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 48 error or not
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 call __exit__
+text 564 59 (always)
+line 468 43 496 43 thick arrow
+```
+
+Files are context managers. So are locks, database connections, and in PyTorch, torch.no_grad(), which turns off gradient tracking inside the block.
+
+### Writing your own with a class
+```
+import time
+
+class Timer:
+    def __enter__(self):
+        self.start = time.perf_counter()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.seconds = time.perf_counter() - self.start
+        print(f"took {self.seconds:.3f} s")
+        return False        # do not hide errors
+
+with Timer() as t:
+    total = sum(range(1_000_000))
+#> took 0.0xx s   (the exact time depends on your computer)
+print(total)
+#> 499999500000
+```
+__exit__ receives three values about any error: its type, the error object and the traceback. If there was no error, all three are None. If __exit__ returns True, the error is swallowed. That is almost never what you want, so return False (or None).
+
+### Writing one with contextlib
+The contextlib module offers a shortcut: a generator function with the @contextmanager decorator. The code before yield is the setup, the code after it is the cleanup.
+```
+from contextlib import contextmanager
+import os
+
+@contextmanager
+def working_dir(path):
+    old = os.getcwd()
+    os.chdir(path)
+    try:
+        yield path
+    finally:
+        os.chdir(old)
+
+os.makedirs("tmp_area", exist_ok=True)
+before = os.getcwd()
+with working_dir("tmp_area"):
+    print(os.path.basename(os.getcwd()))
+#> tmp_area
+print(os.getcwd() == before)
+#> True
+```
+The try/finally around yield is important. It makes sure we go back to the old folder even if the block raises an error. You will understand try/finally fully in the next lesson.
+
+### Several managers at once
+```
+with open("people.csv", encoding="utf-8") as src, open("copy.csv", "w", encoding="utf-8") as dst:
+    for line in src:
+        dst.write(line)
+```
+
+### suppress: ignore one expected error
+```
+from contextlib import suppress
+from pathlib import Path
+
+with suppress(FileNotFoundError):
+    Path("maybe_missing.tmp").unlink()
+print("still running")
+#> still running
+```
+suppress is a clean way to say "if this one kind of error happens here, ignore it". Use it only for errors you truly expect. (For this exact case, Path.unlink(missing_ok=True) also works.)
+
+### Common mistakes
+- Using the file after the with block ends: ValueError: I/O operation on closed file.
+- Returning True from __exit__ by accident and hiding real bugs.
+- Forgetting try/finally around yield in a @contextmanager function, so cleanup is skipped on errors.
+
+### Where this is used in AI
+- with torch.no_grad(): during evaluation, to save memory.
+- Timing a training step with a Timer manager.
+- Opening a database or a remote connection and making sure it closes.
+
+### Practice
+1. Write a context manager class Announce that prints "enter" and "exit". Test it with a block that prints "inside". Output: enter, inside, exit.
+2. Change Timer so it stores times in a list, then time three different loops.
+3. Write a @contextmanager called temp_file that creates a file, yields its path, and deletes it afterwards.
+4. What does f.closed print right after a with block? Answer: True.
+
+Q Which method runs at the end of a with block? | __exit__ | __enter__ | __close__ | __del__ | __exit__ always runs when the block finishes, with or without an error. | E
+Q What happens if __exit__ returns True after an error? | The error is suppressed | The error is raised twice | The program stops | The block runs again | A true return value tells Python the error was handled. | H
+Q In a @contextmanager function, what marks the point where the with block runs? | yield | return | pass | await | Code before yield is setup and code after it is cleanup. | M
+Q What does torch.no_grad() used as with block do? | Turns off gradient tracking inside the block | Deletes the model | Trains faster by skipping data | Closes the GPU | It is a context manager that disables autograd while the block runs. | M
+Q What error do you get when writing to a file after its with block? | ValueError about a closed file | FileNotFoundError | KeyError | No error | The file is closed at the end of the block, so further I/O fails. | M
+## Exceptions: try, except, else and finally
+### What is an exception?
+An **exception** is Python's way of saying "something went wrong and I cannot continue this line". When it happens, Python stops the current code and looks for someone to handle the problem. If no one handles it, the program crashes and prints a **traceback**: the chain of function calls that led to the error, with the error type and message at the bottom.
+
+```
+numbers = [10, 20, 30]
+print(numbers[5])
+#> Traceback (most recent call last):
+#>   File "demo.py", line 2, in <module>
+#>     print(numbers[5])
+#> IndexError: list index out of range
+```
+Read a traceback from the bottom up. The last line tells you what went wrong (IndexError) and why (list index out of range). The lines above tell you where.
+
+### Exceptions you will see often
+```diagram Common built-in exceptions
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 140 32 Exception
+text 384 32 Typical cause
+text 563 32 Example
+line 10 10 629 10
+text 140 66 ValueError
+text 384 66 right type, bad value
+text 563 66 int("abc")
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 140 100 TypeError
+text 384 100 wrong type for an operation
+text 563 100 "5" + 3
+line 10 78 629 78
+text 140 134 KeyError
+text 384 134 missing dictionary key
+text 563 134 d["missing"]
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 140 168 IndexError
+text 384 168 list index too large
+text 563 168 [1, 2][5]
+line 10 146 629 146
+text 140 202 FileNotFoundError
+text 384 202 file does not exist
+text 563 202 open("nope.txt")
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 140 236 ZeroDivisionError
+text 384 236 division by zero
+text 563 236 1 / 0
+line 10 214 629 214
+text 140 270 AttributeError
+text 384 270 object has no such attribute
+text 563 270 None.shape
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 140 304 ImportError / ModuleNotFoundError
+text 384 304 module missing or not installed
+text 563 304 import torchh
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 270 10 270 316
+line 497 10 497 316
+line 629 10 629 316
+```
+In AI code, AttributeError: 'NoneType' object has no attribute ... is very common. It usually means a function returned None (for example, it forgot a return statement) and you used the result as if it were real data.
+
+### Catching an exception with try and except
+```
+text = "12a"
+try:
+    value = int(text)
+    print("parsed", value)
+except ValueError:
+    print("not a number:", text)
+#> not a number: 12a
+```
+The code in try runs. If a ValueError happens, Python jumps to the except block. The line print("parsed", value) is skipped. If no error happens, the except block is skipped.
+
+### Catch specific exceptions
+You can see the error object with as:
+```
+def safe_ratio(a, b):
+    try:
+        return a / b
+    except ZeroDivisionError as e:
+        print("problem:", e)
+        return float("nan")
+
+print(safe_ratio(6, 3))
+#> 2.0
+print(safe_ratio(1, 0))
+#> problem: division by zero
+#> nan
+```
+NaN means "not a number". It is a special float that AI libraries use for missing or broken values.
+
+You can handle several kinds in different ways:
+```
+def read_age(record):
+    try:
+        return int(record["age"])
+    except KeyError:
+        return None          # the field is missing
+    except (ValueError, TypeError):
+        return -1            # present but not a valid number
+
+print(read_age({"age": "30"}), read_age({}), read_age({"age": "thirty"}), read_age({"age": None}))
+#> 30 None -1 -1
+```
+A tuple after except catches any of the listed types. Python checks the except clauses from top to bottom and uses the first one that matches.
+
+### Why a bare except is dangerous
+```
+try:
+    result = compute()
+except:
+    pass
+```
+This catches everything, even a NameError from a typo (compute is not defined here) and even Ctrl+C (KeyboardInterrupt). Your bug becomes invisible. The program keeps running with wrong data, which in AI means a model silently trained on garbage. Always name the exception you expect. If you truly need a broad catch, use except Exception as e and at least log the error.
+
+### else and finally
+The full form has four parts:
+```diagram The four parts of a try statement
+size 107
+curve pale fill M10,10 L139,10 L139,97 L10,97 Z
+curve M10,10 L139,10 L139,97 L10,97 Z
+text 75 59 try: risky code
+curve cream fill M173,10 L302,10 L302,97 L173,97 Z
+curve M173,10 L302,10 L302,97 L173,97 Z
+text 238 38 except: runs only
+text 238 59 on a matching
+text 238 80 error
+line 142 53.5 170 53.5 thick arrow
+curve mint fill M336,10 L465,10 L465,97 L336,97 Z
+curve M336,10 L465,10 L465,97 L336,97 Z
+text 401 48 else: runs only if
+text 401 69 no error
+line 305 53.5 333 53.5 thick arrow
+curve pink fill M499,10 L628,10 L628,97 L499,97 Z
+curve M499,10 L628,10 L628,97 L499,97 Z
+text 564 48 finally: runs
+text 564 69 always
+line 468 53.5 496 53.5 thick arrow
+```
+```
+from pathlib import Path
+
+def load_lines(path):
+    try:
+        f = open(path, encoding="utf-8")
+    except FileNotFoundError:
+        print("missing:", path)
+        return []
+    else:
+        with f:
+            lines = f.read().splitlines()
+        print("loaded", len(lines), "lines")
+        return lines
+    finally:
+        print("finished trying", path)
+
+Path("a.txt").write_text("x\ny\n", encoding="utf-8")
+load_lines("a.txt")
+#> loaded 2 lines
+#> finished trying a.txt
+load_lines("b.txt")
+#> missing: b.txt
+#> finished trying b.txt
+```
+- else holds the code that should run only when try succeeded. Why not put it inside try? Because then an error in that code would also be caught by the except clause, and you might hide a different bug. Keep try small: only the line that can fail.
+- finally runs no matter what: success, error, or even a return statement. It is used for cleanup, such as closing connections or deleting temporary files.
+
+### Exceptions travel up the call stack
+If a function does not handle an error, the error moves to the function that called it, and so on. You can catch it at the level where you know what to do.
+```
+def parse(row):
+    return float(row)
+
+def parse_all(rows):
+    good = []
+    for r in rows:
+        try:
+            good.append(parse(r))
+        except ValueError:
+            print("skipping bad row:", repr(r))
+    return good
+
+print(parse_all(["1.5", "oops", "2.5", ""]))
+#> skipping bad row: 'oops'
+#> skipping bad row: ''
+#> [1.5, 2.5]
+```
+This is a real data-cleaning pattern. Raw data always has bad rows. We skip them, report them, and continue.
+
+### EAFP versus LBYL
+Python programmers often say "it is Easier to Ask Forgiveness than Permission" (EAFP). Instead of checking first (Look Before You Leap, LBYL):
+```
+d = {"lr": 0.1}
+if "epochs" in d:          # LBYL
+    epochs = d["epochs"]
+else:
+    epochs = 10
+
+try:                       # EAFP
+    epochs = d["epochs"]
+except KeyError:
+    epochs = 10
+print(epochs)
+#> 10
+```
+Both work. For this simple case d.get("epochs", 10) is best. EAFP shines when a check would be complicated or could become outdated, such as checking that a file exists and then opening it (the file could be deleted in between).
+
+### Common mistakes
+- Bare except: hides every bug.
+- A huge try block around many lines, so you do not know which line failed.
+- Catching an exception and doing nothing (pass) with no log.
+- Thinking finally runs only on errors. It runs always.
+
+### Where this is used in AI
+- Skipping corrupt images in a dataset loader instead of crashing a 10-hour job.
+- Retrying a network call to an API that sometimes fails.
+- Saving a checkpoint in finally, so progress is kept even if training is stopped.
+
+### Practice
+1. Write ask_int(text) that returns int(text) or 0 if the text is not a number. Test with "7" and "seven".
+2. Given a list of dictionaries, sum the "price" fields and skip records where the price is missing or not a number.
+3. Show with print statements that finally runs even when the try block has a return.
+4. Why is it better to put code in else than at the end of try? Answer: an error in that code would otherwise be caught by an except meant for something else.
+
+Q Which block runs only when the try block raised no exception? | else | finally | except | always none | else runs after try succeeds and before finally. | E
+Q Which block runs whether an exception happened or not? | finally | else | except | try | finally is for cleanup and always runs. | E
+Q What is the main danger of a bare except? | It hides every error, including typos and Ctrl+C | It is slower | It is a syntax error | It only catches ValueError | A bare except catches all exceptions, so real bugs disappear silently. | M
+Q int("abc") raises which exception? | ValueError | TypeError | KeyError | SyntaxError | The type (str) is fine but the value cannot be converted. | E
+Q AttributeError: 'NoneType' object has no attribute 'shape' usually means what? | A function returned None and you used it as data | NumPy is not installed | The array is empty | The shape is negative | Something produced None, often a function missing a return. | M
+Q How should a traceback be read? | From the bottom line up | From the top only | Only the middle lines | It cannot be read | The last line gives the error type and message; lines above show where. | M
+## Raising errors and custom exceptions
+### Why raise your own errors?
+So far, Python raised errors for us. But often our code is the one that knows something is wrong. Suppose a function expects a learning rate between 0 and 1 and someone passes 50. Python will not complain; it will happily train a broken model. It is much better to stop early with a clear message. This is called **failing fast**.
+
+### The raise statement
+```
+def set_learning_rate(lr):
+    if not 0 < lr < 1:
+        raise ValueError(f"learning rate must be between 0 and 1, got {lr}")
+    return lr
+
+print(set_learning_rate(0.01))
+#> 0.01
+set_learning_rate(50)
+#> ValueError: learning rate must be between 0 and 1, got 50
+```
+Choose the exception type that fits:
+- ValueError: the value is wrong.
+- TypeError: the type is wrong.
+- FileNotFoundError, KeyError and others when they match the situation.
+
+Always write a message that says what was expected and what was received. "bad input" helps nobody; "expected 3 colour channels, got 4" saves an hour.
+
+### Checking types
+```
+def mean(values):
+    if not isinstance(values, (list, tuple)):
+        raise TypeError(f"values must be a list or tuple, not {type(values).__name__}")
+    if len(values) == 0:
+        raise ValueError("cannot take the mean of an empty list")
+    return sum(values) / len(values)
+
+print(mean([2, 4, 6]))
+#> 4.0
+try:
+    mean("246")
+except TypeError as e:
+    print(e)
+#> values must be a list or tuple, not str
+```
+
+### Re-raising
+Sometimes you want to do something (like logging) and then let the error continue. A plain raise inside except re-raises the same error.
+```
+def load(path):
+    try:
+        return open(path, encoding="utf-8").read()
+    except FileNotFoundError:
+        print("could not find", path)
+        raise
+
+try:
+    load("ghost.txt")
+except FileNotFoundError:
+    print("caller handled it")
+#> could not find ghost.txt
+#> caller handled it
+```
+
+### Chaining with raise from
+When you turn a low-level error into a clearer high-level one, use raise ... from ... so the original cause is kept in the traceback.
+```
+import json
+
+def read_config(text):
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError("config file is not valid JSON") from e
+
+try:
+    read_config("{lr: 0.1}")
+except ValueError as e:
+    print(e)
+    print("cause:", type(e.__cause__).__name__)
+#> config file is not valid JSON
+#> cause: JSONDecodeError
+```
+The JSON was invalid because the key lr has no quotes. JSON keys must be in double quotes.
+
+### Custom exception classes
+For bigger projects, you define your own exception types. A custom exception is a class that **inherits** from Exception. (Inheritance is covered fully in the OOP module; for now, read class X(Exception) as "X is a kind of Exception".)
+```
+class DataError(Exception):
+    """Base class for all data problems in this project."""
+
+class MissingColumnError(DataError):
+    def __init__(self, column):
+        super().__init__(f"required column is missing: {column}")
+        self.column = column
+
+def check_columns(header, required):
+    for col in required:
+        if col not in header:
+            raise MissingColumnError(col)
+
+try:
+    check_columns(["age", "city"], ["age", "salary"])
+except DataError as e:
+    print(type(e).__name__, "-", e, "-", e.column)
+#> MissingColumnError - required column is missing: salary - salary
+```
+Because MissingColumnError inherits from DataError, except DataError catches it too. This lets callers choose: catch one exact problem, or every data problem at once.
+
+```diagram Exception classes form a family tree. Catching a parent also catches its children.
+size 230
+curve sky fill M250,15 L390,15 L390,55 L250,55 Z
+text 320 40 Exception
+curve cream fill M70,95 L230,95 L230,135 L70,135 Z
+text 150 120 ValueError
+curve mint fill M410,95 L570,95 L570,135 L410,135 Z
+text 490 120 DataError (ours)
+curve pink fill M410,175 L620,175 L620,215 L410,215 Z
+text 515 200 MissingColumnError
+line 300 55 170 95 arrow
+line 340 55 470 95 arrow
+line 490 135 505 175 arrow
+text 150 165 muted built-in
+text 300 200 muted catch DataError here
+```
+
+### assert: a check for programmers
+```
+def normalise(values):
+    total = sum(values)
+    result = [v / total for v in values]
+    assert abs(sum(result) - 1) < 1e-9, "probabilities must sum to 1"
+    return result
+
+print(normalise([1, 1, 2]))
+#> [0.25, 0.25, 0.5]
+```
+assert condition, message raises AssertionError if the condition is false. Use it for internal sanity checks that "should never fail". Do not use it to validate user input, because Python can be run with the -O flag, which removes all assert statements.
+
+### Common mistakes
+- raise ValueError without a message.
+- Using assert to check user input.
+- Catching your own exception too early and hiding it.
+- Inheriting a custom exception from BaseException instead of Exception. BaseException also covers KeyboardInterrupt and SystemExit, which normal code should not catch.
+
+### Where this is used in AI
+- Libraries like PyTorch raise RuntimeError with a message when tensor shapes do not match. Reading these messages is a daily skill.
+- Data validation at the start of a pipeline: check columns, types and ranges, and raise clear errors before training begins.
+- Checking that the model output has the expected shape with assert during development.
+
+### Practice
+1. Write check_image(width, height) that raises ValueError if either value is not positive.
+2. Create ConfigError and use it when a required key is missing from a config dictionary.
+3. Convert a KeyError into a ConfigError with raise ... from ... and print __cause__.
+4. Why should validation of user input not rely on assert? Answer: assert statements are removed when Python runs with -O.
+
+Q What does a plain raise do inside an except block? | Re-raises the current exception | Raises a new empty exception | Ends the program quietly | Nothing | raise with no argument re-raises the exception being handled. | M
+Q A custom exception should usually inherit from which class? | Exception | BaseException | object only | Error | Exception is the base for normal errors; BaseException also covers exits and Ctrl+C. | M
+Q What is the benefit of raise NewError() from e? | It keeps the original error as the cause | It hides the original error | It makes the error faster | It is required syntax | Chaining records the low-level cause in __cause__ and in the traceback. | H
+Q If MissingColumnError inherits from DataError, does except DataError catch it? | Yes | No | Only with a tuple | Only in Python 2 | An except clause catches the named class and all its subclasses. | M
+Q Why is assert not suitable for checking user input? | It can be disabled with the -O flag | It is too slow | It cannot take a message | It only works in functions | Running Python with -O strips assert statements. | H
+## Logging: recording what your program does
+### Why not just print?
+print() is fine for small scripts. But a training job may run for hours on a server with nobody watching. You need a record of what happened, with times, saved to a file, and you want to control how much detail you see. The standard library module logging does all of this.
+
+A **log** is a list of messages that a program writes about its own work. Each message has a **level** that says how important it is.
+
+```diagram Logging levels from least to most serious
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 81 32 Level
+text 218 32 Number
+text 456 32 Use it for
+line 10 10 629 10
+text 81 66 DEBUG
+text 218 66 10
+text 456 66 detailed values while finding a bug
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 81 100 INFO
+text 218 100 20
+text 456 100 normal progress: "epoch 3 done"
+line 10 78 629 78
+text 81 134 WARNING
+text 218 134 30
+text 456 134 something odd but the program continues
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 81 168 ERROR
+text 218 168 40
+text 456 168 an operation failed
+line 10 146 629 146
+text 81 202 CRITICAL
+text 218 202 50
+text 456 202 the program cannot continue
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 152 10 152 214
+line 283 10 283 214
+line 629 10 629 214
+```
+You set a minimum level. Messages below it are ignored. The default minimum is WARNING, which is why logging.info() seems to print nothing until you configure logging.
+
+### The quickest setup
+```
+import logging
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logging.debug("not shown, below INFO")
+logging.info("training started")
+logging.warning("only 50 samples found")
+#> 2026-01-15 10:30:01,123 INFO training started
+#> 2026-01-15 10:30:01,124 WARNING only 50 samples found
+```
+(Your date and time will be different.) basicConfig sets up the root logger once, at the start of the program. Calling it a second time does nothing unless you pass force=True.
+
+Format codes you will use:
+- %(asctime)s the time
+- %(levelname)s the level name
+- %(name)s the logger name
+- %(message)s your message
+
+### Logging to a file
+```
+import logging
+
+logging.basicConfig(
+    filename="train.log",
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+    encoding="utf-8",
+    force=True,
+)
+for epoch in range(1, 4):
+    loss = 1 / epoch
+    logging.info("epoch %d loss %.3f", epoch, loss)
+
+print(open("train.log", encoding="utf-8").read().count("epoch"))
+#> 3
+```
+Notice "epoch %d loss %.3f", epoch, loss. We pass the values as separate arguments instead of using an f-string. The logging module only builds the final text if the message will actually be shown, which saves time for DEBUG messages that are switched off. Both styles work, but this one is the recommended habit.
+
+### Named loggers
+In a real project, each file gets its own logger:
+```
+import logging
+
+logger = logging.getLogger(__name__)
+```
+__name__ is the module's name (we meet it again in the next lesson). The log then shows which part of the project wrote each line. Libraries you install use named loggers too, and you can quieten a noisy library:
+```
+import logging
+logging.getLogger("urllib3").setLevel(logging.WARNING)
+```
+
+### Handlers: screen and file together
+A **handler** decides where messages go. You can attach several.
+```
+import logging
+import sys
+
+logger = logging.getLogger("trainer")
+logger.setLevel(logging.DEBUG)
+
+screen = logging.StreamHandler(sys.stdout)
+screen.setLevel(logging.INFO)
+disk = logging.FileHandler("debug.log", encoding="utf-8")
+disk.setLevel(logging.DEBUG)
+
+fmt = logging.Formatter("%(levelname)s %(name)s: %(message)s")
+for h in (screen, disk):
+    h.setFormatter(fmt)
+    logger.addHandler(h)
+
+logger.debug("batch shape (32, 3, 224, 224)")
+logger.info("epoch 1 finished")
+#> INFO trainer: epoch 1 finished
+```
+On screen you see only INFO and above, but the file also keeps the DEBUG line. This is a very common setup: a clean screen and a detailed file to study later.
+
+```diagram Where a log message goes
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 logger.info(...)
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 level check on the logger
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 each handler checks its own level
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 formatter builds the text
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 screen or file
+```
+
+### Logging exceptions
+Inside an except block, logger.exception() logs at ERROR level and adds the full traceback.
+```
+import logging
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s", force=True)
+log = logging.getLogger("data")
+
+def load_sample(i):
+    if i == 2:
+        raise ValueError("corrupt sample")
+    return i * 10
+
+ok = []
+for i in range(4):
+    try:
+        ok.append(load_sample(i))
+    except ValueError:
+        log.exception("skipping sample %d", i)
+print(ok)
+#> ERROR skipping sample 2
+#> Traceback (most recent call last):
+#>   ...
+#> ValueError: corrupt sample
+#> [0, 10, 30]
+```
+(Depending on your terminal, the log lines and the print line may appear in a slightly different order, because logging writes to stderr and print writes to stdout.)
+
+### Common mistakes
+- Calling logging.info() before configuring and wondering why nothing shows.
+- Calling basicConfig in many files. Configure once, in the main script.
+- Adding the same handler twice (for example by running a notebook cell again) and getting every message twice. Check logger.handlers or use force=True with basicConfig.
+- Logging secrets such as API keys or passwords. Never do this.
+
+### Where this is used in AI
+- Recording loss and accuracy per epoch to a log file on a remote GPU server.
+- Warnings when a dataset has missing labels.
+- Tools like MLflow or TensorBoard go further, but plain logging is the base that every project has.
+
+### Practice
+1. Configure logging at DEBUG level and log one message of each level. Then change the level to ERROR and see which remain.
+2. Write a function that logs a WARNING when a list has fewer than 10 items.
+3. Set up a logger that writes INFO to the screen and DEBUG to a file named run.log.
+4. Why is logger.info("x=%s", x) preferred over logger.info(f"x={x}")? Answer: the text is built only if the message will be shown.
+
+Q What is the default minimum level of the root logger? | WARNING | INFO | DEBUG | ERROR | Without configuration, only WARNING and above are shown. | M
+Q Which call logs an error together with the traceback? | logger.exception() inside except | logger.debug() | print() | logger.trace() | exception() logs at ERROR level and adds the current traceback. | M
+Q What decides where log messages are sent? | Handlers | Formatters | Levels | Filters only | A handler sends records to a destination such as the screen or a file. | E
+Q What happens when basicConfig is called a second time without force=True? | Nothing changes | It adds a second file | It raises an error | It resets all loggers | basicConfig does nothing if the root logger already has handlers. | H
+Q Which level fits "epoch 5 finished, loss 0.21"? | INFO | CRITICAL | ERROR | DEBUG only | Normal progress messages belong at INFO. | E
+## Modules and imports
+### What is a module?
+A **module** is simply a .py file. Its name is the file name without .py. When your code grows past a few hundred lines, you split it into modules: one for loading data, one for the model, one for training. Each file is easier to read, test and reuse.
+
+Let us make one. Create a file named mathutils.py:
+```
+"""Small maths helpers."""
+
+PI = 3.14159
+
+def square(x):
+    return x * x
+
+def mean(values):
+    return sum(values) / len(values)
+```
+Now, in another file in the same folder, say main.py:
+```
+import mathutils
+
+print(mathutils.square(4))
+#> 16
+print(mathutils.mean([1, 2, 3]))
+#> 2.0
+print(mathutils.PI)
+#> 3.14159
+```
+
+### Forms of import
+```diagram Ways to import
+size 232
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 106 32 Form
+text 272 32 Use as
+text 486 32 Note
+line 10 10 629 10
+text 106 66 import mathutils
+text 272 66 mathutils.square(3)
+text 486 66 clear where each name comes from
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 106 100 import numpy as np
+text 272 100 np.array(...)
+text 486 100 an alias, used by convention
+line 10 78 629 78
+text 106 134 from mathutils import
+text 106 155 square
+text 272 145 square(3)
+text 486 145 short; take only what you need
+line 10 112 629 112
+curve cream fill M10,167 L629,167 L629,222 L10,222 Z
+text 106 200 from mathutils import *
+text 272 200 square(3)
+text 486 189 avoid: you cannot tell where names come
+text 486 210 from
+line 10 167 629 167
+line 10 222 629 222
+line 10 10 10 222
+line 201 10 201 222
+line 343 10 343 222
+line 629 10 629 222
+```
+Some aliases are so common that everyone uses them: import numpy as np, import pandas as pd, import matplotlib.pyplot as plt. Follow them; other people will read your code faster.
+
+Avoid from module import *. It dumps every name into your file, may silently replace your own variables, and makes it hard to know where a function was defined.
+
+### What happens when you import
+The first time a module is imported, Python:
+1. Finds the file.
+2. Runs all of its top-level code from top to bottom.
+3. Stores the resulting module object in a cache, sys.modules.
+
+A second import of the same module in the same program does not run the file again. It reuses the cache. This is why, in a Jupyter notebook, editing mathutils.py and running import mathutils again does not pick up your change. Restart the kernel, or use importlib.reload(mathutils).
+
+### Where Python looks for modules
+```
+import sys
+for p in sys.path[:3]:
+    print(p)
+```
+sys.path is the list of folders Python searches, in order. The first entry is the folder of the script you ran (or the current folder in an interactive session). Then come the standard library and the site-packages folder, where pip installs packages.
+
+A classic bug: you name your own file random.py or numpy.py. Then import numpy finds your file first, and you get strange errors like AttributeError: module 'numpy' has no attribute 'array'. Never name your files after modules you use.
+
+### The __name__ == "__main__" check
+Every module has a variable __name__. When a file is run directly, its __name__ is "__main__". When it is imported, __name__ is the module's name.
+```
+"""File: mathutils.py"""
+def square(x):
+    return x * x
+
+if __name__ == "__main__":
+    # runs only with: python mathutils.py
+    print("self-test:", square(5))
+```
+Running python mathutils.py prints self-test: 25. Writing import mathutils in another file prints nothing. This lets one file be both a reusable module and a runnable script. Every training script you will see in open-source AI projects ends with this check, usually calling a main() function.
+
+### dir and help
+```
+import math
+print([n for n in dir(math) if not n.startswith("_")][:6])
+#> ['acos', 'acosh', 'asin', 'asinh', 'atan', 'atan2']
+help(math.sqrt)    # shows the documentation of sqrt
+```
+dir() lists the names inside a module. help() shows the docstring. The triple-quoted string at the top of a module or function is its **docstring**, and help() displays it.
+
+### Common mistakes
+- Naming your file the same as a library.
+- Circular imports: a.py imports b.py and b.py imports a.py. Python may then see a half-loaded module. Fix it by moving the shared code into a third module.
+- Putting heavy work (like training) at the top level of a module, so it runs on import. Put it under the __main__ check.
+- Expecting a re-import to reload changes.
+
+### Where this is used in AI
+- Projects are split into data.py, model.py, train.py and utils.py.
+- import torch, import numpy as np and from sklearn.model_selection import train_test_split are the first lines of almost every AI file.
+
+### Practice
+1. Create stats.py with functions mean and median, and use them from main.py.
+2. Add a __main__ block to stats.py that tests both functions.
+3. Print the first five entries of sys.path on your computer and find site-packages.
+4. You named your file json.py and import json fails strangely. Why? Answer: Python found your file before the standard library module.
+
+Q What is a module in Python? | A .py file that can be imported | A folder of images | A compiled binary only | A class | Any Python file is a module named after the file. | E
+Q What is __name__ when a file is run directly with python file.py? | "__main__" | The file name | None | "module" | The script that is run directly gets the name __main__. | M
+Q Why does re-running import mymod in a notebook not show your edits? | Modules are cached in sys.modules after the first import | Notebooks cannot import | The file is read-only | import only reads docstrings | The cached module is reused; use importlib.reload or restart. | M
+Q Why avoid from module import *? | You cannot tell where names come from and names may be overwritten | It is a syntax error | It is slower to run | It imports nothing | Star imports pollute the namespace and hide the origin of names. | E
+Q Where does Python look first for a module you import? | The folder of the script being run | site-packages | The home folder | The internet | sys.path starts with the script's folder, so local files win. | H
+## Packages, pip and requirements.txt
+### From module to package
+A **package** is a folder of modules. It lets you group related files under one name. A typical small AI project looks like this:
+```
+project/
+    train.py
+    mlkit/
+        __init__.py
+        data.py
+        model.py
+        metrics.py
+```
+The file __init__.py marks the folder as a regular package. It may be empty. When you import the package, Python runs __init__.py first. (Since Python 3.3 a folder without __init__.py can still be imported as a "namespace package", but for your own projects always add the file; it is clearer and tools expect it.)
+
+Say metrics.py contains:
+```
+def accuracy(y_true, y_pred):
+    correct = sum(t == p for t, p in zip(y_true, y_pred))
+    return correct / len(y_true)
+```
+Then train.py, which sits next to the mlkit folder, can do:
+```
+from mlkit.metrics import accuracy
+import mlkit.data
+
+print(accuracy([1, 0, 1, 1], [1, 0, 0, 1]))
+#> 0.75
+```
+The dot means "inside". mlkit.metrics is the metrics module inside the mlkit package.
+
+### Relative imports inside a package
+Inside the package, model.py can import from its neighbour with a dot:
+```
+from .metrics import accuracy      # same package
+from . import data                 # the data module of this package
+```
+A single dot means "this package", two dots mean "the parent package". Relative imports work only inside a package. If you run python mlkit/model.py directly, you get ImportError: attempted relative import with no known parent package. Run it as a module from the project folder instead: python -m mlkit.model.
+
+### Using __init__.py to make a clean API
+```
+"""File: mlkit/__init__.py"""
+from .metrics import accuracy
+
+__all__ = ["accuracy"]
+```
+Now users can write from mlkit import accuracy. Big libraries do exactly this. When you write from sklearn.linear_model import LogisticRegression, the class actually lives in a deeper file, and the package's __init__.py brings it up to a shorter name.
+
+### Third-party packages and PyPI
+The standard library comes with Python. Everything else, such as NumPy, pandas, scikit-learn and PyTorch, is a **third-party package**. They are published on **PyPI**, the Python Package Index, and installed with **pip**, Python's package installer.
+```
+python -m pip install numpy
+python -m pip install "pandas>=2.0"
+python -m pip install --upgrade scikit-learn
+python -m pip uninstall requests
+python -m pip list
+python -m pip show numpy
+```
+These are commands for the terminal, not Python code. Why python -m pip instead of just pip? If you have several Pythons on your computer, plain pip may belong to a different one, and you install into the wrong place. python -m pip always uses the Python you named. On some systems the command is python3 instead of python.
+
+In a Jupyter notebook, use the magic command %pip install numpy. It installs into the environment that the notebook kernel is using.
+
+### Version specifiers
+```diagram Version specifiers in pip
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 125 32 Specifier
+text 434 32 Meaning
+line 10 10 629 10
+text 125 66 numpy
+text 434 66 any version, usually the newest
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 125 100 numpy==2.1.3
+text 434 100 exactly this version
+line 10 78 629 78
+text 125 134 numpy>=2.0
+text 434 134 this version or newer
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 125 168 numpy>=2.0,<3
+text 434 168 at least 2.0 but below 3
+line 10 146 629 146
+text 125 202 numpy~=2.1
+text 434 202 compatible release: at least 2.1, below 3.0
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 239 10 239 214
+line 629 10 629 214
+```
+Version numbers usually follow the pattern major.minor.patch. A change in the major number may break old code.
+
+### requirements.txt
+A **requirements file** lists the packages a project needs, one per line. It lets anyone recreate your setup.
+```
+numpy>=2.0
+pandas>=2.0
+scikit-learn>=1.5
+matplotlib
+```
+Install everything in it with:
+```
+python -m pip install -r requirements.txt
+```
+To record exactly what is installed right now:
+```
+python -m pip freeze > requirements.txt
+```
+pip freeze writes every installed package with its exact version, including packages that were installed only as dependencies of others. A **dependency** is a package that another package needs; installing pandas also installs NumPy, for example. Exact versions (==) make a project **reproducible**: another person gets the same versions and the same results. Ranges (>=) are friendlier for libraries that must work with many setups. Many teams keep a short hand-written requirements.txt and a separate frozen "lock" file.
+
+You will also see pyproject.toml in modern projects. It is the standard file that describes a Python project, its dependencies and how to build it. You do not need to write one yet, but recognise it when you see it.
+
+### Common mistakes
+- Running pip in one environment and Python in another, then getting ModuleNotFoundError although "it is installed".
+- Confusing the install name with the import name: you pip install scikit-learn but import sklearn; you install opencv-python but import cv2; you install Pillow but import PIL.
+- Using sudo pip install on Linux, which can break system tools. Use a virtual environment (next lesson).
+- Never writing down versions, so the project stops working a year later.
+
+### Where this is used in AI
+- Every open-source AI repository has a requirements.txt or pyproject.toml.
+- GPU builds of PyTorch need a specific install command from the PyTorch website that matches your CUDA version. Always copy it from there instead of guessing.
+
+### Practice
+1. Create a package shapes with modules circle.py and square.py, each with an area function, and import both from a script.
+2. Make from shapes import circle_area work by editing __init__.py.
+3. Install a small package such as rich, check its version with pip show, then uninstall it.
+4. Write a requirements.txt for a project that needs NumPy 2 or newer and pandas below version 3.
+5. What is the import name of the package installed as scikit-learn? Answer: sklearn.
+
+Q What file marks a folder as a regular package? | __init__.py | setup.txt | main.py | package.json | Python runs __init__.py when the package is imported. | E
+Q Why use python -m pip install instead of plain pip install? | It installs into the exact Python you are running | It is faster | It skips dependencies | It works offline | python -m pip ties the install to that interpreter, avoiding wrong-environment installs. | M
+Q What does pip freeze output? | Every installed package with its exact version | Only packages you installed by hand | Python's version | Errors in your code | freeze lists all installed packages pinned with ==. | M
+Q Which import matches pip install scikit-learn? | import sklearn | import scikit_learn | import scikit | import learn | The install name and import name differ for this package. | E
+Q What does numpy~=2.1 allow? | At least 2.1 and below 3.0 | Only 2.1 exactly | Any version below 2.1 | Any version at all | ~= is the compatible release operator. | H
+Q What error comes from running a file with relative imports directly as a script? | ImportError about no known parent package | SyntaxError | KeyError | No error | Relative imports need the package context; use python -m package.module. | H
+## Virtual environments in depth
+### The problem
+Project A needs scikit-learn 1.3 because of old code. Project B needs scikit-learn 1.5. Packages are installed per Python, so you cannot have both versions in one place. Installing everything into your main system Python also makes it messy and can break tools that your operating system depends on.
+
+A **virtual environment** (venv) is a separate folder with its own Python executable link and its own site-packages. Packages installed inside it are visible only when it is **activated**. Each project gets its own environment.
+
+```diagram Each project has its own virtual environment with its own packages.
+size 220
+curve sky fill M230,15 L410,15 L410,60 L230,60 Z
+text 320 43 System Python 3.12
+curve cream fill M40,120 L280,120 L280,200 L40,200 Z
+text 160 150 project-a/.venv
+text 160 180 muted scikit-learn 1.3
+curve mint fill M360,120 L600,120 L600,200 L360,200 Z
+text 480 150 project-b/.venv
+text 480 180 muted scikit-learn 1.5
+line 290 60 180 120 arrow
+line 350 60 470 120 arrow
+```
+
+### Creating and activating
+venv is part of the standard library. In a terminal, inside your project folder:
+```
+python -m venv .venv
+```
+This creates a folder named .venv. The name is a convention; the dot hides it on Linux and macOS, and many editors detect it automatically.
+
+Activate it:
+```
+source .venv/bin/activate          (Linux and macOS)
+.venv\Scripts\activate             (Windows Command Prompt)
+.venv\Scripts\Activate.ps1         (Windows PowerShell)
+```
+Your prompt now starts with (.venv). From now on, python and pip in this terminal point inside .venv. Install your packages:
+```
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+When finished, type deactivate.
+
+If PowerShell refuses to run the activate script, that is the execution policy of Windows. A common fix is Set-ExecutionPolicy -Scope CurrentUser RemoteSigned, run once in PowerShell. Check your organisation's rules first.
+
+### Checking which Python you are using
+This is the most useful debugging trick in this lesson:
+```
+import sys
+print(sys.executable)
+print(sys.prefix != sys.base_prefix)
+#> /home/asha/project/.venv/bin/python
+#> True
+```
+sys.executable shows the path of the running Python. Inside a venv, sys.prefix (the environment) differs from sys.base_prefix (the original installation), so the second line prints True. If you get ModuleNotFoundError for a package you "just installed", print sys.executable in the failing program and run python -m pip install from that exact Python.
+
+### What goes into git and what does not
+- Do commit requirements.txt (or pyproject.toml).
+- Do not commit the .venv folder. It is large, contains paths specific to your machine, and can be rebuilt in a minute. Add .venv/ to your .gitignore file.
+
+To recreate the environment on another machine:
+```
+git clone <your repo>
+cd project
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+### Editors and notebooks
+- In VS Code, choose the interpreter with the command "Python: Select Interpreter" and pick the one in .venv.
+- For Jupyter, a notebook runs inside a **kernel**. To use your venv in Jupyter, install ipykernel inside the activated venv and register it:
+```
+python -m pip install ipykernel
+python -m ipykernel install --user --name project-a
+```
+Then choose the kernel "project-a" in Jupyter.
+
+### Other tools you will hear about
+```diagram Environment tools
+size 211
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 51 32 Tool
+text 231 32 What it is
+text 500 32 When people use it
+line 10 10 628 10
+text 51 66 venv + pip
+text 231 66 built into Python
+text 500 66 the default, enough for most projects
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 51 111 conda
+text 231 100 separate package and environment
+text 231 121 manager
+text 500 100 data science setups, non-Python
+text 500 121 libraries
+line 10 78 628 78
+text 51 155 uv
+text 231 155 a fast installer and project tool
+text 500 155 modern projects that want speed
+line 10 133 628 133
+curve cream fill M10,167 L628,167 L628,201 L10,201 Z
+text 51 189 Docker
+text 231 189 packs the whole operating system layer
+text 500 189 deploying models to servers
+line 10 167 628 167
+line 10 201 628 201
+line 10 10 10 201
+line 91 10 91 201
+line 371 10 371 201
+line 628 10 628 201
+```
+All of them solve the same core problem: each project gets the exact packages it needs, separated from others. Learn venv well first; the ideas carry over.
+
+### Common mistakes
+- Forgetting to activate the venv, then installing into the system Python.
+- Activating in one terminal and running code in another.
+- Moving or renaming the project folder; a venv contains absolute paths and may stop working. Just delete it and create a new one.
+- Committing .venv to git.
+
+### Where this is used in AI
+- Every course project, Kaggle notebook setup and production service runs in an isolated environment.
+- Reproducing a research paper's results starts with creating a fresh environment from its requirements file.
+
+### Practice
+1. Create a venv named .venv in a new folder, activate it and print sys.executable.
+2. Install requests in the venv, freeze it to requirements.txt, delete .venv, recreate it and reinstall from the file.
+3. Write a .gitignore line that keeps the venv out of git. Answer: .venv/
+4. A teammate says "I installed pandas but import fails". Name two commands you would run. Answer: print sys.executable in the program, and python -m pip show pandas with that same Python.
+
+Q What does a virtual environment give each project? | Its own separate set of installed packages | A faster CPU | A new operating system | Free GPU access | A venv isolates site-packages per project. | E
+Q Which command creates a venv named .venv? | python -m venv .venv | pip install venv | python venv create | python -m pip venv | venv is a standard library module run with -m. | E
+Q Inside an active venv, what does sys.prefix != sys.base_prefix print? | True | False | An error | None | In a venv the prefix points to the environment, not the base install. | H
+Q Should the .venv folder be committed to git? | No, commit requirements.txt instead | Yes, always | Only on Windows | Only the bin folder | The venv is large and machine-specific and can be rebuilt from requirements. | M
+Q You installed a package but get ModuleNotFoundError. What should you check first? | Which Python is running, with sys.executable | Your internet speed | The file size | The Python docstring | The package was probably installed into a different environment. | M
+## A tour of the standard library: os, sys, datetime, random and math
+### Batteries included
+Python ships with a large **standard library**: modules that are always available, with nothing to install. People say Python comes with "batteries included". Here are the ones you will use most in AI scripts.
+
+```diagram Standard library modules in this lesson
+size 245
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 49 32 Module
+text 238 32 What it is for
+text 509 32 AI example
+line 10 10 629 10
+text 49 77 os
+text 238 66 the operating system: environment variables,
+text 238 87 folders
+text 509 66 reading an API key from the
+text 509 87 environment
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,133 L10,133 Z
+text 49 121 sys
+text 238 121 the running Python: arguments, path, exit
+text 509 121 reading a command-line argument
+line 10 99 629 99
+text 49 155 datetime
+text 238 155 dates and times
+text 509 155 naming a run folder by date
+line 10 133 629 133
+curve cream fill M10,167 L629,167 L629,201 L10,201 Z
+text 49 189 random
+text 238 189 random numbers and shuffling
+text 509 189 shuffling data with a seed
+line 10 167 629 167
+text 49 223 math
+text 238 223 maths functions on single numbers
+text 509 223 log, exp, sqrt in a loss formula
+line 10 201 629 201
+line 10 235 629 235
+line 10 10 10 235
+line 87 10 87 235
+line 389 10 389 235
+line 629 10 629 235
+```
+
+### os: environment variables and folders
+An **environment variable** is a named value set outside your program, in the shell or the system. Secrets such as API keys should live there, never inside your code.
+```
+import os
+
+os.environ["APP_MODE"] = "test"          # set one for this program only
+print(os.environ.get("APP_MODE"))
+#> test
+print(os.environ.get("MY_API_KEY", "not set"))
+#> not set
+```
+Use os.environ.get(name, default) instead of os.environ[name], which raises KeyError if the variable is missing. Other useful parts:
+```
+import os
+print(os.getcwd() != "")         # current folder
+#> True
+print(os.cpu_count() >= 1)       # number of CPU cores, used for data-loading workers
+#> True
+os.makedirs("runs/a", exist_ok=True)
+print(os.path.join("runs", "a", "x.txt"))
+#> runs/a/x.txt        (with backslashes on Windows)
+```
+You will see os.path in older code. It does the same jobs as pathlib with functions instead of methods. Read both; write new code with pathlib.
+
+### sys: the running interpreter
+```
+import sys
+print(sys.version_info >= (3, 10))
+#> True
+print(sys.platform in {"linux", "darwin", "win32"})
+#> True
+```
+sys.argv is the list of words given on the command line. Save this as greet.py:
+```
+import sys
+
+def main():
+    if len(sys.argv) < 2:
+        print("usage: python greet.py NAME")
+        sys.exit(1)
+    print("Hello,", sys.argv[1])
+
+if __name__ == "__main__":
+    main()
+```
+Running python greet.py Meena prints Hello, Meena. sys.argv[0] is the script name. sys.exit(1) stops the program with exit code 1, which tells the shell "this failed"; 0 means success. For real tools, the standard argparse module builds proper options like --epochs 10 with help text.
+
+### datetime: dates and times
+```
+from datetime import datetime, date, timedelta
+
+d = date(2026, 3, 15)
+print(d.isoformat(), d.strftime("%d/%m/%Y"), d.weekday())
+#> 2026-03-15 15/03/2026 6
+later = d + timedelta(days=20)
+print(later)
+#> 2026-04-04
+parsed = datetime.strptime("2026-01-05 14:30", "%Y-%m-%d %H:%M")
+print(parsed.hour, parsed.minute)
+#> 14 30
+print((later - d).days)
+#> 20
+```
+weekday() counts Monday as 0, so 6 is Sunday.
+- strftime ("string format time") turns a date into text.
+- strptime ("string parse time") turns text into a date.
+- timedelta is a length of time that you can add or subtract.
+- datetime.now() gives the current local time.
+
+A popular habit is naming run folders by time so they sort in order:
+```
+from datetime import datetime
+run_name = datetime.now().strftime("run_%Y%m%d_%H%M%S")
+print(run_name[:4])
+#> run_
+```
+
+### random: randomness you can repeat
+```
+import random
+
+random.seed(42)
+a = [random.randint(1, 6) for _ in range(5)]
+random.seed(42)
+b = [random.randint(1, 6) for _ in range(5)]
+print(a == b)
+#> True
+```
+Computers make **pseudo-random** numbers: a fixed formula that only looks random. If you set the **seed** (the starting value) the sequence repeats exactly. This is the basis of reproducible AI experiments. Set the seed, and your data shuffle and model start are the same every run.
+```
+import random
+
+random.seed(0)
+data = list(range(10))
+random.shuffle(data)                # shuffles in place, returns None
+train, test = data[:8], data[8:]
+print(len(train), len(test))
+#> 8 2
+print(random.choice(["cat", "dog"]) in {"cat", "dog"})
+#> True
+print(len(random.sample(range(100), 5)))
+#> 5
+x = random.random()
+print(0 <= x < 1)
+#> True
+```
+- randint(a, b) includes both ends.
+- choice picks one item; sample picks several different items.
+- shuffle changes the list itself and returns None. Writing data = random.shuffle(data) is a classic bug that leaves you with None.
+- random.gauss(mu, sigma) draws from a normal distribution.
+
+NumPy and PyTorch have their own random generators with their own seeds. In later modules you will set all of them.
+
+The random module is not safe for passwords or tokens. For security, use the secrets module.
+
+### math: functions on numbers
+```
+import math
+
+print(math.sqrt(16), math.pi > 3.14, math.floor(2.7), math.ceil(2.1))
+#> 4.0 True 2 3
+print(round(math.exp(1), 4), math.log(math.e), math.log10(1000), math.log2(8))
+#> 2.7183 1.0 3.0 3.0
+print(math.isclose(0.1 + 0.2, 0.3))
+#> True
+print(0.1 + 0.2 == 0.3)
+#> False
+```
+That last line surprises everyone. Floats are stored in binary and cannot represent 0.1 exactly, so tiny errors appear. Never compare floats with ==; use math.isclose.
+
+A taste of where math meets AI, the sigmoid function, which squashes any number into the range 0 to 1:
+```
+import math
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))
+
+print([round(sigmoid(z), 3) for z in (-2, 0, 2)])
+#> [0.119, 0.5, 0.881]
+```
+math works on one number at a time. For whole arrays you will use NumPy, which has the same function names (np.exp, np.log) but works on millions of values at once.
+
+### Two more you should know exist
+- collections: Counter (count things) and defaultdict, covered in the data structures module.
+- itertools: tools for loops, such as product and combinations, useful for trying every combination of hyperparameters.
+
+### Common mistakes
+- Hard-coding an API key in code instead of reading os.environ.
+- data = random.shuffle(data), which gives None.
+- Forgetting to set a seed and getting different results each run.
+- Comparing floats with ==.
+- Mixing up strftime and strptime.
+
+### Practice
+1. Read an environment variable named DATA_DIR, defaulting to "data", and print it.
+2. Write a script that takes two numbers from sys.argv and prints their sum. Hint: convert with float().
+3. Print the number of days from today until 31 December of this year. Hint: date.today() and date(year, 12, 31).
+4. With seed 7, shuffle the numbers 0 to 19 and split them 80/20.
+5. Write a function log_loss(p) that returns -math.log(p), and test p = 0.9 and p = 0.1. Answer: about 0.105 and 2.303.
+
+Q Why should API keys be read from os.environ? | So secrets are not stored inside the code | It is faster | os.environ encrypts them | Python requires it | Environment variables keep secrets out of source files and git. | E
+Q What does random.shuffle(data) return? | None | The shuffled list | A copy | The seed | shuffle works in place and returns None. | M
+Q Why does setting random.seed(42) matter in AI experiments? | It makes the random sequence repeat, so results are reproducible | It makes numbers truly random | It speeds up training | It sets the learning rate | The same seed gives the same pseudo-random numbers every run. | M
+Q What is 0.1 + 0.2 == 0.3 in Python? | False | True | An error | None | Binary floats cannot store 0.1 exactly; use math.isclose. | M
+Q Which function turns the text "2026-01-05" into a datetime? | datetime.strptime | datetime.strftime | date.format | datetime.text | strptime parses a string using a format. | E
+Q What is sys.argv[0]? | The name of the script | The first user argument | The Python version | The exit code | The script name comes first; user arguments start at index 1. | H
+## Regular expressions basics with re
+### What is a regular expression?
+A **regular expression** (regex) is a small pattern language for finding text. With str methods you can find an exact word. With a regex you can find "any 10-digit phone number" or "every email address" in one line. Text cleaning before training an NLP model uses regex constantly.
+
+Python's module is re. Always write patterns as **raw strings**, r"...". In a raw string the backslash is kept as it is, which regex needs. Without r, "\b" would be a backspace character.
+
+### The building blocks
+```diagram Common regex pieces
+size 394
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 62 32 Pattern
+text 260 32 Matches
+text 518 32 Example
+line 10 10 629 10
+text 62 66 \d
+text 260 66 one digit
+text 518 66 \d\d matches "42"
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 62 100 \w
+text 260 100 a letter, digit or underscore
+text 518 100 \w+ matches "hello_1"
+line 10 78 629 78
+text 62 134 \s
+text 260 134 whitespace (space, tab, newline)
+text 518 134 \s+ matches "   "
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 62 168 .
+text 260 168 any character except newline
+text 518 168 a.c matches "abc"
+line 10 146 629 146
+text 62 202 [abc]
+text 260 202 one of the listed characters
+text 518 202 [aeiou] matches a vowel
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 62 236 [^0-9]
+text 260 236 any character not listed
+text 518 236 matches "x"
+line 10 214 629 214
+text 62 270 + / * / ?
+text 260 270 one or more / zero or more / zero or one
+text 518 270 \d+ matches "2026"
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 62 304 {n} / {m,n}
+text 260 304 exactly n / between m and n
+text 518 304 \d{6} matches a PIN code
+line 10 282 629 282
+text 62 338 ^ / $
+text 260 338 start / end of the text
+text 518 338 ^Hi matches only at the start
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 62 372 ( )
+text 260 372 a group to capture
+text 518 372 (\d+)-(\d+)
+line 10 350 629 350
+line 10 384 629 384
+line 10 10 10 384
+line 113 10 113 384
+line 406 10 406 384
+line 629 10 629 384
+```
+
+### The main functions
+```
+import re
+
+text = "Order 66 shipped on 2026-02-10, order 67 on 2026-02-12."
+print(re.findall(r"\d+", text))
+#> ['66', '2026', '02', '10', '67', '2026', '02', '12']
+print(re.findall(r"\d{4}-\d{2}-\d{2}", text))
+#> ['2026-02-10', '2026-02-12']
+m = re.search(r"order (\d+)", text, flags=re.IGNORECASE)
+print(m.group(0), "|", m.group(1))
+#> Order 66 | 66
+print(re.sub(r"\s+", " ", "too    many\n\nspaces"))
+#> too many spaces
+print(re.split(r"[,;]\s*", "a, b;c,  d"))
+#> ['a', 'b', 'c', 'd']
+```
+- findall returns every match as a list of strings. If the pattern has one group, you get just the group text.
+- search finds the first match anywhere and returns a **match object**, or None if there is none.
+- match checks only at the start of the text; fullmatch checks that the whole text matches.
+- sub replaces matches. split cuts the text at matches.
+
+Always check for None before using a match:
+```
+import re
+m = re.search(r"\d+", "no numbers here")
+if m is None:
+    print("not found")
+#> not found
+```
+Calling m.group() on None gives AttributeError: 'NoneType' object has no attribute 'group', a very common error.
+
+### Groups and named groups
+```
+import re
+
+line = "2026-02-10 14:05:33 ERROR disk full"
+pattern = r"(?P<date>\S+) (?P<time>\S+) (?P<level>[A-Z]+) (?P<msg>.*)"
+m = re.match(pattern, line)
+print(m["level"], "-", m["msg"])
+#> ERROR - disk full
+print(m.groupdict()["date"])
+#> 2026-02-10
+```
+(?P<name>...) gives a group a name. \S means "not whitespace". This pattern turns an unstructured log line into a dictionary, which is how you feed log data into analysis.
+
+### Validating with fullmatch
+```
+import re
+
+def is_pin(s):
+    return re.fullmatch(r"[1-9]\d{5}", s) is not None
+
+print(is_pin("302001"), is_pin("02001"), is_pin("3020011"))
+#> True False False
+```
+An Indian PIN code has 6 digits and does not start with 0. With search instead of fullmatch, "3020011" would wrongly pass, because a 6-digit part is found inside it.
+
+### Compiling a pattern you reuse
+```
+import re
+
+word = re.compile(r"[a-z]+")
+docs = ["AI is fun!", "Python, AI & data."]
+tokens = [word.findall(d.lower()) for d in docs]
+print(tokens)
+#> [['ai', 'is', 'fun'], ['python', 'ai', 'data']]
+```
+re.compile builds the pattern once. This is a tiny **tokenizer**: a function that splits text into units (tokens). Real LLM tokenizers are much more advanced, but early NLP systems used exactly this kind of regex.
+
+### Greedy versus lazy
+```
+import re
+html = "<b>bold</b> and <i>italic</i>"
+print(re.findall(r"<.*>", html))
+#> ['<b>bold</b> and <i>italic</i>']
+print(re.findall(r"<.*?>", html))
+#> ['<b>', '</b>', '<i>', '</i>']
+```
+* and + are **greedy**: they take as much as possible. Adding ? makes them **lazy**: as little as possible. This is a handy way to strip simple tags from scraped text, though for real HTML a proper parser is safer.
+
+### Common mistakes
+- Forgetting the r prefix, so backslashes break.
+- Using match when you meant search: match looks only at the start.
+- Not checking for None.
+- Writing one giant unreadable regex. Split the job into steps, or use the re.VERBOSE flag with comments.
+- Using . when you mean a literal dot. Escape it: \. matches only a dot.
+
+### Where this is used in AI
+- Cleaning text: removing URLs, extra spaces and special symbols before training.
+- Extracting fields (dates, amounts, IDs) from documents.
+- Parsing log files to plot training curves.
+- Checking the format of an LLM's answer, for example that it returned a number.
+
+### Practice
+1. Find all words that start with a capital letter in a sentence. Hint: r"\b[A-Z]\w*".
+2. Replace every run of digits in a string with the token <NUM>. Hint: re.sub(r"\d+", "<NUM>", s).
+3. Write is_mobile(s) for a 10-digit Indian mobile number starting with 6, 7, 8 or 9. Answer: re.fullmatch(r"[6-9]\d{9}", s).
+4. Remove URLs from "see https://example.com now". Hint: re.sub(r"https?://\S+", "", s).
+5. From "loss=0.4321 acc=0.88", extract both numbers as floats.
+
+Q What does re.findall(r"\d+", "a1b22") return? | ['1', '22'] | [1, 22] | ['1', '2', '2'] | None | \d+ matches runs of digits and findall returns strings. | E
+Q What does re.search return when there is no match? | None | An empty string | False | It raises ValueError | search returns a match object or None. | M
+Q Why write regex patterns as raw strings like r"\d"? | Backslashes are kept as they are | It makes them faster | It ignores case | It is required for findall | In normal strings some backslash pairs become special characters. | M
+Q What is the difference between <.*> and <.*?> | The first is greedy and the second is lazy | No difference | The second is invalid | The first matches only one character | ? after * makes the match as short as possible. | H
+Q Which function checks that the whole string matches the pattern? | re.fullmatch | re.search | re.findall | re.split | fullmatch succeeds only when the entire string matches. | M
+## Mini project: a clean dataset builder
+### The goal
+We now join everything in this module into one small, realistic tool. A company exports raw customer reviews as a CSV file. It is messy: some ratings are missing or not numbers, the text has extra spaces and phone numbers that must be hidden for privacy. We want to:
+1. Read the raw CSV safely.
+2. Clean each row, skip bad rows and log why.
+3. Write a clean JSON Lines file ready for training a sentiment model.
+4. Write a small summary report as JSON.
+5. Keep the code in a small package with a runnable script.
+
+```diagram The pipeline of the mini project
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 raw.csv
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 read with csv.DictReader
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 clean and validate each row
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 clean.jsonl
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 summary.json and build.log
+```
+
+### Project layout
+```
+reviews_project/
+    requirements.txt        (empty for now: only the standard library is used)
+    build.py
+    reviewkit/
+        __init__.py
+        cleaning.py
+```
+
+### Step 1: create sample raw data
+Run this once to make a raw file to practise on:
+```
+from pathlib import Path
+
+raw = """id,rating,text
+1,5,  Loved it!   Fast delivery.
+2,two,Rating written in words
+3,,No rating given
+4,1,Call me at 9876543210   worst product
+5,4,"Good, but packing could be better"
+6,7,Rating out of range
+"""
+Path("raw.csv").write_text(raw, encoding="utf-8")
+```
+
+### Step 2: the cleaning module
+File reviewkit/cleaning.py:
+```
+"""Cleaning rules for review data."""
+import re
+
+PHONE = re.compile(r"\b[6-9]\d{9}\b")
+SPACES = re.compile(r"\s+")
+
+
+class BadRowError(ValueError):
+    """Raised when a row cannot be used for training."""
+
+
+def clean_text(text):
+    text = PHONE.sub("<PHONE>", text)
+    return SPACES.sub(" ", text).strip()
+
+
+def parse_rating(value):
+    if value is None or value.strip() == "":
+        raise BadRowError("rating is missing")
+    try:
+        rating = int(value)
+    except ValueError as e:
+        raise BadRowError(f"rating is not a number: {value!r}") from e
+    if not 1 <= rating <= 5:
+        raise BadRowError(f"rating out of range: {rating}")
+    return rating
+
+
+def clean_row(row):
+    rating = parse_rating(row.get("rating"))
+    text = clean_text(row.get("text") or "")
+    if not text:
+        raise BadRowError("text is empty")
+    label = "positive" if rating >= 4 else "negative" if rating <= 2 else "neutral"
+    return {"id": int(row["id"]), "text": text, "rating": rating, "label": label}
+```
+{value!r} inside an f-string shows the value with repr(), so the log shows quotes around it, like 'two'.
+
+File reviewkit/__init__.py:
+```
+from .cleaning import BadRowError, clean_row
+
+__all__ = ["BadRowError", "clean_row"]
+```
+
+### Step 3: the build script
+File build.py:
+```
+"""Build clean.jsonl from raw.csv."""
+import csv
+import json
+import logging
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from reviewkit import BadRowError, clean_row
+
+HERE = Path(__file__).resolve().parent
+log = logging.getLogger("build")
+
+
+def build(src, out_dir):
+    out_dir.mkdir(parents=True, exist_ok=True)
+    kept, skipped = 0, 0
+    labels = {}
+    with src.open(newline="", encoding="utf-8") as f, \
+         (out_dir / "clean.jsonl").open("w", encoding="utf-8") as out:
+        for row in csv.DictReader(f):
+            try:
+                record = clean_row(row)
+            except BadRowError as e:
+                skipped += 1
+                log.warning("row %s skipped: %s", row.get("id"), e)
+                continue
+            out.write(json.dumps(record, ensure_ascii=False) + "\n")
+            kept += 1
+            labels[record["label"]] = labels.get(record["label"], 0) + 1
+    summary = {
+        "built_at": datetime.now().isoformat(timespec="seconds"),
+        "kept": kept,
+        "skipped": skipped,
+        "labels": labels,
+    }
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    return summary
+
+
+def main():
+    src = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "raw.csv"
+    out_dir = HERE / "output"
+    out_dir.mkdir(exist_ok=True)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        handlers=[logging.StreamHandler(), logging.FileHandler(out_dir / "build.log", encoding="utf-8")],
+    )
+    if not src.exists():
+        log.error("input file not found: %s", src)
+        sys.exit(1)
+    summary = build(src, out_dir)
+    log.info("kept %d rows, skipped %d", summary["kept"], summary["skipped"])
+
+
+if __name__ == "__main__":
+    main()
+```
+The backslash at the end of the with line continues the statement on the next line.
+
+### Step 4: run it
+From the reviews_project folder, run python build.py. The log shows (times will differ):
+```
+... WARNING row 2 skipped: rating is not a number: 'two'
+... WARNING row 3 skipped: rating is missing
+... WARNING row 6 skipped: rating out of range: 7
+... INFO kept 3 rows, skipped 3
+```
+And output/clean.jsonl contains:
+```
+{"id": 1, "text": "Loved it! Fast delivery.", "rating": 5, "label": "positive"}
+{"id": 4, "text": "Call me at <PHONE> worst product", "rating": 1, "label": "negative"}
+{"id": 5, "text": "Good, but packing could be better", "rating": 4, "label": "positive"}
+```
+output/summary.json shows kept 3, skipped 3 and labels positive 2, negative 1.
+
+### What each lesson contributed
+```diagram Module skills used in the project
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 121 32 Skill
+text 430 32 Where it appears
+line 10 10 629 10
+text 121 66 pathlib
+text 430 66 HERE, out_dir, exists(), mkdir()
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 121 100 csv and JSON
+text 430 100 DictReader in, JSON Lines and summary.json out
+line 10 78 629 78
+text 121 134 with
+text 430 134 both files opened and closed safely
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 121 168 exceptions
+text 430 168 BadRowError, raise from, try/except per row
+line 10 146 629 146
+text 121 202 logging
+text 430 202 warnings for skipped rows, screen and file handlers
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 121 236 modules and packages
+text 430 236 reviewkit package with __init__.py
+line 10 214 629 214
+text 121 270 standard library
+text 430 270 sys.argv, sys.exit, datetime, re
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 231 10 231 282
+line 629 10 629 282
+```
+
+### Ideas to extend it
+- Add a --min-length option with argparse and skip very short reviews.
+- Remove email addresses as well, with a second regex.
+- Shuffle the kept rows with a fixed seed and write train.jsonl and test.jsonl in an 80/20 split.
+- Put a requirements.txt and a .venv in the project, as a real project would have.
+
+### Practice
+1. Run the project, then add a row with an empty text and confirm it is skipped with the message "text is empty".
+2. Change the labels so that rating 3 is skipped instead of labelled neutral.
+3. Add a count of skip reasons to summary.json. Hint: use a dictionary keyed by str(e).
+4. Make build.py accept the input file as a command-line argument and test it with a missing file. It should log an error and exit with code 1.
+5. Write a second script that reads clean.jsonl and prints the average text length per label.
+
+Q In the project, why does parse_rating use raise BadRowError(...) from e? | To keep the original ValueError as the cause | To stop the program | To hide the error | To retry the conversion | Chaining keeps the low-level reason visible while giving a clearer error type. | M
+Q Why does BadRowError inherit from ValueError? | Code that catches ValueError will also catch it | It is required by csv | It makes logging work | Custom errors must inherit from ValueError | Inheriting from a fitting built-in keeps the error compatible with existing handlers. | H
+Q Why is the output written as JSON Lines? | Each review is one line, easy to stream and append | JSON Lines is smaller than CSV always | It is the only format pandas reads | It hides personal data | One record per line suits large training datasets. | M
+Q Why are phone numbers replaced with <PHONE>? | To protect personal data before training | To make the file smaller | Because JSON cannot store digits | To improve the rating | Personal information should be removed from training data. | E
+Q What does the __main__ check in build.py allow? | Importing build without running main | Running faster | Using relative imports | Skipping logging | main() runs only when the file is executed directly. | M

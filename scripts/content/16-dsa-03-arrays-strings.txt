@@ -1,0 +1,2481 @@
+# dsa03 | Arrays and strings
+## Static and dynamic arrays: how Python lists grow
+Arrays are the first real data structure in this course, and the most used one in all of programming. Almost every interview round has at least one array or string question. In this lesson we learn what an array is inside memory, why reading by index is instant, and how a Python list can keep growing even though memory blocks have a fixed size.
+### What an array is
+An **array** is a block of memory that holds items one after another, with no gaps. Each item takes the same number of bytes. If the block starts at address `base` and each item takes `s` bytes, item number `i` lives at address `base + i * s`. The computer can compute this address with one multiplication and one addition, so reading `a[i]` costs O(1) time, whatever the size of the array. This is called **random access**.
+A **static array** has a size fixed when it is created. In C you write `int a[10];` and you get exactly ten slots, never more. If you need an eleventh slot, you must make a new, bigger array and copy everything.
+A **dynamic array** hides that copying from you. It keeps a hidden static array that is a bit larger than needed. The number of slots in use is the **size** (or length). The number of slots reserved is the **capacity**. When size reaches capacity and you append again, the dynamic array asks for a larger block, copies the old items into it, and frees the old block.
+```diagram Static array versus dynamic array
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 82 32 Feature
+text 249 32 Static array
+text 486 32 Dynamic array
+line 10 10 628 10
+text 82 66 Size
+text 249 66 Fixed at creation
+text 486 66 Grows and shrinks
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 82 100 Examples
+text 249 100 C array, Java int[]
+text 486 100 Python list, Java ArrayList, C++ vector
+line 10 78 628 78
+text 82 134 Read a[i]
+text 249 134 O(1)
+text 486 134 O(1)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 82 168 Append at end
+text 249 168 Not possible when full
+text 486 168 O(1) amortised
+line 10 146 628 146
+text 82 202 Extra memory
+text 249 202 None
+text 486 202 Some spare capacity
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 153 10 153 214
+line 344 10 344 214
+line 628 10 628 214
+```
+### Python lists hold references
+A Python list does not store the numbers themselves in its block. It stores **references** (pointers) to Python objects. Every slot is one pointer, usually 8 bytes on a 64-bit machine, so the address formula still works, and `a[i]` is still O(1). The objects can be of any type, which is why `[1, "hi", 3.5]` is allowed. The price is memory: each integer is a full object somewhere else in memory.
+If you need a compact array of plain numbers, the standard library has the `array` module, which stores raw values of one type.
+```
+import array
+nums = array.array('i', [10, 20, 30])  # 'i' means signed int
+nums.append(40)
+print(nums[2], len(nums))
+#> 30 4
+```
+### Watching a list grow
+`sys.getsizeof` tells how many bytes the list object itself uses, including its block of pointers (not the objects they point to). If we append items one by one and print only when the size jumps, we can see the capacity growing in steps.
+```
+import sys
+a = []
+last = sys.getsizeof(a)
+print(0, last)
+for i in range(1, 30):
+    a.append(i)
+    now = sys.getsizeof(a)
+    if now != last:  # a jump means a new, larger block
+        print(i, now)
+        last = now
+```
+The exact byte counts differ between Python versions and machines, so we do not list them here. What you will always see is that most appends do not change the size at all, and only a few appends cause a jump. Those jumps are the moments when CPython moved the list to a bigger block. In CPython the new capacity is roughly the needed size plus about one eighth extra plus a small constant. Java's ArrayList grows by about 1.5 times. C++ `std::vector` growth is left to the library; common libraries use 1.5 or 2.
+### Why append is O(1) amortised
+Suppose capacity doubles each time it fills. Start with capacity 1 and append n items. Copies happen when the size reaches 1, 2, 4, 8, ... up to n. The total number of items copied is 1 + 2 + 4 + ... + n, which is less than 2n. Add the n normal writes and the total work is under 3n. Spread over n appends, that is less than 3 steps per append, a constant. This "average over a long sequence of operations" is called **amortised** cost. One unlucky append can take O(n), but n appends together take O(n).
+The key is that growth is by a **factor** (times 1.125, 1.5 or 2), not by a fixed amount. If a list grew by only 10 slots each time, the copies would be 10 + 20 + 30 + ... which adds up to about n²/20, and append would be O(n) amortised.
+```diagram Doubling: cost of each append (capacity starts at 1)
+size 292
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 79 32 Append number
+text 201 32 Size before
+text 322 32 Capacity before
+text 448 32 Copies made
+text 567 32 New capacity
+line 10 10 627 10
+text 79 66 1
+text 201 66 0
+text 322 66 1
+text 448 66 0
+text 567 66 1
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 79 100 2
+text 201 100 1
+text 322 100 1
+text 448 100 1
+text 567 100 2
+line 10 78 627 78
+text 79 134 3
+text 201 134 2
+text 322 134 2
+text 448 134 2
+text 567 134 4
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 79 168 4
+text 201 168 3
+text 322 168 4
+text 448 168 0
+text 567 168 4
+line 10 146 627 146
+text 79 202 5
+text 201 202 4
+text 322 202 4
+text 448 202 4
+text 567 202 8
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 79 236 6 to 8
+text 201 236 5 to 7
+text 322 236 8
+text 448 236 0
+text 567 236 8
+line 10 214 627 214
+text 79 270 9
+text 201 270 8
+text 322 270 8
+text 448 270 8
+text 567 270 16
+line 10 248 627 248
+line 10 282 627 282
+line 10 10 10 282
+line 148 10 148 282
+line 254 10 254 282
+line 389 10 389 282
+line 506 10 506 282
+line 627 10 627 282
+```
+### Building our own dynamic array
+Writing it once makes the idea stick. We use a Python list of fixed length as the "raw block" and never call append on it.
+```
+class DynamicArray:
+    def __init__(self):
+        self.size = 0
+        self.cap = 1
+        self.block = [None] * self.cap
+
+    def _resize(self, new_cap):
+        new_block = [None] * new_cap
+        for i in range(self.size):  # copy every old item: O(n)
+            new_block[i] = self.block[i]
+        self.block = new_block
+        self.cap = new_cap
+
+    def append(self, x):
+        if self.size == self.cap:
+            self._resize(2 * self.cap)
+        self.block[self.size] = x
+        self.size += 1
+
+    def __getitem__(self, i):
+        if not 0 <= i < self.size:
+            raise IndexError("index out of range")
+        return self.block[i]
+
+    def pop(self):
+        if self.size == 0:
+            raise IndexError("pop from empty array")
+        self.size -= 1
+        x = self.block[self.size]
+        self.block[self.size] = None  # drop the reference
+        if 0 < self.size <= self.cap // 4:
+            self._resize(self.cap // 2)  # shrink when only a quarter is used
+        return x
+
+d = DynamicArray()
+for v in [5, 7, 9, 11, 13]:
+    d.append(v)
+print(d.size, d.cap, d[4])
+#> 5 8 13
+print(d.pop(), d.size, d.cap)
+#> 13 4 8
+```
+Notice the shrink rule: we halve only when the array is one quarter full, not half full. If we shrank at half, a user who appends and pops again and again right at the boundary would trigger a resize on every call, and each one would cost O(n). Leaving a gap between the grow point and the shrink point avoids this "thrashing".
+### Preallocating
+When you know the final length, create the list in one go: `a = [0] * n`. This allocates once. It is a little faster than n appends and makes intent clear. But beware with nested lists: `[[0] * m] * n` makes n references to the **same** inner list. Use `[[0] * m for _ in range(n)]` instead. We return to this in the matrix lesson.
+### Common mistakes
+- Thinking `len(a)` is O(n). It is O(1), the size is stored.
+- Thinking every append is cheap. A single append can be O(n); only the average is O(1). In real-time code (games, trading) this spike can matter.
+- Confusing capacity with length. You can never read beyond the length, even if capacity is larger.
+### C++ and Java notes
+In C++, `std::vector<int> v; v.reserve(n);` sets capacity in advance, and `v.size()` versus `v.capacity()` shows the two numbers. Java's `ArrayList<Integer>` stores boxed objects, like Python; for raw speed use `int[]`. In both languages reading past the end is a bug: Java throws `ArrayIndexOutOfBoundsException`, C++ `v[i]` gives undefined behaviour (use `v.at(i)` for a checked read).
+### Where this appears in AI work
+NumPy arrays and PyTorch tensors are static arrays of raw numbers: their size is fixed and appending creates a new array. That is why the advice in data work is "collect rows in a Python list, then convert once with `np.array`", rather than calling `np.append` in a loop, which copies every time and is O(n²) overall.
+### Practice
+1. Change `DynamicArray` to grow by 1.5 times (use `self.cap + self.cap // 2 + 1`). Count total copies for 1000 appends. Hint: add a counter in `_resize`; it stays a small multiple of 1000.
+2. Change the growth to "plus 10 slots". Count copies for 1000 appends and compare. Hint: you will get roughly 50,000 copies, showing O(n²) behaviour.
+3. Add `__len__` and `__iter__` to the class so `len(d)` and `for x in d` work. Hint: `__iter__` can `yield self.block[i]` for i in range(self.size).
+4. Why does `[[0] * 3] * 2` behave strangely after `m[0][0] = 5`? Hint: print `m`; both rows change because they are the same object.
+Q What is the time to read a[i] from an array of n items? | O(1) | O(log n) | O(n) | O(i) | The address is base plus i times item size, one calculation. | E
+Q Why is appending to a Python list O(1) amortised? | Capacity grows by a factor, so total copying over n appends is O(n) | Python never copies a list | Each append is exactly one step | Lists are linked lists | Geometric growth makes the copy sum bounded by a constant times n. | M
+Q If a dynamic array grew by a fixed 10 slots each time, n appends would cost | O(n squared) in total | O(n) in total | O(log n) in total | O(1) in total | Copies 10 + 20 + 30 ... sum to about n squared over 20. | M
+Q Why shrink a dynamic array at one quarter full rather than half full? | To avoid repeated resizing when pushing and popping at the boundary | Because memory must be a power of two | Because halving is not allowed | To keep reads O(1) | A gap between grow and shrink points prevents thrashing. | H
+Q What does a Python list slot actually store? | A reference to an object | The raw bytes of the number | A linked list node | A copy of the object | Lists store pointers, which is why mixed types are allowed. | E
+Q Which creates a 3 by 4 grid with independent rows? | [[0] * 4 for _ in range(3)] | [[0] * 4] * 3 | [0] * 12 | [[0] * 3] * 4 | Multiplying the outer list repeats the same inner list reference. | E
+## Traversal, insertion and deletion
+Knowing the cost of each list operation is what separates a solution that runs in a second from one that runs for an hour. In this lesson we measure traversal, insertion and deletion, and solve three classic in-place array problems.
+### Traversal
+To **traverse** means to visit every item once. Python gives several clean ways:
+```
+a = [4, 8, 15, 16]
+for x in a:  # values only
+    print(x, end=" ")
+print()
+#> 4 8 15 16
+for i, x in enumerate(a):  # index and value
+    print(i, x, end=" | ")
+print()
+#> 0 4 | 1 8 | 2 15 | 3 16 |
+for i in range(len(a) - 1, -1, -1):  # backwards by index
+    print(a[i], end=" ")
+print()
+#> 16 15 8 4
+```
+Every traversal is O(n) time. Use `for x in a` when you only need values, and `enumerate` when you need the position too. Writing `for i in range(len(a))` and then `a[i]` everywhere works but is harder to read.
+### Insertion and deletion in the middle
+Because items sit side by side, inserting at position i means every item from i to the end must move one step right to open a gap. Deleting at i means every later item moves one step left to close the gap. So the cost depends on how many items come **after** i.
+```diagram Inserting 9 at index 1 of [4, 8, 15, 16]
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 38 Start: 4 8 15
+text 58 59 16
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 48 Shift 16 right
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 48 Shift 15 right
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 48 Shift 8 right
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 Write 9: 4 9
+text 578 59 8 15 16
+line 499 43 527 43 thick arrow
+```
+```diagram Cost of common list operations (n = len(a))
+size 360
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 108 32 Operation
+text 263 32 Example
+text 385 32 Time
+text 540 32 Why
+line 10 10 628 10
+text 108 66 Read or write by index
+text 263 66 a[i] = x
+text 385 66 O(1)
+text 540 66 Address formula
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 108 100 Append at end
+text 263 100 a.append(x)
+text 385 100 O(1) amortised
+text 540 100 No shifting
+line 10 78 628 78
+text 108 134 Pop from end
+text 263 134 a.pop()
+text 385 134 O(1)
+text 540 134 No shifting
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 108 168 Insert at front or middle
+text 263 168 a.insert(i, x)
+text 385 168 O(n - i)
+text 540 168 Later items shift right
+line 10 146 628 146
+text 108 202 Pop from front or middle
+text 263 202 a.pop(i)
+text 385 202 O(n - i)
+text 540 202 Later items shift left
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 108 236 Remove by value
+text 263 236 a.remove(x)
+text 385 236 O(n)
+text 540 236 Search, then shift
+line 10 214 628 214
+text 108 270 Search by value
+text 263 270 x in a
+text 385 270 O(n)
+text 540 270 Checks one by one
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 108 304 Slice
+text 263 304 a[l:r]
+text 385 304 O(r - l)
+text 540 304 Copies those items
+line 10 282 628 282
+text 108 338 Sort
+text 263 338 a.sort()
+text 385 338 O(n log n)
+text 540 338 Timsort
+line 10 316 628 316
+line 10 350 628 350
+line 10 10 10 350
+line 206 10 206 350
+line 319 10 319 350
+line 451 10 451 350
+line 628 10 628 350
+```
+The worst case for insert and pop is at index 0, which shifts all n items. So a loop that does `a.insert(0, x)` n times is O(n²). If you really need fast insertion at both ends, use `collections.deque`, covered in the stacks and queues module.
+### Measuring it yourself
+```
+from timeit import timeit
+setup = "a = list(range(100_000))"
+print(round(timeit("a.append(1); a.pop()", setup, number=10_000), 4))
+print(round(timeit("a.insert(0, 1); a.pop(0)", setup, number=10_000), 4))
+```
+The exact times depend on your machine, so we do not print them. The second line will be many times slower than the first, because each front insert and front pop shifts 100,000 references.
+### Deleting while traversing
+A classic bug is removing items from a list while looping over the same list. The loop index keeps moving forward while items shift backward, so some items are skipped.
+```
+a = [2, 4, 4, 5]
+for x in a:
+    if x % 2 == 0:
+        a.remove(x)  # wrong: changes the list we loop over
+print(a)
+#> [4, 5]
+```
+One 4 survives because it shifted into a position the loop had already passed. The fix is to build a new list (`a = [x for x in a if x % 2]`) or use the in-place two-pointer pattern below.
+### Interview problem 1: shift zeros to the end
+Problem in our words: you are given an integer list. Move every zero to the end while keeping the order of the non-zero items, without making a second list.
+Approach: keep a pointer `w` (write position). Walk with `r` (read position). Each non-zero item is written at `w`, and `w` moves forward. At the end, fill the rest with zeros. Swapping instead of overwriting does both in one pass.
+```
+def zeros_to_end(a):
+    w = 0
+    for r in range(len(a)):
+        if a[r] != 0:
+            a[w], a[r] = a[r], a[w]
+            w += 1
+    return a
+
+print(zeros_to_end([0, 1, 0, 3, 12]))
+#> [1, 3, 12, 0, 0]
+```
+```diagram Dry run of zeros_to_end on [0, 1, 0, 3, 12]
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 58 32 r
+text 159 32 a[r]
+text 301 32 Action
+text 460 32 List after
+text 580 32 w
+line 10 10 628 10
+text 58 66 0
+text 159 66 0
+text 301 66 skip
+text 460 66 0 1 0 3 12
+text 580 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 58 100 1
+text 159 100 1
+text 301 100 swap a[0], a[1]
+text 460 100 1 0 0 3 12
+text 580 100 1
+line 10 78 628 78
+text 58 134 2
+text 159 134 0
+text 301 134 skip
+text 460 134 1 0 0 3 12
+text 580 134 1
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 58 168 3
+text 159 168 3
+text 301 168 swap a[1], a[3]
+text 460 168 1 3 0 0 12
+text 580 168 2
+line 10 146 628 146
+text 58 202 4
+text 159 202 12
+text 301 202 swap a[2], a[4]
+text 460 202 1 3 12 0 0
+text 580 202 3
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 105 10 105 214
+line 213 10 213 214
+line 388 10 388 214
+line 531 10 531 214
+line 628 10 628 214
+```
+Time O(n), one pass. Space O(1). Edge cases: empty list, all zeros, no zeros: all work without special code.
+### Interview problem 2: remove duplicates from a sorted list in place
+Problem: a list is sorted. Keep one copy of each value at the front, and return how many unique values there are.
+Approach: since equal values sit together, a value is new if it differs from the last value we kept. Same read and write pointer idea.
+```
+def dedupe_sorted(a):
+    if not a:
+        return 0
+    w = 1
+    for r in range(1, len(a)):
+        if a[r] != a[w - 1]:
+            a[w] = a[r]
+            w += 1
+    return w
+
+nums = [1, 1, 2, 3, 3, 3, 4]
+k = dedupe_sorted(nums)
+print(k, nums[:k])
+#> 4 [1, 2, 3, 4]
+```
+Time O(n), space O(1). If the list were not sorted, this would fail; then you would use a set, with O(n) extra space.
+### Interview problem 3: rotate a list right by k
+Problem: shift every item k places to the right, with items falling off the end coming back at the front. For [1, 2, 3, 4, 5, 6, 7] and k = 3 the answer is [5, 6, 7, 1, 2, 3, 4].
+A slice solution `a[-k:] + a[:-k]` is fine in Python but uses O(n) extra memory. The in-place trick uses three reversals:
+- Reverse the whole list: [7, 6, 5, 4, 3, 2, 1]
+- Reverse the first k: [5, 6, 7, 4, 3, 2, 1]
+- Reverse the rest: [5, 6, 7, 1, 2, 3, 4]
+```
+def reverse(a, i, j):
+    while i < j:
+        a[i], a[j] = a[j], a[i]
+        i += 1
+        j -= 1
+
+def rotate_right(a, k):
+    n = len(a)
+    if n == 0:
+        return a
+    k %= n  # k may be larger than n
+    reverse(a, 0, n - 1)
+    reverse(a, 0, k - 1)
+    reverse(a, k, n - 1)
+    return a
+
+print(rotate_right([1, 2, 3, 4, 5, 6, 7], 3))
+#> [5, 6, 7, 1, 2, 3, 4]
+print(rotate_right([1, 2], 5))
+#> [2, 1]
+```
+Why it works: reversing the whole list puts the last k items at the front, but backwards; the two smaller reversals fix the order inside each part. Time O(n), space O(1). Edge cases: k = 0, k a multiple of n, empty list (we return early because `k %= 0` would crash).
+### C++ and Java notes
+C++ has `std::rotate`, `std::reverse` and `v.erase(v.begin() + i)`, which also shifts items, so it is O(n). Java's `ArrayList.add(i, x)` and `remove(i)` shift too. `Collections.rotate(list, k)` exists. For a LinkedList in Java, insert at a known node is O(1), but reaching the node by index is O(n).
+### Where this appears in AI work
+Data cleaning often removes bad rows. Doing `rows.remove(r)` inside a loop over a million rows is both buggy and O(n²). The fast and correct way is a filter that builds a new list, or a boolean mask in NumPy or pandas, which is the same "build new" idea done in C.
+### Practice
+1. Write `remove_value(a, v)` that removes every `v` in place and returns the new length. Hint: same as dedupe, write only items not equal to v.
+2. Rotate left by k using the reversal trick. Hint: reverse first k, reverse the rest, then reverse all.
+3. Given a sorted list, allow each value at most twice. Hint: compare `a[r]` with `a[w - 2]`.
+4. Explain why `a.insert(0, x)` in a loop of n steps is O(n²). Hint: the i-th insert shifts i items; sum 0 + 1 + ... + (n - 1).
+5. Merge two sorted lists into one sorted list in O(n + m). Hint: two pointers, take the smaller head each time, then add leftovers.
+Q What is the time of a.insert(0, x) on a list of n items? | O(n) | O(1) | O(log n) | O(1) amortised | All n items shift one place right. | E
+Q Why does removing items from a list while looping over it skip some items? | Later items shift left while the loop index moves right | Python forbids it and raises an error | remove deletes two items at once | The loop restarts from zero | The shifted item lands on an index the loop has already passed. | M
+Q The three-reversal rotation of a list of n items uses how much extra space? | O(1) | O(n) | O(k) | O(log n) | Only swaps in place are done. | M
+Q In dedupe_sorted, why is the input required to be sorted? | Equal values must be next to each other | Sorting makes it O(1) | Unsorted lists cannot be indexed | The function sorts it first | It compares each item only with the last kept one. | E
+Q Rotating [1, 2, 3, 4] right by 6 gives | [3, 4, 1, 2] | [1, 2, 3, 4] | [4, 1, 2, 3] | [2, 3, 4, 1] | 6 mod 4 is 2, so it is a rotation by 2. | M
+## 2D arrays and matrices: transpose, rotate, spiral
+A **2D array** (or **matrix**) is a grid of rows and columns. Images, game boards, spreadsheets, maps and distance tables are all grids. In this lesson we build grids safely in Python, learn how they sit in memory, and solve the three most asked matrix problems: transpose, rotate by 90 degrees and spiral order.
+### Building a grid
+In Python a grid is a list of rows, each row a list. `m[r][c]` is the item in row r and column c. Rows are numbered top to bottom from 0, columns left to right from 0.
+```
+rows, cols = 3, 4
+m = [[0] * cols for _ in range(rows)]  # each row is a new list
+m[1][2] = 7
+for row in m:
+    print(row)
+#> [0, 0, 0, 0]
+#> [0, 0, 7, 0]
+#> [0, 0, 0, 0]
+bad = [[0] * cols] * rows  # three references to ONE row
+bad[1][2] = 7
+print(bad[0][2], bad[2][2])
+#> 7 7
+```
+### Row-major order
+Real memory is a single line of addresses. Languages like C store a grid **row by row** (row-major): row 0, then row 1, and so on. Item (r, c) of a grid with C columns is at position `r * C + c`. This formula lets you flatten a grid into one list and back:
+```
+C = 4
+def to_index(r, c): return r * C + c
+def to_cell(i): return divmod(i, C)  # (row, col)
+print(to_index(2, 1), to_cell(9))
+#> 9 (2, 1)
+```
+Reading a row-major grid row by row is faster on real hardware than column by column, because neighbouring items share a cache line. NumPy uses row-major order by default for the same reason. Fortran and MATLAB use column-major.
+### Moving to neighbours
+Many grid problems step to the 4 neighbours (up, down, left, right). Keep the moves in a list and check bounds:
+```
+DIRS = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+def neighbours(m, r, c):
+    R, C = len(m), len(m[0])
+    for dr, dc in DIRS:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < R and 0 <= nc < C:
+            yield nr, nc
+grid = [[1, 2, 3], [4, 5, 6]]
+print(list(neighbours(grid, 0, 0)))
+#> [(1, 0), (0, 1)]
+```
+Forgetting the bounds check is the most common grid bug. In Python a negative index silently wraps to the end of the row, so `m[-1][0]` does not crash, it gives a wrong answer. In Java or C++ it crashes or corrupts memory.
+### Transpose
+The **transpose** swaps rows and columns: item (r, c) moves to (c, r). A 2 by 3 grid becomes 3 by 2.
+```
+def transpose(m):
+    R, C = len(m), len(m[0])
+    t = [[0] * R for _ in range(C)]
+    for r in range(R):
+        for c in range(C):
+            t[c][r] = m[r][c]
+    return t
+
+print(transpose([[1, 2, 3], [4, 5, 6]]))
+#> [[1, 4], [2, 5], [3, 6]]
+print([list(col) for col in zip(*[[1, 2, 3], [4, 5, 6]])])  # Pythonic one-liner
+#> [[1, 4], [2, 5], [3, 6]]
+```
+`zip(*m)` passes each row as a separate argument to zip, and zip groups the first items, then the second items, and so on, which are exactly the columns. Time O(R × C), space O(R × C) for the new grid.
+For a **square** grid you can transpose in place by swapping each item above the main diagonal with its mirror below: swap `m[r][c]` with `m[c][r]` for every `c > r`. Swapping for all c would swap each pair twice and undo the work.
+### Rotate a square matrix 90 degrees clockwise
+A very common interview problem: rotate an n by n grid clockwise, in place.
+Key observation: after a clockwise rotation, the first row becomes the last column. Item (r, c) moves to (c, n - 1 - r). That move equals **transpose, then reverse each row**.
+```diagram Rotating [[1, 2, 3], [4, 5, 6], [7, 8, 9]] clockwise
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 131 32 Step
+text 316 32 Row 0
+text 441 32 Row 1
+text 566 32 Row 2
+line 10 10 628 10
+text 131 66 Start
+text 316 66 1 2 3
+text 441 66 4 5 6
+text 566 66 7 8 9
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 131 100 After transpose
+text 316 100 1 4 7
+text 441 100 2 5 8
+text 566 100 3 6 9
+line 10 78 628 78
+text 131 134 After reversing each row
+text 316 134 7 4 1
+text 441 134 8 5 2
+text 566 134 9 6 3
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 252 10 252 146
+line 379 10 379 146
+line 503 10 503 146
+line 628 10 628 146
+```
+```
+def rotate_clockwise(m):
+    n = len(m)
+    for r in range(n):
+        for c in range(r + 1, n):  # only above the diagonal
+            m[r][c], m[c][r] = m[c][r], m[r][c]
+    for row in m:
+        row.reverse()
+    return m
+
+print(rotate_clockwise([[1, 2, 3], [4, 5, 6], [7, 8, 9]]))
+#> [[7, 4, 1], [8, 5, 2], [9, 6, 3]]
+```
+Time O(n²), because each item is touched a constant number of times. Space O(1). For anticlockwise rotation, transpose and then reverse the **order of rows** (or reverse each row first, then transpose). A Pythonic but not in-place clockwise rotation is `[list(r) for r in zip(*m[::-1])]`.
+Edge cases: 1 by 1 grid (nothing changes), empty grid (the loops simply do nothing). Non-square grids cannot be rotated in place, because the shape changes; build a new C by R grid instead.
+### Spiral order
+Problem: list the items of an R by C grid in spiral order: first row left to right, then down the last column, then the bottom row right to left, then up the first column, and repeat inward.
+Approach: keep four borders: `top`, `bottom`, `left`, `right`. Walk one side, then move that border inward. Stop when the borders cross. The two `if` checks stop us from walking a row or column twice when only one row or one column is left.
+```
+def spiral(m):
+    if not m or not m[0]:
+        return []
+    top, bottom = 0, len(m) - 1
+    left, right = 0, len(m[0]) - 1
+    out = []
+    while top <= bottom and left <= right:
+        for c in range(left, right + 1):
+            out.append(m[top][c])
+        top += 1
+        for r in range(top, bottom + 1):
+            out.append(m[r][right])
+        right -= 1
+        if top <= bottom:
+            for c in range(right, left - 1, -1):
+                out.append(m[bottom][c])
+            bottom -= 1
+        if left <= right:
+            for r in range(bottom, top - 1, -1):
+                out.append(m[r][left])
+            left += 1
+    return out
+
+print(spiral([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]))
+#> [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]
+print(spiral([[1], [2], [3]]))
+#> [1, 2, 3]
+```
+```diagram Dry run of spiral on the 3 by 4 grid
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 48 32 Round
+text 144 32 Side walked
+text 280 32 Items
+text 493 32 Borders after (top, bottom, left, right)
+line 10 10 628 10
+text 48 66 1
+text 144 66 top row
+text 280 66 1 2 3 4
+text 493 66 1, 2, 0, 3
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 48 100 1
+text 144 100 right column
+text 280 100 8 12
+text 493 100 1, 2, 0, 2
+line 10 78 628 78
+text 48 134 1
+text 144 134 bottom row
+text 280 134 11 10 9
+text 493 134 1, 1, 0, 2
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 48 168 1
+text 144 168 left column
+text 280 168 5
+text 493 168 1, 1, 1, 2
+line 10 146 628 146
+text 48 202 2
+text 144 202 top row
+text 280 202 6 7
+text 493 202 2, 1, 1, 2
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 48 236 2
+text 144 236 right column
+text 280 236 none, top > bottom
+text 493 236 2, 1, 1, 1
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 86 10 86 248
+line 202 10 202 248
+line 358 10 358 248
+line 628 10 628 248
+```
+Time O(R × C), each item is added once. Space O(1) apart from the output.
+### Interview problem: search a row and column sorted matrix
+Problem: every row is sorted left to right and every column is sorted top to bottom. Decide whether a target is present.
+Approach: start at the top-right corner. If the item is bigger than the target, everything below it in that column is bigger too, so move left. If it is smaller, everything to its left in that row is smaller, so move down. Each step throws away a whole row or column.
+```
+def search_sorted_matrix(m, target):
+    if not m:
+        return False
+    r, c = 0, len(m[0]) - 1
+    while r < len(m) and c >= 0:
+        if m[r][c] == target:
+            return True
+        if m[r][c] > target:
+            c -= 1
+        else:
+            r += 1
+    return False
+
+g = [[1, 4, 7], [2, 5, 8], [3, 6, 9]]
+print(search_sorted_matrix(g, 5), search_sorted_matrix(g, 10))
+#> True False
+```
+Time O(R + C), space O(1). Starting at the top-left would not work: both moves (right and down) make the item bigger, so you cannot decide which to take.
+### C++ and Java notes
+In C++ use `vector<vector<int>> m(R, vector<int>(C, 0));`. In Java, `int[][] m = new int[R][C];` gives zeros automatically. Java 2D arrays are arrays of row arrays, like Python, so rows can even have different lengths ("jagged arrays").
+### Where this appears in AI work
+A grey image is a matrix of pixel brightness. Rotating a photo, flipping it, or transposing a data table are the same index moves you just wrote; NumPy offers them as `np.rot90`, `np.flip` and `.T`. Data augmentation for training vision models uses exactly these rotations and flips.
+### Practice
+1. Rotate a square matrix anticlockwise in place. Hint: transpose, then reverse the list of rows with `m.reverse()`.
+2. Print the main diagonal and the anti-diagonal of an n by n grid. Hint: `m[i][i]` and `m[i][n - 1 - i]`.
+3. Set matrix zeros: if an item is 0, make its whole row and column 0. Hint: first record zero rows and columns in two sets, then make a second pass.
+4. Generate an n by n grid filled with 1 to n² in spiral order. Hint: reuse the four borders, but write instead of read.
+5. Count the cells equal to 1 that have no neighbouring 1. Hint: use the `neighbours` helper.
+Q In a row-major grid with C columns, item (r, c) is at flat position | r * C + c | c * C + r | r + c | r * c | Whole rows come first, so skip r rows of C items. | E
+Q Rotating a square matrix 90 degrees clockwise equals | Transpose, then reverse each row | Reverse each row twice | Transpose twice | Reverse each column, then transpose twice | Item (r, c) goes to (c, n - 1 - r), which is transpose then row reversal. | M
+Q Why does in-place transpose swap only cells with c greater than r? | Swapping every pair twice would undo the transpose | Cells below the diagonal are empty | It is faster but gives the same result either way | Python cannot swap below the diagonal | Each pair must be swapped exactly once. | M
+Q Searching a row and column sorted matrix from the top-right corner takes | O(R + C) | O(R times C) | O(log R) | O(1) | Each step removes one row or one column. | H
+Q What does zip(*m) give for m = [[1, 2], [3, 4]]? | (1, 3) and (2, 4) | (1, 2) and (3, 4) | (1, 4) and (2, 3) | 1, 2, 3, 4 | zip groups the first items of each row, then the second items. | E
+Q In spiral order, why are there two extra if checks inside the loop? | To avoid walking the same single row or column twice | To skip negative numbers | To speed up large grids | To handle unsorted rows | After top or right moves, the borders may have crossed. | H
+## Prefix sums
+Suppose you must answer many questions of the form "what is the sum of a[l] to a[r]?". Adding the items each time costs O(n) per question. With q questions that is O(n × q), too slow when both are a lakh. **Prefix sums** answer each question in O(1) after one O(n) preparation pass.
+### The idea
+Make a new list `p` of length n + 1 where `p[i]` is the sum of the first i items: `p[0] = 0`, `p[1] = a[0]`, `p[2] = a[0] + a[1]`, and so on. Then the sum from l to r (both included) is everything up to r minus everything before l:
+`sum(a[l..r]) = p[r + 1] - p[l]`
+The extra 0 at the front is what makes the formula work even when l = 0, with no special case.
+```diagram Prefix sums for a = [3, 1, 4, 1, 5, 9]
+size 122
+curve sky fill M10,10 L626,10 L626,44 L10,44 Z
+text 54 32 i
+text 135 32 0
+text 209 32 1
+text 282 32 2
+text 356 32 3
+text 430 32 4
+text 507 32 5
+text 586 32 6
+line 10 10 626 10
+text 54 66 a[i]
+text 135 66 3
+text 209 66 1
+text 282 66 4
+text 356 66 1
+text 430 66 5
+text 507 66 9
+text 586 66 -
+line 10 44 626 44
+curve cream fill M10,78 L626,78 L626,112 L10,112 Z
+text 54 100 p[i]
+text 135 100 0
+text 209 100 3
+text 282 100 4
+text 356 100 8
+text 430 100 9
+text 507 100 14
+text 586 100 23
+line 10 78 626 78
+line 10 112 626 112
+line 10 10 10 112
+line 97 10 97 112
+line 172 10 172 112
+line 245 10 245 112
+line 319 10 319 112
+line 393 10 393 112
+line 467 10 467 112
+line 546 10 546 112
+line 626 10 626 112
+```
+Sum of a[2..4] = 4 + 1 + 5 = 10, and from the table p[5] - p[2] = 14 - 4 = 10.
+```
+from itertools import accumulate
+
+def build_prefix(a):
+    p = [0] * (len(a) + 1)
+    for i, x in enumerate(a):
+        p[i + 1] = p[i] + x
+    return p
+
+a = [3, 1, 4, 1, 5, 9]
+p = build_prefix(a)
+print(p)
+#> [0, 3, 4, 8, 9, 14, 23]
+def range_sum(l, r): return p[r + 1] - p[l]
+print(range_sum(2, 4), range_sum(0, 5))
+#> 10 23
+print(list(accumulate(a, initial=0)))  # standard library version
+#> [0, 3, 4, 8, 9, 14, 23]
+```
+Build O(n), each query O(1), extra space O(n). The `initial` argument of `accumulate` exists from Python 3.8.
+### Common mistakes
+- Off by one: using `p[r] - p[l]` gives the sum of a[l..r-1]. Decide once whether r is included and stick to it.
+- Building p without the leading 0 and then needing an `if l == 0` branch everywhere.
+- Using prefix sums when the array keeps changing. One update forces O(n) rebuilding; for many updates and queries you need a Fenwick tree or segment tree (a later module).
+- In C++ or Java, prefix sums of large values overflow `int`. Use `long long` or `long`. Python integers never overflow.
+### Interview problem 1: balance index
+Problem: find the first index where the sum of items to its left equals the sum of items to its right (the item itself counts on neither side). Return -1 if none.
+Approach: the total is known. Walking left to right, keep `left`. The right sum is `total - left - a[i]`.
+```
+def balance_index(a):
+    total, left = sum(a), 0
+    for i, x in enumerate(a):
+        if left == total - left - x:
+            return i
+        left += x
+    return -1
+
+print(balance_index([1, 7, 3, 6, 5, 6]), balance_index([1, 2, 3]))
+#> 3 -1
+```
+At i = 3, left = 1 + 7 + 3 = 11 and right = 5 + 6 = 11. Time O(n), space O(1): we only needed one running prefix, not the whole list.
+### Interview problem 2: count subarrays with sum k
+Problem: count the contiguous subarrays whose sum is exactly k. Items may be negative.
+A **subarray** is a contiguous slice `a[l..r]`. There are about n²/2 of them, so checking all is O(n²).
+Key idea: the sum of a[l..r] is `p[r + 1] - p[l]`. We want this to be k, so `p[l] = p[r + 1] - k`. As we walk, keep a dictionary counting how many times each prefix value has appeared so far. For the current prefix `s`, the number of good subarrays ending here equals the count of earlier prefixes equal to `s - k`.
+```
+from collections import defaultdict
+
+def count_sum_k(a, k):
+    seen = defaultdict(int)
+    seen[0] = 1  # the empty prefix
+    s = count = 0
+    for x in a:
+        s += x
+        count += seen[s - k]
+        seen[s] += 1
+    return count
+
+print(count_sum_k([1, 2, 3], 3), count_sum_k([1, -1, 1, -1], 0))
+#> 2 4
+```
+```diagram Dry run of count_sum_k([1, 2, 3], 3)
+size 190
+curve sky fill M10,10 L626,10 L626,44 L10,44 Z
+text 45 32 x
+text 116 32 s
+text 194 32 s - k
+text 299 32 seen[s - k]
+text 410 32 count
+text 543 32 seen after
+line 10 10 626 10
+text 45 66 -
+text 116 66 0
+text 194 66 -
+text 299 66 -
+text 410 66 0
+text 543 66 {0: 1}
+line 10 44 626 44
+curve cream fill M10,78 L626,78 L626,112 L10,112 Z
+text 45 100 1
+text 116 100 1
+text 194 100 -2
+text 299 100 0
+text 410 100 0
+text 543 100 {0: 1, 1: 1}
+line 10 78 626 78
+text 45 134 2
+text 116 134 3
+text 194 134 0
+text 299 134 1
+text 410 134 1
+text 543 134 {0: 1, 1: 1, 3: 1}
+line 10 112 626 112
+curve cream fill M10,146 L626,146 L626,180 L10,180 Z
+text 45 168 3
+text 116 168 6
+text 194 168 3
+text 299 168 1
+text 410 168 2
+text 543 168 {0: 1, 1: 1, 3: 1, 6: 1}
+line 10 146 626 146
+line 10 180 626 180
+line 10 10 10 180
+line 80 10 80 180
+line 151 10 151 180
+line 237 10 237 180
+line 361 10 361 180
+line 459 10 459 180
+line 626 10 626 180
+```
+The two subarrays are [1, 2] and [3]. Time O(n), space O(n). Note that a sliding window does **not** work here, because negative numbers break the rule "a longer window has a bigger sum". The `seen[0] = 1` line handles subarrays that start at index 0.
+### Interview problem 3: product of all others without division
+Problem: for each index i, give the product of all items except a[i], without using division.
+Approach: a **prefix product** from the left and a **suffix product** from the right. The answer at i is (product of everything before i) × (product of everything after i).
+```
+def product_except_self(a):
+    n = len(a)
+    out = [1] * n
+    left = 1
+    for i in range(n):
+        out[i] = left
+        left *= a[i]
+    right = 1
+    for i in range(n - 1, -1, -1):
+        out[i] *= right
+        right *= a[i]
+    return out
+
+print(product_except_self([1, 2, 3, 4]))
+#> [24, 12, 8, 6]
+```
+Time O(n), space O(1) apart from the output. This also handles zeros correctly, which the division idea does not.
+### 2D prefix sums
+For a grid, let `P[r][c]` be the sum of the rectangle from (0, 0) to (r - 1, c - 1). It is built with inclusion and exclusion:
+`P[r + 1][c + 1] = m[r][c] + P[r][c + 1] + P[r + 1][c] - P[r][c]`
+The sum of the rectangle with corners (r1, c1) and (r2, c2) is then
+`P[r2 + 1][c2 + 1] - P[r1][c2 + 1] - P[r2 + 1][c1] + P[r1][c1]`
+We subtract the strip above and the strip to the left, but the top-left corner was subtracted twice, so we add it back once.
+```
+def build_2d(m):
+    R, C = len(m), len(m[0])
+    P = [[0] * (C + 1) for _ in range(R + 1)]
+    for r in range(R):
+        for c in range(C):
+            P[r + 1][c + 1] = m[r][c] + P[r][c + 1] + P[r + 1][c] - P[r][c]
+    return P
+
+def rect_sum(P, r1, c1, r2, c2):
+    return P[r2 + 1][c2 + 1] - P[r1][c2 + 1] - P[r2 + 1][c1] + P[r1][c1]
+
+g = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+P = build_2d(g)
+print(rect_sum(P, 1, 1, 2, 2), rect_sum(P, 0, 0, 2, 2))
+#> 28 45
+```
+5 + 6 + 8 + 9 = 28 and the whole grid is 45. Build O(R × C), each query O(1).
+### Where this appears in AI work
+Computer vision uses the 2D version under the name **integral image**. The classic Viola-Jones face detector used it to compute sums over many rectangles quickly. Running totals (cumulative sums, `np.cumsum` or `df.cumsum()` in pandas) are used for cumulative metrics, moving averages and cumulative distribution functions.
+### Practice
+1. Return the running average after each item. Hint: prefix sum divided by i + 1.
+2. Find the length of the longest subarray with sum k. Hint: store the first index where each prefix value appears, not a count.
+3. Count subarrays whose sum is divisible by k. Hint: store counts of `s % k`; two equal remainders give a divisible difference.
+4. Answer many queries "how many even numbers in a[l..r]". Hint: prefix sum of a 0 or 1 list.
+5. Find the largest-sum square of side s in a grid. Hint: 2D prefix sums, then try every top-left corner in O(1) each.
+Q With p[0] = 0 and p[i + 1] = p[i] + a[i], the sum of a[l..r] inclusive is | p[r + 1] - p[l] | p[r] - p[l] | p[r] - p[l - 1] | p[r + 1] - p[l + 1] | Everything up to r minus everything before l. | E
+Q After building prefix sums, each range sum query costs | O(1) | O(n) | O(log n) | O(r - l) | Only two lookups and a subtraction. | E
+Q Why does counting subarrays with sum k need a hash map rather than a sliding window? | Negative numbers break the rule that longer windows have bigger sums | Hash maps are always faster | Sliding windows need sorted input | Sliding windows cannot count | Window shrinking assumes all items are non-negative. | H
+Q In count_sum_k, why do we set seen[0] = 1 at the start? | To count subarrays that begin at index 0 | To avoid a KeyError | Because k is never zero | To make the answer odd | The empty prefix has sum 0 and lets a[0..r] be counted. | M
+Q In the 2D rectangle sum formula, why is P[r1][c1] added back? | It was subtracted twice with the top and left strips | It is the largest value | It holds the item at (r1, c1) | To avoid negative answers | Inclusion and exclusion fix the double subtraction. | M
+Q In Java, a prefix sum of a lakh values each near 10 to the power 9 should be stored as | long | int | short | char | The total can reach 10 to the power 14, beyond int range. | M
+## Difference arrays: fast range updates
+Prefix sums make range **queries** fast. Difference arrays do the opposite job: they make range **updates** fast. "Add 5 to every item from index 2 to 6" normally costs O(length of range). With a difference array it costs O(1), and you rebuild the final array once at the end.
+### The idea
+For an array a, the difference array d is `d[0] = a[0]` and `d[i] = a[i] - a[i - 1]`. Taking the prefix sum of d gives a back. So d and prefix sums undo each other, just like subtraction and addition.
+Now think about adding v to a[l..r]. Inside the range, neighbouring differences do not change, because both neighbours went up by v. Only two differences change: at l the jump up is v bigger, and just after r (at r + 1) the jump is v smaller. So the update is
+`d[l] += v` and `d[r + 1] -= v`
+We make d one longer than a so that `r + 1` is always a valid index.
+```diagram Adding 5 to a[1..3] of a = [0, 0, 0, 0, 0]
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 95 32 Step
+text 275 32 d (length 6)
+text 500 32 Prefix sum of d (first 5)
+line 10 10 629 10
+text 95 66 Start
+text 275 66 0 0 0 0 0 0
+text 500 66 0 0 0 0 0
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 95 100 d[1] += 5
+text 275 100 0 5 0 0 0 0
+text 500 100 0 5 5 5 5
+line 10 78 629 78
+text 95 134 d[4] -= 5
+text 275 134 0 5 0 0 -5 0
+text 500 134 0 5 5 5 0
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 180 10 180 146
+line 370 10 370 146
+line 629 10 629 146
+```
+```
+def apply_updates(n, updates):
+    d = [0] * (n + 1)
+    for l, r, v in updates:  # add v to every index in l..r
+        d[l] += v
+        d[r + 1] -= v
+    out, run = [], 0
+    for i in range(n):
+        run += d[i]
+        out.append(run)
+    return out
+
+print(apply_updates(6, [(1, 3, 5), (2, 5, 2), (0, 0, 1)]))
+#> [1, 5, 7, 7, 2, 2]
+```
+Check: index 2 gets 5 from the first update and 2 from the second, so 7. Index 4 gets only the second update, 2. With q updates the total cost is O(n + q) instead of O(n × q). Space O(n).
+### When to use which
+```diagram Prefix sums versus difference arrays
+size 240
+curve sky fill M10,10 L628,10 L628,65 L10,65 Z
+text 108 43 Need
+text 280 43 Tool
+text 392 43 Prepare
+text 478 32 Each
+text 478 53 operation
+text 578 43 Finish
+line 10 10 628 10
+text 108 87 Many range sums, no
+text 108 108 changes
+text 280 98 Prefix sums
+text 392 87 O(n)
+text 392 108 build
+text 478 98 O(1) query
+text 578 98 -
+line 10 65 628 65
+curve cream fill M10,120 L628,120 L628,175 L10,175 Z
+text 108 142 Many range adds, read at
+text 108 163 the end
+text 280 153 Difference array
+text 392 142 O(n)
+text 392 163 zeros
+text 478 153 O(1) update
+text 578 142 O(n) prefix
+text 578 163 pass
+line 10 120 628 120
+text 108 197 Adds and queries mixed
+text 108 218 together
+text 280 197 Fenwick or segment
+text 280 218 tree
+text 392 208 O(n)
+text 478 208 O(log n)
+text 578 208 -
+line 10 175 628 175
+line 10 230 628 230
+line 10 10 10 230
+line 205 10 205 230
+line 355 10 355 230
+line 428 10 428 230
+line 527 10 527 230
+line 628 10 628 230
+```
+The weak point of a difference array is that you cannot read a value in the middle of the updates cheaply; reading item i needs a prefix sum up to i, O(n). If updates and reads are mixed, use the trees of a later module.
+### Interview problem 1: seat bookings on flights
+Problem in our words: there are n flights numbered 1 to n. Each booking says "reserve s seats on every flight from f1 to f2". Report total seats reserved on each flight.
+This is the difference array directly, with care for 1-based numbering.
+```
+def seats_per_flight(bookings, n):
+    d = [0] * (n + 1)
+    for f1, f2, s in bookings:
+        d[f1 - 1] += s
+        d[f2] -= s  # (f2 - 1) + 1
+    out, run = [], 0
+    for i in range(n):
+        run += d[i]
+        out.append(run)
+    return out
+
+print(seats_per_flight([(1, 2, 10), (2, 3, 20), (2, 5, 25)], 5))
+#> [10, 55, 45, 25, 25]
+```
+Time O(n + number of bookings).
+### Interview problem 2: can a car finish all trips?
+Problem: a car with a given capacity drives east only. Each trip is (passengers, pick-up point, drop point). Passengers leave at the drop point, so they are not in the car there. Can the car carry everyone?
+Approach: at the pick-up point the load rises by p, at the drop point it falls by p. That is a difference array over positions. Walk the positions in order with a running load; if it ever exceeds capacity, the answer is no.
+```
+def car_can_finish(trips, capacity):
+    last = max(drop for _, _, drop in trips)
+    d = [0] * (last + 1)
+    for p, start, drop in trips:
+        d[start] += p
+        d[drop] -= p  # they leave at drop, so stop counting there
+    load = 0
+    for change in d:
+        load += change
+        if load > capacity:
+            return False
+    return True
+
+print(car_can_finish([(2, 1, 5), (3, 3, 7)], 4), car_can_finish([(2, 1, 5), (3, 3, 7)], 5))
+#> False True
+```
+Between points 3 and 5 there are 2 + 3 = 5 people, so capacity 4 fails. Time O(trips + last point). When positions are huge (say up to 10⁹), you cannot make a list that long. Then sort the events `(position, change)` and sweep them in order: the **sweep line** technique, O(t log t).
+### Interview problem 3: maximum overlap of intervals
+Problem: given meeting times as half-open intervals [start, end), find the largest number of meetings happening at the same moment (this is also the minimum number of rooms needed).
+```
+def max_overlap(intervals):
+    events = []
+    for s, e in intervals:
+        events.append((s, 1))
+        events.append((e, -1))
+    events.sort()  # at equal time, -1 sorts before 1: a room frees before reuse
+    cur = best = 0
+    for _, change in events:
+        cur += change
+        best = max(best, cur)
+    return best
+
+print(max_overlap([(0, 30), (5, 10), (15, 20)]), max_overlap([(1, 3), (3, 5)]))
+#> 2 1
+```
+Sorting tuples puts (3, -1) before (3, 1), so a meeting ending at 3 frees its room before one starting at 3 takes it. Time O(n log n), space O(n).
+### 2D difference arrays
+To add v to a rectangle (r1, c1) to (r2, c2) of a grid, change four corners of a (R + 1) by (C + 1) array: `+v` at (r1, c1), `-v` at (r1, c2 + 1), `-v` at (r2 + 1, c1), `+v` at (r2 + 1, c2 + 1). A 2D prefix sum at the end gives the grid. This is the inclusion and exclusion idea from the last lesson, run backwards.
+### Where this appears in AI work
+Event logs (users online, servers busy, tokens processed per second) are naturally a list of start and end events. Sweeping or difference arrays turn them into a timeline of load, which is how you plan GPU capacity or find peak traffic for a model-serving system.
+### Practice
+1. Given updates "add v to l..r" and then one final query "the largest value", solve in O(n + q). Hint: apply updates, then take max.
+2. Build the difference array of [5, 7, 7, 2] and recover the array with `accumulate`. Hint: d = [5, 2, 0, -5].
+3. Population years: given birth and death years, find the year with the most people alive (a person counts in the birth year but not the death year). Hint: +1 at birth, -1 at death, sweep.
+4. Paint a fence: many operations "paint planks l..r"; finally report how many planks are painted at least once. Hint: difference array of counts, then count items above zero.
+Q Adding v to a[l..r] with a difference array d changes | d[l] and d[r + 1] | every d[i] in l..r | only d[l] | d[0] and d[n] | Only the two boundaries of the range change their jump. | E
+Q Taking the prefix sum of a difference array gives | The original array | The difference array again | All zeros | The sorted array | Differences and prefix sums undo each other. | E
+Q With n items and q range-add updates, the difference array method costs | O(n + q) | O(n times q) | O(q log n) | O(n squared) | Each update is O(1), plus one O(n) pass at the end. | M
+Q When trip positions go up to 10 to the power 9, a good replacement for a difference list is | Sorting events and sweeping | A list of size 10 to the power 9 | A 2D prefix sum | Binary search on each trip | Only the event points matter, so sort them. | M
+Q In max_overlap, why must an end event at time t come before a start event at time t? | Intervals are half-open, so a room is free at its end time | Python sorts randomly otherwise | Starts are always larger | It makes the answer larger | A meeting ending at 3 does not overlap one starting at 3. | H
+## Kadane's algorithm: the best subarray
+Problem: given a list of integers, some negative, find the largest possible sum of a non-empty contiguous subarray. For [-2, 1, -3, 4, -1, 2, 1, -5, 4] the answer is 6, from [4, -1, 2, 1]. This is one of the most famous array problems, and its solution, **Kadane's algorithm**, is a perfect first taste of dynamic programming.
+### From brute force to linear
+Brute force tries every start and every end: O(n²) pairs, and with a running sum each is O(1), so O(n²) total. Fine for 1000 items, hopeless for 10 lakh.
+Kadane's key question: **what is the best subarray that ends exactly at index i?** Call it `cur`. A subarray ending at i either is just a[i] alone, or extends the best subarray ending at i - 1. So
+`cur = max(a[i], cur + a[i])`
+In words: if the running sum so far is negative, it can only hurt, so throw it away and start fresh at a[i]. The overall answer is the largest `cur` seen at any index.
+```
+def max_subarray(a):
+    cur = best = a[0]
+    for x in a[1:]:
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    return best
+
+print(max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]))
+#> 6
+print(max_subarray([-3, -1, -2]))
+#> -1
+```
+```diagram Dry run on [-2, 1, -3, 4, -1, 2, 1, -5, 4]
+size 360
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 57 32 i
+text 155 32 a[i]
+text 277 32 cur + a[i]
+text 432 32 new cur
+text 572 32 best
+line 10 10 627 10
+text 57 66 0
+text 155 66 -2
+text 277 66 -
+text 432 66 -2
+text 572 66 -2
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 57 100 1
+text 155 100 1
+text 277 100 -1
+text 432 100 1 (start fresh)
+text 572 100 1
+line 10 78 627 78
+text 57 134 2
+text 155 134 -3
+text 277 134 -2
+text 432 134 -2
+text 572 134 1
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 57 168 3
+text 155 168 4
+text 277 168 2
+text 432 168 4 (start fresh)
+text 572 168 4
+line 10 146 627 146
+text 57 202 4
+text 155 202 -1
+text 277 202 3
+text 432 202 3
+text 572 202 4
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 57 236 5
+text 155 236 2
+text 277 236 5
+text 432 236 5
+text 572 236 5
+line 10 214 627 214
+text 57 270 6
+text 155 270 1
+text 277 270 6
+text 432 270 6
+text 572 270 6
+line 10 248 627 248
+curve cream fill M10,282 L627,282 L627,316 L10,316 Z
+text 57 304 7
+text 155 304 -5
+text 277 304 1
+text 432 304 1
+text 572 304 6
+line 10 282 627 282
+text 57 338 8
+text 155 338 4
+text 277 338 5
+text 432 338 5
+text 572 338 6
+line 10 316 627 316
+line 10 350 627 350
+line 10 10 10 350
+line 103 10 103 350
+line 207 10 207 350
+line 347 10 347 350
+line 516 10 516 350
+line 627 10 627 350
+```
+Time O(n), one pass. Space O(1). The `a[1:]` slice copies the list; for very long lists loop over indices from 1 instead to keep space O(1).
+### Why it is correct
+Every subarray ends somewhere. If we know the best subarray ending at each index, the best overall is the best of those n values. And the best ending at i is built from the best ending at i - 1 by the rule above: any subarray ending at i that is longer than one item is "some subarray ending at i - 1, plus a[i]", and choosing the largest such one gives the largest total. This "solve the problem ending at each position, using the previous position" pattern is exactly dynamic programming, which gets its own modules later.
+### Edge cases
+- All negative: the answer is the largest single item (here -1). A common wrong version starts `best = 0`, which returns 0, the sum of an empty subarray, which the problem does not allow. Starting with `a[0]` avoids this. Always ask the interviewer whether an empty subarray is allowed.
+- One item: the loop does not run, answer a[0].
+- Empty list: `a[0]` crashes; decide with the interviewer (raise an error or return 0).
+- In C++ or Java the sum may overflow `int` for long lists of big values; use `long long` or `long`.
+### Returning the subarray itself
+Track where the current run started and remember the best start and end.
+```
+def max_subarray_range(a):
+    cur, best = a[0], a[0]
+    start = best_l = best_r = 0
+    for i in range(1, len(a)):
+        if a[i] > cur + a[i]:
+            cur, start = a[i], i  # start fresh here
+        else:
+            cur += a[i]
+        if cur > best:
+            best, best_l, best_r = cur, start, i
+    return best, best_l, best_r
+
+a = [-2, 1, -3, 4, -1, 2, 1, -5, 4]
+s, l, r = max_subarray_range(a)
+print(s, a[l:r + 1])
+#> 6 [4, -1, 2, 1]
+```
+### Interview problem 1: best day to buy and sell once
+Problem: prices of a share for n days. Buy on one day, sell on a later day, maximise profit (0 if no profit is possible).
+Approach: walk the days and remember the cheapest price so far. Selling today gives `price - cheapest`. This is Kadane in disguise: the daily changes form an array, and the best profit is the best subarray sum of changes.
+```
+def best_profit(prices):
+    cheapest, best = float("inf"), 0
+    for p in prices:
+        cheapest = min(cheapest, p)
+        best = max(best, p - cheapest)
+    return best
+
+print(best_profit([7, 1, 5, 3, 6, 4]), best_profit([7, 6, 4, 3, 1]))
+#> 5 0
+```
+Buy at 1, sell at 6. Time O(n), space O(1).
+### Interview problem 2: maximum product subarray
+Problem: find the largest product of a contiguous subarray. Negatives make this harder: a very negative product can become the best one after multiplying by another negative.
+Approach: keep both the largest and the smallest product ending at i. When a[i] is negative, they swap roles.
+```
+def max_product(a):
+    hi = lo = best = a[0]
+    for x in a[1:]:
+        if x < 0:
+            hi, lo = lo, hi
+        hi = max(x, hi * x)
+        lo = min(x, lo * x)
+        best = max(best, hi)
+    return best
+
+print(max_product([2, 3, -2, 4]), max_product([-2, 3, -4]), max_product([-2, 0, -1]))
+#> 6 24 0
+```
+For [-2, 3, -4]: after -2, hi = lo = -2. After 3, hi = 3, lo = -6. At -4 we swap, then hi = max(-4, -6 × -4) = 24. Time O(n), space O(1).
+### Interview problem 3: maximum circular subarray sum
+Problem: the list is circular, so a subarray may wrap from the end to the start. Find the largest sum.
+Approach: the best subarray either does not wrap (plain Kadane) or wraps. A wrapping subarray is the whole list minus a middle part, so its best sum is `total - (minimum subarray sum)`. Answer is the larger of the two. Special case: if every item is negative, the minimum subarray is the whole list and `total - min` is 0, meaning an empty pick, which is not allowed; return plain Kadane then.
+```
+def max_circular(a):
+    cur_max = cur_min = best_max = best_min = total = a[0]
+    for x in a[1:]:
+        cur_max = max(x, cur_max + x)
+        best_max = max(best_max, cur_max)
+        cur_min = min(x, cur_min + x)
+        best_min = min(best_min, cur_min)
+        total += x
+    if best_max < 0:
+        return best_max  # all negative
+    return max(best_max, total - best_min)
+
+print(max_circular([5, -3, 5]), max_circular([1, -2, 3, -2]), max_circular([-3, -2, -3]))
+#> 10 3 -2
+```
+For [5, -3, 5], the wrap [5, 5] skips -3: total 7 minus min -3 gives 10.
+### C++ and Java notes
+In C++ use `long long cur = a[0], best = a[0];` and `std::max`. In Java use `long` and `Math.max`. Using `INT_MIN` as a starting value and then adding to it can overflow; starting from `a[0]` is safer in every language.
+### Where this appears in AI work
+Kadane-style scans find the strongest stretch of signal in a time series: the period of highest gain in a sales record, the strongest region in a gene expression track, or the longest good run in sensor data before an anomaly. It is also the gentlest introduction to the dynamic programming used in sequence models and alignment algorithms.
+### Practice
+1. Return the length of the longest subarray among those with the maximum sum. Hint: track length alongside cur and break ties.
+2. Find the minimum subarray sum. Hint: replace max with min in Kadane.
+3. Maximum sum of a subarray when you may delete at most one item. Hint: keep two states, "no deletion yet" and "one deletion used".
+4. Maximum sum rectangle in a 2D grid. Hint: fix a top and bottom row, collapse columns into one array, run Kadane: O(R² × C).
+5. Prove to yourself that `best_profit` equals Kadane on the list of day-to-day differences, clipped at 0. Hint: the sum of differences from day i to day j is price[j] - price[i].
+Q Kadane's update rule for the best sum ending at i is | cur = max(a[i], cur + a[i]) | cur = cur + a[i] | cur = max(cur, a[i]) | cur = a[i] - cur | Either extend the previous best or start fresh at a[i]. | E
+Q What does Kadane's algorithm return for [-3, -1, -2] when started with best = a[0]? | -1 | 0 | -6 | -3 | The best non-empty subarray is the single item -1. | M
+Q Time and extra space of Kadane's algorithm are | O(n) and O(1) | O(n squared) and O(1) | O(n log n) and O(n) | O(n) and O(n) | One pass, two variables. | E
+Q In maximum product subarray, why do we also track the smallest product? | A negative number can turn the smallest product into the largest | To handle zeros only | Because products are always negative | To save memory | Multiplying the most negative product by a negative can give the maximum. | H
+Q For a circular list, the best wrapping subarray sum equals | Total minus the minimum subarray sum | Total minus the maximum subarray sum | Twice the maximum subarray sum | The maximum item | A wrapping subarray is the list with a middle part removed. | H
+## String basics and immutability
+A **string** is a sequence of characters. For DSA purposes, you can treat a string as an array of characters: indexing is O(1), length is O(1), and slicing copies. The big difference from a list is that Python strings are **immutable**: once made, they can never change. This one fact explains many performance traps.
+### Characters, code points and encodings
+Python 3 strings are sequences of Unicode **code points**. A code point is a number that names a character: `ord('A')` is 65, `ord('a')` is 97, `ord('0')` is 48. `chr` goes back the other way. Hindi letters and emoji are code points too, with larger numbers.
+```
+print(ord('A'), ord('a'), ord('0'), chr(66))
+#> 65 97 48 B
+print(len("नमस्ते"))
+#> 6
+s = "hello"
+print(s[0], s[-1], s[1:4], s[::-1])
+#> h o ell olleh
+print(s.encode("utf-8"), len("नमस्ते".encode("utf-8")))
+#> b'hello' 18
+```
+`len("नमस्ते")` is 6 because the word is made of 6 code points (letters plus vowel signs and the halant), even though a reader sees fewer "letters". When a string is saved to a file or sent over a network it is **encoded** into bytes; UTF-8 uses 1 byte for English letters and up to 4 bytes for other characters. Each Devanagari code point here takes 3 bytes, so 18 bytes.
+For interview problems on lowercase English letters, the trick `ord(ch) - ord('a')` maps 'a' to 0 up to 'z' to 25, which lets you use a list of 26 counters instead of a dictionary.
+### Immutability
+```
+s = "cat"
+try:
+    s[0] = "b"
+except TypeError as e:
+    print("Error:", e)
+#> Error: 'str' object does not support item assignment
+t = "b" + s[1:]  # make a new string instead
+print(t, s)
+#> bat cat
+```
+Every "change" to a string actually creates a new string. `s.upper()`, `s.replace(...)`, `s.strip()` all return new strings and leave s alone. A very common beginner bug is calling `s.strip()` on a line by itself and expecting s to change; you must write `s = s.strip()`.
+Why make strings immutable? Three good reasons:
+- **Safe sharing.** Many variables can point to the same string without fear that one of them changes it for the others.
+- **Hashing.** Strings can be dictionary keys and set members because their hash never changes. A list cannot be a key for exactly this reason.
+- **Speed tricks.** CPython can reuse ("intern") some identical strings and cache their hash.
+### Cost of common string operations
+```diagram String operation costs (n = len(s), m = len(t))
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 107 32 Operation
+text 288 32 Time
+text 501 32 Note
+line 10 10 629 10
+text 107 66 s[i], len(s)
+text 288 66 O(1)
+text 501 66 Like an array
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 107 100 s[l:r]
+text 288 100 O(r - l)
+text 501 100 Copies the slice
+line 10 78 629 78
+text 107 134 s + t
+text 288 134 O(n + m)
+text 501 134 Builds a new string
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 107 168 t in s
+text 288 168 O(n times m) worst
+text 501 168 Simple search, see the last lesson
+line 10 146 629 146
+text 107 202 s == t
+text 288 202 O(min(n, m))
+text 501 202 Stops at first difference
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 107 236 s.split(), s.join(...)
+text 288 236 O(total length)
+text 501 236 One pass
+line 10 214 629 214
+text 107 270 s.lower(), s.replace(a, b)
+text 288 270 O(n)
+text 501 270 New string each time
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 107 304 hash(s)
+text 288 304 O(n) first time
+text 501 304 Cached after that in CPython
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 203 10 203 316
+line 373 10 373 316
+line 629 10 629 316
+```
+### Useful methods for problems
+```
+s = "  Data, Structures; and Algorithms  "
+print(s.strip().lower())
+#> data, structures; and algorithms
+print("a-b-c".split("-"), "-".join(["x", "y", "z"]))
+#> ['a', 'b', 'c'] x-y-z
+print("abc123".isalnum(), "abc".isalpha(), "123".isdigit())
+#> True True True
+print("banana".count("an"), "banana".find("na"), "banana".find("xy"))
+#> 2 2 -1
+print("Ram".ljust(6, ".") + "|", "7".zfill(3))
+#> Ram...| 007
+```
+`find` returns -1 when the pattern is missing, while `index` raises `ValueError`. Choose based on whether "not found" is normal or a bug.
+### Comparing strings
+Strings compare **lexicographically** (dictionary order) by code points: compare the first characters; if equal, the next ones; and so on. A shorter string that is a prefix of a longer one comes first. Because 'Z' is 90 and 'a' is 97, every uppercase letter sorts before every lowercase one.
+```
+print("apple" < "banana", "app" < "apple", "Zoo" < "apple")
+#> True True True
+print(sorted(["banana", "Apple", "cherry"]), sorted(["banana", "Apple", "cherry"], key=str.lower))
+#> ['Apple', 'banana', 'cherry'] ['Apple', 'banana', 'cherry']
+print(sorted(["b", "C", "a"]), sorted(["b", "C", "a"], key=str.lower))
+#> ['C', 'a', 'b'] ['a', 'b', 'C']
+```
+### Interview problem: first character that appears once
+Problem: return the index of the first character in a string that occurs exactly once, or -1.
+Approach: count every character in one pass, then scan again and return the first with count 1.
+```
+from collections import Counter
+
+def first_unique(s):
+    count = Counter(s)
+    for i, ch in enumerate(s):
+        if count[ch] == 1:
+            return i
+    return -1
+
+print(first_unique("leetcode"), first_unique("aabb"), first_unique("swiss"))
+#> 0 -1 1
+```
+Time O(n), space O(k) where k is the number of distinct characters (at most 26 for lowercase letters, so effectively O(1)).
+### Interview problem: reverse the words of a sentence
+Problem: given a sentence with possibly extra spaces, return the words in reverse order separated by single spaces.
+```
+def reverse_words(s):
+    return " ".join(reversed(s.split()))
+
+print(reverse_words("  the sky   is blue "))
+#> blue is sky the
+```
+`split()` with no argument splits on any run of whitespace and drops empty pieces, which handles the extra spaces for free. Time O(n). In C++ or Java, where you might be asked to do it in place on a character array, reverse the whole array, then reverse each word, the same trick as rotating a list.
+### C++ and Java notes
+C++ `std::string` is **mutable**: `s[0] = 'b'` works and `s += 'x'` is amortised O(1), like a vector. Java `String` is immutable like Python's; use `StringBuilder` for building. In C++ and Java a `char` is a small integer, so `c - 'a'` works directly. Java `s1 == s2` compares references, not contents; always use `s1.equals(s2)`.
+### Where this appears in AI work
+Text preprocessing for NLP is mostly string operations: lowercasing, stripping, splitting, normalising Unicode. Tokenizers used by large language models work on bytes or code points, which is why a Hindi sentence often becomes more tokens than an English sentence of the same meaning. Knowing that `len` counts code points, not visible letters or bytes, avoids many bugs when you truncate text to a length limit.
+### Practice
+1. Count vowels in a string in one line. Hint: `sum(ch in "aeiou" for ch in s.lower())`.
+2. Check whether a string has all unique characters, first with a set, then with a list of 26 booleans. Hint: return False the moment you see a repeat.
+3. Convert "hello world" to "Hello World" without `title()`. Hint: split, capitalise each word with `w[0].upper() + w[1:]`, join.
+4. Write `to_int(s)` that turns "-123" into -123 without `int()`. Hint: handle the sign, then `n = n * 10 + (ord(ch) - ord('0'))`.
+5. Why can a tuple of strings be a dictionary key but a list of strings cannot? Hint: immutability and stable hashes.
+Q What happens on s[0] = "x" for a Python string s? | TypeError, strings are immutable | The first character changes | A new string is assigned to s | Nothing happens silently | Strings cannot be changed in place. | E
+Q What is ord('c') - ord('a')? | 2 | 3 | 99 | 1 | 'a' maps to 0, so 'c' maps to 2. | E
+Q After s = "  hi  " and the line s.strip() on its own, s is | "  hi  " | "hi" | "  hi" | None | strip returns a new string; it does not change s. | M
+Q Why is "Zoo" < "apple" True in Python? | Uppercase letters have smaller code points than lowercase | Z comes before a in the alphabet | Shorter strings come first | Python ignores case | 'Z' is 90 and 'a' is 97. | M
+Q Which language has a mutable standard string type? | C++ std::string | Java String | Python str | None of them | C++ strings can be changed in place; Java and Python strings cannot. | M
+Q What does len("नमस्ते") return in Python? | 6 | 3 | 18 | 4 | len counts Unicode code points, including vowel signs and the halant. | H
+## Building strings efficiently
+Because strings are immutable, `s = s + piece` cannot add to s in place. It creates a brand new string, copies all of s into it, then copies the piece. If you do this in a loop n times, the copies add up: 1 + 2 + 3 + ... + n characters, which is O(n²). This lesson shows the fast patterns and when the slow one secretly works.
+### The slow pattern and why
+```
+def build_slow(n):
+    s = ""
+    for i in range(n):
+        s = s + str(i % 10)  # copies all of s each time, in principle
+    return s
+```
+Think of building a 1 lakh character string this way. The last step alone copies about a lakh characters, and the total is about 5 × 10⁹ character copies if nothing clever happens. CPython does have a special optimisation: when the string on the left has no other references, it may grow it in place, so `s += x` is often fast in CPython. But this is an **implementation detail**. It does not happen in PyPy in the same way, it breaks the moment another variable refers to s, and Java has no such trick at all. Never rely on it in an interview; say why and use the patterns below.
+### Pattern 1: collect pieces, then join once
+Put the pieces in a list (append is O(1) amortised) and call `"".join(pieces)` at the end. `join` first adds up the total length, makes one string of that size, and copies each piece once. Total O(total length).
+```
+def build_fast(n):
+    parts = []
+    for i in range(n):
+        parts.append(str(i % 10))
+    return "".join(parts)
+
+print(build_fast(12))
+#> 012345678901
+print("".join(str(i % 10) for i in range(12)))  # same, with a generator
+#> 012345678901
+```
+`join` needs every item to already be a string. `", ".join([1, 2])` raises `TypeError`; convert first with `map(str, items)`.
+### Pattern 2: f-strings and format for fixed shapes
+When the shape of the output is known (a few values in a sentence), an f-string builds it in one go and is the clearest choice.
+```
+name, marks, total = "Asha", 87, 100
+print(f"{name} scored {marks}/{total} = {marks / total:.1%}")
+#> Asha scored 87/100 = 87.0%
+print(f"[{name:>8}] [{marks:05d}]")
+#> [    Asha] [00087]
+```
+### Pattern 3: io.StringIO for stream-like writing
+`io.StringIO` behaves like a file that lives in memory. Writing to it many times and calling `getvalue()` at the end is efficient and handy when code already expects a file object, for example `print(..., file=buf)`.
+```
+import io
+buf = io.StringIO()
+for row in [("id", "score"), (1, 90), (2, 75)]:
+    print(*row, sep=",", file=buf)
+print(buf.getvalue(), end="")
+#> id,score
+#> 1,90
+#> 2,75
+```
+### Pattern 4: a list of characters for in-place edits
+When you must change characters at many positions (swap, replace, reverse a part), convert to a list, edit the list, and join back. Each edit is O(1) instead of O(n).
+```
+def swap_case_at_even(s):
+    chars = list(s)
+    for i in range(0, len(chars), 2):
+        chars[i] = chars[i].swapcase()
+    return "".join(chars)
+
+print(swap_case_at_even("python"))
+#> PyThOn
+```
+```diagram Choosing a way to build strings
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 137 32 Situation
+text 358 32 Best tool
+text 541 32 Cost
+line 10 10 629 10
+text 137 66 Many pieces in a loop
+text 358 66 list then "".join
+text 541 66 O(total length)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 137 100 Few values in a fixed sentence
+text 358 100 f-string
+text 541 100 O(length)
+line 10 78 629 78
+text 137 134 Code that writes to a file object
+text 358 134 io.StringIO
+text 541 134 O(total length)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 137 168 Many edits at positions
+text 358 168 list of chars then join
+text 541 168 O(1) per edit
+line 10 146 629 146
+text 137 202 A few joins of two strings
+text 358 202 s + t
+text 541 202 O(len s + len t), fine
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 264 10 264 214
+line 452 10 452 214
+line 629 10 629 214
+```
+### Interview problem 1: compress repeated characters
+Problem: compress runs of the same character, so "aaabccdddd" becomes "a3b1c2d4". If the result is not shorter than the input, return the input.
+Approach: walk with a run counter, append (character, count) pieces to a list, join once.
+```
+def compress(s):
+    if not s:
+        return s
+    parts, run = [], 1
+    for i in range(1, len(s) + 1):
+        if i < len(s) and s[i] == s[i - 1]:
+            run += 1
+        else:
+            parts.append(s[i - 1] + str(run))
+            run = 1
+    out = "".join(parts)
+    return out if len(out) < len(s) else s
+
+print(compress("aaabccdddd"), compress("abc"))
+#> a3b1c2d4 abc
+```
+Looping to `len(s) + 1` lets the last run be flushed inside the loop with no duplicated code after it. Time O(n), space O(n).
+### Interview problem 2: decode a run-length string
+Problem: the reverse: "a3b1c12" becomes "aaab" followed by twelve c's. Counts may have several digits.
+```
+def decompress(s):
+    out, i = [], 0
+    while i < len(s):
+        ch = s[i]
+        i += 1
+        num = 0
+        while i < len(s) and s[i].isdigit():
+            num = num * 10 + int(s[i])
+            i += 1
+        out.append(ch * num)
+    return "".join(out)
+
+print(decompress("a3b1c12"))
+#> aaabcccccccccccc
+```
+Reading a multi-digit number with `num = num * 10 + digit` is a pattern you will use in parsers and calculators. Time O(length of output).
+### Interview problem 3: add two numbers given as strings
+Problem: add two non-negative integers written as decimal strings, without converting the whole strings to integers (this is how big-number arithmetic is done in languages without Python's unlimited integers).
+Approach: school addition from the rightmost digit with a carry. Collect digits in a list, reverse at the end.
+```
+def add_strings(x, y):
+    i, j, carry, out = len(x) - 1, len(y) - 1, 0, []
+    while i >= 0 or j >= 0 or carry:
+        d = carry
+        if i >= 0:
+            d += ord(x[i]) - ord('0')
+            i -= 1
+        if j >= 0:
+            d += ord(y[j]) - ord('0')
+            j -= 1
+        out.append(str(d % 10))
+        carry = d // 10
+    return "".join(reversed(out))
+
+print(add_strings("999", "1"), add_strings("456", "77"))
+#> 1000 533
+```
+```diagram Dry run of add_strings("456", "77")
+size 156
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 55 32 Step
+text 169 32 Digits added
+text 316 32 Sum with carry
+text 463 32 Digit written
+text 580 32 Carry
+line 10 10 627 10
+text 55 66 1
+text 169 66 6 + 7
+text 316 66 13
+text 463 66 3
+text 580 66 1
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 55 100 2
+text 169 100 5 + 7 + 1
+text 316 100 13
+text 463 100 3
+text 580 100 1
+line 10 78 627 78
+text 55 134 3
+text 169 134 4 + 1
+text 316 134 5
+text 463 134 5
+text 580 134 0
+line 10 112 627 112
+line 10 146 627 146
+line 10 10 10 146
+line 99 10 99 146
+line 238 10 238 146
+line 393 10 393 146
+line 533 10 533 146
+line 627 10 627 146
+```
+Written digits 3, 3, 5 reversed give 533. Time O(max(n, m)), space the same.
+### C++ and Java notes
+In Java, `s = s + x` in a loop is O(n²); use `StringBuilder sb = new StringBuilder(); sb.append(x); sb.toString();`. `StringBuilder` also has `reverse()` and `setCharAt`. In C++, `std::string` supports `push_back` and `+=` in amortised O(1), so building by appending is already efficient; but `s = s + x` (not `+=`) creates a temporary copy each time and is slow.
+### Where this appears in AI work
+When you prepare prompts for a language model, generate a large CSV or JSON report, or write out thousands of lines of training data, you are building strings in a loop. Using a list and `join` (or writing directly to a file) keeps a job that processes millions of records from slowing to a crawl.
+### Practice
+1. Build the string "1,2,3,...,n" for n = 10. Hint: `",".join(map(str, range(1, n + 1)))`.
+2. Replace every space in a string with "%20" without `replace`. Hint: list of pieces, append "%20" or the character.
+3. Multiply two numbers given as strings. Hint: an int list of size n + m, add `d1 * d2` at position i + j + 1, then carry.
+4. Build a times table for 1 to 5 as one string, aligned in columns. Hint: f-strings with a width like `{v:4}`.
+5. Explain why `"".join` is O(total length) while repeated `+` can be O(n²). Hint: count how many times each character is copied.
+Q Why can s = s + piece inside a loop be O(n squared)? | Each concatenation may copy the whole growing string | Strings are linked lists | Python checks every character twice | Concatenation sorts the string | Immutability forces a new string, and copies sum to about n squared over 2. | M
+Q What is the recommended way to build a long string from many pieces in Python? | Append to a list, then call "".join once | Use s += piece and trust it always | Use str.replace in a loop | Convert to bytes after each piece | join allocates once and copies each piece once. | E
+Q What does ", ".join([1, 2, 3]) do? | Raises TypeError because items are not strings | Returns "1, 2, 3" | Returns "123" | Returns [1, 2, 3] | join only accepts strings; use map(str, items). | E
+Q The Java equivalent of collecting pieces and joining is | StringBuilder | String.concat in a loop | char arrays only | ArrayList of String with + | StringBuilder appends in amortised O(1). | E
+Q In add_strings, why does the while loop also check carry? | A final carry adds an extra leading digit, as in 999 + 1 | carry is always zero | To skip leading zeros | To handle negative numbers | Without it, 999 + 1 would return 000. | M
+## Palindromes
+A **palindrome** reads the same forwards and backwards: "madam", "racecar", "naman", or the number 12321. Palindrome questions are popular because they test two pointers, careful index work and, in the harder versions, the "expand around the centre" idea.
+### Checking a palindrome
+The one-liner `s == s[::-1]` is correct and O(n), but it builds a reversed copy (O(n) extra space). The two-pointer version compares from both ends and uses O(1) space, and it can stop at the first mismatch.
+```
+def is_pal(s):
+    i, j = 0, len(s) - 1
+    while i < j:
+        if s[i] != s[j]:
+            return False
+        i += 1
+        j -= 1
+    return True
+
+print(is_pal("racecar"), is_pal("ab"), is_pal(""), is_pal("x"))
+#> True False True True
+```
+Empty and one-character strings are palindromes: the loop never runs. Time O(n), space O(1).
+### Ignoring case and punctuation
+Real sentences like "A man, a plan, a canal: Panama" are palindromes if you keep only letters and digits and ignore case. Skip non-alphanumeric characters with the pointers instead of building a cleaned copy.
+```
+def is_pal_sentence(s):
+    i, j = 0, len(s) - 1
+    while i < j:
+        if not s[i].isalnum():
+            i += 1
+        elif not s[j].isalnum():
+            j -= 1
+        else:
+            if s[i].lower() != s[j].lower():
+                return False
+            i += 1
+            j -= 1
+    return True
+
+print(is_pal_sentence("A man, a plan, a canal: Panama"), is_pal_sentence("race a car"))
+#> True False
+```
+### Number palindromes without strings
+An interviewer may ask you to check whether an integer is a palindrome without converting it to a string. Reverse only the second half of its digits and compare with the first half; this also avoids overflow in fixed-size integer languages.
+```
+def is_pal_number(x):
+    if x < 0 or (x % 10 == 0 and x != 0):
+        return False  # negatives and numbers ending in 0 (except 0)
+    rev = 0
+    while x > rev:
+        rev = rev * 10 + x % 10
+        x //= 10
+    return x == rev or x == rev // 10  # odd length: drop middle digit
+
+print(is_pal_number(12321), is_pal_number(1221), is_pal_number(10), is_pal_number(-121))
+#> True True False False
+```
+```diagram Dry run of is_pal_number(12321)
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 79 32 Step
+text 215 32 x
+text 371 32 rev
+text 545 32 x > rev?
+line 10 10 629 10
+text 79 66 Start
+text 215 66 12321
+text 371 66 0
+text 545 66 yes
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 79 100 1
+text 215 100 1232
+text 371 100 1
+text 545 100 yes
+line 10 78 629 78
+text 79 134 2
+text 215 134 123
+text 371 134 12
+text 545 134 yes
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 79 168 3
+text 215 168 12
+text 371 168 123
+text 545 168 no, stop
+line 10 146 629 146
+text 79 202 Check
+text 215 202 12
+text 371 202 123 // 10 = 12
+text 545 202 equal, True
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 148 10 148 214
+line 281 10 281 214
+line 460 10 460 214
+line 629 10 629 214
+```
+### Interview problem 1: palindrome after deleting at most one character
+Problem: can the string become a palindrome if you delete at most one character?
+Approach: run two pointers. At the first mismatch, you have only two choices: skip the left character or skip the right one. Check whether either remaining middle part is a palindrome.
+```
+def valid_with_one_delete(s):
+    def pal(i, j):
+        while i < j:
+            if s[i] != s[j]:
+                return False
+            i += 1
+            j -= 1
+        return True
+    i, j = 0, len(s) - 1
+    while i < j:
+        if s[i] != s[j]:
+            return pal(i + 1, j) or pal(i, j - 1)
+        i += 1
+        j -= 1
+    return True
+
+print(valid_with_one_delete("abca"), valid_with_one_delete("abc"), valid_with_one_delete("deeee"))
+#> True False True
+```
+Time O(n): the outer scan plus at most two inner scans. Space O(1).
+### Interview problem 2: longest palindromic substring
+Problem: find the longest substring that is a palindrome. In "babad" both "bab" and "aba" have length 3; in "cbbd" it is "bb".
+Brute force checks all O(n²) substrings with an O(n) test: O(n³).
+**Expand around the centre:** every palindrome has a centre. For odd length the centre is one character; for even length it is the gap between two characters. There are 2n - 1 centres. From each, expand outwards while the two ends match.
+```
+def longest_pal_substring(s):
+    if not s:
+        return ""
+    best_l, best_r = 0, 0
+    def expand(l, r):
+        while l >= 0 and r < len(s) and s[l] == s[r]:
+            l -= 1
+            r += 1
+        return l + 1, r - 1  # last matching window
+    for c in range(len(s)):
+        for l, r in (expand(c, c), expand(c, c + 1)):  # odd and even centres
+            if r - l > best_r - best_l:
+                best_l, best_r = l, r
+    return s[best_l:best_r + 1]
+
+print(longest_pal_substring("babad"), longest_pal_substring("cbbd"), longest_pal_substring("forgeeksskeegfor"))
+#> bab bb geeksskeeg
+```
+```diagram Expanding from centres in "cbbd"
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 70 32 Centre
+text 196 32 Start (l, r)
+text 353 32 Expansion
+text 536 32 Palindrome found
+line 10 10 629 10
+text 70 66 c at 0
+text 196 66 (0, 0)
+text 353 66 stops at once
+text 536 66 c
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 70 100 gap 0-1
+text 196 100 (0, 1)
+text 353 100 c != b
+text 536 100 none
+line 10 78 629 78
+text 70 134 b at 1
+text 196 134 (1, 1)
+text 353 134 c != b
+text 536 134 b
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 70 168 gap 1-2
+text 196 168 (1, 2)
+text 353 168 b == b, then c != d
+text 536 168 bb
+line 10 146 629 146
+text 70 202 b at 2
+text 196 202 (2, 2)
+text 353 202 b != d
+text 536 202 b
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 70 236 gap 2-3
+text 196 236 (2, 3)
+text 353 236 b != d
+text 536 236 none
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 129 10 129 248
+line 262 10 262 248
+line 443 10 443 248
+line 629 10 629 248
+```
+Time O(n²) in the worst case (a string of all the same letter), space O(1). An O(n) method called **Manacher's algorithm** exists; it is rarely required in interviews and appears in the advanced strings module.
+### Interview problem 3: count palindromic substrings
+Problem: count how many substrings (by position) are palindromes. "aaa" has 6: three "a", two "aa", one "aaa".
+The same expansion counts one palindrome for every successful step.
+```
+def count_pal_substrings(s):
+    total = 0
+    for c in range(len(s)):
+        for l, r in ((c, c), (c, c + 1)):
+            while l >= 0 and r < len(s) and s[l] == s[r]:
+                total += 1
+                l -= 1
+                r += 1
+    return total
+
+print(count_pal_substrings("abc"), count_pal_substrings("aaa"))
+#> 3 6
+```
+Time O(n²), space O(1).
+### Interview problem 4: can the letters form a palindrome?
+Problem: can the characters of a string be rearranged into some palindrome? "civic" and "ivicc" yes, "hello" no.
+In a palindrome every character appears an even number of times, except at most one (the middle one, in odd length). So count characters and check how many have odd counts.
+```
+from collections import Counter
+def can_form_pal(s):
+    odd = sum(1 for c in Counter(s).values() if c % 2)
+    return odd <= 1
+
+print(can_form_pal("ivicc"), can_form_pal("hello"), can_form_pal("aabb"))
+#> True False True
+```
+Time O(n), space O(k) for k distinct characters.
+### C++ and Java notes
+In C++ use `std::isalnum` and `std::tolower` (cast to `unsigned char` first to stay safe), and `std::equal(s.begin(), s.begin() + s.size() / 2, s.rbegin())` checks a palindrome in one line. In Java use `Character.isLetterOrDigit` and `Character.toLowerCase`. When reversing a full integer in Java or C++, the reversed value can overflow `int`; reversing only half of the digits avoids this.
+### Where this appears in AI work
+Palindromes themselves are rare in production, but the patterns are not. Two pointers that move inward with a skip rule are used in text cleaning, and expanding around centres is a simple case of the "grow a window while a condition holds" idea used in sequence analysis, such as finding repeated or mirrored patterns in DNA, where palindromic sequences mark places that certain enzymes cut.
+### Practice
+1. Find the shortest string you must add to the end of s to make it a palindrome. Hint: find the longest suffix of s that is a palindrome; add the reverse of the rest. O(n²) is fine for now.
+2. Check whether a linked list of digits is a palindrome (do it later after the linked list module). Hint: copy to a list first, then two pointers.
+3. Return all palindromic substrings of length at least 3, without duplicates. Hint: expansion plus a set.
+4. Is a sentence a palindrome word by word, like "you can cage a swallow can't you"? Hint: split into words, then two pointers on the word list.
+5. Build the longest palindrome length possible from given letters. Hint: add every even count, add the largest even part of odd counts, then +1 if any odd count existed.
+Q Two-pointer palindrome checking uses how much extra space? | O(1) | O(n) | O(log n) | O(n squared) | It only keeps two indices. | E
+Q How many centres does expand around the centre try for a string of length n? | 2n - 1 | n | n squared | n over 2 | n single characters plus n - 1 gaps. | M
+Q The worst-case time of expand around the centre is | O(n squared) | O(n) | O(n log n) | O(n cubed) | Each of about 2n centres may expand up to n over 2 steps. | M
+Q A string can be rearranged into a palindrome exactly when | At most one character has an odd count | Every character appears twice | Its length is even | It is already sorted | All counts must pair up except possibly one middle character. | E
+Q Why does is_pal_number reverse only half of the digits? | It avoids overflow and halves the work | Reversing all digits gives wrong answers | Python cannot reverse large numbers | To skip the sign check | Comparing the two halves is enough and stays within range. | H
+## Anagrams and character counting
+Two strings are **anagrams** if one is a rearrangement of the other: "listen" and "silent", "earth" and "heart". Anagram problems teach the most useful string tool of all: the **frequency count**, an array or dictionary that says how many times each character appears.
+### Three ways to check an anagram
+```
+from collections import Counter
+
+def anagram_sort(a, b):
+    return sorted(a) == sorted(b)  # O(n log n)
+
+def anagram_counter(a, b):
+    return Counter(a) == Counter(b)  # O(n), any characters
+
+def anagram_array(a, b):  # lowercase a to z only
+    if len(a) != len(b):
+        return False
+    count = [0] * 26
+    for x, y in zip(a, b):
+        count[ord(x) - 97] += 1
+        count[ord(y) - 97] -= 1
+    return all(c == 0 for c in count)
+
+print(anagram_sort("listen", "silent"), anagram_counter("rat", "car"), anagram_array("earth", "heart"))
+#> True False True
+```
+```diagram Comparing the three methods (n = length)
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 84 32 Method
+text 213 32 Time
+text 352 32 Extra space
+text 532 32 Works for
+line 10 10 629 10
+text 84 66 Sort both
+text 213 66 O(n log n)
+text 352 66 O(n)
+text 532 66 Any characters
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 84 100 Counter
+text 213 100 O(n)
+text 352 100 O(k) distinct chars
+text 532 100 Any characters
+line 10 78 629 78
+text 84 134 26-length array
+text 213 134 O(n)
+text 352 134 O(1), fixed 26
+text 532 134 Lowercase English only
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 157 10 157 146
+line 269 10 269 146
+line 434 10 434 146
+line 629 10 629 146
+```
+The length check first is a cheap early exit. The array method is the fastest in practice for lowercase letters and the one interviewers like, because it shows you understand `ord`. For Unicode text (Hindi, accented letters) use `Counter`.
+### Interview problem 1: group anagrams together
+Problem: given a list of words, put words that are anagrams of each other into the same group.
+Approach: give each word a **key** that is equal for all its anagrams, and group by key in a dictionary. Two good keys:
+- The sorted word: `"".join(sorted(w))`. "eat", "tea" and "ate" all become "aet". Cost O(L log L) per word of length L.
+- The tuple of 26 counts. Cost O(L) per word. A tuple (not a list) is needed because dictionary keys must be immutable.
+```
+from collections import defaultdict
+
+def group_anagrams(words):
+    groups = defaultdict(list)
+    for w in words:
+        count = [0] * 26
+        for ch in w:
+            count[ord(ch) - 97] += 1
+        groups[tuple(count)].append(w)
+    return list(groups.values())
+
+print(group_anagrams(["eat", "tea", "tan", "ate", "nat", "bat"]))
+#> [['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]
+```
+Time O(N × L) for N words, space O(N × L). Python dictionaries keep insertion order, so groups come out in order of first appearance.
+### Interview problem 2: find all anagram positions in a text
+Problem: given text s and a short word p, return every start index in s where a substring is an anagram of p. For s = "cbaebabacd" and p = "abc", the answer is [0, 6] ("cba" and "bac").
+Approach: a **fixed-size sliding window** of length len(p). Keep counts for the window. When the window moves one step, add the new character and remove the old one: O(1) per step instead of recounting. Compare the window counts with p's counts (26 comparisons, a constant).
+```
+def find_anagrams(s, p):
+    k = len(p)
+    if k > len(s):
+        return []
+    need = [0] * 26
+    win = [0] * 26
+    for ch in p:
+        need[ord(ch) - 97] += 1
+    out = []
+    for i, ch in enumerate(s):
+        win[ord(ch) - 97] += 1
+        if i >= k:
+            win[ord(s[i - k]) - 97] -= 1  # character leaving the window
+        if i >= k - 1 and win == need:
+            out.append(i - k + 1)
+    return out
+
+print(find_anagrams("cbaebabacd", "abc"), find_anagrams("abab", "ab"))
+#> [0, 6] [0, 1, 2]
+```
+```diagram Window steps for s = "cbaebabacd", p = "abc" (window of 3)
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 59 32 i
+text 177 32 Window
+text 357 32 Matches abc counts?
+text 548 32 Start added
+line 10 10 629 10
+text 59 66 2
+text 177 66 cba
+text 357 66 yes
+text 548 66 0
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 59 100 3
+text 177 100 bae
+text 357 100 no
+text 548 100 -
+line 10 78 629 78
+text 59 134 4
+text 177 134 aeb
+text 357 134 no
+text 548 134 -
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 59 168 5
+text 177 168 eba
+text 357 168 no
+text 548 168 -
+line 10 146 629 146
+text 59 202 6
+text 177 202 bab
+text 357 202 no
+text 548 202 -
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 59 236 7
+text 177 236 aba
+text 357 236 no
+text 548 236 -
+line 10 214 629 214
+text 59 270 8
+text 177 270 bac
+text 357 270 yes
+text 548 270 6
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 59 304 9
+text 177 304 acd
+text 357 304 no
+text 548 304 -
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 107 10 107 316
+line 247 10 247 316
+line 466 10 466 316
+line 629 10 629 316
+```
+Time O(26 × n) = O(n), space O(1). To avoid the 26-item comparison each step, keep a counter of how many letters currently match; that is a refinement covered in the sliding window module.
+### Interview problem 3: minimum changes to make an anagram
+Problem: two strings of equal length. In one step you may replace any character of the second string. How many steps make it an anagram of the first?
+Approach: count the characters of the first, subtract the characters of the second. Every positive leftover count is a character the second string is missing; their sum is the answer, since each missing character needs exactly one replacement.
+```
+from collections import Counter
+def steps_to_anagram(a, b):
+    need = Counter(a)
+    need.subtract(b)
+    return sum(v for v in need.values() if v > 0)
+
+print(steps_to_anagram("anagram", "mangaar"), steps_to_anagram("leetcode", "practice"))
+#> 0 5
+```
+Time O(n). `Counter.subtract` keeps zero and negative counts, so we pick only the positive values ourselves. The `-` operator between two Counters keeps only positive counts automatically, so `sum((Counter(a) - Counter(b)).values())` gives the same answer in one line.
+### Interview problem 4: ransom note
+Problem: can a note be made by cutting letters out of a magazine, using each magazine letter at most once?
+```
+from collections import Counter
+def can_build(note, magazine):
+    have = Counter(magazine)
+    for ch in note:
+        if have[ch] == 0:
+            return False
+        have[ch] -= 1
+    return True
+
+print(can_build("aa", "aab"), can_build("aa", "ab"))
+#> True False
+```
+Time O(n + m). This "count supply, spend demand" pattern appears in many inventory-style questions.
+### Common mistakes
+- Forgetting that anagrams must have the same length; "aab" and "ab" have the same set of letters but are not anagrams. Compare counts, not sets.
+- Using a list as a dictionary key: `TypeError: unhashable type: 'list'`. Convert to a tuple.
+- Using the 26-array when input may contain capitals, spaces or digits. Clarify the character set first.
+### C++ and Java notes
+C++: `int cnt[26] = {0};` and `cnt[c - 'a']++`; to group anagrams use `unordered_map<string, vector<string>>` with the sorted word as key. Java: `int[] cnt = new int[26];`, and for grouping use `Arrays.sort(charArray)` then `new String(charArray)` as the `HashMap` key, or `Arrays.toString(cnt)`. Java arrays compare with `Arrays.equals(a, b)`, not `==`.
+### Where this appears in AI work
+Frequency counts are the core of classic NLP: the **bag of words** model represents a document by how many times each word appears, ignoring order, exactly as an anagram key ignores letter order. Character n-gram counts are used for language detection and spelling suggestions, and `Counter` is the quickest way to build a vocabulary before training a tokenizer or a model.
+### Practice
+1. Check whether two sentences are anagrams ignoring spaces and case. Hint: filter with `isalpha`, lowercase, then `Counter`.
+2. Find the smallest window in s containing all characters of t (not necessarily an anagram). Hint: a variable-size window; the full solution comes in the sliding window module.
+3. Given a list of words, return the word with the most anagrams in the list. Hint: group, then take the largest group.
+4. Count how many characters must be deleted from two strings (from either) to make them anagrams. Hint: sum of absolute differences of the two count arrays.
+5. Decide if s2 contains any permutation of s1. Hint: `find_anagrams(s2, s1)` is non-empty, or stop at the first match.
+Q Checking an anagram with a 26-length count array takes | O(n) time and O(1) extra space | O(n log n) time | O(n squared) time | O(26 n squared) time | One pass over both strings and a fixed array. | E
+Q Why is tuple(count) used as a dictionary key instead of the list count? | Dictionary keys must be immutable and hashable | Tuples are smaller | Lists cannot hold integers | Tuples sort automatically | Lists are mutable, so they cannot be hashed. | M
+Q Finding all anagrams of p in s with a sliding window costs | O(n) | O(n times len(p) times log) | O(n squared) | O(len(p) squared) | Each step adds one character, removes one and compares 26 counts. | M
+Q Which pair are anagrams? | night and thing | aab and ab | cat and cut | abc and abcc | Same letters with the same counts. | E
+Q What does Counter('aab') - Counter('abb') contain? | Only a with count 1 | a with 1 and b with -1 | Nothing, it is empty | a with 2 and b with 1 | The minus operator subtracts counts and drops results that are zero or negative. | H
+## Naive string matching
+**String matching** (or pattern searching) asks: where does a short **pattern** p occur inside a long **text** t? Search boxes, `grep`, plagiarism checkers and DNA tools all do this. In this lesson we write the simplest method, the **naive** (brute force) algorithm, analyse exactly when it is slow, and see what faster methods improve. KMP, Z-algorithm and Rabin-Karp come in the advanced strings module.
+### The idea
+Try every possible starting position i in the text, from 0 to n - m (n = len(t), m = len(p)). At each position compare the pattern character by character. If all m characters match, record i. If any character differs, stop comparing and move to the next position.
+```
+def naive_search(t, p):
+    n, m = len(t), len(p)
+    out = []
+    for i in range(n - m + 1):
+        j = 0
+        while j < m and t[i + j] == p[j]:
+            j += 1
+        if j == m:  # every character matched
+            out.append(i)
+    return out
+
+print(naive_search("abracadabra", "abra"), naive_search("aaaaa", "aa"), naive_search("abc", "d"))
+#> [0, 7] [0, 1, 2, 3] []
+```
+Notice that matches may **overlap**: in "aaaaa", "aa" starts at 0, 1, 2 and 3. Python's `str.count` counts only non-overlapping matches, so `"aaaaa".count("aa")` is 2. Know which one the question wants.
+### Dry run
+```diagram Searching p = "aab" in t = "aaaab"
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 68 32 Shift i
+text 205 32 Text window
+text 383 32 Comparisons
+text 555 32 Result
+line 10 10 628 10
+text 68 66 0
+text 205 66 aaa
+text 383 66 a=a, a=a, a vs b fails
+text 555 66 no
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 68 100 1
+text 205 100 aaa
+text 383 100 a=a, a=a, a vs b fails
+text 555 100 no
+line 10 78 628 78
+text 68 134 2
+text 205 134 aab
+text 383 134 a=a, a=a, b=b
+text 555 134 match at 2
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 126 10 126 146
+line 284 10 284 146
+line 482 10 482 146
+line 628 10 628 146
+```
+Each failed shift did 3 comparisons before failing at the last character. This is the pattern of the worst case.
+### Time complexity
+There are n - m + 1 shifts and each can compare up to m characters, so the worst case is O((n - m + 1) × m), usually written **O(n × m)**. It happens with texts and patterns like t = "aaaa...a" and p = "aa...ab": every shift matches almost the whole pattern and fails at the last character. With n = 10⁶ and m = 10⁴ that is about 10¹⁰ comparisons, far too slow.
+On ordinary text, though, the first or second character usually mismatches, so the naive method runs close to O(n) in practice. That is why simple searches in many libraries are still fast for everyday use. Space is O(1) apart from the output.
+```diagram Pattern matching methods at a glance
+size 253
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 57 32 Method
+text 157 32 Preprocessing
+text 308 32 Worst-case search
+text 517 32 Idea
+line 10 10 628 10
+text 57 66 Naive
+text 157 66 none
+text 308 66 O(n times m)
+text 517 66 Try every shift
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 57 111 KMP
+text 157 111 O(m)
+text 308 111 O(n)
+text 517 100 Reuse matched part via a failure
+text 517 121 table
+line 10 78 628 78
+text 57 166 Z-algorithm
+text 157 166 O(n + m)
+text 308 166 O(n + m)
+text 517 155 Longest prefix match at each
+text 517 176 position
+line 10 133 628 133
+curve cream fill M10,188 L628,188 L628,243 L10,243 Z
+text 57 221 Rabin-Karp
+text 157 221 O(m)
+text 308 210 O(n times m), expected O(n
+text 308 231 + m)
+text 517 221 Compare rolling hashes first
+line 10 188 628 188
+line 10 243 628 243
+line 10 10 10 243
+line 103 10 103 243
+line 210 10 210 243
+line 405 10 405 243
+line 628 10 628 243
+```
+### Why the naive method wastes work
+After matching "aaa" at shift 0 and failing, we already know that t[1] and t[2] are 'a'. The naive method forgets this and compares them again at shift 1. KMP keeps that knowledge in a table built from the pattern alone, so the text pointer never moves backwards. Understanding this waste now makes KMP easy to learn later.
+### Python's built-in search
+`p in t`, `t.find(p)`, `t.index(p)` and `t.count(p)` are implemented in C with a much faster algorithm than our loop. In real code always use them; write the loop only when asked, or when you need custom matching (such as wildcards).
+```
+t = "the cat sat on the mat"
+print("sat" in t, t.find("the"), t.find("the", 1), t.rfind("the"))
+#> True 0 15 15
+def all_positions(t, p):  # overlapping, using find in a loop
+    out, i = [], t.find(p)
+    while i != -1:
+        out.append(i)
+        i = t.find(p, i + 1)
+    return out
+print(all_positions("aaaaa", "aa"))
+#> [0, 1, 2, 3]
+```
+### Interview problem 1: first occurrence without built-ins
+Problem: return the index of the first occurrence of a pattern in a text, or -1. An empty pattern returns 0 (agree on this with the interviewer; it matches Python's `"abc".find("")`).
+```
+def first_index(t, p):
+    if p == "":
+        return 0
+    for i in range(len(t) - len(p) + 1):
+        if t[i:i + len(p)] == p:  # slice compare: still O(m) per shift
+            return i
+    return -1
+
+print(first_index("sadbutsad", "sad"), first_index("hello", "ll"), first_index("abc", "abcd"))
+#> 0 2 -1
+```
+When the pattern is longer than the text, `range` is empty and we return -1 safely.
+### Interview problem 2: repeated pattern check
+Problem: can a string be built by repeating one of its substrings several times? "abab" yes ("ab" twice), "aba" no, "abcabcabc" yes.
+Approach 1 (direct): try every length L that divides n (except n itself) and check whether `s[:L] * (n // L) == s`. Time O(n × number of divisors), fine in practice.
+Approach 2 (a neat trick): s is made of repeats exactly when s appears inside `(s + s)` with the first and last characters removed.
+```
+def repeated_by_divisors(s):
+    n = len(s)
+    return any(n % L == 0 and s[:L] * (n // L) == s for L in range(1, n // 2 + 1))
+
+def repeated_by_doubling(s):
+    return s in (s + s)[1:-1]
+
+for w in ["abab", "aba", "abcabcabc", "a"]:
+    print(w, repeated_by_divisors(w), repeated_by_doubling(w))
+#> abab True True
+#> aba False False
+#> abcabcabc True True
+#> a False False
+```
+Why the trick works: if s is a repeat of a block, shifting s by one block length gives s again, and that shifted copy sits inside s + s away from both ends. Removing the first and last characters destroys only the two trivial copies at shifts 0 and n.
+### Interview problem 3: wildcard match with '?'
+Problem: the pattern may contain '?', which matches any single character. Find all starting positions. Built-in `find` cannot do this, but the naive loop needs one small change.
+```
+def wildcard_positions(t, p):
+    m = len(p)
+    out = []
+    for i in range(len(t) - m + 1):
+        if all(p[j] == "?" or p[j] == t[i + j] for j in range(m)):
+            out.append(i)
+    return out
+
+print(wildcard_positions("cat cot cut", "c?t"))
+#> [0, 4, 8]
+```
+`all(...)` stops at the first False, just like our while loop. Time O(n × m).
+### Interview problem 4: rotation check
+Problem: is string b a rotation of string a? "waterbottle" and "erbottlewat" yes.
+Every rotation of a appears inside a + a. So the answer is `len(a) == len(b) and b in a + a`. The length check is essential: without it, "wat" would wrongly count as a rotation.
+```
+def is_rotation(a, b):
+    return len(a) == len(b) and b in a + a
+
+print(is_rotation("waterbottle", "erbottlewat"), is_rotation("abc", "acb"))
+#> True False
+```
+### C++ and Java notes
+C++: `t.find(p)` returns `std::string::npos` when not found, and `t.find(p, pos)` continues from pos. Java: `t.indexOf(p)` returns -1, and `t.indexOf(p, from)` continues; `t.contains(p)` gives a boolean. The complexity of these built-ins is implementation-defined, so in interviews mention that the worst case of a simple search is O(n × m) unless KMP or Z is used.
+### Where this appears in AI work
+Before sending text to a model you often search for fixed markers: stop sequences in generated text, special tokens, or PII patterns like phone numbers to mask. Retrieval systems first try cheap exact matches before costly embedding search. And evaluation scripts check whether a reference answer appears in model output, a direct use of substring search.
+### Practice
+1. Count overlapping occurrences of p in t with the naive loop and compare with `t.count(p)`. Hint: try t = "aaaa", p = "aa": 3 versus 2.
+2. Build a worst-case input for naive search with n = 20 and m = 5 and count comparisons. Hint: t = "a" × 20, p = "aaaab".
+3. Find the longest prefix of p that appears anywhere in t, naively. Hint: try shorter and shorter prefixes.
+4. Search for a pattern in each row of a character grid and report (row, column) of every match. Hint: run `naive_search` on each row string.
+5. Report all positions where p occurs in t ignoring case. Hint: lowercase both once, then search.
+Q The worst-case time of naive string matching is | O(n times m) | O(n + m) | O(n log m) | O(m) | Up to m comparisons at each of about n shifts. | E
+Q Which text and pattern give the naive method its worst case? | Text of all a and pattern aaa...ab | Random English text | A pattern longer than the text | A pattern of one character | Every shift matches almost fully, then fails at the end. | M
+Q What does "aaaaa".count("aa") return in Python? | 2 | 4 | 3 | 5 | count finds non-overlapping matches only. | M
+Q b is a rotation of a exactly when | len(a) == len(b) and b is in a + a | b is in a | sorted(a) == sorted(b) | a[::-1] == b | All rotations of a are substrings of a doubled, and lengths must match. | M
+Q Which algorithm improves naive search by reusing the already matched part of the pattern? | KMP | Kadane | Binary search | Bubble sort | Its failure table avoids re-comparing known characters. | E
+Q s is a repetition of a smaller block exactly when | s is in (s + s) with the first and last characters removed | s is a palindrome | s has even length | s is in s + s | A non-trivial shift of s inside s + s means s repeats. | H
+## Mini project: a class report and text toolkit
+Time to combine the whole module in one small program. A coaching centre has a marks table (students by subjects) and short written feedback from each student. We will build a toolkit that answers the questions a teacher actually asks, using only the techniques of this module, and test it with `assert` statements.
+### What we will build
+```diagram Plan of the toolkit
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Marks grid
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Transpose for subject view
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Prefix sums for range queries
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Kadane for best improvement streak
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Clean and count feedback text
+```
+```diagram Features and the technique behind each
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 140 32 Feature
+text 373 32 Technique
+text 553 32 Cost
+line 10 10 629 10
+text 140 66 Average per subject
+text 373 66 Transpose with zip
+text 553 66 O(R times C)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 140 100 Total marks of roll numbers l to r
+text 373 100 Prefix sums
+text 553 100 O(1) per query
+line 10 78 629 78
+text 140 134 Bonus marks to a range of students
+text 373 134 Difference array
+text 553 134 O(1) per update
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 140 168 Best stretch of weekly improvement
+text 373 168 Kadane
+text 553 168 O(weeks)
+line 10 146 629 146
+text 140 202 Clean feedback and top words
+text 373 202 String building and Counter
+text 553 202 O(text length)
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 140 236 Find a keyword in feedback
+text 373 236 Naive search
+text 553 236 O(n times m) worst
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 269 10 269 248
+line 476 10 476 248
+line 629 10 629 248
+```
+### Step 1: the data
+```
+marks = [
+    [78, 85, 62],  # roll 0: maths, science, english
+    [90, 72, 88],
+    [55, 60, 70],
+    [82, 91, 79],
+]
+subjects = ["maths", "science", "english"]
+weekly = [62, 65, 61, 70, 74, 73, 80, 77]  # one student's weekly test scores
+feedback = [
+    "Maths classes are GREAT, but notes are too short!",
+    "Great notes. Science lab needs more time.",
+    "notes notes notes... please share notes earlier",
+]
+```
+### Step 2: subject averages with a transpose
+```
+def subject_averages(marks, subjects):
+    cols = list(zip(*marks))  # one tuple per subject
+    return {name: round(sum(col) / len(col), 2) for name, col in zip(subjects, cols)}
+
+print(subject_averages(marks, subjects))
+#> {'maths': 76.25, 'science': 77.0, 'english': 74.75}
+```
+### Step 3: totals of a range of roll numbers
+```
+from itertools import accumulate
+
+def make_range_total(marks):
+    totals = [sum(row) for row in marks]
+    p = list(accumulate(totals, initial=0))
+    def range_total(l, r):  # rolls l..r inclusive
+        return p[r + 1] - p[l]
+    return range_total
+
+range_total = make_range_total(marks)
+print(range_total(0, 1), range_total(1, 3))
+#> 475 687
+```
+Row totals are 225, 250, 185 and 252. Rolls 0 to 1 give 475, rolls 1 to 3 give 687.
+### Step 4: bonus marks for groups of students
+The teacher gives grace marks: "+5 to rolls 0 to 2", "+3 to rolls 2 to 3". With many such announcements a difference array applies them all in one pass.
+```
+def apply_bonus(n, bonuses):
+    d = [0] * (n + 1)
+    for l, r, v in bonuses:
+        d[l] += v
+        d[r + 1] -= v
+    return list(accumulate(d[:n]))
+
+print(apply_bonus(4, [(0, 2, 5), (2, 3, 3)]))
+#> [5, 5, 8, 3]
+```
+### Step 5: best improvement streak
+Which run of consecutive weeks showed the largest total improvement? Turn scores into week-to-week changes and run Kadane, keeping the range.
+```
+def best_streak(scores):
+    changes = [b - a for a, b in zip(scores, scores[1:])]
+    if not changes:
+        return 0, None
+    cur = best = changes[0]
+    start = bl = br = 0
+    for i in range(1, len(changes)):
+        if changes[i] > cur + changes[i]:
+            cur, start = changes[i], i
+        else:
+            cur += changes[i]
+        if cur > best:
+            best, bl, br = cur, start, i
+    return best, (bl, br + 1)  # weeks bl to br + 1 in the scores list
+
+print(best_streak(weekly))
+#> (19, (2, 6))
+```
+The changes are [3, -4, 9, 4, -1, 7, -3]. The best run is 9 + 4 - 1 + 7 = 19, from week 2 (score 61) to week 6 (score 80), and indeed 80 - 61 = 19.
+### Step 6: clean the feedback and count words
+```
+from collections import Counter
+
+STOP = {"are", "but", "too", "the", "more", "needs", "please"}
+
+def clean(text):
+    chars = []
+    for ch in text.lower():
+        chars.append(ch if ch.isalnum() or ch == " " else " ")
+    return "".join(chars).split()  # join once, then split on runs of spaces
+
+def top_words(lines, k):
+    counts = Counter()
+    for line in lines:
+        counts.update(w for w in clean(line) if w not in STOP)
+    return counts.most_common(k)
+
+print(clean(feedback[0]))
+#> ['maths', 'classes', 'are', 'great', 'but', 'notes', 'are', 'too', 'short']
+print(top_words(feedback, 2))
+#> [('notes', 6), ('great', 2)]
+```
+"notes" appears once, once and four times; "great" twice. Punctuation became spaces and `split()` removed the extra ones.
+### Step 7: keyword search with positions
+```
+def find_all(t, p):
+    n, m, out = len(t), len(p), []
+    for i in range(n - m + 1):
+        j = 0
+        while j < m and t[i + j] == p[j]:
+            j += 1
+        if j == m:
+            out.append(i)
+    return out
+
+def keyword_report(lines, word):
+    report = []
+    for idx, line in enumerate(lines):
+        pos = find_all(line.lower(), word.lower())
+        if pos:
+            report.append((idx, pos))
+    return report
+
+print(keyword_report(feedback, "notes"))
+#> [(0, [29]), (1, [6]), (2, [0, 6, 12, 34])]
+```
+### Step 8: tests
+Small tests catch the off-by-one errors that this module warned about. Run the file; if nothing prints from the asserts, all passed.
+```
+assert range_total(2, 2) == 185
+assert range_total(0, 3) == 912
+assert apply_bonus(3, []) == [0, 0, 0]
+assert best_streak([5]) == (0, None)
+assert best_streak([5, 4, 3])[0] == -1  # never improved: least bad single week
+assert clean("Hi!!there") == ["hi", "there"]
+assert find_all("aaaa", "aa") == [0, 1, 2]
+print("all tests passed")
+#> all tests passed
+```
+### Ideas to extend the project
+- Rotate the marks grid to print it as a "subjects by students" report, and print it in spiral order just for practice.
+- Add a 2D prefix sum so the teacher can ask for the total of any block of students and subjects.
+- Flag feedback that contains an anagram of a banned word, using the sliding-window anagram search.
+- Replace `find_all` with Python's `find` loop and time both on a long text.
+### Complexity summary
+With R students, C subjects, W weeks and total feedback length L: averages O(R × C); range totals O(R) once, then O(1) each; bonuses O(R + number of bonuses); streak O(W); word counts O(L); keyword search O(L × m) worst case. Every part is linear or close to it, so the toolkit would handle a whole school without trouble.
+### Where this appears in AI work
+This is a miniature of a real data pipeline: load a table, reshape it, compute aggregates, apply batch updates, scan a time series for the best period, and clean free text into tokens with counts. pandas and NumPy do the same jobs in vectorised C code, but they are built from exactly these array and string ideas.
+### Practice
+1. Add `student_rank(marks)` returning roll numbers sorted by total, highest first. Hint: `sorted(range(R), key=lambda i: -sum(marks[i]))`.
+2. Make `top_words` ignore words shorter than 3 letters. Hint: add `len(w) >= 3` to the filter.
+3. Add a function that reports the worst streak (largest fall). Hint: Kadane on the negated changes.
+4. Write a test for `subject_averages` with a single student. Hint: averages equal that student's marks.
+5. Detect palindromic words in the feedback (length at least 3). Hint: `w == w[::-1]` after cleaning.
+Q In the toolkit, which technique answers "total marks of rolls l to r" in O(1) per query? | Prefix sums | Kadane | Transpose | Naive search | Two lookups in the prefix list give any range total. | E
+Q Weekly scores [61, 70, 74, 73, 80] give which changes list? | [9, 4, -1, 7] | [61, 9, 4, -1, 7] | [9, 13, 12, 19] | [70, 74, 73, 80] | Each change is the next score minus the current one. | E
+Q Why does clean build a list of characters and join once? | Strings are immutable, so joining once avoids repeated copying | Lists sort the words | join removes stop words | Python cannot lowercase strings | Collect then join is the efficient building pattern. | M
+Q apply_bonus(4, [(0, 2, 5), (2, 3, 3)]) returns | [5, 5, 8, 3] | [5, 5, 5, 3] | [8, 8, 8, 3] | [5, 10, 8, 3] | Index 2 gets both bonuses, index 3 only the second. | M
+Q Why does find_all("aaaa", "aa") return three positions? | The naive loop counts overlapping matches | It has a bug | Python strings repeat | count and find_all are the same | Matches at 0, 1 and 2 overlap, and every shift is tried. | M

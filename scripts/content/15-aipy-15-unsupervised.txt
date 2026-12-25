@@ -1,0 +1,1767 @@
+# aipy15 | Unsupervised learning
+
+## What unsupervised learning is
+
+### Learning without answers
+In the last modules every dataset came with answers. Each email had a label "spam" or "not spam". Each house had a price. That is supervised learning: the model learns from input and the right output together.
+
+Very often, real data has no answers at all. A shop in Pune has the purchase history of fifty thousand customers, but nobody has written "student", "family buyer" or "bargain hunter" next to each name. A bank has millions of card transactions, but only a tiny few are marked as fraud. A news site has lakhs of articles with no topic tags.
+
+Unsupervised learning means finding structure in data that has inputs only, with no labels. The algorithm is not told what to find. It looks for patterns by itself: groups of similar rows, directions in which the data varies most, rows that look strange, or items that often appear together.
+
+The word "unsupervised" does not mean "no human work". You still choose the features, scale them, pick the algorithm, choose settings and, most importantly, decide whether the result makes sense. There is no test-set accuracy to tell you if you are right, so judgement matters more here than in supervised learning.
+
+### The main families
+Unsupervised learning has a few big families. This module covers all of them.
+
+```diagram Families of unsupervised learning
+size 434
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 75 32 Family
+text 214 32 Question it answers
+text 382 32 Algorithms in this module
+text 552 32 Real use
+line 10 10 627 10
+text 75 87 Clustering
+text 214 66 Which rows are
+text 214 87 similar to each
+text 214 108 other?
+text 382 77 k-means, hierarchical,
+text 382 98 DBSCAN
+text 552 77 Customer segments,
+text 552 98 grouping documents
+line 10 44 627 44
+curve cream fill M10,120 L627,120 L627,196 L10,196 Z
+text 75 153 Dimensionality
+text 75 174 reduction
+text 214 142 Can I describe the
+text 214 163 data with fewer
+text 214 184 columns?
+text 382 163 PCA, t-SNE, UMAP
+text 552 142 Compression,
+text 552 163 plotting, faster
+text 552 184 models
+line 10 120 627 120
+text 75 229 Anomaly
+text 75 250 detection
+text 214 229 Which rows do not
+text 214 250 fit the pattern?
+text 382 239 z-score, IQR, isolation forest
+text 552 218 Fraud, faulty
+text 552 239 machines, bad sensor
+text 552 260 data
+line 10 196 627 196
+curve cream fill M10,272 L627,272 L627,348 L10,348 Z
+text 75 315 Association rules
+text 214 305 Which items appear
+text 214 326 together?
+text 382 305 support, confidence, lift,
+text 382 326 Apriori idea
+text 552 294 Market basket,
+text 552 315 "frequently bought
+text 552 336 together"
+line 10 272 627 272
+text 75 391 Recommendation
+text 214 381 What will this user
+text 214 402 like next?
+text 382 370 content-based,
+text 382 391 collaborative filtering,
+text 382 412 matrix factorisation
+text 552 381 Movies, songs,
+text 552 402 products
+line 10 348 627 348
+line 10 424 627 424
+line 10 10 10 424
+line 140 10 140 424
+line 287 10 287 424
+line 476 10 476 424
+line 627 10 627 424
+```
+
+### Supervised and unsupervised side by side
+A simple way to remember the difference: in supervised learning you call `fit(X, y)`. In unsupervised learning you call `fit(X)`. There is no `y`.
+
+```
+from sklearn.linear_model import LogisticRegression
+from sklearn.cluster import KMeans
+from sklearn.datasets import make_blobs
+
+X, y = make_blobs(n_samples=300, centers=3, random_state=42)
+
+clf = LogisticRegression().fit(X, y)   # supervised: needs y
+km = KMeans(n_clusters=3, n_init=10, random_state=42).fit(X)   # unsupervised: X only
+print(km.labels_[:10])
+#> [1 1 0 2 1 2 0 2 0 0]
+```
+
+The numbers 0, 1 and 2 from k-means are only group names. Cluster "1" is not "better" or "bigger" than cluster "0". If you run again with a different seed, the same group may be called 2. This is a very common source of confusion for beginners.
+
+### How we judge results without labels
+Since there is no correct answer, we use three kinds of checks:
+- Internal scores: numbers computed from the data alone, such as inertia and the silhouette score (lesson 3).
+- Usefulness: does the result help a real decision? Can the marketing team act on the segments? Does the anomaly list contain real fraud?
+- Stability: if you change the random seed or take a slightly different sample, do you get roughly the same groups? Unstable groups are not trustworthy.
+
+When we practise with toy data (like `make_blobs`) we secretly have labels. We can then use scores like the adjusted Rand index (ARI) to compare clusters with the true groups. ARI is 1.0 for a perfect match and around 0 for random grouping. In real projects you rarely have this luxury.
+
+### The distance idea
+Almost every method in this module depends on distance: how far apart two rows are. The usual choice is Euclidean distance, the straight-line distance you learnt in school geometry. For two points (x1, y1) and (x2, y2) it is the square root of (x1 - x2) squared plus (y1 - y2) squared. With more columns you just add more squared differences.
+
+```
+import numpy as np
+a = np.array([1.0, 2.0])
+b = np.array([4.0, 6.0])
+print(np.linalg.norm(a - b))
+#> 5.0
+```
+
+Because distance adds up the differences of all columns, a column measured in big numbers (salary in rupees) can drown a column measured in small numbers (number of visits). That is why scaling, covered in the next lesson, is so important here.
+
+### Common mistakes
+- Treating cluster numbers as meaningful order. They are just names.
+- Expecting the algorithm to find "the true groups". It finds groups according to its own definition of similarity, which may not be the one you care about.
+- Forgetting that the features you choose decide what "similar" means. Cluster customers on age only and you get age groups, nothing more.
+
+### Practice
+1. Name one problem from Indian daily life for each family in the table above. Hint: UPI fraud alerts, Swiggy "people also ordered", grouping kirana stores by sales pattern.
+2. Compute by hand the Euclidean distance between (0, 0, 0) and (2, 3, 6). Solution: square root of 4 + 9 + 36 = 49, so 7.
+3. Run the k-means example twice with `random_state=1` and `random_state=2`. Do the label names change? Do the groups themselves change? Hint: names may swap, groups stay the same on clean blobs.
+4. Explain in two lines why unsupervised results need human judgement.
+
+Q What makes a learning task unsupervised? | The training data has inputs but no target labels | The model has no parameters | The data is always images | A human labels every row during training | Unsupervised learning works with X only; there is no y to learn from. | E
+Q In scikit-learn, which call is typical for an unsupervised model? | model.fit(X) | model.fit(X, y) | model.fit(y) | model.score(y) | Unsupervised estimators such as KMeans learn from X alone. | E
+Q k-means labels one group as 0 and another as 2. What does this mean? | Nothing; the numbers are only names for groups | Group 2 is twice as important | Group 0 has the fewest points | Group 2 is the anomaly group | Cluster ids are arbitrary and can change between runs. | E
+Q Which task is anomaly detection? | Flagging card payments that look unlike a customer's normal behaviour | Predicting tomorrow's temperature | Translating Hindi to English | Sorting a list of names | Anomaly detection finds rows that do not fit the common pattern. | E
+Q Why does scaling matter for most unsupervised methods? | They use distances, and columns with large numbers dominate distance | Scaling adds labels to the data | Scaling removes all outliers | Without scaling the code raises an error | Distance sums differences across columns, so units and ranges matter. | M
+Q The adjusted Rand index compares clusters with true labels. When can you use it? | Only when true labels are known, such as on practice data | On any real unlabelled dataset | Only for regression | Only for PCA | ARI needs reference labels, which real unsupervised problems usually lack. | M
+
+## K-means clustering
+
+### The idea in plain words
+Clustering means putting rows into groups so that rows in the same group are similar and rows in different groups are different. Each group is called a cluster.
+
+K-means is the most used clustering algorithm. You tell it how many clusters you want; this number is called k. Each cluster is represented by a centre point called a centroid, which is simply the average (mean) of all points in that cluster. That is where the name comes from: k means.
+
+### The algorithm step by step
+K-means repeats two simple steps:
+1. Start: pick k points as the first centroids (randomly, or with a smart method).
+2. Assign: give every data point to its nearest centroid.
+3. Update: move each centroid to the mean of the points assigned to it.
+4. Repeat steps 2 and 3 until the centroids stop moving (or move very little).
+
+```diagram One round of k-means
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 48 Pick k
+text 58 69 starting
+text 58 90 centroids
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 38 Assign each
+text 188 59 point to
+text 188 80 nearest
+text 188 101 centroid
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 38 Move each
+text 318 59 centroid to
+text 318 80 the mean of
+text 318 101 its points
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 48 Centroids
+text 448 69 still moving?
+text 448 90 Repeat
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 48 Stop and
+text 578 69 report
+text 578 90 clusters
+line 499 64 527 64 thick arrow
+```
+
+Each round can only reduce, never increase, a quantity called inertia: the sum of squared distances from each point to its own centroid. Inertia is also called within-cluster sum of squares (WCSS). Lower inertia means tighter clusters. Because inertia keeps going down and cannot go below zero, the algorithm always stops.
+
+### A small example by hand
+Take six numbers on a line: 1, 2, 3, 10, 11, 12, and k = 2. Suppose the first centroids are 1 and 2.
+- Assign: 1 goes to centroid 1. Every other point (2, 3, 10, 11, 12) is nearer to 2.
+- Update: centroid A = mean(1) = 1. Centroid B = mean(2, 3, 10, 11, 12) = 7.6.
+- Assign again: 1, 2, 3 are nearer to 1 than to 7.6 (3 is 2 away from 1 and 4.6 away from 7.6). 10, 11, 12 go to 7.6.
+- Update: A = mean(1, 2, 3) = 2. B = mean(10, 11, 12) = 11.
+- Assign again: nothing changes. Stop.
+
+The final clusters are {1, 2, 3} and {10, 11, 12}, which is what our eyes see too.
+
+### K-means in scikit-learn
+`make_blobs` creates practice data: round groups of points around chosen centres.
+
+```
+import numpy as np
+from sklearn.datasets import make_blobs
+from sklearn.cluster import KMeans
+
+X, _ = make_blobs(n_samples=300, centers=3, cluster_std=1.0, random_state=42)
+print(X.shape)
+#> (300, 2)
+
+km = KMeans(n_clusters=3, n_init=10, random_state=42)
+labels = km.fit_predict(X)      # fit, then return the label of each row
+
+print(np.bincount(labels))      # points per cluster
+#> [100 100 100]
+print(km.cluster_centers_.round(2))
+#> [[-2.63  9.04]
+#>  [-6.88 -6.98]
+#>  [ 4.75  2.01]]
+print(round(km.inertia_, 1))
+#> 566.9
+
+print(km.predict([[0, 0], [-8, 7]]))   # new points go to the nearest centroid
+#> [2 0]
+```
+
+The important settings are:
+- `n_clusters`: k, the number of clusters.
+- `init`: how to choose starting centroids. The default, "k-means++", spreads the first centroids apart, which usually gives better results than pure random starts.
+- `n_init`: how many times to run the whole algorithm with different starts. scikit-learn keeps the run with the lowest inertia. We set it to 10 to be explicit.
+- `random_state`: fixes randomness so you get the same result each time.
+
+### Why several starts help
+K-means only finds a local best answer. With unlucky starting centroids it can get stuck, for example with two centroids inside one real group and one centroid covering two groups. Running it many times and keeping the lowest inertia protects you from this. This is why `n_init` exists.
+
+### Scaling changes the answer
+Look at four customers: monthly income in rupees and shop visits per month.
+
+```
+import numpy as np
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+
+X = np.array([[30000, 1], [30400, 20], [30800, 2], [31200, 19]], dtype=float)
+
+print(KMeans(n_clusters=2, n_init=10, random_state=0).fit_predict(X))
+#> [0 0 1 1]
+Xs = StandardScaler().fit_transform(X)
+print(KMeans(n_clusters=2, n_init=10, random_state=0).fit_predict(Xs))
+#> [0 1 0 1]
+```
+
+Without scaling, a 400 rupee gap in income looks much bigger than a 19 visit gap, so k-means groups by income only. After standard scaling (each column gets mean 0 and standard deviation 1) both columns count fairly, and the strong difference in visits decides the groups: rare visitors and frequent visitors. Always ask: which version matches the business question? Usually the scaled one.
+
+### Limits of k-means
+K-means assumes clusters are roughly round, of similar size and similar spread. It struggles when:
+- clusters have odd shapes, like moons or rings (DBSCAN handles these better, lesson 5);
+- clusters have very different sizes or densities;
+- there are strong outliers, because a single far point pulls the mean towards it;
+- you do not know k (lesson 3 helps).
+
+It also needs numeric features. For categories like city names, use one-hot encoding first, or a different algorithm.
+
+### Where it is used
+K-means is used for customer segmentation, grouping similar products, compressing images (replace each pixel colour with the nearest of k colours), and as a quick first look at any new dataset. In large language model work, k-means is often used to group text embeddings, for example to find the main themes in thousands of support tickets.
+
+### Common mistakes
+- Not scaling features.
+- Trusting a single run with a bad start (keep `n_init` above 1).
+- Picking k without checking (see the next lesson).
+- Calling `fit` on new data when you only wanted to assign it. Use `predict` for new rows so the old centroids are kept.
+
+### Practice
+1. Run k-means by hand on 2, 4, 6, 20, 22, 24 with k = 2 and starting centroids 2 and 4. Solution: final clusters {2, 4, 6} and {20, 22, 24}, centroids 4 and 22.
+2. Change `cluster_std` in `make_blobs` to 3.0. What happens to inertia and to how clean the clusters look? Hint: inertia grows and groups overlap.
+3. Set `n_init=1` and try several `random_state` values on `make_blobs(centers=5, random_state=3)`. Do you ever get a higher inertia? Why?
+4. Compress the colours of an image: reshape a (h, w, 3) array to (h*w, 3), run k-means with k = 8, and replace each pixel with its centroid colour.
+
+Q What does a k-means centroid represent? | The mean of the points assigned to that cluster | The point farthest from all others | The median of the whole dataset | A randomly chosen data point that never moves | Centroids are updated to the mean of their assigned points. | E
+Q What is inertia in k-means? | The sum of squared distances from each point to its own centroid | The number of clusters | The number of iterations | The distance between the two farthest centroids | Inertia, or WCSS, measures how tight the clusters are. | M
+Q Why does scikit-learn's KMeans use n_init? | To run with several starting points and keep the best result | To set the number of clusters | To scale the data | To remove outliers before training | K-means can get stuck in a poor local solution; several starts reduce this risk. | M
+Q What does k-means++ do? | Chooses starting centroids spread far apart | Adds one extra cluster automatically | Uses medians instead of means | Removes the need to choose k | k-means++ is a smarter initialisation that spreads the first centroids out. | M
+Q Which data shape is hardest for k-means? | Two interlocking moon shapes | Three round, well separated blobs | Two equal-sized round groups | Four tight groups at the corners of a square | K-means assumes roughly round clusters and cuts moon shapes badly. | M
+Q You have a fitted k-means model and new customers arrive. What should you call to assign them? | km.predict(new_X) | km.fit(new_X) | km.fit_predict(new_X) | km.inertia_(new_X) | predict assigns rows to the existing centroids; fit would retrain and move them. | E
+
+## Choosing k: elbow and silhouette
+
+### The problem
+K-means needs k before it starts. In practice you usually do not know how many groups exist. Inertia alone cannot decide, because inertia always falls as k rises. With k equal to the number of points, every point is its own cluster and inertia is zero, which is useless.
+
+So we use two popular tools: the elbow method and the silhouette score. Neither gives a guaranteed answer. They give evidence, and you combine that with business sense.
+
+### The elbow method
+Run k-means for k = 1, 2, 3 and so on, and record inertia each time. Plot inertia against k. The curve falls quickly at first, then flattens. The point where it bends, like an elbow on an arm, is a good k: adding more clusters after that gives only small gains.
+
+```
+from sklearn.datasets import make_blobs
+from sklearn.cluster import KMeans
+
+X, _ = make_blobs(n_samples=300, centers=3, cluster_std=1.0, random_state=42)
+for k in range(1, 8):
+    m = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X)
+    print(k, round(m.inertia_, 1))
+#> 1 20402.3
+#> 2 5763.5
+#> 3 566.9
+#> 4 496.4
+#> 5 427.1
+#> 6 375.0
+#> 7 308.2
+```
+
+From k = 2 to k = 3 inertia drops from 5763.5 to 566.9, a huge fall. From 3 to 4 it drops only about 70. The elbow is clearly at k = 3, which matches how the data was made.
+
+To draw it:
+
+```
+import matplotlib.pyplot as plt
+ks = list(range(1, 8))
+inertias = [KMeans(n_clusters=k, n_init=10, random_state=42).fit(X).inertia_ for k in ks]
+plt.plot(ks, inertias, marker="o")
+plt.xlabel("k")
+plt.ylabel("inertia")
+plt.title("Elbow plot")
+plt.show()
+```
+
+On real data the elbow is often soft and different people may see it at different places. That is the main weakness of this method.
+
+### The silhouette score
+The silhouette score checks each point and asks: is it closer to its own cluster than to the next nearest cluster?
+
+For one point i:
+- a = average distance from i to the other points in its own cluster (how well it fits at home);
+- b = average distance from i to the points of the nearest other cluster (how close the neighbours are);
+- silhouette s = (b - a) / max(a, b).
+
+The value is between -1 and 1:
+- near 1: the point sits well inside its cluster, far from others;
+- near 0: the point is on the border between two clusters;
+- negative: the point is probably in the wrong cluster.
+
+The silhouette score of a whole clustering is the average s over all points. Higher is better. It needs at least 2 clusters.
+
+```diagram Reading the silhouette score
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 119 32 Average silhouette
+text 429 32 Rough meaning
+line 10 10 629 10
+text 119 66 0.7 to 1.0
+text 429 66 Strong, clearly separated clusters
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 119 100 0.5 to 0.7
+text 429 100 Reasonable structure
+line 10 78 629 78
+text 119 134 0.25 to 0.5
+text 429 134 Weak structure, clusters overlap; check carefully
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 119 168 Below 0.25
+text 429 168 Little real cluster structure
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 228 10 228 180
+line 629 10 629 180
+```
+
+These bands are a common rule of thumb, not a law.
+
+```
+from sklearn.metrics import silhouette_score
+
+for k in range(2, 8):
+    m = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X)
+    print(k, round(silhouette_score(X, m.labels_), 3))
+#> 2 0.705
+#> 3 0.848
+#> 4 0.664
+#> 5 0.49
+#> 6 0.517
+#> 7 0.358
+```
+
+The best silhouette is at k = 3 (0.848). Both methods agree here.
+
+### A worked silhouette for one point
+Suppose point P is in cluster A. Its average distance to the other points of A is a = 2. The nearest other cluster is B, and P's average distance to the points of B is b = 8. Then s = (8 - 2) / 8 = 0.75. P is well placed. If instead b = 2.5, s = (2.5 - 2) / 2.5 = 0.2, so P is near the border.
+
+You can get every point's value with `silhouette_samples` from `sklearn.metrics`. Points with negative values are worth looking at; they are often mislabelled or sit between groups.
+
+### Other helpers
+- Davies-Bouldin index (`davies_bouldin_score`): lower is better.
+- Calinski-Harabasz index (`calinski_harabasz_score`): higher is better.
+- Domain knowledge: a marketing team may only be able to run 4 campaigns, so k = 4 may be the practical choice even if the scores slightly prefer 5.
+
+### Common mistakes
+- Choosing the k with the lowest inertia. That is always the largest k you tried.
+- Computing silhouette with k = 1. It is not defined and scikit-learn raises an error.
+- Using silhouette on huge datasets without sampling. It compares every point with every other point, which is slow; `silhouette_score` has a `sample_size` option for this.
+- Trusting the numbers blindly. Always look at the cluster profiles and ask if they make sense.
+
+### Practice
+1. Create `make_blobs(n_samples=500, centers=5, random_state=7)` and find k with both methods. Hint: both should point to 5.
+2. Compute the silhouette by hand for a point with a = 3 and b = 3. Solution: 0, the point is exactly on the border.
+3. Use `silhouette_samples` to count points with a negative value for k = 6 on the 3-blob data.
+4. Write a function `best_k(X, k_range)` that returns the k with the highest silhouette score.
+
+Q Why can inertia alone not choose k? | Inertia always falls as k increases | Inertia is always zero | Inertia rises as k increases | Inertia ignores distances | More clusters always fit tighter, so inertia keeps decreasing. | M
+Q In the elbow method, what are you looking for? | The k where the inertia curve bends and further gains become small | The k with the highest inertia | The k where inertia becomes zero | The k with the most iterations | After the elbow, extra clusters give little improvement. | E
+Q A point has a = 2 and b = 8. What is its silhouette value? | 0.75 | 0.25 | 4 | -0.75 | s = (b - a) / max(a, b) = 6 / 8 = 0.75. | M
+Q A negative silhouette value for a point suggests what? | It is probably assigned to the wrong cluster | It is the cluster centre | It is perfectly placed | The data was not scaled | Negative means the point is closer to another cluster than to its own. | M
+Q What is the range of the silhouette score? | -1 to 1 | 0 to 100 | 0 to infinity | -infinity to 0 | Silhouette values lie between -1 and 1. | E
+Q For the Davies-Bouldin index, which value is better? | A lower value | A higher value | Exactly 1 | Exactly 0.5 | Davies-Bouldin measures cluster overlap, so lower is better. | H
+
+## Hierarchical clustering
+
+### The idea
+Hierarchical clustering builds a whole family tree of clusters instead of one fixed grouping. The most common kind is agglomerative, which means "gathering together". It works bottom-up:
+1. Start with every point as its own cluster. With n points, you have n clusters.
+2. Find the two closest clusters and merge them into one.
+3. Repeat until only one big cluster is left.
+
+The full history of merges is drawn as a tree diagram called a dendrogram. The leaves at the bottom are single points. Each joint shows a merge, and the height of the joint shows how far apart the two clusters were when they merged. To get k clusters, you "cut" the tree with a horizontal line at a chosen height and count the branches below it.
+
+The big advantage: you do not have to fix k before running. You can look at the dendrogram and decide. The big cost: it compares many pairs, so it is slow for very large data (tens of thousands of rows and more).
+
+### Linkage: how far apart are two clusters?
+Distance between two points is clear. Distance between two groups of points needs a rule. This rule is called the linkage.
+
+```diagram Linkage methods
+size 253
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 49 32 Linkage
+text 224 32 Distance between clusters A and B
+text 494 32 Behaviour
+line 10 10 628 10
+text 49 77 single
+text 224 66 Closest pair, one point from A and one
+text 224 87 from B
+text 494 66 Can follow long thin chains; sensitive to
+text 494 87 noise
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,133 L10,133 Z
+text 49 121 complete
+text 224 121 Farthest pair between A and B
+text 494 121 Compact clusters of similar size
+line 10 99 628 99
+text 49 166 average
+text 224 166 Average of all pairwise distances
+text 494 155 A middle path between single and
+text 494 176 complete
+line 10 133 628 133
+curve cream fill M10,188 L628,188 L628,243 L10,243 Z
+text 49 221 ward
+text 224 210 Increase in total within-cluster variance
+text 224 231 after merging
+text 494 210 Round, even clusters like k-means;
+text 494 231 scikit-learn default
+line 10 188 628 188
+line 10 243 628 243
+line 10 10 10 243
+line 88 10 88 243
+line 360 10 360 243
+line 628 10 628 243
+```
+
+### Example with scikit-learn and SciPy
+Six points in three obvious pairs:
+
+```
+import numpy as np
+from sklearn.cluster import AgglomerativeClustering
+
+pts = np.array([[1, 1], [1.5, 1], [5, 5], [5.5, 5.2], [9, 1], [9.2, 1.4]])
+for link in ["ward", "complete", "average", "single"]:
+    labels = AgglomerativeClustering(n_clusters=3, linkage=link).fit_predict(pts)
+    print(link, labels)
+#> ward [1 1 0 0 2 2]
+#> complete [1 1 0 0 2 2]
+#> average [1 1 0 0 2 2]
+#> single [1 1 0 0 2 2]
+```
+
+On such clean data all linkages agree. On messy data they can give very different answers, so it is worth trying more than one.
+
+SciPy gives you the merge history and the dendrogram:
+
+```
+from scipy.cluster.hierarchy import linkage, fcluster, dendrogram
+import matplotlib.pyplot as plt
+
+Z = linkage(pts, method="ward")
+print(Z.round(2))
+#> [[ 4.    5.    0.45  2.  ]
+#>  [ 0.    1.    0.5   2.  ]
+#>  [ 2.    3.    0.54  2.  ]
+#>  [ 6.    8.    7.75  4.  ]
+#>  [ 7.    9.   10.29  6.  ]]
+
+print(fcluster(Z, t=3, criterion="maxclust"))   # cut the tree into 3 clusters
+#> [1 1 3 3 2 2]
+
+dendrogram(Z)
+plt.title("Dendrogram")
+plt.show()
+```
+
+Read the matrix `Z` row by row. Each row is one merge: the first two numbers are the clusters merged, the third is the merge distance, the fourth is how many points the new cluster has. Points are numbered 0 to 5, and every new cluster gets the next number: the first merge creates cluster 6, the second creates 7, and so on.
+- Row 1: points 4 and 5 merge at distance 0.45, making cluster 6.
+- Row 2: points 0 and 1 merge at 0.5, making cluster 7.
+- Row 3: points 2 and 3 merge at 0.54, making cluster 8.
+- Row 4: clusters 6 and 8 merge at 7.75 (4 points).
+- Row 5: clusters 7 and 9 merge at 10.29 (all 6 points).
+
+The jump from 0.54 to 7.75 is huge. That big gap tells us that 3 clusters is a natural cut. A good rule: cut the tree where the vertical lines in the dendrogram are longest.
+
+### When to choose hierarchical clustering
+- Small to medium data, where you want to see the structure at every level.
+- When the data has a natural hierarchy, such as product categories (electronics, then phones, then budget phones) or biology (grouping genes or species).
+- When you want to explain the grouping to non-technical people; a dendrogram is easy to show.
+
+### Common mistakes
+- Forgetting to scale features first, exactly as with k-means.
+- Using single linkage on noisy data and getting one huge cluster plus a few tiny ones (the chaining effect).
+- Running it on a million rows. Memory and time grow roughly with the square of the number of rows or worse. Sample first, or use k-means.
+- Using ward linkage with a non-Euclidean distance. Ward works with Euclidean distance only.
+
+### Practice
+1. Build the linkage matrix for the points 1, 2, 6, 7, 20 on a line (reshape to a column) with `method="single"`. Which merge has the largest distance? Hint: the last one, joining 20 with the rest.
+2. Draw the dendrogram for `make_blobs(n_samples=30, centers=3, random_state=0)` and decide k from the longest vertical lines.
+3. Compare `ward` and `single` linkage on `make_moons(n_samples=200, noise=0.05, random_state=0)` with 2 clusters. Which follows the moon shapes? Hint: single linkage can follow chains of close points.
+4. Use `fcluster(Z, t=5, criterion="distance")` to cut at a fixed height instead of a fixed number of clusters.
+
+Q How does agglomerative clustering start? | With every point as its own cluster | With all points in one cluster | With k random centroids | With the two farthest points | Agglomerative clustering is bottom-up: it starts from single points and merges. | E
+Q What does the height of a merge in a dendrogram show? | The distance between the two clusters when they merged | The number of features | The cluster label | The order in which data was loaded | Higher joints mean the merged clusters were farther apart. | M
+Q Which linkage uses the closest pair of points between two clusters? | single | complete | ward | average | Single linkage uses the minimum pairwise distance. | E
+Q What is the main practical drawback of hierarchical clustering? | It becomes slow and memory hungry for large datasets | It needs labels | It can only make 2 clusters | It cannot be plotted | It compares many pairs of points, so cost grows fast with data size. | M
+Q In the dendrogram, where is a good place to cut? | Across the longest vertical lines, where there is a big jump in merge distance | Always at the very bottom | Always at the very top | At a random height | A large gap in merge distances suggests natural separate clusters. | M
+
+## DBSCAN: clusters of any shape
+
+### Why another algorithm
+K-means draws straight borders between round groups. Real data is not always round. GPS points of delivery riders follow roads. Crime reports gather in irregular patches. Customer behaviour can form long thin bands. K-means also forces every point into some cluster, even a strange point that belongs nowhere.
+
+DBSCAN (Density-Based Spatial Clustering of Applications with Noise) solves both problems. It defines a cluster as a dense region of points, separated from other dense regions by sparse areas. It can find clusters of any shape, and it labels lonely points as noise.
+
+### The two settings
+- `eps` (epsilon): the radius of a small circle around each point. Points inside this circle are its neighbours.
+- `min_samples`: how many points (including the point itself) must lie inside the circle for the point to be in a dense area.
+
+With these, every point gets one of three roles:
+- Core point: has at least `min_samples` points within `eps`.
+- Border point: is not core, but lies within `eps` of a core point.
+- Noise point: neither core nor near a core. DBSCAN gives it the label -1.
+
+A cluster grows by starting at a core point and adding all its neighbours. Neighbours that are themselves core points add their neighbours too, and so on. This chain reaction lets clusters bend and stretch along dense paths.
+
+```diagram How DBSCAN builds a cluster
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 48 Pick an
+text 58 69 unvisited
+text 58 90 core point
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 48 Add all
+text 188 69 points
+text 188 90 within eps
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 48 Expand from
+text 318 69 every new
+text 318 90 core point
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 38 No more
+text 448 59 reachable
+text 448 80 points:
+text 448 101 cluster done
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 38 Lonely
+text 578 59 points
+text 578 80 become
+text 578 101 noise (-1)
+line 499 64 527 64 thick arrow
+```
+
+### A small example
+```
+import numpy as np
+from sklearn.cluster import DBSCAN
+
+p = np.array([[1, 1], [1.1, 1], [1, 1.1], [1.2, 1.1],
+              [5, 5], [5.1, 5], [5, 5.1], [5.2, 5.1],
+              [9, 9]])
+db = DBSCAN(eps=0.5, min_samples=3).fit(p)
+print(db.labels_)
+#> [ 0  0  0  0  1  1  1  1 -1]
+print(db.core_sample_indices_)
+#> [0 1 2 3 4 5 6 7]
+```
+
+Two clusters, and the point (9, 9) is noise. Notice we never told DBSCAN how many clusters to find. It found two by itself.
+
+### Moons: k-means fails, DBSCAN succeeds
+```
+from sklearn.datasets import make_moons
+from sklearn.cluster import KMeans, DBSCAN
+from sklearn.metrics import adjusted_rand_score
+
+X, y_true = make_moons(n_samples=200, noise=0.05, random_state=0)
+
+km_labels = KMeans(n_clusters=2, n_init=10, random_state=0).fit_predict(X)
+db_labels = DBSCAN(eps=0.2, min_samples=5).fit_predict(X)
+
+print(round(adjusted_rand_score(y_true, km_labels), 3))
+#> 0.256
+print(round(adjusted_rand_score(y_true, db_labels), 3))
+#> 1.0
+```
+
+K-means cuts the two moons with a straight line and mixes them (ARI 0.256). DBSCAN follows each curved moon exactly (ARI 1.0). We can use ARI here only because `make_moons` gives us the true labels for practice.
+
+### Choosing eps
+`eps` matters a lot. Look what happens on the moons data with `min_samples=5`:
+
+```
+for e in [0.05, 0.1, 0.2, 0.3, 0.5]:
+    labels = DBSCAN(eps=e, min_samples=5).fit_predict(X)
+    n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
+    print(e, n_clusters, (labels == -1).sum())
+#> 0.05 0 200
+#> 0.1 21 26
+#> 0.2 2 0
+#> 0.3 2 0
+#> 0.5 1 0
+```
+
+- eps too small (0.05): nobody has enough neighbours, so every point is noise.
+- eps a bit small (0.1): the moons break into 21 little pieces.
+- eps right (0.2 to 0.3): two clean clusters.
+- eps too big (0.5): the two moons join into one.
+
+A standard way to pick eps is the k-distance plot. For every point, find the distance to its k-th nearest neighbour (use k = `min_samples`), sort these distances and plot them. The curve stays low and then rises sharply. A good eps is near that bend.
+
+```
+from sklearn.neighbors import NearestNeighbors
+nn = NearestNeighbors(n_neighbors=5).fit(X)
+dist, _ = nn.kneighbors(X)       # each row: distances to the 5 nearest (itself first)
+k_dist = np.sort(dist[:, -1])
+print(k_dist[[0, 100, 180, 195, 199]].round(3))
+#> [0.058 0.099 0.137 0.166 0.238]
+```
+
+The largest values are around 0.17 to 0.24, so an eps of about 0.2 lets almost every point reach its neighbours. This matches what we found by trying.
+
+For `min_samples`, a common starting point is twice the number of features, and at least 3 or 4.
+
+### Strengths and weaknesses
+```diagram DBSCAN compared with k-means
+size 321
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 123 32 Point
+text 303 32 k-means
+text 500 32 DBSCAN
+line 10 10 628 10
+text 123 66 Need to choose number of
+text 123 87 clusters?
+text 303 77 Yes, k
+text 500 66 No, but you choose eps and
+text 500 87 min_samples
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,133 L10,133 Z
+text 123 121 Cluster shapes
+text 303 121 Round
+text 500 121 Any shape
+line 10 99 628 99
+text 123 166 Outliers
+text 303 155 Forced into a
+text 303 176 cluster
+text 500 166 Marked as noise (-1)
+line 10 133 628 133
+curve cream fill M10,188 L628,188 L628,222 L10,222 Z
+text 123 210 Clusters of very different density
+text 303 210 Handled poorly
+text 500 210 Also hard: one eps cannot suit all
+line 10 188 628 188
+text 123 255 New points
+text 303 255 predict works
+text 500 244 No predict method; refit or use a
+text 500 265 classifier
+line 10 222 628 222
+curve cream fill M10,277 L628,277 L628,311 L10,311 Z
+text 123 299 Scaling needed?
+text 303 299 Yes
+text 500 299 Yes, eps is a distance
+line 10 277 628 277
+line 10 311 628 311
+line 10 10 10 311
+line 235 10 235 311
+line 371 10 371 311
+line 628 10 628 311
+```
+
+A related algorithm, HDBSCAN (available as `sklearn.cluster.HDBSCAN` in recent scikit-learn), works across several densities and needs mainly `min_cluster_size`. It is a good next step when one eps does not fit all clusters.
+
+### Where it is used
+Grouping GPS locations into places (pickup hot spots for cabs), finding dense regions of activity in maps, cleaning sensor data (noise points are suspicious readings), and grouping text embeddings when the number of topics is unknown.
+
+### Common mistakes
+- Forgetting to scale. eps is a distance, so it only makes sense when columns are on comparable scales.
+- Counting -1 as a cluster. It is the noise label.
+- Using one eps for data whose clusters have very different densities.
+- Expecting a `predict` method. `DBSCAN` in scikit-learn has `fit_predict` only.
+
+### Practice
+1. On `make_circles(n_samples=300, factor=0.5, noise=0.05, random_state=0)`, compare k-means and DBSCAN. Hint: try eps between 0.1 and 0.3.
+2. Write code that prints the percentage of points labelled noise.
+3. Make a k-distance plot for `make_blobs(n_samples=300, centers=3, random_state=1)` and choose eps from the bend.
+4. Explain why a point can be a border point but not a core point. Solution: it is within eps of a core point but has too few neighbours itself.
+
+Q What does the label -1 mean in DBSCAN output? | The point is noise and belongs to no cluster | The first cluster | A core point | A missing value | DBSCAN uses -1 for noise points. | E
+Q What is a core point in DBSCAN? | A point with at least min_samples points within eps | The mean of a cluster | The point farthest from others | Any point with label 0 | Core points sit in dense regions and seed cluster growth. | M
+Q What happens if eps is set far too large? | Separate clusters merge into one | Every point becomes noise | The algorithm needs labels | DBSCAN switches to k-means | A large radius connects everything into one dense region. | M
+Q Why does DBSCAN handle moon shapes better than k-means? | It grows clusters through chains of dense neighbours instead of using a centre | It uses more centroids | It ignores distances | It needs fewer data points | Density-based growth can follow curved shapes. | M
+Q Which tool is commonly used to choose eps? | A k-distance plot of sorted nearest-neighbour distances | A confusion matrix | A ROC curve | The elbow of a learning-rate plot | The bend in the k-distance curve suggests a good eps. | H
+Q Which statement about DBSCAN in scikit-learn is true? | It has no predict method for new points | It always needs n_clusters | It cannot mark outliers | It only works in one dimension | DBSCAN offers fit and fit_predict, not predict. | H
+
+## PCA step by step
+
+### Why reduce dimensions
+Each column of a dataset is called a feature or a dimension. Real data can have hundreds or thousands of them: pixels of an image, words in a document, sensor readings, embedding values. Many of these columns carry the same information. Height in centimetres and height in inches are two columns but one idea. Weight is strongly linked to height.
+
+Dimensionality reduction means describing the data with fewer columns while losing as little information as possible. Benefits:
+- Faster training and less memory.
+- Less noise; small, random variations get dropped.
+- Plotting: humans can see 2 or 3 dimensions, not 64.
+- It can reduce overfitting when there are many features and few rows.
+
+The "curse of dimensionality" is a name for problems that appear with many dimensions: points become far from each other and distances start to look alike, which hurts clustering and nearest-neighbour methods.
+
+### The idea of PCA
+Principal Component Analysis (PCA) finds new axes for the data. The first new axis, called the first principal component (PC1), points in the direction where the data spreads out most. Spread is measured by variance. The second component (PC2) is the direction of most remaining spread, at right angles to PC1. Then PC3, and so on. Each component is a weighted mix of the original features.
+
+If the first few components hold most of the variance, you can keep only them and drop the rest. Imagine a cloud of points shaped like a flat, long rugby ball. One long axis explains most of where the points are; the short axes add little.
+
+### The maths in five steps
+1. Centre the data: subtract the mean of each column, so each column has mean 0.
+2. Compute the covariance matrix. For d features it is a d by d table. Entry (i, j) shows how features i and j vary together. Diagonal entries are the variances.
+3. Find the eigenvectors and eigenvalues of the covariance matrix. An eigenvector is a direction that the matrix only stretches, not turns. Its eigenvalue is the amount of stretch, which here equals the variance along that direction.
+4. Sort the eigenvectors by eigenvalue, largest first. These are PC1, PC2 and so on.
+5. Project: multiply the centred data by the top k eigenvectors to get the new k columns.
+
+```diagram PCA in five steps
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Centre each
+text 58 69 column
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 Covariance
+text 188 69 matrix
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 Eigenvectors
+text 318 59 and
+text 318 80 eigenvalues
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 Sort by
+text 448 69 eigenvalue
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Project onto
+text 578 69 top k
+line 499 53.5 527 53.5 thick arrow
+```
+
+### PCA by hand with NumPy
+We make 200 people with heights and weights that are strongly linked.
+
+```
+import numpy as np
+
+rng = np.random.default_rng(0)
+h = rng.normal(170, 8, 200)                    # height in cm
+w = 0.9 * h - 90 + rng.normal(0, 4, 200)       # weight in kg, linked to height
+D = np.column_stack([h, w])
+
+Dc = D - D.mean(axis=0)                        # step 1: centre
+C = np.cov(Dc, rowvar=False)                   # step 2: covariance
+print(C.round(1))
+#> [[59.4 51.4]
+#>  [51.4 61.3]]
+
+vals, vecs = np.linalg.eigh(C)                 # step 3: eigh is for symmetric matrices
+order = np.argsort(vals)[::-1]                 # step 4: largest first
+vals, vecs = vals[order], vecs[:, order]
+print(vals.round(1))
+#> [111.8   8.9]
+print((vals / vals.sum()).round(3))            # share of variance
+#> [0.926 0.074]
+
+Z = Dc @ vecs[:, :1]                           # step 5: keep only PC1
+print(Z.shape)
+#> (200, 1)
+```
+
+PC1 alone explains 92.6 percent of the variance. We can describe each person by one number (roughly "overall body size") instead of two and lose only 7.4 percent of the spread.
+
+### The same with scikit-learn
+```
+from sklearn.decomposition import PCA
+
+p = PCA(n_components=2).fit(D)
+print(p.explained_variance_.round(1))
+#> [111.8   8.9]
+print(p.explained_variance_ratio_.round(3))
+#> [0.926 0.074]
+print(np.abs(p.components_).round(3))
+#> [[0.701 0.714]
+#>  [0.714 0.701]]
+```
+
+The numbers match our manual version. `components_` holds one component per row. PC1 has weights of about 0.7 on both height and weight, so it is like "height plus weight". We printed absolute values because the sign of a component is arbitrary: flipping a direction does not change the variance it explains.
+
+### How many components to keep
+Plot or print the cumulative explained variance and keep enough components to reach a target such as 90 or 95 percent. The digits dataset has 8 by 8 images, so 64 features.
+
+```
+from sklearn.datasets import load_digits
+X, y = load_digits(return_X_y=True)
+print(X.shape)
+#> (1797, 64)
+
+pca = PCA().fit(X)
+cum = np.cumsum(pca.explained_variance_ratio_)
+print(cum[[1, 9, 19, 29]].round(3))      # after 2, 10, 20, 30 components
+#> [0.285 0.738 0.894 0.959]
+
+p95 = PCA(n_components=0.95).fit(X)      # a float means: keep enough for 95 percent
+print(p95.n_components_)
+#> 29
+```
+
+29 components keep 95 percent of the variance of 64 pixels. You can also go back: `inverse_transform` rebuilds approximate images from the compressed version, which is how PCA is used for compression.
+
+### PCA before a model
+PCA is often a step in a pipeline. Here we test how many components a classifier needs on digits.
+
+```
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+
+for n in [5, 10, 20, 40]:
+    pipe = make_pipeline(StandardScaler(), PCA(n_components=n), LogisticRegression(max_iter=2000))
+    print(n, round(cross_val_score(pipe, X, y, cv=5).mean(), 3))
+#> 5 0.771
+#> 10 0.84
+#> 20 0.899
+#> 40 0.914
+```
+
+Accuracy rises as we keep more components and then levels off. Putting PCA inside the pipeline is important: it is fitted only on the training folds, so no information leaks from the test folds.
+
+### Scale first, usually
+PCA follows variance. A column in rupees has a huge variance compared with a column in years, so PC1 would simply become "the rupee column". When features have different units, use `StandardScaler` before PCA. When all features share one unit and scale (like pixel intensities), scaling is optional.
+
+### Limits
+- PCA finds only straight-line (linear) structure. Curved structure, like a rolled-up sheet, needs other methods.
+- Components are mixes of all features, so they are harder to explain than original columns.
+- High variance is not always what matters. A low-variance direction can sometimes be the one that separates classes.
+
+### Common mistakes
+- Fitting PCA on the full data before a train-test split (data leakage). Fit on training data only.
+- Forgetting to scale features with different units.
+- Reading too much into the sign of a component.
+- Keeping 2 components "because 2 is nice" when they explain only a small share of variance.
+
+### Practice
+1. Repeat the manual PCA with weights made using noise of 15 instead of 4. How does the share of PC1 change? Hint: it falls, because the link between height and weight is weaker.
+2. Plot the digits data on the first two components and colour points by `y`. Which digits overlap?
+3. Find how many components keep 90 percent of the variance of digits. Hint: use `np.argmax(cum >= 0.90) + 1`.
+4. Use `p95.inverse_transform(p95.transform(X))` and show one original and one rebuilt image with `plt.imshow(row.reshape(8, 8))`.
+
+Q What does the first principal component represent? | The direction in which the data has the greatest variance | The column with the largest mean | The first column of the dataset | The direction with the least variance | PC1 points where the data spreads most. | E
+Q What is the first step of PCA? | Centre the data by subtracting each column's mean | Sort the rows | Compute the silhouette score | Remove half the features at random | PCA works on centred data so that variance and covariance are measured around zero. | M
+Q In PCA, what does an eigenvalue of the covariance matrix tell you? | How much variance lies along its eigenvector | The number of rows | The cluster label | The learning rate | Eigenvalues equal the variance along each principal direction. | H
+Q What does PCA(n_components=0.95) do in scikit-learn? | Keeps as many components as needed to explain 95 percent of the variance | Keeps 95 components | Removes 95 percent of the rows | Sets the random seed to 95 | A float between 0 and 1 is read as a target share of variance. | M
+Q Why put PCA inside a pipeline with cross-validation? | So it is fitted only on training folds and avoids data leakage | Because PCA cannot run alone | To make it slower | So that labels are added | Fitting PCA on all data lets test information leak into training. | H
+Q Two features are income in rupees and age in years. What should you usually do before PCA? | Standardise the features | Multiply age by 1000 | Drop the income column | Nothing; PCA is unit free | PCA follows variance, so unscaled large-unit columns dominate. | M
+
+## t-SNE and UMAP: seeing high-dimensional data
+
+### The goal
+PCA is linear. It flattens data along straight directions. Sometimes data lies on a curved surface inside many dimensions, and a straight projection squashes different groups on top of each other. For pictures that show which points are neighbours, we use non-linear methods. The two famous ones are t-SNE and UMAP.
+
+Both are mainly for visualisation: turning, say, 64 or 768 dimensions into 2 so you can draw a scatter plot and look for groups. They are not usually used as a feature step for a model.
+
+### t-SNE in simple words
+t-SNE stands for t-distributed Stochastic Neighbour Embedding. The idea:
+1. In the original space, for each point, measure how likely each other point is to be its neighbour. Close points get high probability, far points almost zero.
+2. Place all points randomly in 2D.
+3. Move the 2D points step by step so that the neighbour probabilities in 2D match those in the original space as closely as possible.
+
+The result keeps local neighbourhoods: points that were close stay close. The main setting is perplexity, which roughly means "how many neighbours each point pays attention to". Typical values are 5 to 50; 30 is the default.
+
+```
+from sklearn.datasets import load_digits
+from sklearn.manifold import TSNE
+import matplotlib.pyplot as plt
+
+X, y = load_digits(return_X_y=True)
+emb = TSNE(n_components=2, perplexity=30, random_state=0).fit_transform(X[:500])
+print(emb.shape)
+#> (500, 2)
+
+plt.scatter(emb[:, 0], emb[:, 1], c=y[:500], cmap="tab10", s=10)
+plt.colorbar()
+plt.title("t-SNE of 500 digit images")
+plt.show()
+```
+
+On the digits data, t-SNE usually shows ten clear islands, one per digit, much cleaner than a 2D PCA plot. Remember that t-SNE never saw the labels; we only used them to colour the dots.
+
+### How to read a t-SNE plot honestly
+- Distances between islands mean little. Two clusters far apart in the plot are not necessarily very different.
+- Cluster sizes mean little. t-SNE expands dense groups and shrinks sparse ones.
+- Different perplexity values or seeds can give different-looking pictures. Try several before you trust a pattern.
+- It has no simple `transform` for new points in scikit-learn; you refit on the new data.
+- It is slow on large data. A common trick is to run PCA to about 50 dimensions first, then t-SNE.
+
+### UMAP in simple words
+UMAP (Uniform Manifold Approximation and Projection) has the same aim: a low-dimensional map that keeps neighbours together. It builds a graph connecting each point to its nearest neighbours, then finds a 2D layout whose graph looks similar. Compared with t-SNE, UMAP is usually faster on large data, often keeps more of the global layout, and can transform new points after fitting.
+
+UMAP is not part of scikit-learn. It lives in the separate `umap-learn` package (install with `pip install umap-learn`, import as `umap`). Its main settings are `n_neighbors` (local versus global view) and `min_dist` (how tightly points are packed).
+
+```
+import umap   # from the umap-learn package
+reducer = umap.UMAP(n_neighbors=15, min_dist=0.1, random_state=42)
+emb = reducer.fit_transform(X)
+print(emb.shape)
+#> (1797, 2)
+```
+
+### Choosing between PCA, t-SNE and UMAP
+```diagram PCA, t-SNE and UMAP
+size 321
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 81 32 Point
+text 243 32 PCA
+text 394 32 t-SNE
+text 541 32 UMAP
+line 10 10 628 10
+text 81 66 Type
+text 243 66 Linear
+text 394 66 Non-linear
+text 541 66 Non-linear
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 81 111 Main use
+text 243 100 Compression,
+text 243 121 preprocessing, quick look
+text 394 100 Visualising local
+text 394 121 clusters
+text 541 100 Visualising, sometimes
+text 541 121 preprocessing
+line 10 78 628 78
+text 81 155 Speed on large data
+text 243 155 Fast
+text 394 155 Slow
+text 541 155 Fairly fast
+line 10 133 628 133
+curve cream fill M10,167 L628,167 L628,201 L10,201 Z
+text 81 189 New points
+text 243 189 transform works
+text 394 189 Refit needed
+text 541 189 transform works
+line 10 167 628 167
+text 81 223 Global distances
+text 81 244 meaningful?
+text 243 234 Yes, roughly
+text 394 234 No
+text 541 234 Partly
+line 10 201 628 201
+curve cream fill M10,256 L628,256 L628,311 L10,311 Z
+text 81 289 Deterministic?
+text 243 289 Yes
+text 394 278 No, depends on
+text 394 299 seed
+text 541 289 No, depends on seed
+line 10 256 628 256
+line 10 311 628 311
+line 10 10 10 311
+line 151 10 151 311
+line 334 10 334 311
+line 453 10 453 311
+line 628 10 628 311
+```
+
+### Where these are used in AI
+- Looking at word or sentence embeddings from language models to see if similar meanings sit together.
+- Checking image features from a neural network: do pictures of the same class form islands?
+- Spotting mislabelled data: a "cat" point sitting inside the "dog" island deserves a look.
+- Single-cell biology, where UMAP plots of cell types are very common.
+
+### Common mistakes
+- Drawing conclusions from cluster sizes or gaps in a t-SNE plot.
+- Running clustering on t-SNE output and treating the result as solid fact.
+- Using t-SNE as a preprocessing step inside a model pipeline.
+- Showing only one run. Show a couple of seeds or settings.
+
+### Practice
+1. Plot the digits with PCA (2 components) and with t-SNE side by side. Which separates the digits better?
+2. Run t-SNE with perplexity 5, 30 and 50 on the same 500 digits. Describe how the picture changes.
+3. Time t-SNE on 500 and on 1797 digits using the `time` module. Then try PCA to 30 dimensions first and time again.
+4. Explain to a friend why two t-SNE islands that look far apart might actually be similar.
+
+Q What is the main use of t-SNE? | Visualising high-dimensional data in 2 or 3 dimensions | Predicting house prices | Replacing train-test split | Encoding categories | t-SNE is mainly a visualisation tool that keeps neighbours together. | E
+Q Which statement about a t-SNE plot is correct? | Distances between far-apart clusters are not reliable | Cluster sizes show exact group sizes | The axes have clear real-world units | Results are always identical for any seed | t-SNE keeps local structure; global gaps and sizes are distorted. | M
+Q What does perplexity control in t-SNE? | Roughly how many neighbours each point considers | The number of output dimensions | The number of clusters | The learning rate of a classifier | Perplexity sets the effective neighbourhood size. | M
+Q Which library provides UMAP in Python? | The separate umap-learn package | sklearn.manifold.UMAP | numpy.linalg | pandas.plotting | UMAP is not in scikit-learn; it comes from umap-learn. | M
+Q Compared with t-SNE, which is generally true of UMAP? | It is usually faster on large data and can transform new points | It is linear like PCA | It needs labels | It cannot make 2D plots | UMAP scales better and supports transform after fitting. | H
+
+## Anomaly detection: z-score, IQR and isolation forest
+
+### What an anomaly is
+An anomaly (also called an outlier) is a data point that is very different from most others. It may be an error (a sensor glitch, a typing mistake like age 250), or a rare but real and important event (a fraudulent card payment, a machine about to fail, a cyber attack).
+
+Anomaly detection is usually unsupervised because anomalies are rare and often not labelled. You learn what "normal" looks like, then flag what does not fit.
+
+### Method 1: the z-score
+For one numeric column, the z-score of a value says how many standard deviations it is from the mean:
+
+z = (x - mean) / standard deviation
+
+If the data is roughly bell-shaped (normal), about 99.7 percent of values lie within 3 standard deviations of the mean. So a value with |z| above 3 (some people use 2.5) is suspicious.
+
+Body temperatures of ten patients:
+
+```
+import numpy as np
+
+temps = np.array([36.6, 36.8, 36.5, 36.7, 36.9, 36.6, 39.8, 36.7, 36.5, 36.8])
+z = (temps - temps.mean()) / temps.std()
+print(z.round(2))
+#> [-0.41 -0.2  -0.52 -0.31 -0.1  -0.41  2.97 -0.31 -0.52 -0.2 ]
+print(temps[np.abs(z) > 2.5])
+#> [39.8]
+```
+
+The fever reading 39.8 is flagged. Notice its z is just under 3, even though it is clearly odd. The outlier itself pulls the mean up and stretches the standard deviation, which hides it. With small samples this masking effect is common.
+
+### Method 2: robust z-score with the median
+The median and the MAD (median absolute deviation) are hardly moved by outliers. The robust z-score is 0.6745 * (x - median) / MAD. The constant 0.6745 makes it comparable to a normal z-score. A common cut-off is 3.5.
+
+```
+med = np.median(temps)
+mad = np.median(np.abs(temps - med))
+robust_z = 0.6745 * (temps - med) / mad
+print(med, round(mad, 2))
+#> 36.7 0.1
+print(robust_z.round(1))
+#> [-0.7  0.7 -1.3  0.   1.3 -0.7 20.9  0.  -1.3  0.7]
+```
+
+Now the fever stands out at 20.9, far beyond 3.5. If MAD is 0 (more than half the values are identical) this formula divides by zero, so check for that.
+
+### Method 3: the IQR rule
+The interquartile range (IQR) is Q3 - Q1, the spread of the middle half of the data. Values below Q1 - 1.5 * IQR or above Q3 + 1.5 * IQR are called outliers. This is the rule box plots use to draw their dots.
+
+```
+q1, q3 = np.percentile(temps, [25, 75])
+iqr = q3 - q1
+low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+print(q1, q3, round(low, 2), round(high, 2))
+#> 36.6 36.8 36.3 37.1
+print(temps[(temps < low) | (temps > high)])
+#> [39.8]
+```
+
+These one-column methods are fast and easy to explain. Their limit: they look at one feature at a time. A customer with a normal age and a normal income can still be an unusual combination, like a 19-year-old with a very high income. For many columns at once we need a multivariate method.
+
+### Method 4: isolation forest
+Isolation forest is a tree-based method for many features. Its idea is clever and simple: anomalies are few and different, so they are easy to isolate.
+
+Build a random tree like this: pick a random feature, pick a random split value between its min and max, and split the data into two parts. Keep splitting each part at random until each point sits alone. A normal point, deep inside a crowd, needs many splits before it is alone. An odd point, far from the crowd, gets separated after only a few splits. So the path length from the root to the point is short for anomalies.
+
+Do this with many random trees (a forest) and average the path lengths. Short average path means a high anomaly score.
+
+```diagram Isolation forest idea
+size 107
+curve pale fill M10,10 L139,10 L139,97 L10,97 Z
+curve M10,10 L139,10 L139,97 L10,97 Z
+text 75 48 Build many
+text 75 69 random trees
+curve cream fill M173,10 L302,10 L302,97 L173,97 Z
+curve M173,10 L302,10 L302,97 L173,97 Z
+text 238 38 Each tree splits on
+text 238 59 random features
+text 238 80 and values
+line 142 53.5 170 53.5 thick arrow
+curve mint fill M336,10 L465,10 L465,97 L336,97 Z
+curve M336,10 L465,10 L465,97 L336,97 Z
+text 401 38 Measure how
+text 401 59 many splits
+text 401 80 isolate each point
+line 305 53.5 333 53.5 thick arrow
+curve pink fill M499,10 L628,10 L628,97 L499,97 Z
+curve M499,10 L628,10 L628,97 L499,97 Z
+text 564 48 Short average
+text 564 69 path = anomaly
+line 468 53.5 496 53.5 thick arrow
+```
+
+```
+import numpy as np
+from sklearn.ensemble import IsolationForest
+
+rng = np.random.default_rng(42)
+normal = rng.normal(0, 1, size=(300, 2))        # the usual behaviour
+odd = rng.uniform(-6, 6, size=(10, 2))          # 10 strange points
+X = np.vstack([normal, odd])
+
+iso = IsolationForest(n_estimators=200, contamination=0.03, random_state=42).fit(X)
+pred = iso.predict(X)                           # 1 = normal, -1 = anomaly
+print(np.unique(pred, return_counts=True))
+#> (array([-1,  1]), array([ 10, 300]))
+print((pred[300:] == -1).sum(), (pred[:300] == -1).sum())
+#> 10 0
+
+print(iso.decision_function(X)[:3].round(3))      # normal points: positive
+#> [0.236 0.232 0.146]
+print(iso.decision_function(X)[300:303].round(3)) # odd points: negative
+#> [-0.009 -0.072 -0.132]
+
+print(iso.predict([[0, 0], [5, 5]]))
+#> [ 1 -1]
+```
+
+All 10 strange points are caught, and no normal point is flagged. In real data the result is never this perfect, because real anomalies can hide close to normal points.
+
+Key settings:
+- `n_estimators`: number of trees; 100 is the default.
+- `contamination`: the expected share of anomalies. It sets the cut-off for `predict`. If you do not know it, leave the default ("auto") and work with the scores, picking a threshold that suits how many alerts your team can review.
+- `decision_function`: lower means more abnormal; negative values are predicted as anomalies.
+
+Isolation forest does not need feature scaling as much as distance-based methods, because each split uses one feature at a time.
+
+### Other methods to know by name
+- Local Outlier Factor (`sklearn.neighbors.LocalOutlierFactor`): compares a point's local density with its neighbours' density.
+- One-class SVM (`sklearn.svm.OneClassSVM`): learns a boundary around normal data.
+- DBSCAN noise points (lesson 5) and points with a large distance to their k-means centroid.
+- Autoencoders: neural networks that learn to rebuild normal data; a large rebuild error suggests an anomaly. You will meet neural networks in later modules.
+
+### Where it is used
+Bank and UPI fraud screening, spotting faulty readings from IoT sensors in factories, finding unusual network traffic, catching data entry errors before training a model, and monitoring a deployed model's inputs for strange new data.
+
+### Common mistakes
+- Deleting every outlier without thinking. Some are the most important rows you have.
+- Using a mean-based z-score on small or skewed data, where the outlier masks itself.
+- Choosing `contamination` without any reason. It directly sets how many points are flagged.
+- Checking one column at a time when the anomaly is in the combination of columns.
+
+### Practice
+1. Add the value 45.0 to `temps` and recompute the z-scores. Is 39.8 still flagged at 2.5? Hint: the new extreme value inflates the standard deviation even more.
+2. Apply the IQR rule to `[12, 14, 13, 15, 14, 13, 90, 12, 14]`. Solution: 90 is the only outlier.
+3. Run isolation forest with `contamination=0.1` on the example. How many normal points are now flagged?
+4. Rank the points by `decision_function` and print the 5 most abnormal ones.
+5. Try `LocalOutlierFactor(n_neighbors=20)` on the same data and compare the flagged points.
+
+Q A value has a z-score of 4. What does it mean? | It is 4 standard deviations above the mean | It is the 4th smallest value | It occurs 4 times | It is 4 percent above the mean | The z-score counts standard deviations from the mean. | E
+Q Why can a mean-based z-score miss an outlier in a small sample? | The outlier inflates the mean and standard deviation, masking itself | The z-score ignores large values | The z-score only works on text | The standard deviation is always zero | Extreme values pull the mean and stretch the spread. | H
+Q Using the IQR rule, Q1 = 20 and Q3 = 30. Above which value is a point an outlier? | 45 | 40 | 35 | 50 | IQR = 10, so the upper fence is 30 + 1.5 * 10 = 45. | M
+Q What is the key idea of isolation forest? | Anomalies are isolated by fewer random splits, so they have shorter paths | Anomalies are always at the mean | It clusters data into k groups | It needs labelled fraud cases | Odd points sit alone and get separated quickly by random splits. | M
+Q In scikit-learn, what does IsolationForest.predict return for an anomaly? | -1 | 0 | 1 | None | predict returns 1 for normal points and -1 for anomalies. | E
+Q What does the contamination parameter set? | The expected share of anomalies, which fixes the flagging threshold | The number of trees | The maximum tree depth | The random seed | contamination decides what fraction of points predict labels as -1. | M
+
+## Association rules basics
+
+### Market basket analysis
+A supermarket wants to know which products are bought together, so it can place them near each other, make combo offers, or show "frequently bought together" online. This is market basket analysis. The data is a list of baskets (transactions), each a set of items. There are no labels: we are discovering patterns.
+
+An association rule looks like {bread} -> {butter}, read as "if a basket has bread, it often has butter too". The left side is called the antecedent, the right side the consequent.
+
+### Three measures
+- Support of an itemset = fraction of all baskets that contain it. It says how common something is.
+- Confidence of A -> B = support(A and B) / support(A). It says: of the baskets with A, what share also have B?
+- Lift of A -> B = confidence(A -> B) / support(B). It compares the rule with chance.
+  - Lift above 1: A and B appear together more than chance. A useful positive link.
+  - Lift equal to 1: no link; they are independent.
+  - Lift below 1: they appear together less than chance.
+
+Lift matters because confidence alone can fool you. If 90 percent of all baskets contain milk, then any rule "X -> milk" has high confidence just because milk is everywhere. Lift corrects for that.
+
+### Computing them in plain Python
+```
+from itertools import combinations
+
+baskets = [
+    {"bread", "milk"},
+    {"bread", "butter", "milk"},
+    {"bread", "butter"},
+    {"milk", "tea"},
+    {"bread", "butter", "tea"},
+    {"bread", "milk", "butter"},
+    {"tea", "biscuit"},
+    {"milk", "tea", "biscuit"},
+    {"bread", "butter", "milk", "tea"},
+    {"bread", "jam"},
+]
+n = len(baskets)
+
+def support(items):
+    return sum(items <= b for b in baskets) / n   # <= means "is a subset of"
+
+def rule(a, c):
+    s = support(a | c)
+    conf = s / support(a)
+    lift = conf / support(c)
+    return round(s, 2), round(conf, 2), round(lift, 2)
+
+print(support({"bread"}), support({"butter"}), support({"bread", "butter"}))
+#> 0.7 0.5 0.5
+print(rule({"butter"}, {"bread"}))     # support, confidence, lift
+#> (0.5, 1.0, 1.43)
+print(rule({"bread"}, {"butter"}))
+#> (0.5, 0.71, 1.43)
+print(rule({"tea"}, {"biscuit"}))
+#> (0.2, 0.4, 2.0)
+print(rule({"milk"}, {"tea"}))
+#> (0.3, 0.5, 1.0)
+```
+
+Read the results:
+- Butter -> bread: every butter basket has bread (confidence 1.0). Lift 1.43 shows a real link.
+- Bread -> butter: same support and lift, but lower confidence (0.71). Confidence depends on direction; support and lift do not.
+- Tea -> biscuit: rare (support 0.2) but strongly linked (lift 2.0). A possible combo offer.
+- Milk -> tea: lift exactly 1.0. Buying milk tells us nothing about tea.
+
+```diagram Rules from the shop example
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 74 32 Rule
+text 180 32 Support
+text 274 32 Confidence
+text 354 32 Lift
+text 505 32 Meaning
+line 10 10 628 10
+text 74 66 butter -> bread
+text 180 66 0.5
+text 274 66 1.0
+text 354 66 1.43
+text 505 66 Strong, common link
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 74 100 bread -> butter
+text 180 100 0.5
+text 274 100 0.71
+text 354 100 1.43
+text 505 100 Same link, weaker in this direction
+line 10 78 628 78
+text 74 134 tea -> biscuit
+text 180 134 0.2
+text 274 134 0.4
+text 354 134 2.0
+text 505 134 Rare but strong link
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 74 168 milk -> tea
+text 180 168 0.3
+text 274 168 0.5
+text 354 168 1.0
+text 505 168 No link at all
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 138 10 138 180
+line 222 10 222 180
+line 325 10 325 180
+line 382 10 382 180
+line 628 10 628 180
+```
+
+### The Apriori idea
+With thousands of products, checking every possible itemset is impossible: the number of combinations explodes. The Apriori algorithm uses one simple fact: if an itemset is rare, every bigger set that contains it is also rare. So:
+1. Find single items with support at least a minimum (say 0.3).
+2. Build pairs only from those frequent items, and keep the frequent pairs.
+3. Build triples only from frequent pairs, and so on.
+4. From the frequent itemsets, make rules and keep those with enough confidence and lift.
+
+```
+freq1 = [frozenset([i]) for i in sorted(set().union(*baskets)) if support({i}) >= 0.3]
+print([sorted(f) for f in freq1])
+#> [['bread'], ['butter'], ['milk'], ['tea']]
+
+pairs = [a | b for a, b in combinations(freq1, 2) if support(a | b) >= 0.3]
+print([(sorted(p), support(p)) for p in pairs])
+#> [(['bread', 'butter'], 0.5), (['bread', 'milk'], 0.4), (['butter', 'milk'], 0.3), (['milk', 'tea'], 0.3)]
+```
+
+Biscuit and jam are dropped in step 1, so no pair with them is even tried. For real projects, the `mlxtend` library offers ready functions for Apriori and rule generation.
+
+### Cautions
+- Association is not causation. Bread does not cause butter purchases; both may come from "making breakfast".
+- Very low support rules may be luck. Set a sensible minimum support.
+- Rules can be obvious ("phone -> phone cover"). The business value is in surprising but reliable links.
+
+### Practice
+1. Compute support, confidence and lift for milk -> bread. Solution: support 0.4, confidence 0.4 / 0.6 = 0.67, lift 0.67 / 0.7 = about 0.95, so a slightly negative link.
+2. Extend the code to find frequent triples with support at least 0.3. Hint: only {bread, butter, milk} can qualify; check it (support 0.3).
+3. Write a function that lists every rule with lift above 1.2 from the frequent pairs.
+4. Explain why lift is symmetric but confidence is not.
+
+Q What does the support of an itemset measure? | The fraction of all baskets that contain it | How often A leads to B | How much stronger than chance a rule is | The price of the items | Support is how common an itemset is across all transactions. | E
+Q Confidence of A -> B is computed as what? | support(A and B) divided by support(A) | support(A) divided by support(B) | support(B) minus support(A) | support(A and B) times support(B) | Confidence is the share of A-baskets that also contain B. | M
+Q A rule has lift 1.0. What does it suggest? | A and B are independent | A strongly causes B | A and B never appear together | The rule has 100 percent confidence | Lift 1 means the pair occurs together exactly as often as chance predicts. | M
+Q Why is lift often more useful than confidence alone? | It corrects for how popular the consequent already is | It is always larger | It does not need data | It shows causation | High confidence can come from a very common consequent; lift compares with chance. | H
+Q What fact does the Apriori algorithm use to save work? | Any superset of a rare itemset is also rare | Every itemset is frequent | Rules are symmetric | Support grows as itemsets grow | If a set is infrequent, adding more items cannot make it frequent. | H
+
+## Recommender systems
+
+### What a recommender does
+A recommender system suggests items a user is likely to want: the next video on YouTube, a song on a music app, a product on a shopping site, a dish on a food app. It is one of the most profitable uses of machine learning, and much of it uses unsupervised ideas: similarity, neighbours and hidden factors.
+
+There are two main approaches, and most real systems mix them (a hybrid):
+- Content-based filtering: recommend items similar to what the user liked before, using item descriptions (genre, words, price, brand).
+- Collaborative filtering: recommend what similar users liked, using only the pattern of ratings or clicks. It needs no item descriptions.
+
+```diagram Content-based versus collaborative filtering
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 110 32 Point
+text 302 32 Content-based
+text 512 32 Collaborative filtering
+line 10 10 629 10
+text 110 66 Uses
+text 302 66 Item features
+text 512 66 User-item interactions
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 110 100 New item with no ratings
+text 302 100 Can recommend it
+text 512 100 Cannot, until people rate it
+line 10 78 629 78
+text 110 134 New user with no history
+text 302 134 Hard
+text 512 134 Hard
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 110 168 Surprising suggestions
+text 302 168 Few; similar to the past
+text 512 168 More; learns from other people
+line 10 146 629 146
+text 110 202 Main data
+text 302 202 Descriptions, tags
+text 512 202 Ratings, clicks, purchases
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 209 10 209 214
+line 394 10 394 214
+line 629 10 629 214
+```
+
+The "new user or new item with no data" problem is called the cold start problem.
+
+### Cosine similarity
+Both approaches need a way to say how similar two vectors are. The most common is cosine similarity: the cosine of the angle between two vectors. It equals the dot product divided by the product of their lengths. It is 1 when the vectors point the same way, 0 when they share nothing (at right angles), and for non-negative data like ratings and word counts it stays between 0 and 1. It cares about direction, not size, so a user who rates everything high and one who rates everything a bit lower can still look similar.
+
+### Content-based example
+We describe each film with a few words and turn the text into numbers with TF-IDF (term frequency-inverse document frequency), which gives higher weight to words that are frequent in one description but rare across all.
+
+```
+import numpy as np
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+movies = {
+    "3 Idiots": "college comedy friendship engineering drama",
+    "Dangal": "sports wrestling family drama biopic",
+    "Chak De India": "sports hockey team coach drama",
+    "Pushpa": "action crime smuggling forest",
+    "KGF": "action crime gangster gold mines",
+}
+names = list(movies)
+V = TfidfVectorizer().fit_transform(movies.values())
+sims = cosine_similarity(V)
+
+def similar_to(title):
+    i = names.index(title)
+    order = np.argsort(sims[i])[::-1]
+    return [(names[j], round(float(sims[i, j]), 2)) for j in order if j != i]
+
+print(similar_to("Dangal"))
+#> [('Chak De India', 0.27), ('3 Idiots', 0.11), ('KGF', 0.0), ('Pushpa', 0.0)]
+print(similar_to("KGF")[0])
+#> ('Pushpa', 0.35)
+```
+
+Someone who liked Dangal gets Chak De India first (both sports dramas). Someone who liked KGF gets Pushpa. This is how "more like this" features work.
+
+### Collaborative filtering with a ratings matrix
+Five users rate five films from 1 to 5. A 0 means "not rated yet".
+
+```
+import pandas as pd
+from sklearn.metrics.pairwise import cosine_similarity
+
+R = pd.DataFrame(
+    [[5, 4, 0, 1, 0],
+     [4, 5, 1, 0, 1],
+     [1, 0, 5, 4, 5],
+     [0, 1, 4, 5, 0],
+     [5, 0, 0, 1, 1]],
+    index=["Asha", "Bilal", "Chitra", "Dev", "Esha"],
+    columns=["3 Idiots", "Dangal", "Pushpa", "KGF", "RRR"])
+
+S = pd.DataFrame(cosine_similarity(R), index=R.index, columns=R.index)
+print(S.loc["Esha"].round(2))
+#> Asha      0.77
+#> Bilal     0.62
+#> Chitra    0.33
+#> Dev       0.15
+#> Esha      1.00
+#> Name: Esha, dtype: float64
+```
+
+Esha is most like Asha and Bilal, who love the family dramas. This is user-based collaborative filtering. To predict Esha's rating for each film, take a weighted average of the other users' ratings, with similarity as the weight:
+
+```
+sim = S.loc["Esha"].drop("Esha")
+others = R.drop("Esha")
+pred = others.mul(sim, axis=0).sum() / sim.sum()
+unseen = pred[R.loc["Esha"] == 0].sort_values(ascending=False)
+print(unseen.round(2))
+#> Dangal    3.39
+#> Pushpa    1.53
+#> dtype: float64
+```
+
+We recommend Dangal to Esha, not Pushpa. That makes sense: her taste matches people who rated Dangal highly.
+
+Item-based collaborative filtering does the same with columns: two films are similar if the same people rate them the same way. Use `cosine_similarity(R.T)`. Large shops often prefer item-based similarity because items change more slowly than users.
+
+A weakness in this simple version: we treated "not rated" (0) as a real low rating when computing similarity and averages. Better systems use only the ratings that exist, and subtract each user's average rating first so that harsh and generous raters are comparable.
+
+### Matrix factorisation: hidden factors
+Real rating matrices are huge and mostly empty. A site with a million users and a hundred thousand items may have far less than 1 percent of cells filled. Matrix factorisation handles this well.
+
+The idea: every user and every item gets a short vector of k numbers called latent factors (latent means hidden). A predicted rating is the dot product of the user vector and the item vector. With k = 2 for films, one factor might end up meaning "likes family drama" and another "likes big action", although the model is never told this; it discovers useful factors from the ratings alone.
+
+So the big matrix R (users by items) is approximated by P times Q transposed, where P is users by k and Q is items by k. We learn P and Q by reducing the error on the known ratings only, with a small penalty (regularisation) to keep the numbers small and avoid overfitting. A simple way to learn them is stochastic gradient descent:
+
+```
+M = R.values.astype(float)
+known = M > 0
+rng = np.random.default_rng(0)
+k = 2
+P = rng.normal(0, 0.1, (M.shape[0], k))    # user factors
+Qm = rng.normal(0, 0.1, (M.shape[1], k))    # item factors
+lr, reg = 0.01, 0.02
+
+for epoch in range(3000):
+    for u, i in zip(*np.nonzero(known)):
+        err = M[u, i] - P[u] @ Qm[i]
+        pu = P[u].copy()
+        P[u] += lr * (err * Qm[i] - reg * P[u])
+        Qm[i] += lr * (err * pu - reg * Qm[i])
+
+full = P @ Qm.T
+rmse = np.sqrt(np.mean((M[known] - full[known]) ** 2))
+print(round(float(rmse), 3))
+#> 0.333
+print(full.round(1))
+#> [[ 4.5  4.5  1.   0.8  0.8]
+#>  [ 4.4  4.5  1.2  1.   1. ]
+#>  [ 1.   3.1  4.5  4.5  4.9]
+#>  [-1.3  1.   4.4  4.5  5.1]
+#>  [ 5.   5.   1.3  1.   1. ]]
+```
+
+The model fits the known ratings with a root mean squared error of about 0.33, and it fills every empty cell. For Esha (last row) it predicts about 5.0 for Dangal and 1.3 for Pushpa, matching the user-based method. Some predictions fall outside 1 to 5 (Dev's -1.3), so real systems clip predictions to the valid range. RMSE (root mean squared error) here is measured on the training ratings only; to judge a recommender honestly you hide some known ratings and check the error on them.
+
+This is the same idea behind the famous Netflix Prize solutions and behind libraries such as `surprise` and `implicit`. Modern systems also use neural networks and embeddings, but the "users and items as vectors" idea stays at the heart.
+
+### Where it is used
+E-commerce product suggestions, music and video playlists, news feeds, job portals matching candidates and jobs, and online learning sites recommending the next course.
+
+### Common mistakes
+- Treating missing ratings as zero without thinking about it.
+- Ignoring the cold start problem: always have a fallback such as "most popular" or content-based suggestions.
+- Recommending items the user already bought or watched.
+- Judging only on training error. Hold out some ratings for testing.
+- Popularity bias: the same few hit items shown to everyone.
+
+### Practice
+1. Use item-based similarity `cosine_similarity(R.T)` to find the film most similar to Dangal. Solution: 3 Idiots, with similarity 0.75.
+2. Predict Dev's rating for 3 Idiots with the user-based weighted average.
+3. Add a sixth film and its description to the content-based example and check its neighbours.
+4. Train the matrix factorisation with k = 1 and k = 3. Compare the RMSE. Why can a larger k overfit on such a small matrix?
+5. Clip `full` to the range 1 to 5 using `np.clip`.
+
+Q What does content-based filtering use to recommend items? | Features or descriptions of items the user liked | Only other users' ratings | Random selection | The user's password | It recommends items whose features resemble past favourites. | E
+Q What is the cold start problem? | Too little data about a new user or new item to make good recommendations | A server that starts slowly | Training at low temperature | A model that has no layers | New users and items have no history for collaborative methods to use. | E
+Q Cosine similarity between two vectors pointing in exactly the same direction is what? | 1 | 0 | -1 | It depends on their lengths | Cosine similarity measures angle; same direction gives 1. | M
+Q In matrix factorisation, how is a rating predicted? | The dot product of a user factor vector and an item factor vector | The sum of all ratings | The maximum rating of the item | The number of users who rated the item | R is approximated by P times Q transposed, so each cell is a dot product. | M
+Q What does item-based collaborative filtering compare? | Items, by how similarly users have rated them | Users, by their age | Items, by their price only | Words in user reviews only | Two items are similar if the same users rate them in the same way. | M
+Q Why is regularisation used in matrix factorisation? | To keep factor values small and reduce overfitting | To add more users | To make all predictions equal 5 | To remove the need for training | The penalty discourages large factors that just memorise the training ratings. | H
+
+## Mini project: customer segmentation
+
+### The business problem
+A retail chain with stores in several Indian cities wants to understand its customers. It has, for 500 loyalty-card members, four numbers: annual income (in thousands of rupees), a spending score from 1 to 100 given by the store's own scoring, visits per month and age. There are no labels. The marketing team asks: "What types of customers do we have, and how should we talk to each type?"
+
+This is a classic clustering task. We will follow a complete workflow:
+
+```diagram Segmentation workflow
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 59 Collect and
+text 58 80 check data
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 59 Scale
+text 188 80 features
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 38 Choose k
+text 318 59 with elbow
+text 318 80 and
+text 318 101 silhouette
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 48 Fit k-means
+text 448 69 and profile
+text 448 90 segments
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 48 Visualise
+text 578 69 with PCA
+text 578 90 and act
+line 499 64 527 64 thick arrow
+```
+
+### Step 1: create and inspect the data
+In a real job you would load a CSV with `pd.read_csv`. Here we generate realistic data with four hidden groups so that everyone gets the same numbers.
+
+```
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(7)
+
+def group(n, inc, spend, visits, age):
+    return pd.DataFrame({
+        "income_k": rng.normal(inc, 8, n).round(0),
+        "spend_score": rng.normal(spend, 7, n).clip(1, 100).round(0),
+        "visits_month": rng.poisson(visits, n),
+        "age": rng.normal(age, 5, n).clip(18, 70).round(0),
+    })
+
+df = pd.concat([group(120, 35, 75, 8, 24), group(150, 90, 80, 6, 34),
+                group(130, 95, 20, 2, 45), group(100, 40, 25, 3, 52)],
+               ignore_index=True)
+print(df.shape)
+#> (500, 4)
+print(df.describe().loc[["mean", "std", "min", "max"]].round(1))
+#>       income_k  spend_score  visits_month   age
+#> mean      67.8         52.1           4.9  38.1
+#> std       29.1         27.6           3.2  11.1
+#> min       15.0          1.0           0.0  18.0
+#> max      114.0         95.0          15.0  61.0
+```
+
+Always look at the summary first. Check for missing values (`df.isna().sum()`), impossible values (negative age) and the very different ranges: income goes up to 114 while visits stay below 16. That tells us to scale.
+
+### Step 2: scale
+```
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+X = scaler.fit_transform(df)
+```
+
+Keep the `scaler` object. You will need the same scaling for new customers later.
+
+### Step 3: choose k
+```
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+for k in range(2, 8):
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(X)
+    print(k, round(km.inertia_, 1), round(silhouette_score(X, km.labels_), 3))
+#> 2 930.9 0.482
+#> 3 615.5 0.488
+#> 4 391.8 0.516
+#> 5 331.6 0.463
+#> 6 276.8 0.442
+#> 7 256.0 0.366
+```
+
+Inertia falls sharply up to k = 4 (615.5 to 391.8) and then more slowly (391.8 to 331.6). The silhouette is highest at k = 4 (0.516). Four segments is also a number a marketing team can handle. We choose k = 4.
+
+### Step 4: fit and profile
+A segment is only useful once you can describe it in plain words. We compute the average of each feature per segment in the original units, not the scaled ones.
+
+```
+km = KMeans(n_clusters=4, n_init=10, random_state=0).fit(X)
+df["segment"] = km.labels_
+
+profile = df.groupby("segment").mean().round(1)
+profile["size"] = df["segment"].value_counts().sort_index()
+print(profile)
+#>          income_k  spend_score  visits_month   age  size
+#> segment
+#> 0            94.5         21.3           2.1  45.2   130
+#> 1            90.7         78.9           6.4  33.7   150
+#> 2            33.8         73.9           7.8  24.6   120
+#> 3            39.5         25.5           2.6  51.6   100
+```
+
+Now we give each segment a human name and an action:
+
+```diagram Customer segments and actions
+size 274
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 48 32 Segment
+text 187 32 Profile
+text 333 32 Name
+text 503 32 Suggested action
+line 10 10 627 10
+text 48 77 0
+text 187 66 High income, low spend, rare
+text 187 87 visits, mid 40s
+text 333 66 Careful
+text 333 87 affluent
+text 503 66 Premium quality messaging, loyalty
+text 503 87 rewards to win more visits
+line 10 44 627 44
+curve cream fill M10,99 L627,99 L627,154 L10,154 Z
+text 48 132 1
+text 187 121 High income, high spend,
+text 187 142 frequent, early 30s
+text 333 121 Premium
+text 333 142 regulars
+text 503 121 Early access to new launches, VIP
+text 503 142 service
+line 10 99 627 99
+text 48 187 2
+text 187 176 Lower income, high spend,
+text 187 197 very frequent, mid 20s
+text 333 176 Young
+text 333 197 enthusiasts
+text 503 176 Student and festival offers, app
+text 503 197 coupons, EMI options
+line 10 154 627 154
+curve cream fill M10,209 L627,209 L627,264 L10,264 Z
+text 48 242 3
+text 187 231 Lower income, low spend,
+text 187 252 rare visits, early 50s
+text 333 231 Budget
+text 333 252 occasional
+text 503 231 Value packs, essentials discounts,
+text 503 252 reminders before festivals
+line 10 209 627 209
+line 10 264 627 264
+line 10 10 10 264
+line 86 10 86 264
+line 287 10 287 264
+line 378 10 378 264
+line 627 10 627 264
+```
+
+The segment numbers are arbitrary; with another seed the names would attach to different numbers. That is why we always name segments from their profiles.
+
+### Step 5: visualise with PCA
+Four features cannot be drawn directly, so we project to 2 dimensions.
+
+```
+from sklearn.decomposition import PCA
+import matplotlib.pyplot as plt
+
+pca = PCA(n_components=2)
+X2 = pca.fit_transform(X)
+print(pca.explained_variance_ratio_.round(3))
+#> [0.609 0.244]
+
+plt.scatter(X2[:, 0], X2[:, 1], c=df["segment"], cmap="tab10", s=12)
+plt.xlabel("PC1")
+plt.ylabel("PC2")
+plt.title("Customer segments")
+plt.show()
+```
+
+The first two components hold about 85 percent of the variance (0.609 + 0.244), so the 2D picture is a fair view. You should see four separate groups.
+
+### Step 6: check for unusual customers
+Before sharing, flag odd customers who may be data errors or special cases:
+
+```
+from sklearn.ensemble import IsolationForest
+
+iso = IsolationForest(contamination=0.01, random_state=0).fit(X)
+print((iso.predict(X) == -1).sum())
+#> 5
+```
+
+Five customers are flagged for a manual look. They might be bulk buyers (small business owners) who deserve a separate B2B offer.
+
+### Step 7: assign new customers
+New loyalty members arrive every day. We use the saved scaler and model; we never refit for this.
+
+```
+features = ["income_k", "spend_score", "visits_month", "age"]
+new = pd.DataFrame({"income_k": [38, 92], "spend_score": [70, 18],
+                    "visits_month": [9, 2], "age": [23, 47]})
+print(km.predict(scaler.transform(new[features])))
+#> [2 0]
+```
+
+The first new customer is a young enthusiast (segment 2), the second a careful affluent (segment 0). In production you would save both objects with `joblib.dump` and reload them in the app.
+
+### What to report to the business
+- How many segments, their sizes and plain-language profiles.
+- How the number was chosen (elbow, silhouette, practicality).
+- Limits: segments describe the past; refresh them every few months; they depend on the features chosen.
+- A small test: run one campaign per segment and measure response, so the segmentation proves its value.
+
+### Extensions
+1. Try hierarchical clustering with ward linkage on the same scaled data and compare with k-means using `adjusted_rand_score(km.labels_, hier_labels)`. A high value means both methods agree.
+2. Run DBSCAN and see whether it finds the same groups or marks some customers as noise.
+3. Add a "city" column, one-hot encode it, and see how the segments change. Discuss whether city should be used at all.
+4. Check stability: refit k-means on a random 80 percent sample several times and compare the profiles.
+5. Build a small Streamlit or Flask page where a user enters four numbers and gets a segment name.
+
+### Practice
+1. Why do we report profiles in original units instead of scaled units? Solution: business people understand rupees and visits, not standard deviations.
+2. Change the number of segments to 3. Which two segments merge? Hint: look at the profiles and sizes.
+3. Write a function `name_segment(row)` that returns a segment name from income and spend thresholds, and compare it with the k-means labels.
+4. Save the scaler and model with `joblib.dump`, load them in a new script and predict the two new customers again.
+
+Q Why is scaling needed before k-means in the segmentation project? | Income and visits have very different ranges, and k-means uses distance | k-means needs labels | Scaling adds new customers | Scaling chooses k automatically | Without scaling, the column with the biggest numbers dominates the distance. | E
+Q The silhouette score is highest at k = 4 and the elbow is also at 4. What is a sensible choice? | Choose k = 4 and confirm that the segments make business sense | Choose k = 7 because it has the lowest inertia | Choose k = 2 because it is simplest | Skip clustering | Both checks agree; business sense is the final test. | E
+Q How should a new customer be assigned to a segment? | Transform with the saved scaler, then call predict on the saved model | Refit k-means on the new customer alone | Fit a new scaler on the new customer | Assign the segment with the largest size | Reusing the fitted scaler and model keeps the segments consistent. | M
+Q Why do we profile segments with groupby and mean in original units? | So that people can describe and act on each segment in familiar terms | Because k-means needs it to converge | To compute the silhouette score | To remove outliers | Profiles turn numeric clusters into business personas. | M
+Q PCA on the scaled data gives explained variance ratios 0.609 and 0.244. What share do the two components hold together? | About 85 percent | About 61 percent | About 24 percent | 100 percent | 0.609 + 0.244 = 0.853. | E
+Q Why is it wise to run isolation forest before presenting segments? | To find unusual customers who may be errors or need special handling | To choose k | To label every customer as fraud | To make clusters round | Anomalies can distort profiles and may represent special cases such as bulk buyers. | M

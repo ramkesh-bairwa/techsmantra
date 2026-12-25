@@ -1,0 +1,1990 @@
+# aipy20 | Transformers and large language models
+
+## Why transformers changed AI
+
+### The problem with reading one word at a time
+In the last module you met recurrent neural networks (RNNs). An RNN reads a sentence one token at a time and carries a small "memory" vector from step to step. This idea works, but it has two big problems.
+
+First, it is slow to train. Step 10 cannot start until step 9 is finished, so the computer cannot process the words of a sentence in parallel. Modern GPUs are good at doing thousands of things at once, and an RNN wastes most of that power.
+
+Second, it forgets. Information from the first word must survive many steps to reach the last word. LSTMs and GRUs help, but long documents are still hard. In the sentence "The book that my friend from Jaipur lent me last winter was boring", the word "was" must agree with "book", which is far away.
+
+### The transformer idea
+In 2017 a research paper called "Attention Is All You Need" proposed the transformer. A transformer drops recurrence completely. Instead, every token looks directly at every other token in one step, and decides how much each one matters. This operation is called attention.
+
+Because every token is handled at the same time, training is parallel and fast. Because any token can look at any other token directly, long-distance links are easy to learn. These two facts made it possible to train very large models on very large amounts of text. Those models are called large language models (LLMs).
+
+A language model is a model that gives a probability to the next token, given the tokens before it. A large language model is simply a very big language model (often billions of parameters) trained on a huge text collection.
+
+```diagram RNN compared with transformer
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 112 32 Question
+text 296 32 RNN or LSTM
+text 504 32 Transformer
+line 10 10 628 10
+text 112 66 How tokens are processed
+text 296 66 One after another
+text 504 66 All at once
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 112 100 Training speed on GPU
+text 296 100 Slow, sequential
+text 504 100 Fast, parallel
+line 10 78 628 78
+text 112 134 Long-distance links
+text 296 134 Hard, memory fades
+text 504 134 Direct, one step
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 112 168 Cost for long input
+text 296 168 Grows linearly
+text 504 168 Grows with length squared
+line 10 146 628 146
+text 112 202 Main building block
+text 296 202 Recurrent cell
+text 504 202 Attention plus feed-forward layer
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 213 10 213 214
+line 379 10 379 214
+line 628 10 628 214
+```
+
+### Where transformers are used today
+- Chat assistants and coding assistants (GPT style models).
+- Search ranking, question answering and text classification (BERT style models).
+- Machine translation (encoder-decoder models such as T5 or Marian models).
+- Images (Vision Transformer cuts an image into patches and treats each patch as a token).
+- Speech recognition (Whisper style models), protein structure, music and more.
+
+The same block, attention plus a small feed-forward network, repeated many times, now powers most of modern AI. Learning how it works is the single most useful thing you can do as an AI engineer.
+
+### Common mistakes in thinking
+- "Transformers understand language like people do." They learn statistical patterns from text. They can be very useful, and also confidently wrong.
+- "Attention is a new kind of neuron." Attention is just matrix multiplication and softmax, which you already know from NumPy.
+- "Bigger is always better." Bigger models cost more to run. Many real tasks are solved well by small models.
+
+### Practice
+1. Write two reasons why RNNs are slow to train on GPUs. Hint: sequential steps, no parallelism across time.
+2. Give one sentence from daily life where a word depends on another word far away. Hint: subject and verb separated by a long phrase.
+3. Name three tasks outside text where transformers are used. Hint: images, speech, proteins.
+4. In one line, define a language model. Solution: a model that gives the probability of the next token given the earlier tokens.
+
+Q What key operation lets every token look at every other token in a transformer? | Attention | Recurrence | Pooling | Dropout | Attention compares each token with all others in one step. | E
+Q Why do transformers train faster than RNNs on GPUs? | They process all tokens of a sequence in parallel | They have fewer parameters | They do not use matrix multiplication | They skip backpropagation | Without recurrence there is no step-by-step dependency, so GPUs can work in parallel. | E
+Q What does a language model predict? | The probability of the next token given earlier tokens | The grammar rules of a language | The translation of every word | The sentiment of a sentence only | A language model scores possible next tokens. | E
+Q How does the cost of plain attention grow with input length n? | Roughly with n squared | Roughly with log n | It stays constant | Roughly with the square root of n | Every token is compared with every other token, giving n times n scores. | M
+Q The Vision Transformer applies transformers to images by | cutting the image into patches and treating each patch as a token | converting pixels into words | using an RNN on each row | removing attention layers | Patches play the role of tokens. | M
+
+## Attention worked step by step
+
+### Queries, keys and values
+Attention borrows an idea from looking things up. Think of a library. You walk in with a question (the query). Every book has a label on its spine (the key). You compare your question with every label, and you take more from books whose label matches better. What you actually read is the content of the book (the value).
+
+In a transformer every token creates three vectors:
+- Query (Q): what this token is looking for.
+- Key (K): what this token offers, used for matching.
+- Value (V): the information this token passes on if it is chosen.
+
+The attention output for one token is a weighted average of all value vectors. The weights come from how well its query matches each key.
+
+### The formula
+For matrices Q, K and V (one row per token), scaled dot-product attention is:
+
+Attention(Q, K, V) = softmax(Q times K transposed divided by square root of d) times V
+
+Here d is the length of each key vector. Let us read it in four steps.
+1. Scores: multiply Q by K transposed. Entry (i, j) is the dot product of query i and key j. A bigger dot product means a better match.
+2. Scale: divide by the square root of d. Without this, dot products grow large when d is large, softmax becomes very peaky, and gradients become tiny.
+3. Softmax each row: turn scores into weights that are positive and add up to 1.
+4. Weighted sum: multiply the weights by V. Each output row is a mix of value rows.
+
+```diagram Scaled dot-product attention
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 38 Q times K
+text 58 59 transposed
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 Divide by
+text 188 59 root d
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 Softmax
+text 318 59 each row
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 48 Multiply by V
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 48 Output
+line 499 43 527 43 thick arrow
+```
+
+### A full example by hand and in NumPy
+Take three tokens with vectors of length 2. To keep it simple we use the same matrix for Q and K.
+
+```
+import numpy as np
+
+X = np.array([[1., 0.], [0., 1.], [1., 1.]])  # three token vectors
+Q, K = X, X.copy()  # same values for queries and keys
+V = np.array([[1., 0.], [0., 2.], [1., 1.]])
+d = K.shape[1]
+
+scores = Q @ K.T
+print(scores)
+#> [[1. 0. 1.]
+#>  [0. 1. 1.]
+#>  [1. 1. 2.]]
+
+scaled = scores / np.sqrt(d)
+print(np.round(scaled, 3))
+#> [[0.707 0.    0.707]
+#>  [0.    0.707 0.707]
+#>  [0.707 0.707 1.414]]
+
+def softmax(x, axis=-1):
+    x = x - x.max(axis=axis, keepdims=True)  # subtract max for numerical safety
+    e = np.exp(x)
+    return e / e.sum(axis=axis, keepdims=True)
+
+weights = softmax(scaled)
+print(np.round(weights, 3))
+#> [[0.401 0.198 0.401]
+#>  [0.198 0.401 0.401]
+#>  [0.248 0.248 0.503]]
+
+out = weights @ V
+print(np.round(out, 3))
+#> [[0.802 0.797]
+#>  [0.599 1.203]
+#>  [0.752 1.   ]]
+```
+
+Read the first row of weights. Token 1 has query [1, 0]. It matches key 1 ([1, 0]) and key 3 ([1, 1]) equally well (dot product 1 each), and key 2 not at all (dot product 0). So it gives 0.401 weight to tokens 1 and 3, and only 0.198 to token 2. Its output, [0.802, 0.797], is mostly a mix of V1 and V3.
+
+Check one number by hand: output row 1, column 1 = 0.401 times 1 + 0.198 times 0 + 0.401 times 1 = 0.802. It matches.
+
+Notice that token 2 still gets some weight even with a zero score. Softmax never gives exactly zero. That is why masks (next lessons) use a very large negative number to switch a token off.
+
+### Why subtract the max in softmax?
+exp(1000) overflows to infinity in floating point. Subtracting the row maximum does not change the softmax result (it cancels in the division) but keeps every exponent at most 0. Every serious library does this.
+
+### Common mistakes
+- Applying softmax over the wrong axis. Each row (one query) must sum to 1, so use axis=-1.
+- Forgetting the scaling by square root of d. The code still runs, but training becomes unstable for big d.
+- Mixing up shapes. Q is (n, d), K.T is (d, n), scores are (n, n), V is (n, d_v), output is (n, d_v).
+
+### Where it is used
+Every layer of every transformer runs exactly this computation, many times in parallel. When people talk about "attention maps", they mean the weights matrix above, often drawn as a heat map to see which words a model looked at.
+
+### Practice
+1. Verify by hand that each row of the weights matrix sums to 1 (within rounding).
+2. Change V to the 3 by 3 identity matrix. What does the output become? Solution: the output equals the weights matrix itself, because each output row picks weights times identity rows.
+3. Multiply Q by 10 and rerun. What happens to the weights? Hint: they become much sharper, close to 0 or 1, because softmax of large numbers is peaky.
+4. Write the shape of scores for a sentence of 50 tokens. Solution: (50, 50).
+
+Q In attention, what does the softmax of the scaled scores produce? | Weights that are positive and sum to 1 for each query | The final word predictions | The key vectors | Random noise for regularisation | Each row of weights is a probability distribution over tokens. | E
+Q Why are scores divided by the square root of d? | To stop large dot products from making softmax too peaky | To make the matrix square | To convert scores into integers | To remove the need for values | Scaling keeps gradients healthy when vectors are long. | M
+Q If Q has shape (10, 64) and K has shape (10, 64), what is the shape of Q times K transposed? | (10, 10) | (64, 64) | (10, 64) | (64, 10) | Each of 10 queries is compared with each of 10 keys. | M
+Q The output of attention for one token is | a weighted average of value vectors | the key with the highest score only | the sum of all queries | the softmax of its own query | Values are mixed using the attention weights. | E
+Q Why do implementations subtract the row maximum before exp in softmax? | To avoid overflow without changing the result | To make all weights equal | To make the output sparse | To speed up matrix multiplication | The shift cancels in the division but keeps numbers small. | H
+
+## Self-attention and multi-head attention
+
+### Self-attention
+In the example above, Q, K and V were given to us. In a real model they are made from the token vectors themselves. If X is the matrix of token embeddings (n tokens, each of size d_model), the layer has three learned weight matrices W_q, W_k and W_v:
+
+The three matrices are: Q = X times W_q, K = X times W_k, V = X times W_v
+
+Because queries, keys and values all come from the same sequence, this is called self-attention. The sentence attends to itself. During training, the model learns W_q, W_k and W_v so that useful words find each other. For example, in "The animal did not cross the street because it was tired", a trained model tends to link "it" strongly to "animal".
+
+```
+import numpy as np
+
+rng = np.random.default_rng(0)
+n, d_model, d_k = 4, 8, 8
+X = rng.normal(size=(n, d_model))  # 4 token embeddings
+W_q = rng.normal(size=(d_model, d_k)) / np.sqrt(d_model)
+W_k = rng.normal(size=(d_model, d_k)) / np.sqrt(d_model)
+W_v = rng.normal(size=(d_model, d_k)) / np.sqrt(d_model)
+
+def softmax(x):
+    x = x - x.max(axis=-1, keepdims=True)
+    e = np.exp(x)
+    return e / e.sum(axis=-1, keepdims=True)
+
+def self_attention(X):
+    Q, K, V = X @ W_q, X @ W_k, X @ W_v
+    w = softmax(Q @ K.T / np.sqrt(d_k))
+    return w @ V, w
+
+out, w = self_attention(X)
+print(out.shape, w.shape)
+#> (4, 8) (4, 4)
+print(np.allclose(w.sum(axis=1), 1.0))
+#> True
+```
+
+The random weights mean the attention pattern is meaningless here. In a trained model the same code produces patterns that reflect grammar and meaning.
+
+### Multi-head attention
+One attention pattern can only focus on one kind of relation at a time. A word may need to look at its subject, at the previous word, and at a related noun, all at once. Multi-head attention solves this by running several attention operations side by side, each with its own smaller W_q, W_k and W_v. Each one is called a head.
+
+Steps:
+1. Split d_model into h heads of size d_model divided by h. With d_model = 512 and h = 8, each head has size 64.
+2. Run attention separately in each head.
+3. Concatenate the head outputs back to size d_model.
+4. Multiply by one more learned matrix W_o to mix information between heads.
+
+The total cost is about the same as one big head, because each head is smaller.
+
+```diagram Multi-head attention
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 48 Input X
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 Split into h
+text 188 59 heads
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 Attention in
+text 318 59 each head
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 38 Concatenate
+text 448 59 heads
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 Linear layer
+text 578 59 W_o
+line 499 43 527 43 thick arrow
+```
+
+### Multi-head attention in NumPy
+```
+def multi_head(X, h, rng):
+    n, d_model = X.shape
+    d_head = d_model // h
+    heads = []
+    for _ in range(h):
+        Wq = rng.normal(size=(d_model, d_head)) / np.sqrt(d_model)
+        Wk = rng.normal(size=(d_model, d_head)) / np.sqrt(d_model)
+        Wv = rng.normal(size=(d_model, d_head)) / np.sqrt(d_model)
+        Q, K, V = X @ Wq, X @ Wk, X @ Wv
+        w = softmax(Q @ K.T / np.sqrt(d_head))
+        heads.append(w @ V)  # each (n, d_head)
+    concat = np.concatenate(heads, axis=-1)  # (n, d_model)
+    Wo = rng.normal(size=(d_model, d_model)) / np.sqrt(d_model)
+    return concat @ Wo
+
+Y = multi_head(X, h=2, rng=rng)
+print(Y.shape)
+#> (4, 8)
+```
+
+### The PyTorch version
+PyTorch provides a ready layer. With batch_first=True the input shape is (batch, sequence, features).
+
+```
+import torch
+import torch.nn as nn
+
+torch.manual_seed(0)
+mha = nn.MultiheadAttention(embed_dim=16, num_heads=4, batch_first=True)
+x = torch.randn(2, 5, 16)  # 2 sentences, 5 tokens, 16 features
+out, attn = mha(x, x, x)  # query, key, value are all x: self-attention
+print(out.shape)
+#> torch.Size([2, 5, 16])
+print(attn.shape)
+#> torch.Size([2, 5, 5])
+```
+
+By default the returned attention weights are averaged over the heads, which is why attn has shape (2, 5, 5). embed_dim must be divisible by num_heads, or PyTorch raises an error.
+
+### Cross-attention
+If queries come from one sequence and keys and values from another, it is called cross-attention. In translation, the decoder (writing Hindi) sends queries, and the encoder output (the English sentence) provides keys and values. That is how the decoder "looks at" the source sentence.
+
+### Common mistakes
+- Choosing embed_dim not divisible by num_heads.
+- Forgetting batch_first=True and passing (batch, seq, feature) to a layer expecting (seq, batch, feature). The code may run but give wrong results.
+- Thinking each head is guaranteed to learn a clean, human-readable role. Some heads do, many are hard to interpret.
+
+### Practice
+1. With d_model = 768 and 12 heads, what is the head size? Solution: 64.
+2. Change h from 2 to 4 in multi_head with d_model = 8. What is d_head? Solution: 2.
+3. In the PyTorch example, pass average_attn_weights=False to mha. What shape does attn have now? Solution: (2, 4, 5, 5), one map per head.
+4. Explain in one line the difference between self-attention and cross-attention.
+
+Q In self-attention, where do the queries, keys and values come from? | The same input sequence | Three different datasets | Only the previous layer's keys | A fixed lookup table | Self means the sequence attends to itself. | E
+Q With d_model 512 and 8 heads, what is the size of each head? | 64 | 512 | 8 | 4096 | 512 divided by 8 is 64. | E
+Q Why use several attention heads? | Each head can focus on a different kind of relation | To reduce the vocabulary size | To avoid using softmax | To make the model recurrent | Heads work in parallel and capture different patterns. | M
+Q In translation, cross-attention takes keys and values from | the encoder output | the decoder's own previous outputs only | the tokenizer | the loss function | The decoder queries the encoded source sentence. | M
+Q What does the output matrix W_o do in multi-head attention? | Mixes the concatenated head outputs back into d_model features | Splits the input into heads | Computes the softmax | Adds positional information | W_o is a learned linear layer after concatenation. | H
+
+## Positional encoding
+
+### Attention has no sense of order
+Look again at the attention formula. If you shuffle the rows of X, the outputs are shuffled in the same way, but nothing else changes. Attention treats the input as a set, not a sequence. Yet "dog bites man" and "man bites dog" mean very different things. The model needs to know where each token sits.
+
+The fix is to add a position signal to each token embedding before the first layer. This is called positional encoding.
+
+### Sinusoidal positional encoding
+The original transformer used fixed sine and cosine waves of different frequencies. For position pos and feature index 2i and 2i+1:
+
+PE(pos, 2i) = sin(pos divided by 10000 to the power 2i over d_model)
+PE(pos, 2i+1) = cos(pos divided by 10000 to the power 2i over d_model)
+
+Low feature indices change quickly with position (fast waves). High indices change slowly. Together they give every position a unique pattern, a bit like the hands of a clock: the seconds hand moves fast, the hour hand slowly, and together they tell the exact time.
+
+```
+import numpy as np
+
+def positional_encoding(n_pos, d_model):
+    pos = np.arange(n_pos)[:, None]  # column of positions
+    i = np.arange(0, d_model, 2)[None, :]  # even feature indices
+    angle = pos / (10000 ** (i / d_model))
+    pe = np.zeros((n_pos, d_model))
+    pe[:, 0::2] = np.sin(angle)
+    pe[:, 1::2] = np.cos(angle)
+    return pe
+
+pe = positional_encoding(4, 4)
+print(np.round(pe, 3))
+#> [[ 0.     1.     0.     1.   ]
+#>  [ 0.841  0.54   0.01   1.   ]
+#>  [ 0.909 -0.416  0.02   1.   ]
+#>  [ 0.141 -0.99   0.03   1.   ]]
+```
+
+Column 0 is sin(pos) and moves fast. Column 2 is sin(pos divided by 100) and moves slowly. The model input is then embedding plus pe, element by element.
+
+```diagram Ways to give a transformer position information
+size 253
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 68 32 Method
+text 302 32 Idea
+text 554 32 Seen in
+line 10 10 629 10
+text 68 66 Sinusoidal
+text 302 66 Fixed sine and cosine waves added to embeddings
+text 554 66 Original transformer
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,133 L10,133 Z
+text 68 100 Learned
+text 68 121 absolute
+text 302 111 A trainable vector for each position
+text 554 111 BERT, GPT-2
+line 10 78 629 78
+text 68 166 Rotary (RoPE)
+text 302 155 Rotates query and key vectors by an angle based on
+text 302 176 position
+text 554 155 Many recent open
+text 554 176 LLMs
+line 10 133 629 133
+curve cream fill M10,188 L629,188 L629,243 L10,243 Z
+text 68 221 Relative bias
+text 302 210 Adds a bias to scores based on distance between
+text 302 231 tokens
+text 554 221 T5 and others
+line 10 188 629 188
+line 10 243 629 243
+line 10 10 10 243
+line 126 10 126 243
+line 478 10 478 243
+line 629 10 629 243
+```
+
+### Learned position embeddings in PyTorch
+```
+import torch
+import torch.nn as nn
+
+vocab_size, max_len, d_model = 1000, 128, 32
+tok_emb = nn.Embedding(vocab_size, d_model)
+pos_emb = nn.Embedding(max_len, d_model)
+
+ids = torch.tensor([[5, 42, 7, 99]])  # one sentence of 4 token ids
+positions = torch.arange(ids.shape[1]).unsqueeze(0)  # [[0, 1, 2, 3]]
+x = tok_emb(ids) + pos_emb(positions)
+print(x.shape)
+#> torch.Size([1, 4, 32])
+```
+
+### Context length
+A learned position table has a fixed size (max_len above). The model cannot handle positions beyond it without tricks. This limit is the context length or context window: the maximum number of tokens the model can see at once. Prompts longer than the window must be cut or summarised.
+
+### Common mistakes
+- Concatenating instead of adding position vectors (the standard method adds them).
+- Forgetting position information when building a transformer from scratch. The model then cannot tell word order.
+- Feeding more tokens than max_len, which gives an index error in the embedding table.
+
+### Practice
+1. Show that attention without positions gives the same set of outputs for "a b c" and "c b a". Hint: permute rows of X and compare outputs after permuting back.
+2. Compute PE(1, 0) by hand. Solution: sin(1) is about 0.841.
+3. Why does column 3 stay near 1.0 for small positions? Solution: it is cos of a very small angle.
+4. What happens if you feed 200 tokens to the learned position model above? Solution: index error, since max_len is 128.
+
+Q Why do transformers need positional encoding? | Attention by itself ignores the order of tokens | Softmax needs positive numbers | It reduces memory use | It replaces the tokenizer | Attention treats input as a set, so order must be added. | E
+Q In sinusoidal encoding, how are position vectors combined with token embeddings? | They are added element by element | They are multiplied by the loss | They replace the embeddings | They are used only in the output layer | The standard method adds them. | E
+Q What is the context length of a model? | The maximum number of tokens it can process at once | The number of layers | The size of the vocabulary | The number of training examples | Beyond the window, tokens cannot be seen. | M
+Q Which method rotates query and key vectors based on position? | Rotary position embedding (RoPE) | Sinusoidal addition | Learned absolute embedding | Dropout | RoPE applies a position-dependent rotation. | H
+Q In sinusoidal encoding, low feature indices | change quickly with position | never change | are always zero | depend on the token id | The first columns use the highest frequency. | M
+
+## Encoder and decoder blocks
+
+### The transformer block
+A transformer is a stack of identical blocks. Each block has two sub-layers:
+1. Multi-head self-attention, which lets tokens exchange information.
+2. A feed-forward network (FFN), which processes each token on its own. It is usually two linear layers with an activation in between, and the hidden size is often 4 times d_model.
+
+Around each sub-layer there are two helpers you met in the deep learning modules:
+- A residual connection: the input of the sub-layer is added to its output (x + sublayer(x)). This lets gradients flow through deep stacks and lets a layer learn "small changes" to its input.
+- Layer normalisation (LayerNorm): it rescales each token vector to mean 0 and standard deviation 1, then applies a learned scale and shift. It keeps numbers in a healthy range.
+
+Most modern models use the "pre-norm" order: x = x + attention(norm(x)), then x = x + ffn(norm(x)). The original paper used "post-norm" (norm after adding). Pre-norm is usually easier to train for deep stacks.
+
+```diagram One pre-norm transformer block
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 59 Input x
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 LayerNorm
+text 188 59 then
+text 188 80 attention
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 59 Add to x
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 LayerNorm
+text 448 59 then
+text 448 80 feed-forward
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 59 Add to x
+line 499 53.5 527 53.5 thick arrow
+```
+
+### Writing a block in PyTorch
+```
+import torch
+import torch.nn as nn
+
+class Block(nn.Module):
+    def __init__(self, d_model, n_heads, dropout=0.1):
+        super().__init__()
+        self.ln1 = nn.LayerNorm(d_model)
+        self.attn = nn.MultiheadAttention(d_model, n_heads, dropout=dropout, batch_first=True)
+        self.ln2 = nn.LayerNorm(d_model)
+        self.ffn = nn.Sequential(
+            nn.Linear(d_model, 4 * d_model),
+            nn.GELU(),
+            nn.Linear(4 * d_model, d_model),
+            nn.Dropout(dropout),
+        )
+
+    def forward(self, x, mask=None):
+        h = self.ln1(x)
+        a, _ = self.attn(h, h, h, attn_mask=mask, need_weights=False)
+        x = x + a  # residual connection
+        x = x + self.ffn(self.ln2(x))  # second residual connection
+        return x
+
+torch.manual_seed(0)
+block = Block(d_model=32, n_heads=4)
+x = torch.randn(2, 6, 32)
+print(block(x).shape)
+#> torch.Size([2, 6, 32])
+```
+
+The block keeps the shape the same: (batch, tokens, d_model) in and out. That is why you can stack 6, 12, 24 or more of them.
+
+GELU (Gaussian Error Linear Unit) is a smooth activation similar to ReLU. It is the usual choice in transformers.
+
+### The encoder
+An encoder is a stack of blocks where every token may attend to every other token, both left and right. It reads the whole input and produces one rich vector per token, called a contextual embedding. The vector for "bank" in "river bank" will differ from the vector for "bank" in "bank loan", because attention mixed in the neighbours.
+
+### The decoder and the causal mask
+A decoder generates text one token at a time. While predicting token 5, it must not see tokens 6, 7 and so on, because at generation time they do not exist yet. If it could peek during training, it would learn to copy instead of predict.
+
+The fix is a causal mask (also called a look-ahead mask). Before softmax, we set the score for every "future" position to minus infinity (in practice, a very large negative number). After softmax those weights become 0.
+
+Using our earlier 3-token example, the scaled scores were:
+
+```
+scaled = [[0.707, 0.0,   0.707],
+          [0.0,   0.707, 0.707],
+          [0.707, 0.707, 1.414]]
+```
+
+With the causal mask, token 1 can only see itself, token 2 sees tokens 1 and 2, and token 3 sees all three:
+
+```
+import numpy as np
+
+scaled = np.array([[0.707, 0.0, 0.707],
+                   [0.0, 0.707, 0.707],
+                   [0.707, 0.707, 1.414]])
+mask = np.triu(np.ones((3, 3), dtype=bool), k=1)  # True above the diagonal
+print(mask)
+#> [[False  True  True]
+#>  [False False  True]
+#>  [False False False]]
+masked = np.where(mask, -1e9, scaled)
+e = np.exp(masked - masked.max(axis=1, keepdims=True))
+w = e / e.sum(axis=1, keepdims=True)
+print(np.round(w, 2))
+#> [[1.   0.   0.  ]
+#>  [0.33 0.67 0.  ]
+#>  [0.25 0.25 0.5 ]]
+```
+
+The weights above the diagonal are now exactly zero. Row 2 gives 0.67 to itself because its score with itself (0.707) beats its score with token 1 (0).
+
+In PyTorch, a boolean attn_mask with True means "not allowed to attend":
+
+```
+seq_len = 6
+causal = torch.triu(torch.ones(seq_len, seq_len, dtype=torch.bool), diagonal=1)
+y = block(x, mask=causal)
+print(y.shape)
+#> torch.Size([2, 6, 32])
+```
+
+### Three families of architecture
+```diagram Encoder, decoder and encoder-decoder models
+size 240
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 73 32 Type
+text 223 32 Attention pattern
+text 410 32 Good at
+text 569 32 Examples
+line 10 10 628 10
+text 73 77 Encoder only
+text 223 66 Every token sees all
+text 223 87 tokens
+text 410 66 Understanding: classification,
+text 410 87 search, tagging
+text 569 66 BERT, RoBERTa,
+text 569 87 DistilBERT
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 73 132 Decoder only
+text 223 132 Causal, sees only the past
+text 410 132 Generating text, chat, code
+text 569 121 GPT family,
+text 569 142 Llama, Mistral
+line 10 99 628 99
+text 73 197 Encoder-decoder
+text 223 176 Encoder full, decoder
+text 223 197 causal plus
+text 223 218 cross-attention
+text 410 176 Turning one text into
+text 410 197 another: translation,
+text 410 218 summarising
+text 569 176 Original
+text 569 197 transformer, T5,
+text 569 218 BART
+line 10 154 628 154
+line 10 230 628 230
+line 10 10 10 230
+line 135 10 135 230
+line 311 10 311 230
+line 509 10 509 230
+line 628 10 628 230
+```
+
+### Padding masks
+Sentences in a batch have different lengths, so short ones are padded with a special pad token. The model must ignore pads. A padding mask (called the attention mask in Hugging Face) marks real tokens with 1 and pads with 0, and the pads get minus infinity scores. You will see attention_mask in every Hugging Face example.
+
+### Common mistakes
+- Using the causal mask the wrong way round. In PyTorch boolean masks, True blocks attention. In Hugging Face attention_mask, 1 means keep. Read the docs of the function you call.
+- Forgetting the residual connection. Deep stacks without it often fail to train.
+- Applying LayerNorm across the batch instead of across features. nn.LayerNorm(d_model) normalises the last dimension, which is correct.
+
+### Practice
+1. Build a stack of 4 Blocks using nn.ModuleList and run x through all of them. Hint: loop over the list and update x.
+2. Count parameters of one Block with d_model = 32: sum(p.numel() for p in block.parameters()). Then try d_model = 64. Roughly how does the count grow? Solution: about 4 times, because most weights are d_model by d_model sized matrices.
+3. Print the causal mask for seq_len 4 and explain each row.
+4. Why does an encoder not need a causal mask? Solution: it reads a complete input that already exists and does not generate it.
+
+Q What does a residual connection compute around a sub-layer? | x plus sublayer of x | sublayer of x minus x | x times sublayer of x | only sublayer of x | The input is added back to the output. | E
+Q Why does a decoder use a causal mask? | So a token cannot see future tokens while predicting | To ignore padding tokens only | To reduce the vocabulary | To speed up the tokenizer | Without it the model could copy the answer during training. | E
+Q After applying a causal mask with minus infinity and softmax, the future weights become | exactly zero | one | negative | equal to the past weights | exp of minus infinity is 0. | M
+Q Which family is best suited to text classification and search embeddings? | Encoder only | Decoder only | Pure RNN | Convolution only | Encoders see the full context in both directions. | M
+Q In a Hugging Face attention_mask, what does 0 usually mean? | This position is padding and must be ignored | This token is the most important | This is the first layer | This token is a verb | 1 marks real tokens and 0 marks pads. | H
+Q The feed-forward network inside a transformer block | processes each token position separately | mixes information across tokens | replaces attention | is used only in the last layer | Mixing across tokens is the job of attention. | M
+
+## BERT style and GPT style models
+
+### Two ways to learn from raw text
+Both BERT and GPT are trained on huge amounts of plain text without human labels. The trick is to hide part of the text and ask the model to fill it in. This is called self-supervised learning: the labels come from the text itself.
+
+### BERT: masked language modelling
+BERT (Bidirectional Encoder Representations from Transformers) is an encoder. During pretraining, about 15 percent of the tokens are chosen and mostly replaced with a special [MASK] token. The model must predict the original words.
+
+Input: "The capital of Rajasthan is [MASK] ."
+Target: "Jaipur"
+
+Because the encoder sees both left and right context, BERT builds deep two-sided understanding. BERT inputs start with a special [CLS] token, and sentences are separated by [SEP]. The final vector of [CLS] is often used as a summary of the whole input for classification.
+
+BERT is not designed to write long text. It is used to understand text: sentiment analysis, spam detection, named entity recognition (finding names, places, dates), question answering by picking a span from a passage, and producing embeddings for search.
+
+### GPT: next-token prediction
+GPT (Generative Pre-trained Transformer) is a decoder. It is trained on causal language modelling: predict each next token from all tokens before it.
+
+Text: "I love to eat dal baati"
+Training pairs: "I" gives "love", "I love" gives "to", "I love to" gives "eat", and so on.
+
+With the causal mask, one pass over a sentence of n tokens trains n predictions at once. This makes training very efficient. At generation time, the model predicts a token, appends it, and repeats.
+
+```
+#- Building next-token training pairs from token ids
+ids = [12, 845, 9, 301, 77, 5]  # a tokenised sentence
+inputs = ids[:-1]
+targets = ids[1:]
+print(inputs)
+#> [12, 845, 9, 301, 77]
+print(targets)
+#> [845, 9, 301, 77, 5]
+```
+
+The targets are simply the inputs shifted left by one. At every position, the model must predict the next id. The loss is cross-entropy averaged over all positions.
+
+### Masked language modelling as data
+```
+import random
+random.seed(1)
+tokens = ["the", "monsoon", "brings", "heavy", "rain", "to", "kerala"]
+masked, labels = [], []
+for t in tokens:
+    if random.random() < 0.15:
+        masked.append("[MASK]")
+        labels.append(t)  # the model must predict this
+    else:
+        masked.append(t)
+        labels.append(None)  # no loss at this position
+print(masked)
+#> ['[MASK]', 'monsoon', 'brings', 'heavy', 'rain', 'to', 'kerala']
+print(labels)
+#> ['the', None, None, None, None, None, None]
+```
+
+With this seed only the first random number (0.134) fell below 0.15, so only "the" was masked. On long texts about one token in seven is masked. Only masked positions count towards the loss. (Real BERT also sometimes keeps the word or swaps in a random word, so the model does not rely on seeing [MASK].)
+
+```diagram BERT style compared with GPT style
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 79 32 Feature
+text 267 32 BERT style
+text 508 32 GPT style
+line 10 10 629 10
+text 79 66 Architecture
+text 267 66 Encoder
+text 508 66 Decoder
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 79 100 Context seen
+text 267 100 Both sides
+text 508 100 Left side only
+line 10 78 629 78
+text 79 134 Pretraining task
+text 267 134 Fill in masked tokens
+text 508 134 Predict next token
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 79 168 Main strength
+text 267 168 Understanding and embeddings
+text 508 168 Generating text
+line 10 146 629 146
+text 79 202 Typical output
+text 267 202 A vector per token or a class
+text 508 202 A probability for each next token
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 147 10 147 214
+line 386 10 386 214
+line 629 10 629 214
+```
+
+### Why GPT style won for chat
+A next-token model can do almost any text task if you phrase it as text: "Translate to Hindi: Good morning =>", "Summary:", "Answer:". As GPT style models got bigger, they became good at following such prompts, even for tasks they were never trained on directly. This is called in-context learning: the model picks up a task from instructions and examples in the prompt, without changing its weights.
+
+BERT style models remain very popular in industry because they are small, fast and accurate for classification and search. A 66 million parameter DistilBERT can run on a CPU in milliseconds, while a chat LLM needs much more compute.
+
+### Common mistakes
+- Using a BERT model to generate a story. It is not built for that.
+- Using a huge LLM for a simple yes or no classification with lots of data, where a fine-tuned small encoder is cheaper and often just as good.
+- Forgetting that GPT style models see only the left context. Instructions should come before the text they apply to, or be repeated.
+
+### Practice
+1. Write the input and target lists for ids [3, 14, 15, 92, 65]. Solution: inputs [3, 14, 15, 92], targets [14, 15, 92, 65].
+2. Give two tasks where you would choose a BERT style model and two where you would choose a GPT style model.
+3. Change the masking probability to 0.5. Why would that make pretraining harder and less useful? Hint: too little context remains.
+4. Explain in-context learning with a tiny example prompt that teaches a pattern with two examples.
+
+Q What is BERT's main pretraining task? | Predicting masked tokens using both sides of context | Predicting the next token from the left only | Translating sentences | Ranking web pages | BERT uses masked language modelling. | E
+Q GPT style models are trained to | predict the next token from previous tokens | fill in masked tokens in the middle | classify images | sort sentences | This is causal language modelling. | E
+Q For ids [5, 6, 7, 8], the next-token targets for inputs [5, 6, 7] are | [6, 7, 8] | [5, 6, 7] | [8, 7, 6] | [7, 8, 9] | Targets are inputs shifted by one. | M
+Q What is in-context learning? | Learning a task from instructions or examples in the prompt without changing weights | Retraining the model every time | Using a bigger tokenizer | Masking every token | The model adapts through the prompt alone. | M
+Q Why are small BERT style models still widely used? | They are fast and accurate for classification and search | They generate the longest stories | They need no tokenizer | They cannot be fine-tuned | Small encoders are cheap to run. | M
+
+## Tokenizers and byte pair encoding
+
+### Why we need tokens
+A neural network works with numbers, not letters. A tokenizer cuts text into pieces called tokens and maps each piece to an integer id. The list of all known pieces is the vocabulary. The model then looks up an embedding vector for each id.
+
+There are three simple choices for what a token is:
+- Words: "unhappiness" is one token. Problem: the vocabulary becomes huge, and any new word (a name, a typo, "Bengaluru-based") becomes unknown.
+- Characters: "u", "n", "h", ... Problem: sequences become very long, and each token carries little meaning.
+- Subwords: "un", "happi", "ness". This is the middle path used by almost every modern model. Common words stay whole, rare words are built from parts, and nothing is ever truly unknown.
+
+```diagram Word, character and subword tokens
+size 198
+curve sky fill M10,10 L628,10 L628,65 L10,65 Z
+text 96 43 Method
+text 271 43 Vocabulary size
+text 419 32 Sequence
+text 419 53 length
+text 553 43 Unknown words
+line 10 10 628 10
+text 96 87 Word level
+text 271 87 Very large
+text 419 87 Short
+text 553 87 Common problem
+line 10 65 628 65
+curve cream fill M10,99 L628,99 L628,133 L10,133 Z
+text 96 121 Character level
+text 271 121 Very small
+text 419 121 Very long
+text 553 121 None
+line 10 99 628 99
+text 96 155 Subword (BPE,
+text 96 176 WordPiece)
+text 271 155 Medium, often 30k to
+text 271 176 200k
+text 419 166 Medium
+text 553 155 Rare, built from
+text 553 176 pieces
+line 10 133 628 133
+line 10 188 628 188
+line 10 10 10 188
+line 182 10 182 188
+line 360 10 360 188
+line 478 10 478 188
+line 628 10 628 188
+```
+
+### Byte pair encoding (BPE) step by step
+BPE learns its vocabulary from a training text:
+1. Start with every word split into characters, plus an end-of-word marker.
+2. Count every pair of neighbouring symbols across the corpus.
+3. Merge the most frequent pair into a new symbol and add it to the vocabulary.
+4. Repeat steps 2 and 3 for a chosen number of merges.
+
+The list of merges, in order, is the tokenizer. To encode a new word, split it into characters and apply the merges in the same order.
+
+### A tiny BPE in plain Python
+```
+from collections import Counter
+
+corpus = "low low low low lower lower newest newest newest widest".split()
+words = Counter(corpus)
+vocab = {tuple(w) + ("</w>",): c for w, c in words.items()}
+
+def pair_counts(vocab):
+    pairs = Counter()
+    for symbols, c in vocab.items():
+        for a, b in zip(symbols, symbols[1:]):
+            pairs[(a, b)] += c
+    return pairs
+
+def merge_word(symbols, pair):
+    new, i = [], 0
+    while i < len(symbols):
+        if i < len(symbols) - 1 and (symbols[i], symbols[i + 1]) == pair:
+            new.append(symbols[i] + symbols[i + 1])
+            i += 2
+        else:
+            new.append(symbols[i])
+            i += 1
+    return tuple(new)
+
+merges = []
+for step in range(6):
+    pairs = pair_counts(vocab)
+    best = max(pairs, key=pairs.get)
+    merges.append(best)
+    vocab = {merge_word(s, best): c for s, c in vocab.items()}
+    print(step + 1, best, pairs[best])
+#> 1 ('l', 'o') 6
+#> 2 ('lo', 'w') 6
+#> 3 ('low', '</w>') 4
+#> 4 ('e', 's') 4
+#> 5 ('es', 't') 4
+#> 6 ('est', '</w>') 4
+
+for s, c in vocab.items():
+    print(" ".join(s), c)
+#> low</w> 4
+#> low e r </w> 2
+#> n e w est</w> 3
+#> w i d est</w> 1
+```
+
+Walk through it. "l o" appears in "low" (4 times) and "lower" (2 times), so 6 times, and it wins first. Then "lo w" merges into "low". "low </w>" (the whole word "low") appears 4 times. Then "e s", "es t" and "est </w>" come from "newest" (3) and "widest" (1). After 6 merges the common word "low" is a single token and the common ending "est" has its own token.
+
+Now encode words the tokenizer never saw:
+
+```
+def encode(word):
+    symbols = tuple(word) + ("</w>",)
+    for pair in merges:
+        symbols = merge_word(symbols, pair)
+    return list(symbols)
+
+print(encode("lowest"))
+#> ['low', 'est</w>']
+print(encode("newer"))
+#> ['n', 'e', 'w', 'e', 'r', '</w>']
+```
+
+"lowest" was never in the corpus, yet it becomes two meaningful pieces. "newer" falls back to characters because we did only 6 merges. Real tokenizers do tens of thousands of merges.
+
+Byte-level BPE, used by GPT-2 and many later models, starts from the 256 possible bytes instead of characters. Any text in any language, including Hindi, emojis or code, can then be encoded without an unknown token. WordPiece (used by BERT) and SentencePiece Unigram (used by T5 and others) are related subword methods with different merge rules.
+
+### Tokenizers in Hugging Face
+```
+from transformers import AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("gpt2")
+enc = tok("Transformers are powerful")
+print(enc["input_ids"])
+print(tok.convert_ids_to_tokens(enc["input_ids"]))
+print(tok.decode(enc["input_ids"]))
+#> Transformers are powerful
+```
+
+The first two prints show the ids and the pieces. In GPT-2's tokens you will see a special character "Ġ" at the start of some pieces. It stands for a leading space, so " are" and "are" are different tokens. decode joins the pieces back into the original text.
+
+A BERT tokenizer adds [CLS] at the start and [SEP] at the end, and marks word continuations with "##":
+
+```
+tok_bert = AutoTokenizer.from_pretrained("bert-base-uncased")
+print(tok_bert.tokenize("unbelievable tokenization"))
+```
+
+The output splits rare words into pieces such as "token" and "##ization". The exact pieces depend on the learned vocabulary, so always print and check them rather than guess.
+
+### Tokens and cost
+LLM limits and prices are counted in tokens, not words. For English text, one token is often about three quarters of a word on average. Hindi and other Indian languages often need more tokens for the same meaning in tokenizers trained mostly on English, which makes them slower and more expensive to process. Newer tokenizers trained on more languages reduce this gap.
+
+### Common mistakes
+- Using one model's tokenizer with another model. The ids would point to the wrong embeddings. Always load the tokenizer with the same name as the model.
+- Counting words instead of tokens when checking the context limit.
+- Assuming spaces are ignored. In many tokenizers a leading space is part of the token.
+
+### Practice
+1. Run the BPE code for 10 merges. Which new tokens appear? Hint: watch "er" and "new".
+2. Encode "widest" and "low" with the 6 merges. Solution: ['w', 'i', 'd', 'est</w>'] and ['low</w>'].
+3. With a Hugging Face tokenizer, count the tokens in one English and one Hindi sentence of the same meaning. Compare.
+4. Why does byte-level BPE never need an unknown token? Solution: every possible text is a sequence of bytes, and all 256 bytes are in the base vocabulary.
+
+Q What is a subword tokenizer's main advantage over a word tokenizer? | Rare or new words can be built from known pieces | It always produces shorter sequences than words | It needs no training | It ignores spelling | Subwords avoid unknown words while keeping vocabulary moderate. | E
+Q In BPE training, which pair is merged at each step? | The most frequent neighbouring pair of symbols | A random pair | The longest word | The least frequent pair | BPE greedily merges the commonest pair. | E
+Q Why must you load the tokenizer with the same name as the model? | Each model's embeddings match its own token ids | Tokenizers are all identical anyway | It makes training faster only | Models cannot read numbers | Different tokenizers assign different ids. | M
+Q Byte-level BPE starts its vocabulary from | the 256 possible byte values | all English words | the letters a to z only | sentences | Bytes cover every possible text. | M
+Q In GPT-2 tokens, the special character at the start of a piece usually marks | a leading space | an unknown word | the end of the text | a number | GPT-2 encodes the space into the next token. | H
+
+## Pretraining and fine-tuning
+
+### Two stages of learning
+Modern language models are built in stages.
+
+Stage 1, pretraining: the model learns general language from a very large unlabelled text collection by masked or next-token prediction. This is the expensive part. Large models are pretrained on clusters of many GPUs for weeks. The result is a base model (also called a foundation model).
+
+Stage 2, fine-tuning: the base model is trained further on a smaller, task-specific dataset. For example, 5,000 labelled customer reviews for sentiment, or a few thousand question and answer pairs for a support bot. This is cheap: often minutes to hours on one GPU for a small model.
+
+This is transfer learning, the same idea you used with pretrained image models: reuse what was learned on a big general task and adapt it to your small specific task.
+
+```diagram From raw text to a useful assistant
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Huge raw
+text 58 69 text
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Pretraining
+text 188 59 gives base
+text 188 80 model
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 Instruction
+text 318 69 tuning
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 Preference
+text 448 69 tuning
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Chat
+text 578 69 assistant
+line 499 53.5 527 53.5 thick arrow
+```
+
+### Kinds of fine-tuning
+- Task fine-tuning: add a small head (for example a linear layer on the [CLS] vector) and train on labelled data for one task, such as spam or not spam.
+- Instruction tuning: train a GPT style base model on many examples of instruction and good response. This turns a text-completer into a helpful assistant that follows requests.
+- Preference tuning: people (or models) compare two answers and pick the better one. The model is trained to prefer the better kind of answer. Methods include RLHF (reinforcement learning from human feedback) and DPO (direct preference optimisation). This improves helpfulness and safety.
+
+A base model asked "What is the capital of India?" may just continue with more questions, as if writing a quiz. An instruction-tuned model answers "New Delhi". The difference comes from stage 2.
+
+### Full fine-tuning versus freezing
+In full fine-tuning, every weight of the model is updated. It gives the best accuracy but needs memory for the weights, the gradients and the optimiser state of every parameter. With the Adam optimiser that is several times the model size.
+
+A cheaper choice is to freeze the body and train only the head:
+
+```
+import torch.nn as nn
+from transformers import AutoModel
+
+body = AutoModel.from_pretrained("distilbert-base-uncased")
+for p in body.parameters():
+    p.requires_grad = False  # freeze the pretrained body
+
+head = nn.Linear(body.config.hidden_size, 2)  # 2 classes
+trainable = sum(p.numel() for p in head.parameters())
+frozen = sum(p.numel() for p in body.parameters())
+print(trainable)
+#> 1538
+print(frozen > 60_000_000)
+#> True
+```
+
+The head has 768 times 2 weights plus 2 biases, which is 1538 parameters, while the body has over 60 million. Training only the head is fast but usually less accurate than full fine-tuning. The next lessons show a middle path, LoRA.
+
+```diagram Ways to adapt a pretrained model
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 101 32 Method
+text 276 32 What is trained
+text 404 32 Cost
+text 538 32 Typical quality
+line 10 10 628 10
+text 101 66 Prompting only
+text 276 66 Nothing
+text 404 66 Lowest
+text 538 66 Good for general tasks
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 101 100 Head only (frozen body)
+text 276 100 Small new layer
+text 404 100 Very low
+text 538 100 Fair
+line 10 78 628 78
+text 101 134 LoRA and other PEFT
+text 276 134 Small added matrices
+text 404 134 Low
+text 538 134 Close to full fine-tuning
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 101 168 Full fine-tuning
+text 276 168 Every weight
+text 404 168 High
+text 538 168 Best, risk of forgetting
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 192 10 192 180
+line 360 10 360 180
+line 448 10 448 180
+line 628 10 628 180
+```
+
+### Catastrophic forgetting and overfitting
+Fine-tuning a model too long on a narrow dataset can make it forget general skills. This is called catastrophic forgetting. It also overfits easily when the dataset is small. Safe habits:
+- Use a small learning rate, such as 2e-5 to 5e-5 for full fine-tuning of BERT size models.
+- Train for only a few epochs (often 1 to 3).
+- Keep a validation set and stop when validation loss stops improving.
+
+### Data quality matters most
+For fine-tuning, a few thousand clean, consistent, correct examples usually beat a huge noisy set. If half your labels are wrong, the model learns to be wrong. Check a random sample of your data by eye before training.
+
+### Practice
+1. Explain to a friend in three sentences the difference between a base model and an instruction-tuned model.
+2. Compute the head size for a model with hidden size 1024 and 5 classes. Solution: 1024 times 5 plus 5 = 5125.
+3. List three signs that your fine-tuning is overfitting. Hint: training loss falls while validation loss rises; accuracy on new examples drops.
+4. Why does full fine-tuning with Adam need much more memory than the model weights alone? Solution: it also stores gradients and two moment estimates per weight.
+
+Q What does pretraining produce? | A base model with general language knowledge | A finished chatbot with no further training | A tokenizer only | A labelled dataset | Pretraining learns from unlabelled text. | E
+Q Fine-tuning is an example of | transfer learning | unsupervised clustering | data augmentation only | reinforcement learning only | Knowledge from pretraining transfers to the new task. | E
+Q What is catastrophic forgetting? | Losing general skills after narrow fine-tuning | Deleting the model weights | A tokenizer losing its vocabulary | Running out of GPU memory | Narrow training can overwrite general abilities. | M
+Q A head of nn.Linear(768, 2) has how many parameters? | 1538 | 768 | 1536 | 770 | 768 times 2 weights plus 2 biases. | M
+Q Which stage turns a base model into one that follows requests? | Instruction tuning | Tokenizer training | Positional encoding | Quantisation | Instruction data teaches the model to respond helpfully. | M
+
+## Hugging Face transformers in practice
+
+### What Hugging Face gives you
+Hugging Face is a company and community that hosts the Hugging Face Hub, a website with hundreds of thousands of shared models and datasets. Its Python library transformers lets you download and run these models in a few lines. Install it with:
+
+```
+pip install transformers torch
+```
+
+The first time you load a model, its files are downloaded and cached on your disk (usually in a folder under your home directory). Later loads are fast and work offline.
+
+There are three levels of use:
+1. pipeline: one line, task in, answer out.
+2. AutoTokenizer and AutoModel classes: full control over inputs and outputs.
+3. Trainer: a ready training loop for fine-tuning (next lesson).
+
+### pipeline: the quickest start
+```
+from transformers import pipeline
+
+clf = pipeline("sentiment-analysis",
+               model="distilbert-base-uncased-finetuned-sst-2-english")
+print(clf("The new metro line saves me an hour every day!"))
+print(clf(["Food was cold and late.", "Great service, will order again."]))
+```
+
+The output is a list of dictionaries such as [{'label': 'POSITIVE', 'score': 0.99...}]. The second call returns one dictionary per sentence: NEGATIVE for the first and POSITIVE for the second. Always pass model= explicitly. If you do not, the library picks a default model and prints a warning, and the default may change between versions.
+
+Other useful pipeline tasks:
+
+```diagram Common pipeline tasks
+size 334
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 92 32 Task name
+text 282 32 Input
+text 510 32 Output
+line 10 10 629 10
+text 92 66 sentiment-analysis
+text 282 66 Text
+text 510 66 Label and score
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,133 L10,133 Z
+text 92 111 zero-shot-classification
+text 282 100 Text plus your own candidate
+text 282 121 labels
+text 510 111 Score for each label
+line 10 78 629 78
+text 92 166 ner
+text 282 166 Text
+text 510 155 Names, places and organisations
+text 510 176 found
+line 10 133 629 133
+curve cream fill M10,188 L629,188 L629,222 L10,222 Z
+text 92 210 question-answering
+text 282 210 Question plus context passage
+text 510 210 Answer span from the passage
+line 10 188 629 188
+text 92 244 summarization
+text 282 244 Long text
+text 510 244 Shorter text
+line 10 222 629 222
+curve cream fill M10,256 L629,256 L629,290 L10,290 Z
+text 92 278 text-generation
+text 282 278 Prompt
+text 510 278 Continued text
+line 10 256 629 256
+text 92 312 fill-mask
+text 282 312 Text with a mask token
+text 510 312 Likely words for the mask
+line 10 290 629 290
+line 10 324 629 324
+line 10 10 10 324
+line 173 10 173 324
+line 391 10 391 324
+line 629 10 629 324
+```
+
+Zero-shot classification is handy when you have no training data:
+
+```
+zs = pipeline("zero-shot-classification", model="facebook/bart-large-mnli")
+r = zs("My UPI payment failed but money was deducted",
+       candidate_labels=["payments", "delivery", "login problem"])
+print(r["labels"][0])
+```
+
+The top label is very likely "payments". The result also contains r["scores"], one score per label, sorted from highest to lowest.
+
+### AutoTokenizer and AutoModel
+The Auto classes read the model's config file and create the right architecture for you.
+
+```
+import torch
+from transformers import AutoTokenizer, AutoModelForSequenceClassification
+
+name = "distilbert-base-uncased-finetuned-sst-2-english"
+tok = AutoTokenizer.from_pretrained(name)
+model = AutoModelForSequenceClassification.from_pretrained(name)
+model.eval()  # turn off dropout
+
+texts = ["I loved the movie", "Worst purchase ever"]
+batch = tok(texts, padding=True, truncation=True, return_tensors="pt")
+print(batch.keys())
+#> dict_keys(['input_ids', 'attention_mask'])
+
+with torch.no_grad():  # no gradients needed for prediction
+    logits = model(**batch).logits
+probs = torch.softmax(logits, dim=-1)
+pred = probs.argmax(dim=-1)
+print(logits.shape)
+#> torch.Size([2, 2])
+print([model.config.id2label[i.item()] for i in pred])
+#> ['POSITIVE', 'NEGATIVE']
+```
+
+What each argument means:
+- padding=True pads shorter texts so the batch is a rectangle. attention_mask marks the pads with 0.
+- truncation=True cuts texts longer than the model's maximum length.
+- return_tensors="pt" returns PyTorch tensors.
+- model(**batch) passes input_ids and attention_mask as keyword arguments.
+- logits are raw scores before softmax. id2label maps class numbers to names.
+
+### Getting embeddings with AutoModel
+AutoModel gives the bare transformer without a task head. Its output last_hidden_state has shape (batch, tokens, hidden size): one contextual vector per token. To get one vector per sentence, a common method is mean pooling: average the token vectors, ignoring pads.
+
+```
+from transformers import AutoModel
+
+enc_name = "sentence-transformers/all-MiniLM-L6-v2"
+tok = AutoTokenizer.from_pretrained(enc_name)
+enc = AutoModel.from_pretrained(enc_name)
+
+sents = ["How do I reset my password?",
+         "I forgot my login password",
+         "Best places to visit in Udaipur"]
+b = tok(sents, padding=True, truncation=True, return_tensors="pt")
+with torch.no_grad():
+    h = enc(**b).last_hidden_state  # (3, tokens, 384)
+mask = b["attention_mask"].unsqueeze(-1).float()
+emb = (h * mask).sum(dim=1) / mask.sum(dim=1)  # mean over real tokens
+emb = torch.nn.functional.normalize(emb, dim=-1)
+sim = emb @ emb.T  # cosine similarity
+print(sim.shape)
+#> torch.Size([3, 3])
+print(sim[0, 1] > sim[0, 2])
+#> tensor(True)
+```
+
+The two password questions are much closer to each other than to the travel sentence. This is the basis of semantic search and of retrieval for RAG, which you will build in the next module.
+
+### Running on a GPU
+```
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model.to(device)
+batch = {k: v.to(device) for k, v in batch.items()}
+```
+
+The model and the inputs must be on the same device, or PyTorch raises an error.
+
+### Common mistakes
+- Forgetting model.eval() and torch.no_grad() at prediction time. Results become slightly random and memory use grows.
+- Mean pooling without the attention mask, so pad vectors pull the average.
+- Loading a model with AutoModel when you need a task head, then wondering why there are no logits. Use the right AutoModelFor... class.
+- Assuming a pipeline result is always right. Check it on your own examples first.
+
+### Practice
+1. Use the fill-mask pipeline with "bert-base-uncased" on "Delhi is the [MASK] of India." and print the top 3 words.
+2. Write a function predict(texts) that returns labels and probabilities using the AutoModelForSequenceClassification code above.
+3. Add two more sentences to the embedding example and print the full similarity matrix rounded to 2 decimals.
+4. Why is mean pooling done with the attention mask? Solution: so padding positions do not change the average.
+
+Q What does the pipeline function provide? | A one-line way to run a model for a named task | A way to train tokenizers only | A GPU driver | A dataset of labelled reviews | pipeline wraps tokenizer, model and post-processing. | E
+Q What does padding=True do in a tokenizer call? | Pads shorter texts so the batch has equal length | Removes stop words | Translates the text | Adds random tokens for augmentation | Pads are marked 0 in attention_mask. | E
+Q What are logits? | Raw scores before softmax | Probabilities that sum to 1 | Token ids | Learning rates | Softmax turns logits into probabilities. | M
+Q Which class returns contextual token vectors without a task head? | AutoModel | AutoModelForSequenceClassification | pipeline | AutoTokenizer | AutoModel gives last_hidden_state. | M
+Q Why call torch.no_grad() when predicting? | To skip storing gradients and save memory and time | To make results more accurate | To turn on dropout | To download the model | Gradients are only needed for training. | M
+Q Why pass model= explicitly to pipeline? | The default model may change between library versions | It is required by Python syntax | It makes downloads smaller | Defaults never work | Explicit names keep results reproducible. | H
+
+## Fine-tuning a small model
+
+### The plan
+We will fine-tune DistilBERT, a small BERT style model, to classify short texts. The steps are the same for any classification project:
+1. Load and split a dataset.
+2. Tokenize it.
+3. Load a pretrained model with a classification head.
+4. Train with Trainer.
+5. Evaluate and save.
+
+```diagram Fine-tuning workflow
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 59 Load dataset
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 59 Tokenize
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 Load
+text 318 59 pretrained
+text 318 80 model
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 Train with
+text 448 69 Trainer
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Evaluate and
+text 578 69 save
+line 499 53.5 527 53.5 thick arrow
+```
+
+Install the extra libraries: pip install datasets evaluate accelerate. The Trainer needs accelerate.
+
+### Step 1: data
+We use the IMDB movie review dataset (labelled positive or negative) and take small samples so it trains quickly, even on a free GPU.
+
+```
+from datasets import load_dataset
+
+ds = load_dataset("imdb")
+train = ds["train"].shuffle(seed=42).select(range(2000))
+test = ds["test"].shuffle(seed=42).select(range(500))
+print(train[0].keys())
+#> dict_keys(['text', 'label'])
+```
+
+### Step 2: tokenize
+```
+from transformers import AutoTokenizer
+
+name = "distilbert-base-uncased"
+tok = AutoTokenizer.from_pretrained(name)
+
+def tokenize(batch):
+    return tok(batch["text"], truncation=True, max_length=256)
+
+train = train.map(tokenize, batched=True)
+test = test.map(tokenize, batched=True)
+```
+
+We do not pad here. A data collator will pad each batch to its own longest text during training, which wastes less compute than padding everything to 256.
+
+### Step 3: the model
+```
+from transformers import AutoModelForSequenceClassification
+
+model = AutoModelForSequenceClassification.from_pretrained(
+    name, num_labels=2,
+    id2label={0: "NEGATIVE", 1: "POSITIVE"},
+    label2id={"NEGATIVE": 0, "POSITIVE": 1},
+)
+```
+
+The library prints a warning that some weights are newly initialised. That is expected: the classification head is new and will be learned now.
+
+### Step 4: train
+```
+import numpy as np
+from transformers import TrainingArguments, Trainer, DataCollatorWithPadding
+
+def compute_metrics(eval_pred):
+    logits, labels = eval_pred
+    preds = np.argmax(logits, axis=-1)
+    return {"accuracy": float((preds == labels).mean())}
+
+args = TrainingArguments(
+    output_dir="imdb-distilbert",
+    learning_rate=2e-5,
+    per_device_train_batch_size=16,
+    per_device_eval_batch_size=32,
+    num_train_epochs=2,
+    weight_decay=0.01,
+    eval_strategy="epoch",
+    save_strategy="epoch",
+    load_best_model_at_end=True,
+    seed=42,
+)
+
+trainer = Trainer(
+    model=model,
+    args=args,
+    train_dataset=train,
+    eval_dataset=test,
+    data_collator=DataCollatorWithPadding(tok),
+    compute_metrics=compute_metrics,
+)
+trainer.train()
+print(trainer.evaluate())
+```
+
+Older versions of transformers call the argument evaluation_strategy instead of eval_strategy. If you get an unexpected keyword error, check your installed version, because these APIs change over time.
+
+On 2,000 training reviews, accuracy on the 500 test reviews is typically in the high 80s percent after two epochs. Your number will vary with hardware and versions. For comparison, a TF-IDF plus logistic regression baseline from the machine learning modules is a good sanity check: the fine-tuned transformer should beat it.
+
+### Step 5: save and reuse
+```
+trainer.save_model("imdb-distilbert/final")
+tok.save_pretrained("imdb-distilbert/final")
+
+from transformers import pipeline
+clf = pipeline("text-classification", model="imdb-distilbert/final")
+print(clf("A slow start, but the ending was brilliant."))
+```
+
+The saved folder holds the config, the weights and the tokenizer files. Anyone can load it with from_pretrained, or you can upload it to the Hub.
+
+### Tips that matter in real projects
+- Always build a simple baseline first, so you know whether the transformer helps.
+- Look at the wrong predictions on the test set. They often reveal label noise or a missing class.
+- For imbalanced classes, report precision, recall and F1, not only accuracy.
+- Use mixed precision (fp16=True or bf16=True in TrainingArguments) on a supported GPU to train faster with less memory.
+
+### Common mistakes
+- Using a learning rate like 1e-3, which is fine for small networks from scratch but often destroys a pretrained transformer. Start with 2e-5 to 5e-5.
+- Evaluating on the training data.
+- Forgetting num_labels when the task has more than two classes.
+- Saving the model but not the tokenizer.
+
+### Practice
+1. Change select(range(2000)) to 500 and to 5000. How does test accuracy change? Hint: more data usually helps, with diminishing returns.
+2. Add an F1 score to compute_metrics using sklearn.metrics.f1_score.
+3. Print 5 test reviews that the model got wrong, with their true labels.
+4. Fine-tune for 1, 2 and 4 epochs and compare validation loss. Which shows overfitting first?
+
+Q What does DataCollatorWithPadding do? | Pads each batch to the length of its longest example | Removes long texts from the dataset | Computes accuracy | Freezes the model body | Dynamic padding saves compute. | E
+Q Why does the library warn that some weights are newly initialised when loading a classification model? | The new classification head has no pretrained weights yet | The download failed | The tokenizer is wrong | The GPU is missing | The head is created fresh for your labels. | M
+Q A typical learning rate for fully fine-tuning a BERT size model is about | 2e-5 | 1.0 | 0.5 | 10 | Large rates damage pretrained weights. | M
+Q What should you save together with the fine-tuned model? | Its tokenizer | The training GPU | Only the logits | Nothing else | The tokenizer is needed to create the right input ids. | E
+Q Why train a simple baseline before fine-tuning a transformer? | To know whether the transformer really adds value | Because Trainer requires it | To create the tokenizer | To avoid downloading data | A baseline sets the bar to beat. | M
+
+## Parameter-efficient fine-tuning and the LoRA idea
+
+### The memory problem
+A model with 7 billion parameters stored in 16-bit numbers needs about 14 GB just for its weights (7 billion times 2 bytes). Full fine-tuning with Adam also stores gradients and optimiser states, which multiplies the memory several times. That is far beyond a normal laptop or a free cloud GPU. And if you fine-tune for ten different customers, you must store ten full copies.
+
+Parameter-efficient fine-tuning (PEFT) is a family of methods that keep the original weights frozen and train only a small number of new parameters. The most popular PEFT method is LoRA.
+
+### The LoRA idea
+LoRA means Low-Rank Adaptation. Take one weight matrix W of size d by k inside the model, for example the query projection in attention. Full fine-tuning learns a change, call it delta W, of the same size d by k.
+
+LoRA's observation: the change needed for a new task is usually simple. It can be written as the product of two thin matrices:
+
+delta W = B times A, where B is d by r and A is r by k, with a small rank r such as 8 or 16.
+
+The layer then computes W x + B A x. W stays frozen. Only A and B are trained. B starts at zero, so at the beginning the model behaves exactly like the original.
+
+```diagram How a LoRA layer computes its output
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 Input x
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 48 Frozen W times x
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 Plus B times A
+text 401 59 times x
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 48 Output
+line 468 43 496 43 thick arrow
+```
+
+### Counting the savings
+```
+d, k, r = 768, 768, 8
+full = d * k
+lora = d * r + r * k
+print(full)
+#> 589824
+print(lora)
+#> 12288
+print(round(100 * lora / full, 2))
+#> 2.08
+```
+
+For this one matrix LoRA trains about 2 percent of the parameters. Since LoRA is usually added only to some matrices (often the attention projections), the trainable share of the whole model is often below 1 percent.
+
+### A LoRA layer from scratch in PyTorch
+```
+import torch
+import torch.nn as nn
+
+class LoRALinear(nn.Module):
+    def __init__(self, base: nn.Linear, r=8, alpha=16):
+        super().__init__()
+        self.base = base
+        for p in self.base.parameters():
+            p.requires_grad = False  # freeze original weights
+        self.A = nn.Parameter(torch.randn(r, base.in_features) * 0.01)
+        self.B = nn.Parameter(torch.zeros(base.out_features, r))  # starts at zero
+        self.scale = alpha / r
+
+    def forward(self, x):
+        return self.base(x) + (x @ self.A.T @ self.B.T) * self.scale
+
+torch.manual_seed(0)
+layer = nn.Linear(768, 768)
+lora = LoRALinear(layer, r=8)
+x = torch.randn(4, 768)
+print(torch.allclose(lora(x), layer(x)))
+#> True
+trainable = sum(p.numel() for p in lora.parameters() if p.requires_grad)
+print(trainable)
+#> 12288
+```
+
+At the start the output equals the original layer, because B is zero. As training updates A and B, the layer slowly learns the task-specific change. alpha is a scaling number that controls how strong the LoRA update is.
+
+### LoRA with the peft library
+In practice you use Hugging Face's peft library (pip install peft):
+
+```
+from transformers import AutoModelForSequenceClassification
+from peft import LoraConfig, get_peft_model
+
+base = AutoModelForSequenceClassification.from_pretrained(
+    "distilbert-base-uncased", num_labels=2)
+config = LoraConfig(
+    r=8, lora_alpha=16, lora_dropout=0.1,
+    target_modules=["q_lin", "v_lin"],  # attention layers in DistilBERT
+    task_type="SEQ_CLS",
+)
+model = get_peft_model(base, config)
+model.print_trainable_parameters()
+```
+
+print_trainable_parameters prints the trainable count, the total count and the percentage. The names in target_modules depend on the model: DistilBERT calls its query and value layers q_lin and v_lin, while many GPT style models use names like q_proj and v_proj. Print the model (print(base)) to see the layer names. The peft model can be passed straight to the Trainer from the last lesson.
+
+After training, model.save_pretrained("my-lora") saves only the small adapter, often a few megabytes. You can keep one base model and many small adapters, one per task or customer.
+
+### QLoRA in one paragraph
+QLoRA combines LoRA with quantisation: the frozen base weights are stored in 4-bit numbers instead of 16-bit, cutting memory roughly by four, while the small LoRA matrices are trained in higher precision. This made fine-tuning billion-parameter models possible on a single consumer GPU. It uses the bitsandbytes library and needs a supported GPU.
+
+```diagram Fine-tuning options compared
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 70 32 Method
+text 211 32 Trainable share
+text 384 32 Saved file
+text 552 32 Memory need
+line 10 10 628 10
+text 70 66 Full fine-tuning
+text 211 66 100 percent
+text 384 66 Whole model
+text 552 66 Highest
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 70 100 LoRA
+text 211 100 Often under 1 percent
+text 384 100 Small adapter
+text 552 100 Much lower
+line 10 78 628 78
+text 70 134 QLoRA
+text 211 134 Often under 1 percent
+text 384 134 Small adapter
+text 552 134 Lowest, base in 4-bit
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 70 168 Head only
+text 211 168 Tiny
+text 384 168 Head plus base reference
+text 552 168 Very low
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 130 10 130 180
+line 292 10 292 180
+line 475 10 475 180
+line 628 10 628 180
+```
+
+### Common mistakes
+- Wrong target_modules names, which gives an error or adapts nothing. Always print the model first.
+- Choosing a very large r, which loses the efficiency benefit. Start with 8 or 16.
+- Forgetting that an adapter only works with the exact base model it was trained on.
+
+### Practice
+1. Compute LoRA parameters for d = k = 4096 with r = 16. Solution: 4096 times 16 times 2 = 131072, against 16777216 for the full matrix.
+2. In LoRALinear, change B to random instead of zeros. Does the output still equal layer(x) at the start? Solution: no, which is why B starts at zero.
+3. How much memory do 7 billion parameters need in 4-bit? Solution: about 3.5 GB (half a byte each).
+4. Explain why storing 10 adapters is cheaper than storing 10 fine-tuned models.
+
+Q What does LoRA train? | Two small low-rank matrices added to frozen weights | Every weight of the model | Only the tokenizer | Only the positional encoding | The base stays frozen and A and B are learned. | E
+Q Why is B initialised to zero in LoRA? | So the model starts exactly like the original | To make training impossible | To save disk space | Because zeros are random | B times A is zero at the start. | M
+Q For d equal to k equal to 768 and rank 8, how many LoRA parameters are there for one matrix? | 12288 | 589824 | 768 | 6144 | 768 times 8 plus 8 times 768. | M
+Q What does QLoRA add to LoRA? | Storing the frozen base in 4-bit numbers | A larger tokenizer | Training every weight | Removing attention | Quantisation reduces memory for the base. | M
+Q A LoRA adapter can be used with | the same base model it was trained on | any model of any size | only a tokenizer | images without a model | The adapter adds to specific base weights. | H
+
+## How LLMs generate text
+
+### One token at a time
+A GPT style model outputs, at the last position, one logit for every token in the vocabulary. Softmax turns these logits into a probability distribution over the next token. Generation is a loop:
+1. Feed the prompt tokens.
+2. Get the probabilities for the next token.
+3. Choose one token by a decoding rule.
+4. Append it and repeat, until an end token or a length limit.
+
+This is called autoregressive generation: each new token depends on all tokens chosen before it.
+
+```diagram The generation loop
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Prompt
+text 58 69 tokens
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Model gives
+text 188 59 next-token
+text 188 80 probabilities
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 Choose a
+text 318 69 token
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 Append to
+text 448 69 text
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Repeat or
+text 578 69 stop
+line 499 53.5 527 53.5 thick arrow
+```
+
+### Greedy decoding
+Greedy decoding always picks the most likely token. It is simple and deterministic, but often repetitive and dull, and it can get stuck in loops like "very very very". Beam search keeps several candidate sequences and is popular for translation, but for open-ended writing people mostly use sampling.
+
+### Temperature
+Sampling picks a token at random according to the probabilities. Temperature T reshapes the distribution first: divide the logits by T, then apply softmax.
+- T below 1 makes the distribution sharper: safer, more predictable text.
+- T above 1 flattens it: more variety, more risk of nonsense.
+- T close to 0 behaves like greedy decoding.
+
+```
+import numpy as np
+
+def softmax(x):
+    e = np.exp(x - x.max())
+    return e / e.sum()
+
+logits = np.array([2.0, 1.0, 0.5, -1.0])  # for tokens A, B, C, D
+for T in [0.5, 1.0, 2.0]:
+    print(T, np.round(softmax(logits / T), 3))
+#> 0.5 [0.842 0.114 0.042 0.002]
+#> 1.0 [0.609 0.224 0.136 0.03 ]
+#> 2.0 [0.434 0.263 0.205 0.097]
+```
+
+At T = 0.5, token A gets 84 percent. At T = 2, it gets only 43 percent and token D rises from 3 to almost 10 percent.
+
+### Top-k and top-p sampling
+Even with a good temperature, the long tail of thousands of unlikely tokens adds up and occasionally a strange token is picked. Two filters cut the tail:
+- Top-k: keep only the k most likely tokens, renormalise, then sample.
+- Top-p (nucleus sampling): sort tokens by probability and keep the smallest set whose total probability reaches p (for example 0.9). Renormalise and sample.
+
+Top-p adapts to the situation. When the model is sure, the nucleus may contain one or two tokens. When many words fit, it contains many.
+
+Worked example with the T = 1 probabilities [0.609, 0.224, 0.136, 0.030] and p = 0.9:
+- After A: total 0.609, below 0.9.
+- After B: total 0.834, below 0.9.
+- After C: total 0.970, which reaches 0.9. Stop.
+So the nucleus is A, B, C. Renormalised: 0.609 divided by 0.970 is 0.629, then 0.231 and 0.140. Token D can no longer be chosen.
+
+```
+def top_p_filter(probs, p=0.9):
+    order = np.argsort(probs)[::-1]  # most likely first
+    cum = np.cumsum(probs[order])
+    cutoff = np.searchsorted(cum, p) + 1  # how many tokens to keep
+    keep = order[:cutoff]
+    out = np.zeros_like(probs)
+    out[keep] = probs[keep]
+    return out / out.sum()
+
+probs = softmax(logits)
+print(np.round(top_p_filter(probs, 0.9), 3))
+#> [0.629 0.231 0.14  0.   ]
+
+rng = np.random.default_rng(0)
+tokens = np.array(["A", "B", "C", "D"])
+samples = rng.choice(tokens, size=10, p=top_p_filter(probs, 0.9))
+print(samples)
+```
+
+The samples are mostly A with some B and C, and never D.
+
+### Generation with Hugging Face
+```
+from transformers import AutoTokenizer, AutoModelForCausalLM
+import torch
+
+name = "gpt2"
+tok = AutoTokenizer.from_pretrained(name)
+model = AutoModelForCausalLM.from_pretrained(name)
+inputs = tok("The future of AI in India is", return_tensors="pt")
+
+torch.manual_seed(42)
+out = model.generate(
+    **inputs,
+    max_new_tokens=40,
+    do_sample=True,
+    temperature=0.8,
+    top_p=0.9,
+    pad_token_id=tok.eos_token_id,  # GPT-2 has no pad token
+)
+print(tok.decode(out[0], skip_special_tokens=True))
+```
+
+GPT-2 is small and old, so the text will be fluent but often off-topic. Modern instruction-tuned models are far better, but the knobs are the same. Without do_sample=True, generate uses greedy decoding and ignores temperature and top_p.
+
+```diagram Choosing decoding settings
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 133 32 Goal
+text 443 32 Suggested settings
+line 10 10 629 10
+text 133 66 Facts, code, extraction
+text 443 66 Low temperature (0 to 0.3) or greedy
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 133 100 Normal chat
+text 443 100 Temperature around 0.7, top_p around 0.9
+line 10 78 629 78
+text 133 134 Brainstorming, stories
+text 443 134 Higher temperature (0.9 to 1.2), top_p 0.95
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 133 168 Repeatable tests
+text 443 168 Greedy, or fixed seed
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 256 10 256 180
+line 629 10 629 180
+```
+
+### Chat models and chat templates
+Chat models are trained on conversations with roles such as system, user and assistant, written in a special text format. The tokenizer knows this format: tok.apply_chat_template(messages, add_generation_prompt=True, return_tensors="pt") turns a list of {"role": ..., "content": ...} dictionaries into the right input ids. Hosted LLM APIs accept a similar list of messages and options such as temperature and a maximum number of tokens. Exact names and options differ by provider and change over time, so always check the current documentation.
+
+### Common mistakes
+- Setting temperature without do_sample=True in Hugging Face, so it has no effect.
+- Using high temperature for factual answers, then blaming the model for making things up.
+- Forgetting max_new_tokens, which can lead to very long and slow outputs.
+
+### Practice
+1. Compute top-p with p = 0.8 on the probabilities above. Solution: keep A and B (0.834 reaches 0.8), renormalised to about 0.731 and 0.269.
+2. Write a top_k_filter(probs, k) function in NumPy and test it with k = 2.
+3. Generate 3 continuations with temperature 0.3 and 3 with 1.2 using GPT-2. Describe the difference.
+4. Why does top-p adapt better than a fixed top-k? Hint: think of a confident versus an uncertain next word.
+
+Q What does a temperature below 1 do to the next-token distribution? | Makes it sharper and more predictable | Makes it flatter and more random | Removes the most likely token | Has no effect | Dividing logits by a small number widens gaps. | E
+Q Greedy decoding always | picks the single most likely token | picks a random token | picks the least likely token | keeps the top 10 tokens | Greedy is deterministic. | E
+Q With probabilities 0.6, 0.25, 0.1, 0.05 and top-p 0.9, which tokens are kept? | The first three | Only the first | All four | Only the last two | 0.6 plus 0.25 is 0.85, adding 0.1 reaches 0.95. | M
+Q In Hugging Face generate, what is needed for temperature and top_p to take effect? | do_sample set to True | num_beams set to 0 | max_new_tokens set to 1 | A BERT model | Without sampling, decoding is greedy. | M
+Q Which settings suit extracting exact facts from a document? | Low temperature or greedy decoding | Temperature 1.5 with top_p 1.0 | Random tokens | Very long max_new_tokens only | Low randomness keeps answers consistent. | M
+Q Autoregressive generation means | each new token depends on all tokens generated before it | all tokens are generated at once | the model reads text right to left only | the model never uses its own output | The output is fed back as input. | H
+
+## Limits of LLMs and hallucination
+
+### What a hallucination is
+A hallucination is an output that sounds fluent and confident but is false or not supported by any source. Examples: a made-up court case, a book that does not exist, a wrong date for an event, or a Python function name that no library has.
+
+Why does it happen? An LLM is trained to produce likely next tokens, not to check facts. If the training text did not contain the answer, or contained it rarely, the model still produces something that looks like an answer, because that is what the pattern of a question followed by an answer looks like. The model has no built-in sense of "I do not know" unless training taught it to say so.
+
+### Other important limits
+- Knowledge cut-off: the model knows only what was in its training data, up to some date. It does not know recent news unless you give it the information in the prompt or through tools.
+- Context window: it can see only a limited number of tokens at once. Very long documents must be split or retrieved in parts.
+- Arithmetic and exact logic: models can slip on long multiplication, counting letters, or careful multi-step logic. Tokenization adds to this, because numbers and words are split into pieces.
+- Bias: models learn biases present in their training text, for example about gender, caste, religion or region. Outputs need checking before use in hiring, lending or other sensitive decisions.
+- Sensitivity to prompts: small changes in wording can change the answer.
+- Privacy and security: users may paste private data. Prompt injection is when text inside a document or web page tries to give the model new instructions. Applications must treat such text as data, not as commands.
+- Cost and speed: large models need expensive hardware, and each token takes time to generate.
+
+```diagram Problems and practical fixes
+size 300
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 82 32 Problem
+text 392 32 Practical fix
+line 10 10 629 10
+text 82 77 Made-up facts
+text 392 66 Give sources in the prompt (RAG) and ask the model to answer only from
+text 392 87 them
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 82 121 Outdated
+text 82 142 knowledge
+text 392 132 Retrieve current documents or call a search tool
+line 10 99 629 99
+text 82 176 Wrong arithmetic
+text 392 176 Let the model call Python or a calculator tool
+line 10 154 629 154
+curve cream fill M10,188 L629,188 L629,222 L10,222 Z
+text 82 210 Long documents
+text 392 210 Split into chunks, retrieve the relevant ones
+line 10 188 629 188
+text 82 244 Biased outputs
+text 392 244 Test on varied groups, add review steps, keep a human in the loop
+line 10 222 629 222
+curve cream fill M10,256 L629,256 L629,290 L10,290 Z
+text 82 278 Prompt injection
+text 392 278 Separate instructions from data, limit what tools can do
+line 10 256 629 256
+line 10 290 629 290
+line 10 10 10 290
+line 154 10 154 290
+line 629 10 629 290
+```
+
+### Reducing hallucination in your own apps
+1. Ground the answer: put the relevant text in the prompt and say "Answer only from the context below. If the answer is not there, say you do not know." You will build this in the next module (retrieval-augmented generation).
+2. Ask for sources: request quotes or document ids, then check that the quotes really exist in the documents.
+3. Lower the temperature for factual tasks.
+4. Use tools for exact work: running code, querying a database, calling a calculator.
+5. Validate outputs automatically: if you ask for JSON, parse it; if you ask for a date, check its format; if you ask for code, run tests.
+6. Keep a human reviewer for high-stakes uses such as medical, legal or financial advice.
+
+### A simple grounding check
+Here is a small, honest check: does every sentence of the answer share enough words with the source text? It is crude, but it shows the idea of verifying output instead of trusting it.
+
+```
+import re
+
+def words(text):
+    return set(re.findall(r"[a-z0-9]+", text.lower()))
+
+def support_score(sentence, source):
+    s = words(sentence)
+    return len(s & words(source)) / max(len(s), 1)
+
+source = "The Hawa Mahal in Jaipur was built in 1799 by Maharaja Sawai Pratap Singh."
+answer = ["Hawa Mahal was built in 1799.",
+          "It has 2000 windows made of gold."]
+for sent in answer:
+    print(round(support_score(sent, source), 2), sent)
+#> 1.0 Hawa Mahal was built in 1799.
+#> 0.0 It has 2000 windows made of gold.
+```
+
+The second sentence shares no words with the source, so it is flagged. Real systems use stronger checks, such as another model judging whether the source supports the claim, but the principle is the same: measure, do not assume.
+
+### Evaluating LLM outputs
+Accuracy on a fixed test set is easy for classifiers. For generated text it is harder. Common practice:
+- Build a small set of real questions with known good answers from your domain.
+- Score answers by exact match where possible (numbers, labels, JSON fields).
+- For free text, use human ratings or a careful rubric, possibly with a model as a judge, and check the judge against human ratings.
+- Re-run the evaluation whenever you change the prompt, the model or the settings.
+
+### Common mistakes
+- Trusting an answer because it sounds confident.
+- Asking a model for citations and not checking that they exist.
+- Using a model's knowledge for recent or changing facts (prices, rules, results) without a current source.
+- Shipping an app without any evaluation set.
+
+### Practice
+1. Ask any chatbot about a very obscure local fact and check the answer against a reliable source. Write down what you found.
+2. Improve support_score to ignore common words like "the", "in" and "was". Hint: remove a small stop-word set from both sides.
+3. Write a prompt template that grounds the model in a context and tells it to say "I do not know" when needed.
+4. List three tasks in your city or college where an LLM error would be harmful, and the safeguard you would add.
+
+Q What is a hallucination in an LLM? | A fluent, confident output that is false or unsupported | A tokenizer error | A GPU overheating | A very long answer | Models can produce plausible but untrue text. | E
+Q Why do LLMs hallucinate? | They are trained to produce likely text, not to verify facts | They have no parameters | They read only images | Their temperature is always zero | Next-token training rewards plausibility. | M
+Q What is the best way to give a model recent facts? | Provide current documents or tool results in the prompt | Raise the temperature | Use a shorter prompt | Ask it to try harder | The model only knows its training data otherwise. | M
+Q What is prompt injection? | Text in input data that tries to give the model new instructions | A faster way to tokenize | A kind of fine-tuning | Adding positional encodings | Apps must treat such text as data. | M
+Q For exact arithmetic inside an LLM app, the safest approach is to | let the model call a calculator or run code | increase top_p | use a bigger vocabulary | remove the system message | Tools compute exactly. | E
+Q Why should an LLM app have its own evaluation set? | To measure quality whenever prompts, models or settings change | Because the tokenizer needs it | To make the model larger | It is never useful | Without measurement, regressions go unnoticed. | H
+
+## Mini project: build a tiny GPT from scratch
+
+### Goal
+In this project you will put every piece of this module together and train a very small GPT style model on a text file, using only PyTorch. It learns at the character level, so you do not need a tokenizer library. On a laptop CPU it trains in a few minutes and starts producing text that looks like the training text.
+
+Pick any plain text file of at least 100 KB: a public-domain book, your own notes, or a collection of song lyrics you are allowed to use. Save it as input.txt.
+
+### Step 1: data and a character tokenizer
+```
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+torch.manual_seed(1337)
+text = open("input.txt", encoding="utf-8").read()
+chars = sorted(set(text))
+vocab_size = len(chars)
+stoi = {c: i for i, c in enumerate(chars)}
+itos = {i: c for c, i in stoi.items()}
+encode = lambda s: [stoi[c] for c in s]
+decode = lambda ids: "".join(itos[i] for i in ids)
+
+data = torch.tensor(encode(text), dtype=torch.long)
+n = int(0.9 * len(data))
+train_data, val_data = data[:n], data[n:]
+print(decode(encode("hello")) == "hello")
+#> True
+```
+
+### Step 2: batches of next-token examples
+```
+block_size = 64  # context length
+batch_size = 32
+
+def get_batch(split):
+    d = train_data if split == "train" else val_data
+    ix = torch.randint(len(d) - block_size, (batch_size,))
+    x = torch.stack([d[i:i + block_size] for i in ix])
+    y = torch.stack([d[i + 1:i + block_size + 1] for i in ix])  # shifted by one
+    return x, y
+
+xb, yb = get_batch("train")
+print(xb.shape, yb.shape)
+#> torch.Size([32, 64]) torch.Size([32, 64])
+```
+
+y is x shifted by one position, exactly like the next-token pairs in the BERT and GPT lesson.
+
+### Step 3: the model
+```
+d_model, n_heads, n_layers = 128, 4, 4
+
+class Block(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.ln1 = nn.LayerNorm(d_model)
+        self.attn = nn.MultiheadAttention(d_model, n_heads, batch_first=True)
+        self.ln2 = nn.LayerNorm(d_model)
+        self.ffn = nn.Sequential(nn.Linear(d_model, 4 * d_model), nn.GELU(),
+                                 nn.Linear(4 * d_model, d_model))
+
+    def forward(self, x):
+        T = x.shape[1]
+        mask = torch.triu(torch.ones(T, T, dtype=torch.bool), diagonal=1)
+        h = self.ln1(x)
+        a, _ = self.attn(h, h, h, attn_mask=mask, need_weights=False)
+        x = x + a
+        return x + self.ffn(self.ln2(x))
+
+class TinyGPT(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.tok = nn.Embedding(vocab_size, d_model)
+        self.pos = nn.Embedding(block_size, d_model)
+        self.blocks = nn.Sequential(*[Block() for _ in range(n_layers)])
+        self.ln = nn.LayerNorm(d_model)
+        self.head = nn.Linear(d_model, vocab_size)
+
+    def forward(self, idx, targets=None):
+        B, T = idx.shape
+        x = self.tok(idx) + self.pos(torch.arange(T))
+        logits = self.head(self.ln(self.blocks(x)))
+        loss = None
+        if targets is not None:
+            loss = F.cross_entropy(logits.view(B * T, -1), targets.view(B * T))
+        return logits, loss
+
+model = TinyGPT()
+print(sum(p.numel() for p in model.parameters()) > 500_000)
+#> True
+```
+
+Every part is from this module: token and learned position embeddings, pre-norm blocks with causal self-attention, a feed-forward network, residual connections and a final linear layer that gives one logit per character. The model has under a million parameters; the exact number depends on how many distinct characters your file has.
+
+### Step 4: training
+```
+opt = torch.optim.AdamW(model.parameters(), lr=3e-4)
+
+@torch.no_grad()
+def estimate_loss():
+    model.eval()
+    out = {}
+    for split in ["train", "val"]:
+        losses = [model(*get_batch(split))[1].item() for _ in range(20)]
+        out[split] = sum(losses) / len(losses)
+    model.train()
+    return out
+
+for step in range(3001):
+    xb, yb = get_batch("train")
+    _, loss = model(xb, yb)
+    opt.zero_grad()
+    loss.backward()
+    opt.step()
+    if step % 500 == 0:
+        print(step, estimate_loss())
+```
+
+A sanity check: at step 0 the loss should be close to the natural log of vocab_size, because a random model gives every character about the same probability. For 65 characters that is about 4.17. As training goes on, both losses fall. If the training loss keeps falling while the validation loss rises, the model is overfitting: add dropout, use more text or stop earlier.
+
+### Step 5: generation with temperature and top-p
+```
+@torch.no_grad()
+def generate(idx, max_new_tokens, temperature=0.8, top_p=0.9):
+    model.eval()
+    for _ in range(max_new_tokens):
+        idx_cond = idx[:, -block_size:]  # never exceed the context length
+        logits, _ = model(idx_cond)
+        logits = logits[:, -1, :] / temperature  # last position only
+        probs = F.softmax(logits, dim=-1)
+        sorted_p, sorted_i = torch.sort(probs, descending=True)
+        cum = torch.cumsum(sorted_p, dim=-1)
+        sorted_p[cum - sorted_p > top_p] = 0  # drop tokens outside the nucleus
+        sorted_p = sorted_p / sorted_p.sum(dim=-1, keepdim=True)
+        choice = torch.multinomial(sorted_p, 1)
+        next_id = sorted_i.gather(-1, choice)
+        idx = torch.cat([idx, next_id], dim=1)
+    return idx
+
+start = torch.tensor([encode(text[:1])])
+print(decode(generate(start, 300)[0].tolist()))
+```
+
+The condition cum minus sorted_p greater than top_p keeps every token up to and including the one that first pushes the total past top_p, which matches the worked example in the generation lesson. After 3,000 steps the output will have the shape of your text (line lengths, common words, punctuation) but many invented words. That is a tiny model with a tiny context. The same recipe, scaled up a lot and with a subword tokenizer, is how GPT style models are built.
+
+### Extensions
+1. Add nn.Dropout(0.1) in the blocks and compare validation loss.
+2. Swap the character tokenizer for a GPT-2 tokenizer from Hugging Face. What happens to vocab_size and the speed of learning?
+3. Plot train and validation loss with matplotlib.
+4. Save the model with torch.save(model.state_dict(), "tinygpt.pt") and write a script that loads it and generates text.
+5. Try temperatures 0.5, 1.0 and 1.5 and describe the output at each.
+
+### What you learned
+You now understand the main parts of a modern LLM: tokens, embeddings, positions, attention with masks, blocks, pretraining by next-token prediction, fine-tuning with LoRA, and decoding with temperature and top-p. In the next module you will use pretrained LLMs to build real applications with retrieval and tools.
+
+### Practice
+1. Why should the initial loss be close to log(vocab_size)? Solution: a random model spreads probability evenly, and cross-entropy of a uniform guess over V classes is log V.
+2. What would go wrong if you removed the causal mask in Block? Solution: each position could see the next character in training, so the loss would fall fast but generation would fail.
+3. Why does generate keep only the last block_size tokens? Solution: the position table has only block_size entries.
+4. Change n_layers to 2 and 6. Compare training time and final validation loss.
+
+Q At the start of training, a character model with 65 characters should have a loss near | 4.17, the natural log of 65 | 0 | 65 | 1 | A uniform guess gives cross-entropy log V. | M
+Q In get_batch, how is y related to x? | y is x shifted one position to the left | y is x reversed | y is random noise | y equals x | Each target is the next character. | E
+Q Why does generate crop the input to the last block_size tokens? | The position embedding table has only block_size positions | To make the text shorter on purpose | To remove punctuation | Softmax needs it | Longer inputs would overflow the position table. | M
+Q What sign shows that the tiny GPT is overfitting? | Training loss falls while validation loss rises | Both losses fall together | Initial loss is near log V | Generated text has line breaks | Diverging losses mean memorising. | M
+Q In the top-p code, which tokens are set to zero? | Those whose earlier cumulative total already exceeds top_p | The most likely token only | All tokens above the temperature | None of them | The nucleus keeps tokens until the total passes top_p. | H

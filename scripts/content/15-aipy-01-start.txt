@@ -1,0 +1,1601 @@
+# aipy01 | AI and Python: getting started
+## What AI really is: AI, ML, deep learning and generative AI
+Welcome to the course. In this first lesson we answer a simple question: what do people mean when they say "AI"? The word is used everywhere, in news, in ads and in job posts, and it often means different things to different people. By the end of this lesson you will be able to explain the four big terms, artificial intelligence, machine learning, deep learning and generative AI, in your own words, and you will know how they fit inside each other.
+### Artificial intelligence (AI)
+Artificial intelligence is the broad goal of making computers do tasks that normally need human thinking. Such tasks include understanding speech, recognising faces, translating Hindi to English, recommending a movie, or planning the shortest route through city traffic.
+AI is a goal, not one single method. Some AI systems are built from hand-written rules. For example, an old chess program might have rules like "if you can capture the queen safely, do it". This is still AI, because the computer is doing something that looks intelligent, even though a human wrote every rule.
+The problem with hand-written rules is that the real world is messy. Try to write rules that recognise a cat in a photo. Cats can be black, white, striped, sleeping, jumping, half hidden behind a sofa. You would need millions of rules, and they would still fail. This is where machine learning comes in.
+### Machine learning (ML)
+Machine learning is a part of AI where the computer learns the rules from examples instead of a human writing them. You give the computer many examples with the right answers, and a learning algorithm finds the pattern.
+Think of how a child learns what a mango is. Nobody gives the child a rule book. The child sees many mangoes, hears the word "mango", and slowly learns the pattern. Machine learning works in a similar spirit, but with numbers.
+Here is a tiny example of the difference, written in plain Python. Do not worry if you cannot write this yet; just read it. In this course a comment that starts with `#>` shows the output you should see when you run the code.
+```
+def is_spam_rule(message):   # rule written by a human
+    return "free money" in message.lower()
+
+print(is_spam_rule("Get FREE MONEY now"))   # True
+print(is_spam_rule("Lunch at 1?"))          # False
+```
+In machine learning we would not write the rule `"free money" in message`. Instead we would collect thousands of messages marked "spam" or "not spam", and let the algorithm discover which words and patterns matter. The learned rule is usually much better than anything we could write by hand, and it can be retrained when spammers change their tricks.
+Some key words you will meet again and again:
+- **Data**: the examples we learn from, such as messages, photos, prices or sensor readings.
+- **Features**: the measurable pieces of each example, such as the number of words in a message or the area of a flat.
+- **Label**: the right answer for an example, such as "spam" or the price of the flat.
+- **Model**: the learned pattern, stored as numbers inside the computer. A model takes new input and gives a prediction.
+- **Training**: the process of learning the model from data.
+- **Prediction** (also called inference): using the trained model on new input.
+### Deep learning (DL)
+Deep learning is a part of machine learning that uses neural networks with many layers. A neural network is a model made of many small units, loosely inspired by brain cells, connected in layers. "Deep" simply means there are many layers.
+Deep learning is very good at messy, high-dimensional data like images, audio and text. Face unlock on your phone, voice typing in Hindi, and automatic captions on videos all use deep learning. Deep learning usually needs a lot of data and a lot of computing power, often from a GPU (graphics processing unit), a chip that can do many calculations at the same time.
+### Generative AI (GenAI)
+Generative AI is a kind of deep learning that creates new content: text, images, music, code or video. Chat assistants that write emails, tools that draw a picture from a sentence, and coding assistants are all generative AI.
+A large language model (LLM) is a generative model trained on a huge amount of text. It learns to predict the next piece of text, and by doing that again and again it can write paragraphs, answer questions and write code. You will build applications with LLMs in the later modules of this course.
+### How the four ideas fit together
+```diagram
+size 232
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 79 32 Term
+text 288 32 What it means
+text 528 32 Example
+line 10 10 629 10
+text 79 66 Artificial
+text 79 87 intelligence
+text 288 66 Any method that makes computers act
+text 288 87 smart
+text 528 66 Route planning, chess
+text 528 87 program
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,133 L10,133 Z
+text 79 121 Machine learning
+text 288 121 AI that learns patterns from examples
+text 528 121 Spam filter, loan risk score
+line 10 99 629 99
+text 79 155 Deep learning
+text 288 155 ML with many-layered neural networks
+text 528 155 Face unlock, voice typing
+line 10 133 629 133
+curve cream fill M10,167 L629,167 L629,222 L10,222 Z
+text 79 200 Generative AI
+text 288 200 Deep learning that creates new content
+text 528 189 Chat assistant, image
+text 528 210 generator
+line 10 167 629 167
+line 10 222 629 222
+line 10 10 10 222
+line 148 10 148 222
+line 427 10 427 222
+line 629 10 629 222
+```
+The picture to keep in mind is a set of circles inside circles. AI is the biggest circle. Machine learning sits inside AI. Deep learning sits inside machine learning. Generative AI sits inside deep learning.
+```diagram
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 38 Artificial
+text 75 59 intelligence
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 48 Machine learning
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 48 Deep learning
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 48 Generative AI
+line 468 43 496 43 thick arrow
+```
+### Common mistakes in thinking about AI
+- **"AI understands like a human."** Today's AI finds patterns in data. It can be very useful and still make silly mistakes that no human would make.
+- **"AI is always right."** A model is only as good as its data. If the data is biased or old, the predictions will be biased or old.
+- **"Every smart feature is deep learning."** Many real systems use simple rules or simple ML models because they are cheap, fast and easy to explain.
+- **"Generative AI replaces all other AI."** Banks, hospitals and shops still rely heavily on classic ML for tasks like fraud scoring and demand forecasting.
+### Where this shows up in real AI work
+When you work as an AI engineer, the first question in any project is: do we even need ML here? If a simple rule solves the problem well, you use the rule. If the pattern is too complex for rules and you have good data, you use ML. If the data is images, audio or long text, deep learning is often the right tool. If the task is to write, summarise or chat, generative AI is a strong option. Knowing this map saves time and money.
+### Practice
+1. In one sentence each, define AI, ML, deep learning and generative AI. Hint: use the "circles inside circles" idea.
+2. Classify each as rule-based or learned: a calculator app, a YouTube recommendation list, a traffic signal on a fixed timer, Gmail's spam folder. Solution: rule-based, learned, rule-based, learned.
+3. For a house price predictor, name two features and the label. Solution: features could be area in square feet and number of bedrooms; the label is the price.
+4. Give one example of generative AI you have used. Write what it produced.
+5. Why does deep learning often need a GPU? Hint: think about many calculations at the same time.
+Q Which statement best describes machine learning? | Computers learn patterns from examples instead of following only hand-written rules | Computers follow only rules written by programmers | Computers that look like humans | Any program written in Python | ML learns the rules from data. Hand-written rules alone are classic rule-based AI. | E
+Q Which is the correct nesting order from widest to narrowest? | AI, machine learning, deep learning, generative AI | Deep learning, AI, machine learning, generative AI | Generative AI, deep learning, machine learning, AI | Machine learning, AI, generative AI, deep learning | AI is the broadest goal and generative AI is a narrow part of deep learning. | E
+Q In a house price model, what is the label? | The price of the house | The number of rooms | The city name | The training algorithm | The label is the right answer we want to predict. Rooms and city are features. | E
+Q What does "deep" mean in deep learning? | The neural network has many layers | The model is very accurate | The data is stored deep in a database | The model runs only on servers | Deep refers to the number of layers in the network. | M
+Q A large language model mainly learns to do what during training? | Predict the next piece of text | Store every website word for word | Follow hand-written grammar rules | Translate only between two languages | LLMs are trained to predict the next token of text over a huge text collection. | M
+Q Why might an engineer choose a simple rule over a machine learning model? | The rule already solves the problem well and is cheaper and easier to explain | Rules are always more accurate than models | Machine learning cannot run on computers | Rules learn from data automatically | If a simple rule works well there is no need for the cost and complexity of ML. | M
+## AI around us: real examples from India
+AI is not only a topic for big labs in other countries. It is already part of daily life in India, often in places you do not notice. In this lesson we walk through real kinds of AI systems used in India, and for each one we look at the input, the output and the type of AI behind it. This habit of asking "what goes in, what comes out" is the first skill of an AI engineer.
+### Payments and banking
+When you pay with UPI or a card, the bank or payment app checks whether the payment looks normal for you. If someone suddenly makes many large payments from a new phone at 3 a.m., a fraud detection model may flag it. The input is details about the transaction, such as amount, time, device and location. The output is a risk score, a number that says how suspicious the payment looks. This is classic machine learning, usually trained on past transactions marked as fraud or not fraud.
+Loan apps and banks also use credit scoring models. These take information such as income and repayment history and predict the chance that a loan will be repaid on time.
+### Shopping and food delivery
+Online shopping sites show "you may also like" lists. These come from recommendation systems that learn from what millions of people viewed and bought. Food delivery apps predict how long your order will take, using the restaurant, the distance, the time of day, traffic and weather. That is a regression problem, where the output is a number (minutes).
+### Language and voice
+India has many languages, and AI helps people use technology in their own language. Voice typing in Hindi, Tamil or Bengali converts speech to text using deep learning. Translation tools convert text between Indian languages and English. Many government and private services now offer voice or chat assistants in several Indian languages. These systems use deep learning, and newer ones use large language models.
+### Farming, health and public services
+In agriculture, apps let a farmer photograph a leaf and get a guess about the crop disease. The input is an image and the output is a disease name with a confidence. This is image classification with deep learning.
+In healthcare, research groups and hospitals have worked on AI that reads medical scans, such as eye scans for diabetic eye disease, to help doctors screen more patients. The AI supports the doctor; it does not replace the doctor's judgement.
+Weather forecasting, traffic management in cities and checking documents for government services are other areas where data and models are being used.
+### Input and output for each system
+```diagram
+size 287
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 74 32 System
+text 224 32 Input
+text 389 32 Output
+text 548 32 Kind of AI
+line 10 10 628 10
+text 74 77 UPI fraud check
+text 224 66 Amount, time, device,
+text 224 87 location
+text 389 77 Risk score
+text 548 77 Machine learning
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 74 121 Delivery time
+text 74 142 estimate
+text 224 121 Distance, restaurant,
+text 224 142 traffic, time
+text 389 132 Minutes
+text 548 121 Machine learning
+text 548 142 (regression)
+line 10 99 628 99
+text 74 187 Crop disease app
+text 224 187 Photo of a leaf
+text 389 176 Disease name and
+text 389 197 confidence
+text 548 187 Deep learning (images)
+line 10 154 628 154
+curve cream fill M10,209 L628,209 L628,243 L10,243 Z
+text 74 231 Voice typing
+text 224 231 Audio of speech
+text 389 231 Text
+text 548 231 Deep learning (audio)
+line 10 209 628 209
+text 74 265 Chat assistant
+text 224 265 A question in text
+text 389 265 A written answer
+text 548 265 Generative AI (LLM)
+line 10 243 628 243
+line 10 277 628 277
+line 10 10 10 277
+line 137 10 137 277
+line 310 10 310 277
+line 468 10 468 277
+line 628 10 628 277
+```
+### Classification and regression, the two most common tasks
+Notice that many of these systems answer one of two kinds of question.
+- **Classification**: the answer is a category. Spam or not spam. Fraud or not fraud. Which disease.
+- **Regression**: the answer is a number. Delivery time in minutes. House price in rupees. Tomorrow's temperature.
+You will learn many algorithms for both in later modules. For now, get used to asking: is the output a category or a number?
+### A tiny "prediction from data" in plain Python
+Here is a very simple program that "learns" from past data. It finds the average delivery time for each distance band and uses that to predict. This is not real ML yet, but it shows the core idea: the program's behaviour comes from data, not from a rule we typed.
+```
+past = [
+    ("near", 22), ("near", 25), ("near", 20),
+    ("far", 41), ("far", 38), ("far", 45),
+]
+
+totals = {}
+counts = {}
+for band, minutes in past:
+    totals[band] = totals.get(band, 0) + minutes
+    counts[band] = counts.get(band, 0) + 1
+
+average = {band: totals[band] / counts[band] for band in totals}
+print(average)
+#> {'near': 22.333333333333332, 'far': 41.333333333333336}
+
+print("Predicted time for a far order:", round(average["far"]), "minutes")
+#> Predicted time for a far order: 41 minutes
+```
+If tomorrow we add more past orders, the averages change and the predictions change, without touching the code. That is the heart of learning from data.
+### Common mistakes
+- Thinking the model's output is a fact. A risk score of 0.9 means "very suspicious", not "certainly fraud".
+- Forgetting that data from one city or season may not work for another. A delivery model trained in Bengaluru may be wrong in a small town.
+- Ignoring fairness. If past loan data was unfair to some groups, a model trained on it can repeat that unfairness.
+### Where this shows up in real AI work
+In a job, you will often be handed a vague goal like "reduce late deliveries". Your first job is to turn it into a clear ML task: what is the input, what is the output, is it classification or regression, and what data do we have? Practising this on everyday apps builds that skill.
+### Practice
+1. Pick three apps on your phone. For each, write one AI feature, its input and its output.
+2. Classification or regression: predicting tomorrow's rainfall in mm; predicting whether a student passes; predicting the cost of a cab ride. Solution: regression, classification, regression.
+3. Change the delivery program so it also prints the average for "near". Hint: use `average["near"]`.
+4. Add the orders ("near", 30) and ("far", 50) to the list and run again. What happens to the predictions? Solution: both averages go up a little.
+Q A food delivery app predicts the time in minutes. What kind of task is this? | Regression | Classification | Clustering | Generation | The output is a number, so it is regression. | E
+Q A crop app takes a leaf photo and names the disease. What type of AI is most likely used? | Deep learning on images | A fixed timer rule | Spreadsheet formulas only | Regression on prices | Image classification is a classic deep learning task. | E
+Q What does a fraud risk score of 0.9 usually mean? | The payment looks very suspicious but is not certainly fraud | The payment is definitely fraud | The payment is 90 rupees | The model is 90 percent trained | A score shows how suspicious something looks, not a proven fact. | M
+Q Predicting whether an email is spam is an example of what? | Classification | Regression | Data cleaning | Hardware design | The answer is one of two categories, spam or not spam. | E
+Q Why can a model trained in one city fail in another city? | The data patterns can be different in the new place | Models only work on Mondays | Python changes between cities | Models forget everything after training | Models learn the patterns in their training data, which may not match new conditions. | M
+## The AI engineer's toolkit
+Before installing anything, it helps to know what tools an AI engineer actually uses and why. In this lesson we take a tour of the toolkit. You will not learn every tool today. The goal is that when a tool name appears later in the course, you already know where it fits.
+### Why Python?
+Python is the main language of AI and data science. There are a few reasons.
+- **Easy to read**: Python code looks close to English, so beginners can start quickly and teams can read each other's code.
+- **Huge library ecosystem**: libraries are ready-made code packages. Python has excellent libraries for numbers, data, machine learning, deep learning and LLM apps.
+- **Fast where it matters**: Python itself is slower than languages like C, but the heavy maths in AI libraries runs in fast compiled code under the hood. You write simple Python and get fast results.
+- **Community**: millions of people use Python for AI, so tutorials, answers and examples are easy to find.
+### The main libraries you will learn in this course
+```diagram
+size 300
+curve sky fill M10,10 L629,10 L629,65 L10,65 Z
+text 101 43 Library
+text 322 43 What it is for
+text 541 32 Module where you meet
+text 541 53 it
+line 10 10 629 10
+text 101 87 NumPy
+text 322 87 Fast arrays of numbers and maths
+text 541 87 Early data modules
+line 10 65 629 65
+curve cream fill M10,99 L629,99 L629,133 L10,133 Z
+text 101 121 pandas
+text 322 121 Tables of data, cleaning and analysis
+text 541 121 Data modules
+line 10 99 629 99
+text 101 155 Matplotlib
+text 322 155 Charts and plots
+text 541 155 Data modules
+line 10 133 629 133
+curve cream fill M10,167 L629,167 L629,201 L10,201 Z
+text 101 189 scikit-learn
+text 322 189 Classic machine learning models
+text 541 189 ML modules
+line 10 167 629 167
+text 101 223 PyTorch
+text 322 223 Neural networks and deep learning
+text 541 223 Deep learning modules
+line 10 201 629 201
+curve cream fill M10,235 L629,235 L629,290 L10,290 Z
+text 101 257 Hugging Face
+text 101 278 transformers
+text 322 257 Ready-made language and vision
+text 322 278 models
+text 541 268 NLP and LLM modules
+line 10 235 629 235
+line 10 290 629 290
+line 10 10 10 290
+line 192 10 192 290
+line 452 10 452 290
+line 629 10 629 290
+```
+You do not need to install these today. We will install each one when we need it, inside a virtual environment, which you will learn about in a later lesson of this module.
+### The tools around the code
+- **Python interpreter**: the program that runs your Python code. We will install Python 3.12.
+- **Code editor**: where you write code. We will use VS Code, a free editor from Microsoft.
+- **Terminal**: a text window where you type commands to the computer, such as running a script or installing a library. On Windows it is PowerShell or Command Prompt; on macOS and Linux it is the Terminal app.
+- **pip**: Python's package installer. It downloads libraries from the Python Package Index (PyPI), the public store of Python packages.
+- **Virtual environment**: a separate folder with its own Python and libraries for one project, so projects do not break each other.
+- **Jupyter notebook**: an interactive document where you run code in small pieces called cells and see results, charts and notes together.
+- **Google Colab**: a free online notebook service from Google. It runs in the browser and can give you a GPU for deep learning practice.
+- **Git and GitHub**: Git tracks changes in your code; GitHub stores it online so you can share it and show it to employers. We will use these later in the course.
+### How the tools fit in a normal workday
+```diagram
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Idea
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Explore data in a notebook
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Write clean code in VS Code
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Train and test a model
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Save code to Git
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Deploy as an app or API
+```
+A typical day might look like this. You open a Jupyter notebook to look at a new dataset and try ideas. When an idea works, you move the code into proper `.py` files in VS Code. You run training scripts from the terminal. You save your work with Git. Finally the model is wrapped in an app or API so other people can use it.
+### Hardware: do you need a powerful laptop?
+No. For the first many modules, any laptop that can run a web browser and VS Code is enough. A laptop with 8 GB of RAM is comfortable; 4 GB works for small examples. Classic ML on small datasets runs fine on a normal CPU.
+For deep learning you will want a GPU. You can use Google Colab's free GPU, which is enough for learning. You do not need to buy an expensive graphics card to complete this course.
+### Common mistakes
+- Trying to learn every library at once. Learn them in order, as each module needs them.
+- Installing libraries into the system Python without a virtual environment, which later causes version clashes.
+- Buying expensive hardware before you know what you need. Start free.
+- Copying code from the internet without understanding it. Always run it and change it to see what happens.
+### Where this shows up in real AI work
+Job descriptions for AI and ML roles in India commonly list Python, NumPy, pandas, scikit-learn, a deep learning framework such as PyTorch, Git and some experience with notebooks. This course follows that same path.
+### Practice
+1. Match each tool to its job: pip, VS Code, Jupyter, Git. Solution: installs packages; writes code; interactive experiments; tracks code changes.
+2. Explain in two lines why AI code in Python can still be fast. Hint: the heavy maths runs in compiled code inside libraries.
+3. Open the terminal on your computer. On Windows, search for PowerShell; on macOS, search for Terminal. Type `echo hello` and press Enter. What do you see? Solution: the word hello.
+4. Write the six steps of the workday flow from memory.
+Q Why is Python popular for AI? | It is easy to read and has a huge set of AI libraries | It is the fastest language for every task | It is the only language that can do maths | It does not need an interpreter | Readability and libraries such as NumPy, pandas and PyTorch make Python the main AI language. | E
+Q What does pip do? | Installs Python packages from the Python Package Index | Runs Jupyter notebooks in the cloud | Tracks changes in code | Draws charts | pip downloads and installs libraries. | E
+Q Which library is mainly used for tables of data? | pandas | PyTorch | Matplotlib | Git | pandas works with tabular data. | E
+Q What is the main benefit of Google Colab for a beginner? | It runs notebooks in the browser and can give a free GPU | It replaces the need to learn Python | It is a paid desktop editor | It only works offline | Colab needs no setup and offers GPU access for practice. | M
+Q How can Python AI code be fast when Python itself is slower than C? | Heavy maths runs in compiled code inside libraries | Python turns into a GPU automatically | AI code never does maths | Python skips lines it does not need | Libraries like NumPy and PyTorch run their core loops in fast compiled code. | M
+## Installing Python 3.12 on Windows, macOS and Linux
+Now we set up your computer. In this lesson you install Python 3.12, check that it works, and learn a few terminal commands you will use for the rest of the course. Take your time here. A clean setup saves hours of confusion later.
+### What "installing Python" means
+When you install Python, you put the Python interpreter on your computer. The interpreter is a program that reads your `.py` files and runs them. It also comes with the standard library, a large set of modules that are always available, such as `math`, `random`, `json` and `datetime`, and with pip.
+Python has versions. Python 2 is old and no longer supported; never use it. Python 3 is the current line, and it gets a new minor version roughly once a year (3.11, 3.12, 3.13 and so on). This course uses Python 3.12 because it is stable and well supported by the AI libraries. If you already have 3.11 or a newer version, most code in this course will still work.
+### Windows
+1. Open the official site python.org, go to Downloads, and download the Python 3.12 installer for Windows (64-bit).
+2. Run the installer. On the first screen, tick **"Add python.exe to PATH"**. This is the most important step. PATH is the list of folders where Windows looks for programs when you type a command. If Python is not on PATH, typing `python` in the terminal will fail.
+3. Click "Install Now" and wait for it to finish.
+4. Open a new PowerShell window and check the version.
+```
+python --version
+#> Python 3.12.x
+```
+Windows also has a launcher called `py`. If `python` does not work but `py` does, you can use `py -3.12` to run Python 3.12.
+```
+py -3.12 --version
+#> Python 3.12.x
+```
+A common trap on Windows: typing `python` opens the Microsoft Store instead of running Python. This happens when the real Python is not on PATH. Fix it by re-running the installer, choosing "Modify", and making sure Python is added to the environment variables, or by turning off the "App execution aliases" for python in Windows Settings.
+### macOS
+macOS may already have a `python3` command, but it may be an older version or one meant for the system. Install your own copy.
+1. Download the macOS installer for Python 3.12 from python.org and run it, or, if you use the Homebrew package manager, run `brew install python@3.12`.
+2. Open Terminal and check.
+```
+python3 --version
+#> Python 3.12.x
+```
+On macOS and Linux the command is usually `python3`, not `python`. In this course, when you see `python`, type `python3` on these systems if `python` is not found. Inside an activated virtual environment, both names work.
+### Linux (Ubuntu and similar)
+Most Linux systems ship with Python 3. Check the version first.
+```
+python3 --version
+```
+If it is older than 3.12, install a newer one with your system's package manager or from python.org. On Ubuntu you also usually need the venv package, which lets you create virtual environments.
+```
+sudo apt update
+sudo apt install python3-venv python3-pip
+```
+The exact package name can depend on your Ubuntu version (for example `python3.12-venv`). If a command says a package is missing, read the message; it usually tells you the right name.
+### Your first conversation with Python: the REPL
+Type `python` (or `python3`) in the terminal with nothing after it. You will see a prompt like `>>>`. This is the REPL, short for Read, Evaluate, Print, Loop. Python reads what you type, evaluates it, prints the result, and waits for more.
+```
+>>> 2 + 3
+5
+>>> "AI" * 3
+'AIAIAI'
+>>> 10 / 4
+2.5
+>>> exit()
+```
+The REPL is great for quick tests. Type `exit()` or press Ctrl+D (macOS and Linux) or Ctrl+Z then Enter (Windows) to leave.
+### Five terminal commands to know
+```diagram
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 115 32 Task
+text 328 32 Windows PowerShell
+text 533 32 macOS and Linux
+line 10 10 629 10
+text 115 66 Show current folder
+text 328 66 pwd
+text 533 66 pwd
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 115 100 List files
+text 328 100 dir or ls
+text 533 100 ls
+line 10 78 629 78
+text 115 134 Go into a folder
+text 328 134 cd foldername
+text 533 134 cd foldername
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 115 168 Go up one folder
+text 328 168 cd ..
+text 533 168 cd ..
+line 10 146 629 146
+text 115 202 Make a new folder
+text 328 202 mkdir name
+text 533 202 mkdir name
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 220 10 220 214
+line 436 10 436 214
+line 629 10 629 214
+```
+Make a folder for this course now.
+```
+mkdir ai-course
+cd ai-course
+pwd
+#> shows the full path ending in ai-course
+```
+Keep all your course work inside this folder. A tidy folder structure is a habit that real teams expect.
+### Common mistakes
+- Forgetting to tick "Add python.exe to PATH" on Windows.
+- Opening an old terminal window after installing. A terminal reads PATH when it starts, so open a new one.
+- Typing Python code like `print("hi")` directly into PowerShell instead of into the REPL or a file. The terminal and the REPL are different places: the terminal runs commands, the `>>>` prompt runs Python.
+- Mixing up `python` and `python3`. Check with `--version` which one points to 3.12.
+- Putting spaces or Hindi letters in folder names, which can confuse some tools. Use simple names like `ai-course`.
+### Where this shows up in real AI work
+Servers that run AI models are almost always Linux machines that you control through a terminal. Being calm in a terminal, checking versions and moving between folders is a daily skill for AI engineers.
+### Practice
+1. Run `python --version` (or `python3 --version`) and write down the exact version shown.
+2. Open the REPL and calculate the number of seconds in a day. Solution: `24 * 60 * 60` gives 86400.
+3. Inside the REPL, try `import math` then `math.sqrt(144)`. Solution: 12.0.
+4. Create the folder structure `ai-course/module01` using the terminal. Hint: `mkdir ai-course`, `cd ai-course`, `mkdir module01`.
+5. Explain in one line what PATH is. Solution: the list of folders the system searches for programs.
+Q What does ticking "Add python.exe to PATH" on Windows do? | Lets the terminal find Python when you type python | Makes Python run faster | Installs VS Code | Creates a virtual environment | PATH is the list of folders searched for programs. | E
+Q On macOS and Linux, which command is usually used to run Python 3? | python3 | py2 | run-python | pyexe | Many Unix systems keep python3 as the name for Python 3. | E
+Q What is the REPL? | An interactive prompt that reads, evaluates and prints Python one line at a time | A code editor made by Google | A package installer | A kind of neural network | REPL stands for Read, Evaluate, Print, Loop. | E
+Q You installed Python but the old terminal still says python is not found. What is the most likely fix? | Open a new terminal window so it reads the updated PATH | Reinstall the operating system | Rename your files to .exe | Uninstall pip | A terminal reads PATH only when it starts. | M
+Q Which command moves you up one folder in the terminal? | cd .. | cd up | mkdir .. | ls .. | Two dots mean the parent folder. | E
+Q Why should you avoid Python 2 for this course? | It is old and no longer supported by modern AI libraries | It cannot do maths | It only runs on phones | It is the newest version and still unstable | Python 2 reached end of life and modern libraries need Python 3. | M
+## VS Code and your first Python script
+The REPL is good for quick tests, but real programs live in files. In this lesson you install VS Code, set it up for Python, write your first script, and run it two ways: from the editor and from the terminal.
+### Installing VS Code
+Download Visual Studio Code from its official site, code.visualstudio.com, and install it. It is free and works on Windows, macOS and Linux. Do not confuse it with "Visual Studio", which is a different, larger product.
+After installing, open VS Code, click the Extensions icon on the left side bar (it looks like four small squares), search for **Python**, and install the extension published by Microsoft. This extension adds features such as running files, choosing an interpreter, catching some errors as you type, and working with notebooks. VS Code may also suggest the Jupyter extension; install it too, since we will use notebooks soon.
+### Opening your project folder
+In VS Code, choose File, then Open Folder, and select your `ai-course` folder. Always open the folder, not single files. When VS Code knows the folder, its terminal, its interpreter choice and its search all work on your project.
+Open the built-in terminal with the menu Terminal, New Terminal. It opens already inside your project folder, which is very convenient.
+### Writing the first script
+Create a new file called `hello.py` in the folder. The `.py` ending tells everyone, including VS Code, that this is a Python file. Type this code.
+```
+print("Namaste, AI world!")
+print("2 + 3 =", 2 + 3)
+name = "Asha"
+print("Hello,", name)
+```
+Save the file with Ctrl+S (Cmd+S on macOS). A white dot on the file tab means the file has unsaved changes. An unsaved file is the number one reason why "my change is not working".
+### Running the script
+There are two common ways.
+1. Click the Run button (a triangle) at the top right of the editor. VS Code runs the file with the selected interpreter and shows the output in the terminal.
+2. In the terminal, type the command yourself.
+```
+python hello.py
+#> Namaste, AI world!
+#> 2 + 3 = 5
+#> Hello, Asha
+```
+Learn the second way well. On servers and in Colab there is no Run button, but there is always a terminal. When you type `python hello.py`, you are telling the interpreter: read this file from top to bottom and run each line.
+### Choosing the interpreter
+At the bottom right of VS Code (or through the Command Palette, Ctrl+Shift+P, then "Python: Select Interpreter") you can choose which Python runs your code. You may see several: the system Python, Python 3.12, and later your virtual environments. Pick Python 3.12 for now. In the next lesson you will pick your project's virtual environment instead.
+### Comments
+A comment is a note for humans. Python ignores everything after a `#` on a line. Below, the first comment explains a line, and the `#>` comment shows the output. The `#>` style is just a habit of this course; to Python it is an ordinary comment.
+```
+name = "Ravi"   # change this to your own name
+print("Welcome,", name)
+#> Welcome, Ravi
+```
+Good comments explain why something is done, not what each obvious line does. In this course, comments in examples also show the expected output.
+### Useful VS Code habits
+- Turn on Auto Save from the File menu so you never run an old version by mistake.
+- Use the Command Palette (Ctrl+Shift+P or Cmd+Shift+P) to find any command by name.
+- Hover over a function name to see its help.
+- Red wavy lines show likely errors before you even run the code. Read them.
+- Use a formatter later in the course, such as the Black or Ruff extension, to keep code neat.
+### Common mistakes
+- Saving the file as `hello.py.txt` on Windows because file extensions are hidden. Check the file name in VS Code's explorer.
+- Naming your file the same as a library, such as `random.py` or `numpy.py`. Then `import random` imports your file instead of the real library, and you get strange errors. Choose names like `my_random_test.py`.
+- Running the file while the terminal is in a different folder. If Python says it cannot find `hello.py`, use `pwd` and `ls` to check where you are.
+- Using smart quotes copied from a word processor, like “ and ”, instead of straight quotes ". Python only understands straight quotes.
+### Where this shows up in real AI work
+In AI teams, training code, data processing and API servers all live in `.py` files inside a project folder, edited in an editor like VS Code and run from the terminal. The habits you build here, such as opening the folder, saving and running from the terminal, are exactly what you will use on real projects.
+### Practice
+1. Create `about_me.py` that prints your name, city and one reason you want to learn AI, each on its own line.
+2. Add a comment at the top of the file explaining what it does.
+3. Run it both with the Run button and with `python about_me.py`. Is the output the same? Solution: yes.
+4. Rename a test file to `random.py`, write `import random` and `print(random.randint(1, 6))` in another file in the same folder, and run it. What happens? Rename it back. Hint: your file hides the real module.
+Q Why should you open the project folder in VS Code, not single files? | So the terminal, interpreter choice and search work on the whole project | Because VS Code cannot open single files | To make Python run faster | To install pip automatically | Opening the folder gives VS Code the full project context. | E
+Q What does Python do with text after a # on a line? | Ignores it because it is a comment | Prints it in red | Runs it as a command | Saves it to a file | A # starts a comment that is only for humans. | E
+Q Your change does not show when you run the file. What should you check first? | Whether the file was saved | Whether the computer has a GPU | Whether pip is updated | Whether you used comments | Running an unsaved file runs the old version. | E
+Q Why is naming a file random.py a bad idea? | import random would load your file instead of the standard library module | Python cannot run files with that name | VS Code deletes such files | It turns off comments | Python looks in your folder first, so your file hides the real module. | M
+Q Which command runs a script named train.py from the terminal? | python train.py | run train.py | pip train.py | open train.py | The interpreter is given the file name to run. | E
+## Virtual environments and pip
+Every AI project needs libraries: NumPy, pandas, scikit-learn, PyTorch and many more. Each library has versions, and different projects may need different versions. Virtual environments solve this problem. This lesson is one of the most practical in the whole course. Professional AI engineers create a virtual environment for every single project.
+### The problem: one Python, many projects
+Imagine you have two projects. Project A was written last year and needs an older version of a library. Project B is new and needs the latest version. If you install both into the same system Python, one project will break. This mess is often called "dependency hell". A dependency is a library that your code depends on.
+### The solution: a virtual environment
+A virtual environment (often shortened to venv) is a folder that contains its own copy of the Python interpreter link and its own `site-packages` folder where libraries are installed. When the environment is active, `python` and `pip` refer to that folder, so anything you install goes only into this project.
+```diagram
+size 86
+curve pale fill M10,10 L194,10 L194,76 L10,76 Z
+curve M10,10 L194,10 L194,76 L10,76 Z
+text 102 48 System Python 3.12
+curve cream fill M228,10 L412,10 L412,76 L228,76 Z
+curve M228,10 L412,10 L412,76 L228,76 Z
+text 320 38 venv for project A with its
+text 320 59 own libraries
+line 197 43 225 43 thick arrow
+curve mint fill M446,10 L630,10 L630,76 L446,76 Z
+curve M446,10 L630,10 L630,76 L446,76 Z
+text 538 38 venv for project B with
+text 538 59 different libraries
+line 415 43 443 43 thick arrow
+```
+Python has a built-in module called `venv` that creates environments. You do not need to install anything extra (except on some Linux systems, as you saw earlier).
+### Creating and activating a venv
+Go to your project folder in the terminal and create an environment named `.venv`. The dot at the start is a common convention; it marks the folder as a tool folder and many editors recognise it automatically.
+```
+cd ai-course
+python -m venv .venv
+```
+The `-m` flag means "run a module as a program". So `python -m venv .venv` runs the `venv` module and asks it to create a folder called `.venv`.
+Now activate it. The command depends on your system.
+```diagram
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 169 32 System
+text 478 32 Activate command
+line 10 10 629 10
+text 169 66 Windows PowerShell
+text 478 66 .venv\Scripts\Activate.ps1
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 169 100 Windows Command Prompt
+text 478 100 .venv\Scripts\activate.bat
+line 10 78 629 78
+text 169 134 macOS and Linux
+text 478 134 source .venv/bin/activate
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 327 10 327 146
+line 629 10 629 146
+```
+After activation, the prompt usually shows `(.venv)` at the start. That is your sign that the environment is on.
+```
+(.venv) ai-course> python --version
+Python 3.12.x
+```
+To switch it off, type `deactivate`.
+On Windows PowerShell you may see an error saying running scripts is disabled. This is a safety setting. A widely used fix for your own user account is:
+```
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+Then try activating again. If you are on a work or college computer, ask the administrator first.
+### Checking which Python is running
+A quick way to be sure you are inside the venv is to ask Python where it lives.
+```
+import sys
+print(sys.executable)
+#> .../ai-course/.venv/bin/python        (macOS or Linux)
+#> ...\ai-course\.venv\Scripts\python.exe (Windows)
+print(sys.version)
+#> 3.12.x (...)
+```
+If the path does not contain `.venv`, the environment is not active, and anything you install will go to the wrong place.
+### Installing libraries with pip
+With the venv active, install a library.
+```
+pip install requests
+```
+pip downloads the package from PyPI and installs it, together with any packages it depends on. A few more commands you will use often:
+```diagram
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 152 32 Command
+text 462 32 What it does
+line 10 10 629 10
+text 152 66 pip install numpy
+text 462 66 Install the latest version of numpy
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 152 100 pip install "numpy==2.1.0"
+text 462 100 Install one exact version
+line 10 78 629 78
+text 152 134 pip install --upgrade numpy
+text 462 134 Upgrade to the newest version
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 152 168 pip uninstall numpy
+text 462 168 Remove the package
+line 10 146 629 146
+text 152 202 pip list
+text 462 202 Show installed packages and versions
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 152 236 pip show numpy
+text 462 236 Show details of one package
+line 10 214 629 214
+text 152 270 pip freeze > requirements.txt
+text 462 270 Save exact versions to a file
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 152 304 pip install -r requirements.txt
+text 462 304 Install everything listed in the file
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 294 10 294 316
+line 629 10 629 316
+```
+A safer habit is to write `python -m pip install ...` instead of `pip install ...`. This guarantees that pip belongs to the same Python you are running. It matters when you have several Pythons on one machine.
+```
+python -m pip install --upgrade pip
+python -m pip install numpy
+```
+### requirements.txt: sharing your setup
+When you share a project, you do not send the `.venv` folder. It is large and tied to your machine. Instead you send a file named `requirements.txt` that lists the libraries. Anyone can then recreate the environment.
+```
+python -m pip freeze > requirements.txt
+```
+The file might look like this:
+```
+certifi==2024.8.30
+charset-normalizer==3.4.0
+idna==3.10
+requests==2.32.3
+urllib3==2.2.3
+```
+The exact version numbers on your machine will be different; that is normal. Your teammate then runs:
+```
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+(On Windows, use the Windows activate command in the middle line.)
+### Using the venv in VS Code
+Open the Command Palette, choose "Python: Select Interpreter", and pick the one inside `.venv`. VS Code will then use it for the Run button and will often activate it automatically in new terminals. If VS Code asks "We noticed a new environment, do you want to select it?", say yes.
+### A small test that the setup works
+```
+python -m pip install requests
+python -c "import requests; print(requests.__version__)"
+#> 2.32.3   (your version may differ)
+```
+The `-c` flag runs a short piece of Python code given in quotes. It is handy for quick checks.
+### Common mistakes
+- Forgetting to activate the venv and installing into the system Python. Always look for `(.venv)` in the prompt.
+- Getting "ModuleNotFoundError" even after installing. Usually the library was installed into a different Python than the one running the code. Check `sys.executable`.
+- Uploading the `.venv` folder to GitHub. Add `.venv/` to a file named `.gitignore` instead.
+- Creating the venv in one folder and then moving the folder. Venvs are not meant to be moved; delete and recreate it instead.
+- Using `sudo pip install` on Linux. This changes the system Python and can break your operating system tools. Use a venv.
+### Where this shows up in real AI work
+Every serious AI repository has a `requirements.txt` or a similar file (such as `pyproject.toml`) listing its dependencies. When a model works on your laptop but fails on the server, the first thing engineers check is whether both use the same library versions. You may also meet other tools that do the same job, such as conda, Poetry or uv. They all solve the same problem: one isolated environment per project. Once you understand venv and pip, the others are easy to learn.
+### Practice
+1. In your `ai-course` folder, create a venv, activate it and confirm with `sys.executable`.
+2. Install `requests`, then run `pip list`. How many packages appear, and why more than one? Solution: requests brings its own dependencies such as urllib3 and idna.
+3. Save a `requirements.txt`, delete the `.venv` folder, recreate it, and reinstall from the file.
+4. Explain why `python -m pip` is safer than `pip`. Hint: it ties pip to the exact Python you are running.
+5. Create a `.gitignore` file with the single line `.venv/`. Solution: this stops Git from tracking the environment folder.
+Q What is the main purpose of a virtual environment? | To give each project its own isolated set of libraries | To make the computer faster | To run Python in the browser | To replace pip | A venv keeps one project's libraries separate from another's. | E
+Q Which command creates a virtual environment named .venv? | python -m venv .venv | pip install venv .venv | python venv create | mkdir .venv --python | The venv module is run with python -m venv followed by the folder name. | E
+Q How do you activate a venv on macOS or Linux? | source .venv/bin/activate | .venv\Scripts\activate.bat | python activate .venv | pip activate | On Unix the activate script lives in the bin folder and is sourced. | M
+Q What does pip freeze > requirements.txt do? | Saves the installed packages and their exact versions to a file | Stops pip from installing anything | Deletes all packages | Upgrades every package | freeze prints installed packages, and > writes them into the file. | M
+Q You installed a library but still get ModuleNotFoundError. What is the most likely cause? | The library went into a different Python than the one running your code | The library is too new to import | The file has no comments | Python cannot import libraries from PyPI | Check sys.executable and use python -m pip with the active venv. | M
+Q Why should the .venv folder not be uploaded to GitHub? | It is large and machine-specific, and requirements.txt can recreate it | It contains your passwords | GitHub refuses all folders | It will delete your code | Share requirements.txt and let others build their own venv. | H
+## Jupyter notebooks and Google Colab
+Scripts are great for finished programs. But when you explore data, try an idea or train a model step by step, you want to run a little code, look at the result, and then decide what to do next. Jupyter notebooks are built for exactly this. Almost every data scientist and AI engineer uses them. In this lesson you learn to use notebooks locally in VS Code and online in Google Colab.
+### What a notebook is
+A notebook is a file with the ending `.ipynb` (IPython notebook). It is made of cells. There are two main kinds of cell.
+- **Code cells** hold Python code. You run a cell and its output appears just below it.
+- **Markdown cells** hold text with headings, lists and formulas. You use them to explain what you are doing.
+Behind the notebook there is a **kernel**, a running Python process that executes your cells and remembers variables between them. If cell 1 sets `x = 5`, cell 2 can use `x`, because the kernel still holds it in memory.
+```diagram
+size 107
+curve pale fill M10,10 L139,10 L139,97 L10,97 Z
+curve M10,10 L139,10 L139,97 L10,97 Z
+text 75 59 You write a cell
+curve cream fill M173,10 L302,10 L302,97 L173,97 Z
+curve M173,10 L302,10 L302,97 L173,97 Z
+text 238 59 Kernel runs it
+line 142 53.5 170 53.5 thick arrow
+curve mint fill M336,10 L465,10 L465,97 L336,97 Z
+curve M336,10 L465,10 L465,97 L336,97 Z
+text 401 48 Output appears
+text 401 69 below
+line 305 53.5 333 53.5 thick arrow
+curve pink fill M499,10 L628,10 L628,97 L499,97 Z
+curve M499,10 L628,10 L628,97 L499,97 Z
+text 564 38 Variables stay in
+text 564 59 memory for the
+text 564 80 next cell
+line 468 53.5 496 53.5 thick arrow
+```
+### Notebooks in VS Code
+Inside your activated venv, install the package that lets the notebook talk to your environment.
+```
+python -m pip install ipykernel
+```
+Then in VS Code create a new file named `explore.ipynb`. VS Code opens it as a notebook. At the top right click "Select Kernel" and choose your `.venv` Python. Type in the first cell:
+```
+cities = ["Jaipur", "Pune", "Kochi"]
+len(cities)
+```
+Press Shift+Enter to run it. The output `3` appears below. Notice that you did not need `print`: in a notebook, the value of the last line of a cell is shown automatically.
+If you prefer the classic browser interface, you can install JupyterLab with `python -m pip install jupyterlab` and start it with `jupyter lab`. It opens in your web browser. Both ways work with the same `.ipynb` files.
+### Useful keyboard shortcuts
+```diagram
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 117 32 Key
+text 426 32 Action
+line 10 10 629 10
+text 117 66 Shift+Enter
+text 426 66 Run the cell and move to the next one
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 117 100 Ctrl+Enter
+text 426 100 Run the cell and stay on it
+line 10 78 629 78
+text 117 134 A
+text 426 134 Add a cell above (when not typing in a cell)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 117 168 B
+text 426 168 Add a cell below
+line 10 146 629 146
+text 117 202 M
+text 426 202 Turn the cell into Markdown
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 117 236 Y
+text 426 236 Turn the cell into code
+line 10 214 629 214
+text 117 270 D then D
+text 426 270 Delete the cell
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 223 10 223 282
+line 629 10 629 282
+```
+### The hidden state trap
+The biggest danger in notebooks is running cells out of order. Look at this sequence.
+```
+price = 100          # cell 1
+price = price * 2    # cell 2
+price                # cell 3
+#> 200
+```
+If you run cell 2 again, `price` becomes 400, even though the code on the screen did not change. The notebook shows code, but the kernel's memory depends on the order and number of times you ran things. The small number next to each cell, like `[3]`, shows the order in which cells were run.
+The cure is simple: before you trust a result or share a notebook, use **Restart Kernel and Run All**. If the notebook still works from top to bottom on a fresh kernel, it is reliable.
+### Google Colab
+Google Colab (Colaboratory) is a free service that runs Jupyter-style notebooks on Google's computers. You only need a Google account and a browser.
+1. Open colab.research.google.com and sign in.
+2. Create a new notebook. It is saved in your Google Drive.
+3. Type code in a cell and press Shift+Enter.
+To check the Python version and the machine:
+```
+import sys, platform
+print(sys.version)
+print(platform.system())
+#> 3.x.x (...)    the exact version is chosen by Google
+#> Linux
+```
+Colab machines run Linux, and Google chooses and updates the Python version and the pre-installed libraries over time. Many common AI libraries such as NumPy, pandas, scikit-learn and PyTorch are usually already installed there.
+To get a GPU, use the menu Runtime, Change runtime type, and choose a GPU option. Free GPU access has usage limits that Google can change, so save your work often.
+### Running terminal commands in a notebook
+In notebooks you can run shell commands by starting a line with `!`, and install packages with the `%pip` magic command.
+```
+!pwd
+%pip install requests
+```
+`%pip` installs into the same environment the kernel uses, which avoids the "installed in the wrong Python" problem. Prefer it over `!pip` inside notebooks.
+### Colab cautions
+- **Sessions are temporary.** When the session ends or disconnects after a period of inactivity, the machine is reset. Files you saved on the machine (not in Drive) and installed packages are lost. Re-run your install cells each time.
+- **Save data to Google Drive** if you need it later, or download your results.
+- **Do not put passwords or API keys** directly in a shared notebook. Anyone with the link could see them. Colab has a Secrets feature for keys; you will use such features later.
+### Script or notebook: which to use?
+```diagram
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 176 32 Situation
+text 486 32 Better choice
+line 10 10 629 10
+text 176 66 Exploring a new dataset
+text 486 66 Notebook
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 176 100 Trying several ideas quickly
+text 486 100 Notebook
+line 10 78 629 78
+text 176 134 Teaching or showing results with charts
+text 486 134 Notebook
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 176 168 Code that runs every day on a server
+text 486 168 Script (.py)
+line 10 146 629 146
+text 176 202 Code shared and tested by a team
+text 486 202 Script (.py)
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 176 236 Long training jobs
+text 486 236 Script, started from the terminal
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 342 10 342 248
+line 629 10 629 248
+```
+A common workflow is to explore in a notebook, then move the good parts into `.py` files.
+### Common mistakes
+- Trusting a notebook that only works because of cells run out of order. Restart and run all.
+- Selecting the wrong kernel in VS Code, so imports fail. Check the kernel name at the top right.
+- Expecting Colab to keep installed packages and files forever.
+- Using `!pip install` and then wondering why the import fails. Use `%pip install` and, if asked, restart the kernel.
+### Where this shows up in real AI work
+Data exploration, quick model experiments, reports for managers and many tutorials are notebooks. Kaggle, a popular site for data science competitions, also uses notebooks. Interviewers sometimes ask you to share a notebook as part of a take-home task, and a clean notebook that runs top to bottom makes a strong impression.
+### Practice
+1. Create `explore.ipynb` in VS Code with one Markdown cell (a title) and two code cells.
+2. Reproduce the hidden state trap with the `price` example. Then use Restart and Run All and see the true value. Solution: 200.
+3. Open Google Colab, run `print("Hello from Colab")`, and check whether `import numpy` works.
+4. Switch the Colab runtime to a GPU and run `!nvidia-smi`. What do you see? Hint: a table describing the GPU, if one was given.
+5. Write two situations where you would choose a script over a notebook.
+Q What is a kernel in a Jupyter notebook? | The running Python process that executes cells and keeps variables in memory | The first cell of the notebook | The file extension of a notebook | A Markdown heading | The kernel runs code and remembers state between cells. | E
+Q Which key combination runs a cell and moves to the next one? | Shift+Enter | Ctrl+S | Alt+F4 | Tab | Shift+Enter is the standard run-and-advance shortcut. | E
+Q Why should you use Restart Kernel and Run All before sharing a notebook? | To make sure results do not depend on cells run out of order | To delete all your code | To upload it to Colab | To install pip | A fresh top-to-bottom run proves the notebook is reliable. | M
+Q Inside a notebook, which is the preferred way to install a package? | %pip install package | pip.install(package) | import pip package | !python package | %pip installs into the same environment as the running kernel. | M
+Q What happens to packages you installed in a Colab session after it resets? | They are lost and must be installed again | They are saved forever | They move to your laptop | They become part of Python itself | Colab machines are temporary. | E
+Q For a training job that runs every night on a server, what is usually better? | A Python script started from the terminal | A notebook run by hand | A Markdown cell | A screenshot of code | Scheduled, repeatable work belongs in scripts. | M
+## First programs: values, variables, input and output
+Your tools are ready. Now let us write real programs. This lesson gives you just enough Python to write small useful scripts: printing, numbers, text, variables, reading input and formatting output. The next module covers Python basics in full depth; here the aim is to get comfortable and to see results quickly.
+### print: showing output
+`print` shows values on the screen. You can give it several values separated by commas; it puts a space between them.
+```
+print("Hello")
+print("Marks:", 87)
+print("A", "B", "C", sep="-")
+print("No new line here", end=" ")
+print("...continued")
+#> Hello
+#> Marks: 87
+#> A-B-C
+#> No new line here ...continued
+```
+`sep` sets what goes between values and `end` sets what goes at the end (a new line by default). These are called keyword arguments; you will meet them many times.
+### Numbers and arithmetic
+Python has whole numbers, called integers (`int`), and decimal numbers, called floats (`float`).
+```
+print(7 + 2)    #> 9
+print(7 - 2)    #> 5
+print(7 * 2)    #> 14
+print(7 / 2)    #> 3.5   normal division always gives a float
+print(7 // 2)   #> 3     floor division drops the decimal part
+print(7 % 2)    #> 1     remainder
+print(2 ** 10)  #> 1024  power
+```
+Python follows the usual order of operations: brackets first, then powers, then multiply and divide, then add and subtract. When in doubt, add brackets; they make the meaning clear to readers too.
+```
+print(2 + 3 * 4)     #> 14
+print((2 + 3) * 4)   #> 20
+```
+A surprise that every programmer meets: floats are stored in binary, so some decimals cannot be stored exactly.
+```
+print(0.1 + 0.2)            #> 0.30000000000000004
+print(round(0.1 + 0.2, 2))  #> 0.3
+```
+This is not a Python bug; it happens in almost every language. In AI work you will compare floats with a small tolerance instead of exact equality, and you will round numbers only when showing them.
+### Variables: names for values
+A variable is a name that refers to a value. You create one with `=`, which means "assign", not "equals".
+```
+rate = 350          # rupees per hour
+hours = 6
+pay = rate * hours
+print(pay)          #> 2100
+hours = hours + 2   # take the old value, add 2, store it back
+print(hours)        #> 8
+```
+Rules for names: they can contain letters, digits and underscores, cannot start with a digit, and are case sensitive (`Marks` and `marks` are different). Python style is to use lowercase words joined by underscores, like `train_accuracy`. Choose names that say what the value means; `learning_rate` is far better than `lr2x`.
+### Text: strings
+Text in Python is called a string (`str`). Put it in single or double quotes.
+```
+city = "Bhopal"
+print(len(city))        #> 6
+print(city.upper())     #> BHOPAL
+print(city + " Lake")   #> Bhopal Lake
+print("ha" * 3)         #> hahaha
+```
+### f-strings: the best way to format output
+An f-string is a string with the letter `f` before the quote. Inside it, anything in curly braces `{}` is replaced by its value.
+```
+name = "Meera"
+score = 0.91234
+print(f"{name} scored {score}")         #> Meera scored 0.91234
+print(f"Accuracy: {score:.2f}")         #> Accuracy: 0.91
+print(f"Accuracy: {score:.1%}")         #> Accuracy: 91.2%
+print(f"{1500000:,}")                   #> 1,500,000
+```
+The part after the colon is a format spec. `.2f` means two digits after the decimal point; `.1%` shows a percentage with one decimal. You will print model accuracy and loss like this hundreds of times in this course.
+### Types and conversions
+Every value has a type. The function `type` tells you which.
+```
+print(type(5))        #> <class 'int'>
+print(type(5.0))      #> <class 'float'>
+print(type("5"))      #> <class 'str'>
+print(type(True))     #> <class 'bool'>
+```
+`"5"` (text) and `5` (number) are different things. Convert between them with `int()`, `float()` and `str()`.
+```
+print(int("42") + 1)     #> 43
+print(float("3.5") * 2)  #> 7.0
+print("Age: " + str(21)) #> Age: 21
+```
+### input: reading from the user
+`input` shows a message, waits for the user to type, and returns what they typed as a string. Always a string, even when the user types digits.
+```
+name = input("Your name: ")
+age = int(input("Your age: "))
+print(f"Hi {name}, next year you will be {age + 1}.")
+#> Your name: Kabir
+#> Your age: 19
+#> Hi Kabir, next year you will be 20.
+```
+If you forget `int(...)`, then `age + 1` fails, because you cannot add a number to text. You will see that exact error in the error lesson.
+### A first useful script: BMI calculator
+Body mass index is weight in kilograms divided by the square of height in metres. Here is a full script that uses everything above, plus a simple `if` choice.
+```
+weight = float(input("Weight in kg: "))
+height_cm = float(input("Height in cm: "))
+height_m = height_cm / 100
+bmi = weight / height_m ** 2
+print(f"Your BMI is {bmi:.1f}")
+if bmi < 18.5:
+    print("Category: underweight")
+elif bmi < 25:
+    print("Category: normal")
+else:
+    print("Category: above normal")
+#> Weight in kg: 65
+#> Height in cm: 170
+#> Your BMI is 22.5
+#> Category: normal
+```
+Notice the indentation under `if`, `elif` and `else`. Python uses indentation (usually four spaces) to group lines into blocks. The lines indented under `if` run only when the condition is true. Indentation is not decoration in Python; it is part of the meaning.
+### Common mistakes
+- Treating `input()` as a number. Convert with `int()` or `float()`.
+- Writing `=` when you mean to compare. Comparison is `==`; assignment is `=`.
+- Forgetting the `f` before an f-string, so `{name}` is printed literally.
+- Mixing tabs and spaces for indentation. Let VS Code insert four spaces.
+- Expecting `0.1 + 0.2 == 0.3` to be True. It is False because of float storage.
+### Where this shows up in real AI work
+Training scripts print progress lines like `epoch 3  loss 0.412  acc 88.7%` using f-strings. Configuration values such as the learning rate and batch size are stored in clearly named variables. Data read from files usually arrives as text and must be converted to numbers, just like `input()`.
+### Practice
+1. Write a script that asks for the price of one item and the quantity, then prints the total with two decimals. Hint: `float(input(...))` and `f"{total:.2f}"`.
+2. Convert 100 degrees Fahrenheit to Celsius with `(f - 32) * 5 / 9`. Solution: about 37.78.
+3. Print `0.8768` as a percentage with one decimal. Solution: `f"{0.8768:.1%}"` gives 87.7%.
+4. What do `17 // 5` and `17 % 5` give? Solution: 3 and 2.
+5. Extend the BMI script to also print the weight range that would give a BMI between 18.5 and 25 for the same height. Hint: weight equals BMI times height squared.
+Q What does print(7 / 2) show in Python 3? | 3.5 | 3 | 3.0 | 4 | The / operator always gives a float result. | E
+Q What type does input() always return? | str | int | float | bool | input returns text, which must be converted for maths. | E
+Q What does f"{0.8768:.1%}" produce? | 87.7% | 0.88% | 87.65% | 0.9 | The % format multiplies by 100 and shows one decimal. | M
+Q Why does 0.1 + 0.2 not print exactly 0.3? | Floats are stored in binary and cannot hold some decimals exactly | Python has a bug in addition | The numbers are strings | Python rounds every result down | Binary floating point causes tiny representation errors. | M
+Q What does Python use to group the lines under an if statement? | Indentation | Curly braces | Semicolons | The word end | Indentation is part of Python's syntax. | E
+Q Which is a valid and well-styled Python variable name? | train_accuracy | 2accuracy | train-accuracy | train accuracy | Names cannot start with a digit or contain hyphens or spaces; snake_case is the style. | E
+## How Python runs your code
+When you type `python hello.py`, what actually happens? Knowing a little about this makes many confusing errors suddenly make sense. In this lesson we follow a program from the file to the result, see the order in which lines run, and learn what modules and imports really are.
+### From source code to running program
+Python is usually called an interpreted language, but the full story has two steps.
+1. **Compile to bytecode.** The interpreter first reads the whole file and checks its grammar (syntax). If the grammar is wrong anywhere, nothing runs at all; you get a `SyntaxError` straight away. If the grammar is fine, Python translates the code into bytecode, a simpler set of instructions for a virtual machine.
+2. **Execute the bytecode.** The Python virtual machine then runs these instructions one by one, from the top of the file downwards.
+```diagram
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 59 hello.py
+text 58 80 source code
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 59 Parse and
+text 188 80 check syntax
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 69 Bytecode
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 38 Python
+text 448 59 virtual
+text 448 80 machine
+text 448 101 runs it
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 69 Output
+line 499 64 527 64 thick arrow
+```
+The standard interpreter, the one you downloaded from python.org, is called CPython because it is written in the C language. When people say "Python" they usually mean CPython.
+You may notice a folder named `__pycache__` appear in your project with `.pyc` files inside. Those are saved bytecode for modules you imported, so that Python can skip the compile step next time. They are safe to delete; Python remakes them. Add `__pycache__/` to `.gitignore`.
+### Top to bottom, one line at a time
+The virtual machine runs statements in order. A name must be created before it is used.
+```
+print("start")
+total = 10
+print(total)
+print("end")
+#> start
+#> 10
+#> end
+```
+Now move `print(total)` above `total = 10` and run it. You get `NameError: name 'total' is not defined`. But notice that `start` is printed first. That shows the two steps: there was no syntax problem, so the program began running, and it failed only when it reached the bad line.
+Compare that with a syntax error:
+```
+print("start")
+print("missing bracket"
+```
+Here even `start` is not printed, because Python refuses to run a file whose grammar is broken.
+### Functions run when called, not when defined
+A function is a named block of code. Defining it with `def` only stores it; the body runs when you call it.
+```
+def greet(name):
+    print(f"Hello, {name}")
+
+print("before")
+greet("Isha")
+greet("Arjun")
+#> before
+#> Hello, Isha
+#> Hello, Arjun
+```
+This is why a bug inside a function may stay hidden until the function is finally called. You will study functions in detail in a later module.
+### Modules and import
+A module is a `.py` file whose code you can reuse. When you write `import math`, Python finds the file for the `math` module, runs it once, and gives you a name `math` through which you reach its contents.
+```
+import math
+import random
+
+print(math.pi)               #> 3.141592653589793
+print(math.sqrt(81))         #> 9.0
+random.seed(42)
+print(random.randint(1, 6))  #> 6
+```
+`random.seed(42)` fixes the starting point of the random number generator, so you get the same "random" numbers every run. In AI this is called making results reproducible, and you will set seeds in almost every experiment. The exact numbers depend on the seed value, so if you change 42 you get different results.
+Where does Python look for modules? It searches a list of folders stored in `sys.path`. The first entry is the folder of the script you are running, which is why a file named `random.py` in your folder hides the real module. Next come the standard library folders, and then the `site-packages` folder of the active environment, where pip installs libraries.
+```
+import sys
+for folder in sys.path:
+    print(folder)
+#> (the script's folder first, then standard library folders, then site-packages)
+```
+You can also make your own module. Create `helpers.py`:
+```
+def double(x):
+    return 2 * x
+```
+and then in `main.py` in the same folder:
+```
+import helpers
+print(helpers.double(21))   #> 42
+```
+### The `if __name__ == "__main__":` line
+You will see this line in many AI scripts. Every module has a built-in variable `__name__`. When a file is run directly, `__name__` is set to `"__main__"`. When the same file is imported by another file, `__name__` is the module's name instead.
+```
+def double(x):
+    return 2 * x
+
+if __name__ == "__main__":
+    print(double(5))   # runs only when this file is run directly
+```
+This lets one file work both as a reusable module and as a runnable script. Training scripts use it so that importing them does not accidentally start a long training run.
+### Common mistakes
+- Using a variable before the line that creates it.
+- Expecting code inside a function to run without calling the function.
+- Shadowing a standard module by naming your file after it.
+- Thinking a long program "half ran" when there is a syntax error. With a syntax error nothing runs.
+### Where this shows up in real AI work
+Large AI projects are split into many modules, such as `data.py`, `model.py` and `train.py`, which import each other. Understanding `sys.path`, imports and the `__main__` guard is necessary to organise such projects and to fix "cannot import" problems that every engineer hits.
+### Practice
+1. Predict the output order, then run it: `print(1)`, then a function `f` that prints 2, then `print(3)`, then `f()`. Solution: 1, 3, 2.
+2. Create `helpers.py` with a function `square(x)` and use it from `main.py`.
+3. Add a `__main__` guard to `helpers.py` that prints `square(7)`. Run `helpers.py` directly, then run `main.py`. When does 49 appear? Solution: only when helpers.py is run directly.
+4. Run `random.seed(7)` followed by three `random.randint(1, 100)` calls twice in a row in the same program (setting the seed before each group). Are both groups the same? Solution: yes, the same seed gives the same sequence.
+Q If a file has a syntax error on its last line, what happens when you run it? | Nothing runs, Python reports the SyntaxError first | All lines before the error run | Only the last line is skipped | Python fixes it automatically | Python checks the grammar of the whole file before running any of it. | M
+Q What is bytecode? | A lower-level set of instructions that the Python virtual machine executes | Machine code for the GPU | A type of comment | The text of your .py file | Source is compiled to bytecode, which the virtual machine runs. | M
+Q When does the body of a function run? | When the function is called | When it is defined with def | When the file is saved | Never, functions are only for documentation | def stores the function; calling it runs the body. | E
+Q What is the value of __name__ when a file is run directly with python file.py? | "__main__" | The file name without .py | None | "script" | Directly run files get __name__ set to "__main__". | M
+Q Why does random.seed(42) matter in AI experiments? | It makes random results repeat exactly, so experiments are reproducible | It makes numbers more random | It speeds up training by 42 times | It is required to import random | A fixed seed gives the same random sequence every run. | M
+Q Where does Python look first when you import a module? | The folder of the script being run | The internet | The Windows registry | The GPU memory | sys.path starts with the script's folder, which is why name clashes happen. | H
+## Reading errors without fear
+Every programmer sees errors every day, from the first-year student to the senior engineer at a big AI lab. The difference is that experienced people read the error message calmly and use it. An error message is not a scolding; it is Python telling you exactly what went wrong and where. In this lesson you learn to read a traceback and to recognise the errors you will meet most often.
+### Anatomy of a traceback
+When a program fails while running, Python prints a traceback, a report of where the failure happened. Save this as `bill.py` and run it.
+```
+price = "250"
+quantity = 3
+total = price * quantity + 10
+print(total)
+```
+Python prints something like this:
+```
+Traceback (most recent call last):
+  File "/home/asha/ai-course/bill.py", line 3, in <module>
+    total = price * quantity + 10
+            ~~~~~~~~~~~~~~~~~^~~~
+TypeError: can only concatenate str (not "int") to str
+```
+Read it from the bottom up.
+1. **The last line** names the error type (`TypeError`) and gives a message. This is the most important line.
+2. **Above it**, Python shows the file, the line number (line 3) and the line of code itself. Recent Python versions also draw markers such as `~~~^~~` under the exact part that failed.
+3. **"in <module>"** means the line is at the top level of the file, not inside a function. If the error happened inside a function, you would see the function's name here, and the traceback would list each call that led there, oldest at the top and most recent at the bottom.
+Now think about the message. `price` is the string `"250"`. `"250" * 3` is allowed for strings; it repeats the text to make `"250250250"`. Then `+ 10` tries to add a number to a string, which Python refuses. The fix is to convert the price to a number: `price = int("250")`, and the result is 760.
+### Syntax errors: grammar problems
+A `SyntaxError` means Python could not understand the grammar of your code. Nothing runs.
+```
+for i in range(3)
+    print(i)
+```
+```
+  File "demo.py", line 1
+    for i in range(3)
+                     ^
+SyntaxError: expected ':'
+```
+The caret `^` points to where Python got confused. Sometimes the real mistake is just before that point, often on the previous line, such as a bracket that was never closed.
+```
+print("hello"
+```
+```
+SyntaxError: '(' was never closed
+```
+`IndentationError` is a kind of syntax error about spaces at the start of lines.
+```
+if True:
+print(1)
+```
+```
+IndentationError: expected an indented block after 'if' statement on line 1
+```
+### The errors you will meet most often
+```diagram
+size 486
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 91 32 Error
+text 278 32 Usual meaning
+text 506 32 Typical fix
+line 10 10 629 10
+text 91 77 SyntaxError
+text 278 77 Code grammar is broken
+text 506 66 Check colons, brackets and quotes
+text 506 87 near the caret
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 91 132 IndentationError
+text 278 121 Wrong spaces at the start of a
+text 278 142 line
+text 506 121 Indent blocks with four spaces
+text 506 142 consistently
+line 10 99 629 99
+text 91 187 NameError
+text 278 176 A name is used that does not
+text 278 197 exist
+text 506 176 Check spelling and that it was
+text 506 197 created earlier
+line 10 154 629 154
+curve cream fill M10,209 L629,209 L629,264 L10,264 Z
+text 91 242 TypeError
+text 278 231 An operation got the wrong
+text 278 252 type of value
+text 506 231 Convert types or check what the
+text 506 252 variable holds
+line 10 209 629 209
+text 91 297 ValueError
+text 278 286 Right type but an unusable
+text 278 307 value
+text 506 286 Check the input, for example
+text 506 307 int("abc")
+line 10 264 629 264
+curve cream fill M10,319 L629,319 L629,353 L10,353 Z
+text 91 341 ZeroDivisionError
+text 278 341 Division by zero
+text 506 341 Check the divisor before dividing
+line 10 319 629 319
+text 91 375 IndexError
+text 278 375 List position does not exist
+text 506 375 Check the list length
+line 10 353 629 353
+curve cream fill M10,387 L629,387 L629,421 L10,421 Z
+text 91 409 KeyError
+text 278 409 Dictionary key does not exist
+text 506 409 Check the key or use .get()
+line 10 387 629 387
+text 91 454 ModuleNotFoundError
+text 278 443 Library not installed in this
+text 278 464 Python
+text 506 454 Activate the venv and pip install it
+line 10 421 629 421
+line 10 476 629 476
+line 10 10 10 476
+line 172 10 172 476
+line 383 10 383 476
+line 629 10 629 476
+```
+Here are short examples with their messages. Run each one yourself to see the full traceback.
+```
+print(nmae)              #> NameError: name 'nmae' is not defined
+int("abc")               #> ValueError: invalid literal for int() with base 10: 'abc'
+10 / 0                   #> ZeroDivisionError: division by zero
+[10, 20][5]              #> IndexError: list index out of range
+{"a": 1}["b"]            #> KeyError: 'b'
+len(5)                   #> TypeError: object of type 'int' has no len()
+import numpyy            #> ModuleNotFoundError: No module named 'numpyy'
+```
+For a misspelt name, recent Python versions often add a helpful hint to the `NameError`, such as `Did you mean: 'name'?`, when a similar name exists. Read these hints; they are usually right.
+### A calm debugging routine
+```diagram
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Read the last
+text 58 69 line
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 Find the line
+text 188 69 number
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 Look at the
+text 318 59 values
+text 318 80 involved
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 Form a
+text 448 69 guess
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 Change one
+text 578 59 thing and
+text 578 80 rerun
+line 499 53.5 527 53.5 thick arrow
+```
+1. **Read the last line slowly.** What type of error? What does the message say?
+2. **Go to the line number** in your file.
+3. **Look at the values.** Add `print(variable, type(variable))` just before the failing line to see what is really there. Most bugs are a value that is not what you expected.
+4. **Make one small change** and run again. Changing five things at once hides which change mattered.
+5. **Search the exact message** if you are stuck. Copy the last line (without your personal file paths) into a search engine or ask an AI assistant. Error messages are shared by millions of users, so someone has almost always seen yours.
+### Catching an error on purpose: a first look at try and except
+Sometimes an error is expected, such as a user typing letters when you asked for a number. You can catch it so the program does not crash.
+```
+text = input("Enter your age: ")
+try:
+    age = int(text)
+    print(f"In 5 years you will be {age + 5}")
+except ValueError:
+    print("Please type digits only, like 21")
+#> Enter your age: twenty
+#> Please type digits only, like 21
+```
+The code in `try` runs normally. If a `ValueError` happens there, Python jumps to the `except` block instead of crashing. Catch only the specific error you expect. Writing a bare `except:` that catches everything hides real bugs. You will study this properly in the module on files and errors.
+### Warnings are not errors
+Sometimes libraries print a warning, often a line containing `Warning`, such as a `FutureWarning` or `DeprecationWarning`. The program keeps running. A warning means "this works today but something should change", for example a feature that will be removed in a future version. Do not ignore warnings forever, but do not panic either.
+### Common mistakes
+- Reading only the first line of a traceback. The key information is at the bottom.
+- Fixing the line Python points to when the real problem is that a variable got a bad value earlier. Trace the value back.
+- Hiding errors with a bare `except:`.
+- Pasting a traceback that contains private file paths, passwords or API keys into public forums. Remove them first.
+### Where this shows up in real AI work
+AI code fails in typical ways: a tensor of the wrong shape, a missing column in a table, a library version mismatch, the GPU running out of memory. Each one comes with a traceback, often long because it passes through library code. The skill is the same as here: start at the bottom, find the first line that belongs to your own code, and check the values there.
+### Practice
+1. Fix `bill.py` so it prints 760. Solution: convert price with `int("250")`.
+2. Write code that causes each of these on purpose: `NameError`, `ZeroDivisionError`, `IndexError`. Read each traceback.
+3. In the snippet `scores = [80, 90]` then `print(scores[2])`, what error appears and why? Solution: IndexError, because positions are 0 and 1 only.
+4. Extend the age program to also catch the case where the age is negative. Hint: use an `if` after converting.
+5. Copy only the last line of a traceback you saw today and explain it in your own words.
+Q In a traceback, where is the error type and message shown? | On the last line | On the first line | In the file name | It is never shown | The bottom line names the error and gives the message. | E
+Q What does a NameError usually mean? | You used a name that does not exist, often a spelling mistake | You divided by zero | The library is not installed | The list is too short | NameError appears when Python cannot find a variable or function name. | E
+Q What does int("abc") raise? | ValueError | TypeError | NameError | KeyError | The type str is allowed, but this value cannot be turned into an integer. | M
+Q You see ModuleNotFoundError: No module named 'pandas'. What is the best first step? | Activate the right venv and install pandas there | Rename your file to pandas.py | Delete Python | Add a comment above the import | The library is missing from the Python that is running. | M
+Q Why is a bare except: that catches everything a bad habit? | It hides real bugs that you should see and fix | It makes Python slower to install | It is a syntax error | It only works in notebooks | Catch specific expected errors so unexpected bugs still show up. | M
+Q A long traceback passes through library code. Where should you look first? | The lowest line that belongs to your own code | The very first line of the traceback | The library's licence file | Only the error type, never the lines | Your own code is usually where the bad value came from. | H
+## How to learn AI well, and the course roadmap
+You now have a working setup and your first programs. Before we dive into Python basics in the next module, let us talk about how to learn effectively and what lies ahead. A clear plan and good habits matter more than talent. Many successful AI engineers in India started with no computer science degree and learned step by step.
+### How this course is built
+The course has 23 modules. Each module assumes only what came before, so do them in order. The path has five stages.
+```diagram
+size 287
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 90 32 Stage
+text 206 32 Modules
+text 435 32 What you will be able to do
+line 10 10 628 10
+text 90 66 Python foundations
+text 206 66 1 to 7
+text 435 66 Write clean, real Python programs and small tools
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 90 100 Maths and data
+text 206 100 8 to 11
+text 435 100 Handle numbers and tables, clean data and draw charts
+line 10 78 628 78
+text 90 134 Classic machine
+text 90 155 learning
+text 206 145 12 to 16
+text 435 145 Train, evaluate and tune ML models with scikit-learn
+line 10 112 628 112
+curve cream fill M10,167 L628,167 L628,222 L10,222 Z
+text 90 189 Deep learning and
+text 90 210 language
+text 206 200 17 to 20
+text 435 189 Build neural networks in PyTorch, work with images, text
+text 435 210 and transformers
+line 10 167 628 167
+text 90 244 Building and shipping
+text 90 265 AI
+text 206 255 21 to 23
+text 435 244 Build generative AI apps, deploy models and complete
+text 435 265 capstone projects
+line 10 222 628 222
+line 10 277 628 277
+line 10 10 10 277
+line 169 10 169 277
+line 242 10 242 277
+line 628 10 628 277
+```
+The modules in order are: 1 getting started; 2 Python basics; 3 control flow and functions; 4 data structures; 5 files, errors, modules and packages; 6 object-oriented Python; 7 advanced Python for AI engineers; 8 maths for AI; 9 NumPy; 10 pandas and data cleaning; 11 visualisation and exploratory analysis; 12 machine learning foundations; 13 regression and classification; 14 trees and ensembles; 15 unsupervised learning; 16 feature engineering, pipelines and tuning; 17 neural networks with PyTorch; 18 computer vision; 19 natural language processing; 20 transformers and LLMs; 21 generative AI applications; 22 MLOps and deployment; 23 capstone projects and career path.
+```diagram
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Python
+text 58 69 foundations
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 Maths and
+text 188 69 data
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 59 Classic ML
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 Deep
+text 448 59 learning and
+text 448 80 language
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Build and
+text 578 69 ship AI
+line 499 53.5 527 53.5 thick arrow
+```
+### Why so much Python before AI?
+Learners often want to jump straight to neural networks or chatbots. That usually backfires. Most of an AI engineer's time goes into Python code that loads, cleans, checks and moves data, and into code that wraps models in apps. If your Python is weak, every AI topic feels hard, because you are fighting two battles at once. Strong Python makes the later modules feel natural.
+### Habits that make learning stick
+- **Type the code yourself.** Do not copy and paste examples. Typing builds memory and you notice details.
+- **Change and break the examples.** Ask "what if?" Change a number, remove a line, and predict the result before running.
+- **Do the practice and MCQs** at the end of each lesson. Retrieval, trying to remember without looking, is one of the best-studied ways to learn.
+- **Little and often.** One focused hour every day beats seven hours on Sunday. Consistency wins.
+- **Keep a notes file** of errors you met and how you fixed them. You will meet the same errors again.
+- **Build small projects** from the very beginning: a marks calculator, an expense tracker, a quiz. Projects teach you things lessons cannot.
+- **Explain it to someone.** If you can teach a friend what a virtual environment is, you understand it.
+### Using AI assistants while you learn
+Chat assistants and code assistants are useful learning partners. Use them to explain an error message, to give another example of a concept, or to quiz you. But do not let them write your practice solutions. If the assistant writes the code, you have practised reading, not writing. A good rule: first try for at least 15 minutes on your own, then ask for a hint, not the full answer. And always run and check what an assistant gives you; it can be confidently wrong.
+### Good places for help and practice
+- The official Python documentation and tutorial at docs.python.org.
+- The documentation of each library (NumPy, pandas, scikit-learn, PyTorch), which have their own tutorials.
+- Question and answer sites such as Stack Overflow, where most common errors are already answered.
+- Kaggle, for datasets, notebooks and beginner competitions.
+- GitHub, for reading real projects.
+### Weekly study plan example
+```diagram
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 86 32 Day
+text 395 32 Activity
+line 10 10 629 10
+text 86 66 Monday to Friday
+text 395 66 One lesson a day, type every example, do the practice
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 86 100 Saturday
+text 395 100 Redo the MCQs you got wrong and build a tiny project
+line 10 78 629 78
+text 86 134 Sunday
+text 395 134 Rest, or read one real-world AI article and note the input and output
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 161 10 161 146
+line 629 10 629 146
+```
+At this pace, a lesson a day, a module takes about one to two weeks. Go slower on hard modules; there is no prize for speed.
+### Common mistakes
+- Tutorial hopping: starting many courses and finishing none.
+- Watching or reading without coding.
+- Skipping maths and data modules because they seem boring. They are where ML intuition comes from.
+- Comparing your day 10 with someone else's year 3.
+### Where this shows up in real AI work
+Technology in AI changes fast. Libraries get new versions and new model types appear every year. The most valuable skill is learning how to learn: reading documentation, testing ideas with small examples, and debugging calmly. The habits in this lesson are the same habits working engineers use to keep up.
+### Practice
+1. Write your own weekly study plan with fixed times, and stick it near your desk.
+2. Create a file `errors-log.md` in your course folder and add the errors you met in this module with their fixes.
+3. Name the five stages of this course in order. Solution: Python foundations, maths and data, classic ML, deep learning and language, building and shipping AI.
+4. Write down one AI project you would like to build by the end of the course. Revisit it after module 12 and module 21.
+Q Why does the course spend several modules on Python before machine learning? | Most AI work is Python code for data and apps, so strong Python makes AI topics easier | Python is harder than machine learning | Machine learning does not use Python | It is required by law | Weak Python makes every later AI topic harder. | E
+Q What is the best way to use an AI assistant while doing practice exercises? | Try on your own first, then ask for a hint and check its answer by running it | Ask it to write every solution | Never use it for anything | Trust its code without running it | Practice builds skill only if you do the writing yourself. | M
+Q Which habit helps learning stick the most? | Typing and changing code examples yourself and testing your memory | Only watching videos at double speed | Copying all code with paste | Studying only once a week for many hours | Active practice and retrieval beat passive reading. | E
+Q Which stage of the course covers scikit-learn models? | Classic machine learning | Python foundations | Building and shipping AI | Maths and data | scikit-learn appears in modules 12 to 16. | E
+Q What is tutorial hopping? | Starting many courses and finishing none | Doing lessons in order | Building projects | Reading documentation | Hopping between tutorials stops real progress. | E
+## Mini project: your first "learning" program, a flat price predictor
+Time to put the whole module together. You will create a proper project folder with a virtual environment, write a script that learns a number from data, measure how good it is, compare it with a human guess, and let a user ask for predictions. It is tiny, but it has the same shape as real machine learning: data, training, prediction and evaluation.
+### The problem
+A friend in a city wants a quick estimate of flat prices from the area in square feet. We have five past sales. Prices are in lakh rupees (1 lakh is 100,000 rupees). The data is made up for practice.
+```diagram
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 165 32 Area (sq ft)
+text 475 32 Price (lakh)
+line 10 10 629 10
+text 165 66 650
+text 475 66 52
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 165 100 800
+text 475 100 63
+line 10 78 629 78
+text 165 134 950
+text 475 134 76
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 165 168 1100
+text 475 168 88
+line 10 146 629 146
+text 165 202 1200
+text 475 202 97
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 320 10 320 214
+line 629 10 629 214
+```
+Our simple model: price equals area times a rate. The program will learn the rate from data. The rate is the model's single parameter, a number that the learning step chooses. Real models have thousands to billions of parameters, but the idea is the same.
+```diagram
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 38 Past sales
+text 58 59 data
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 Learn the
+text 188 59 rate
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 Predict
+text 318 59 prices
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 38 Measure the
+text 448 59 error
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 Use for new
+text 578 59 flats
+line 499 43 527 43 thick arrow
+```
+### Step 1: set up the project
+```
+mkdir flat-predictor
+cd flat-predictor
+python -m venv .venv
+source .venv/bin/activate
+```
+On Windows, use `.venv\Scripts\Activate.ps1` for the last line. This project needs no outside libraries, but we still create a venv, because that is the professional habit. Open the folder in VS Code and select the `.venv` interpreter. Create a file named `predict.py`.
+### Step 2: store the data
+Each sale is a pair of values `(area, price)`. A pair in round brackets is called a tuple, and the square brackets make a list of them. You will study lists and tuples in module 4; for now, read it as "a list of sales".
+```
+flats = [
+    (650, 52),
+    (800, 63),
+    (950, 76),
+    (1100, 88),
+    (1200, 97),
+]
+```
+### Step 3: training, learning the rate
+A sensible rate is the total price divided by the total area. This gives the average price per square foot across all sales.
+```
+def learn_rate(data):
+    total_price = 0
+    total_area = 0
+    for area, price in data:
+        total_price += price
+        total_area += area
+    return total_price / total_area
+```
+The `for` loop goes through each sale and unpacks it into `area` and `price`. `total_price += price` is short for `total_price = total_price + price`. The function returns the learned rate.
+### Step 4: prediction and evaluation
+```
+def predict(area, rate):
+    return area * rate
+
+def mean_error(data, rate):
+    total = 0
+    for area, price in data:
+        total += abs(predict(area, rate) - price)
+    return total / len(data)
+```
+`abs` gives the absolute value, the size of a number without its sign, so an over-estimate and an under-estimate both count as error. Averaging these gives the mean absolute error (MAE), a real metric that you will use in the regression module. Lower is better.
+### Step 5: run it
+Add the main part at the bottom of `predict.py`.
+```
+if __name__ == "__main__":
+    rate = learn_rate(flats)
+    print(f"Learned rate: {rate:.4f} lakh per sq ft")
+    print(f"That is about Rs {rate * 100000:,.0f} per sq ft")
+    for area, price in flats:
+        print(f"{area} sq ft  real {price}  predicted {predict(area, rate):.1f}")
+    print(f"Average error: {mean_error(flats, rate):.2f} lakh")
+    guess_rate = 0.07
+    print(f"Guessed rate error: {mean_error(flats, guess_rate):.2f} lakh")
+    new_area = 1000
+    print(f"Prediction for {new_area} sq ft: {predict(new_area, rate):.1f} lakh")
+```
+Run `python predict.py`. The output is:
+```
+Learned rate: 0.0800 lakh per sq ft
+That is about Rs 8,000 per sq ft
+650 sq ft  real 52  predicted 52.0
+800 sq ft  real 63  predicted 64.0
+950 sq ft  real 76  predicted 76.0
+1100 sq ft  real 88  predicted 88.0
+1200 sq ft  real 97  predicted 96.0
+Average error: 0.40 lakh
+Guessed rate error: 9.40 lakh
+Prediction for 1000 sq ft: 80.0 lakh
+```
+Look at what happened. The rate learned from data has an average error of 0.40 lakh. A human guess of 0.07 lakh per square foot has an average error of 9.40 lakh, far worse. The data taught the program a better rule than the guess. That is the central promise of machine learning.
+### Step 6: let the user ask
+Create a second file `ask.py` that imports the first one. Because of the `__main__` guard, importing `predict` does not print the training report.
+```
+import predict
+
+rate = predict.learn_rate(predict.flats)
+text = input("Area of the flat in sq ft: ")
+try:
+    area = float(text)
+    if area <= 0:
+        print("Area must be more than zero.")
+    else:
+        price = predict.predict(area, rate)
+        print(f"Estimated price: {price:.1f} lakh")
+except ValueError:
+    print("Please type a number, like 900")
+#> Area of the flat in sq ft: 900
+#> Estimated price: 72.0 lakh
+```
+### Honest limits of this model
+- **Too little data.** Five sales cannot represent a whole city.
+- **Only one feature.** Real prices also depend on location, floor, age of the building and more. Later you will use many features at once.
+- **Same data for training and testing.** We measured the error on the very sales we learned from. That makes the model look better than it is. In module 12 you will learn to keep separate test data.
+- **Straight-line assumption.** A 300 sq ft room and a 5000 sq ft villa may not follow the same rate. Predictions far outside the training range (extrapolation) are risky.
+Saying these limits out loud is part of being a responsible AI engineer.
+### Step 7: save your work
+Create a `requirements.txt` (it will be empty or nearly empty here, which is fine) and a `.gitignore` containing `.venv/` and `__pycache__/`. Your folder should look like this:
+```
+flat-predictor/
+    .venv/
+    .gitignore
+    ask.py
+    predict.py
+    requirements.txt
+```
+### Extensions to try
+1. Add two more sales of your own and rerun. How does the rate change?
+2. Try three different guessed rates and print the error for each. Which is closest to the learned one?
+3. Print the sale with the largest error. Hint: track the biggest `abs(...)` value in a loop.
+4. Show the prediction in rupees with commas. Note that Indian digit grouping (72,00,000) differs from the `,` format spec, which groups by thousands (7,200,000); try writing your own Indian grouping later in the course.
+5. Run the project in Google Colab by pasting `predict.py` into a cell. What needs to change? Solution: nothing in the logic; the `__main__` guard still runs because a notebook's `__name__` is `"__main__"`.
+### Practice
+1. Explain in your own words what "training" meant in this project. Solution: computing the rate from past sales.
+2. What does the mean absolute error measure? Solution: the average size of the prediction mistakes.
+3. Why is measuring error on the same data used for learning a problem? Hint: the model has already seen those answers.
+4. Why does `ask.py` not print the training report when it imports `predict`? Solution: the report is inside the `__main__` guard.
+Q In the flat project, what plays the role of the model's parameter? | The rate in lakh per square foot | The file name predict.py | The input prompt text | The .venv folder | The rate is the single number learned from data. | E
+Q What does mean absolute error tell you? | The average size of the prediction mistakes, ignoring sign | The number of rows in the data | The largest price | How long training took | MAE averages the absolute differences between predictions and real values. | M
+Q Why did the learned rate beat the guessed rate? | It was computed from the data, so it fits the past sales better | Guessed numbers are never allowed in Python | The guessed rate used strings | The learned rate had more decimals printed | Learning from data found a better rule than the guess. | E
+Q What is the main weakness of testing the model on the same five sales it learned from? | It makes the model look better than it will be on new flats | It makes Python crash | It deletes the data | It changes the rate to zero | Fair testing needs data the model has not seen. | H
+Q Why does importing predict in ask.py not run the training report? | The report code is inside if __name__ == "__main__" | import never runs any code | ask.py deletes predict.py | The venv blocks printing | The guard runs only when predict.py is run directly. | M

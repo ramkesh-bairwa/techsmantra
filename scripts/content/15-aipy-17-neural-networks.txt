@@ -1,0 +1,1850 @@
+# aipy17 | Neural networks and deep learning with PyTorch
+
+## Neurons and layers
+
+### Why neural networks
+In the last modules you used models like linear regression, logistic regression, decision trees and random forests. They work very well on tables of numbers. But some data is hard for them: photos, sound, long sentences. In a photo, one pixel means almost nothing alone. The meaning comes from patterns of many pixels together. A neural network is a model that learns such patterns in layers. The first layer finds simple patterns, the next layer combines them into bigger ones, and so on.
+
+Deep learning means using neural networks with many layers. "Deep" only refers to the number of layers. Almost every modern AI system you hear about, such as image recognition, speech-to-text, translation and chatbots, is built on deep learning.
+
+### One artificial neuron
+An artificial neuron is a tiny function. It takes some numbers in, and gives one number out. It does three things:
+1. Multiply each input by a weight. A weight is a number that says how important that input is.
+2. Add all the products together and add a bias. The bias is a number that shifts the result up or down.
+3. Pass the sum through an activation function. This is a simple non-linear function, such as ReLU or sigmoid, that decides the final output.
+
+In symbols, with inputs x1, x2 and weights w1, w2:
+- z = w1*x1 + w2*x2 + b
+- a = f(z)
+
+Here z is called the pre-activation and a is the activation (the output of the neuron). The weights and the bias are the parameters of the neuron. Training means finding good values for the parameters.
+
+```
+import numpy as np
+
+x = np.array([2.0, 3.0])  # two inputs
+w = np.array([0.5, -1.0])  # one weight per input
+b = 1.0  # bias
+
+z = np.dot(w, x) + b  # 0.5*2 + (-1)*3 + 1
+print(z)
+#> -1.0
+
+relu = max(0.0, z)
+sigmoid = 1 / (1 + np.exp(-z))
+print(relu, round(sigmoid, 4))
+#> 0.0 0.2689
+```
+
+The same neuron gives 0.0 with ReLU and 0.2689 with sigmoid. The activation function changes the meaning of the output.
+
+```diagram One artificial neuron
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 48 Inputs x1, x2
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 Multiply by
+text 188 59 weights
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 Add the bias
+text 318 59 to get z
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 38 Activation
+text 448 59 f(z)
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 48 Output a
+line 499 43 527 43 thick arrow
+```
+
+### A layer is many neurons side by side
+A layer is a group of neurons that all read the same inputs. Each neuron has its own weights and bias. If a layer has 3 neurons and reads 4 inputs, it has a 3 by 4 weight matrix W and 3 biases. We can compute all 3 neurons at once with one matrix product. This is why you learned matrices in the maths module.
+
+```
+import numpy as np
+
+rng = np.random.default_rng(0)
+x = np.array([1.0, 2.0, 3.0, 4.0])  # 4 inputs
+W = rng.normal(size=(3, 4))  # 3 neurons, 4 weights each
+b = np.zeros(3)
+
+z = W @ x + b  # one number per neuron
+print(z.shape)
+#> (3,)
+```
+
+### A batch of examples
+In practice we feed many examples together. A group of examples is called a batch. If X has shape (n, 4), meaning n examples with 4 features, then X @ W.T + b has shape (n, 3). Each row holds the 3 neuron outputs for one example. PyTorch stores the weight matrix in exactly this (out_features, in_features) shape.
+
+```
+X = rng.normal(size=(5, 4))  # 5 examples
+Z = X @ W.T + b
+print(Z.shape)
+#> (5, 3)
+```
+
+### Layers stacked into a network
+A neural network (also called a multilayer perceptron, or MLP, when all layers are fully connected) has:
+- an input layer: just the input features, no computation;
+- one or more hidden layers: called hidden because we never see their correct values in the data;
+- an output layer: gives the prediction.
+
+A fully connected (dense) layer means every neuron reads every input. Each connection has one weight.
+
+```diagram Counting parameters in a small network 4 > 8 > 3
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 130 32 Layer
+text 320 32 Weights
+text 452 32 Biases
+text 571 32 Total
+line 10 10 628 10
+text 130 66 Input to hidden (4 to 8)
+text 320 66 4 x 8 = 32
+text 452 66 8
+text 571 66 40
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 130 100 Hidden to output (8 to 3)
+text 320 100 8 x 3 = 24
+text 452 100 3
+text 571 100 27
+line 10 78 628 78
+text 130 134 Whole network
+text 320 134 56
+text 452 134 11
+text 571 134 67
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 249 10 249 146
+line 390 10 390 146
+line 513 10 513 146
+line 628 10 628 146
+```
+
+Large language models follow the same idea but have billions of parameters. The maths in each layer is still multiply, add, activate.
+
+### Common mistakes
+- Mixing up the shape of W. Write the shapes on paper: (batch, in) times (in, out) gives (batch, out).
+- Forgetting the bias. Without it, every neuron's z is 0 when all inputs are 0, which limits what it can learn.
+- Thinking an artificial neuron works like a brain cell. The name came from biology, but the maths is just a weighted sum and a function.
+
+### Where it is used
+Every deep learning model, from a spam filter to an image model, is built from layers of this kind. When you read "a layer with 768 units" in a paper, it means 768 neurons in that layer.
+
+### Practice
+1. A neuron has x = [1, -2], w = [3, 1], b = 0.5. Find z and the ReLU output. Solution: z = 3 - 2 + 0.5 = 1.5, ReLU gives 1.5.
+2. How many parameters does a layer from 10 inputs to 5 neurons have? Solution: 10*5 + 5 = 55.
+3. X has shape (32, 10) and W has shape (5, 10). What is the shape of X @ W.T? Solution: (32, 5).
+4. Count the parameters of a 784 > 128 > 10 network. Solution: 784*128 + 128 + 128*10 + 10 = 101,770.
+
+Q What does a single artificial neuron compute before the activation? | A weighted sum of inputs plus a bias | The average of the inputs | The largest input | The product of all inputs | z equals the sum of each input times its weight, plus the bias. | E
+Q What are the parameters of a neuron? | Its weights and bias | Its inputs | Its activation function name | The batch size | Training changes the weights and bias; inputs come from data. | E
+Q A dense layer reads 6 inputs and has 4 neurons. How many parameters does it have? | 28 | 24 | 10 | 4 | 6 x 4 weights plus 4 biases equals 28. | M
+Q Why are hidden layers called hidden? | Their correct values never appear in the data | They are not used in prediction | They are deleted after training | They have no weights | We only see inputs and target outputs; the middle values are learned. | M
+Q A batch X has shape (64, 20) and a layer maps 20 features to 8. What is the output shape? | (64, 8) | (8, 64) | (20, 8) | (64, 20) | Each of the 64 examples gets 8 outputs. | M
+
+## Activation functions
+
+### Why we need non-linearity
+Suppose we stack two layers without any activation. The first gives W1 x and the second gives W2 (W1 x). But W2 W1 is just another matrix. So two linear layers are exactly the same as one linear layer. Even a hundred linear layers collapse into one. The network could only learn straight-line relationships.
+
+An activation function bends the line. With a non-linear activation between layers, the network can learn curves, corners and very complex shapes. This is why activations are essential.
+
+```
+import numpy as np
+
+rng = np.random.default_rng(1)
+W1 = rng.normal(size=(3, 2))
+W2 = rng.normal(size=(1, 3))
+x = np.array([0.5, -1.5])
+
+two_layers = W2 @ (W1 @ x)
+one_layer = (W2 @ W1) @ x
+print(np.allclose(two_layers, one_layer))
+#> True
+```
+
+### Sigmoid
+sigmoid(z) = 1 / (1 + e^(-z)). It squashes any number into the range 0 to 1. sigmoid(0) = 0.5, sigmoid(2) is about 0.881, sigmoid(-2) is about 0.119.
+- Use: the output layer for yes/no (binary) problems, because the output can be read as a probability.
+- Problem: for large positive or negative z the curve is flat, so its slope (gradient) is almost zero. Its largest slope is only 0.25, at z = 0. In deep networks this causes vanishing gradients, which you will meet in the backpropagation lesson.
+
+### Tanh
+tanh(z) squashes numbers into the range -1 to 1. tanh(0) = 0 and tanh(1) is about 0.762. It is centred at zero, which often helps training more than sigmoid. It still has flat ends.
+
+### ReLU
+ReLU means rectified linear unit: relu(z) = max(0, z). Negative numbers become 0, positive numbers pass unchanged.
+- It is very cheap to compute.
+- Its slope is 1 for positive z, so gradients do not shrink as they flow back.
+- It is the default choice for hidden layers in most networks.
+- Problem: a neuron whose z is always negative outputs 0 forever and its gradient is 0, so it never learns again. This is called a dead ReLU.
+
+### Leaky ReLU and GELU
+Leaky ReLU lets a small slope through for negative values, for example 0.01*z when z < 0. This keeps neurons from dying. GELU is a smooth curve that looks like ReLU near zero. It is used in transformer models such as BERT and GPT-style models.
+
+### Softmax for many classes
+When there are several classes, such as digits 0 to 9, the output layer gives one score per class. These raw scores are called logits. Softmax turns logits into probabilities that are all positive and add up to 1:
+softmax(z_i) = e^(z_i) / sum of e^(z_j)
+
+```
+import numpy as np
+
+def softmax(z):
+    z = z - z.max()  # subtract the max for numerical safety
+    e = np.exp(z)
+    return e / e.sum()
+
+logits = np.array([2.0, 1.0, 0.1])
+p = softmax(logits)
+print(p.round(3), p.sum())
+#> [0.659 0.242 0.099] 1.0
+```
+
+Subtracting the largest value does not change the answer but stops e^z from overflowing for big logits like 1000.
+
+```
+import numpy as np
+
+z = np.linspace(-3, 3, 7)
+print(z)
+#> [-3. -2. -1.  0.  1.  2.  3.]
+print(np.maximum(0, z))  # ReLU
+#> [0. 0. 0. 0. 1. 2. 3.]
+print((1 / (1 + np.exp(-z))).round(3))  # sigmoid
+#> [0.047 0.119 0.269 0.5   0.731 0.881 0.953]
+print(np.tanh(z).round(3))
+#> [-0.995 -0.964 -0.762  0.     0.762  0.964  0.995]
+```
+
+```diagram Which activation to use where
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 70 32 Activation
+text 216 32 Output range
+text 466 32 Typical place
+line 10 10 629 10
+text 70 66 ReLU
+text 216 66 0 to infinity
+text 466 66 Hidden layers (default)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 70 100 Leaky ReLU
+text 216 100 Any number
+text 466 100 Hidden layers when ReLUs die
+line 10 78 629 78
+text 70 134 GELU
+text 216 134 About -0.17 to infinity
+text 466 134 Hidden layers of transformers
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 70 168 Tanh
+text 216 168 -1 to 1
+text 466 168 Hidden layers of older and recurrent networks
+line 10 146 629 146
+text 70 202 Sigmoid
+text 216 202 0 to 1
+text 466 202 Output for binary classification
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 70 236 Softmax
+text 216 236 0 to 1, sums to 1
+text 466 236 Output for multi-class classification
+line 10 214 629 214
+text 70 270 None (linear)
+text 216 270 Any number
+text 466 270 Output for regression
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 130 10 130 282
+line 302 10 302 282
+line 629 10 629 282
+```
+
+### Common mistakes
+- Putting ReLU on the output of a regression model that must predict negative values. ReLU can never output a negative number.
+- Applying softmax yourself and then using PyTorch's CrossEntropyLoss, which already applies it inside. You will see this again soon.
+- Using sigmoid in every hidden layer of a deep network. Training becomes very slow.
+
+### Practice
+1. Compute relu(-4), relu(2.5) and sigmoid(0). Solution: 0, 2.5, 0.5.
+2. Compute softmax of [0, 0, 0]. Solution: [1/3, 1/3, 1/3], because equal scores give equal probabilities.
+3. Show with code that softmax([1, 2, 3]) equals softmax([101, 102, 103]). Hint: adding the same number to every logit does not change softmax.
+4. Write a leaky_relu(z, slope=0.01) function in NumPy using np.where. Solution: `np.where(z > 0, z, slope * z)`.
+
+Q Why do neural networks need non-linear activation functions? | Without them, stacked linear layers collapse into one linear layer | They make the code shorter | They reduce the number of parameters | They remove the need for a loss | W2 times W1 is one matrix, so linear layers alone can only learn straight-line rules. | E
+Q What is relu(-3)? | 0 | -3 | 3 | 0.05 | ReLU returns max(0, z), so negative numbers become 0. | E
+Q Which activation is usually used in the output layer for a yes/no problem? | Sigmoid | ReLU | Tanh | No activation, always | Sigmoid gives a value between 0 and 1 that can be read as a probability. | E
+Q What is the maximum slope of the sigmoid function? | 0.25 | 1 | 0.5 | 2 | The slope is s(1 - s), largest at s = 0.5, giving 0.25. | H
+Q Why do we subtract the largest logit before computing softmax? | To avoid overflow without changing the result | To make the probabilities bigger | To make the sum equal 2 | To turn softmax into ReLU | Shifting all logits by one constant cancels out in the ratio but keeps e^z small. | M
+Q What is a dead ReLU? | A neuron whose input is always negative, so it outputs 0 and stops learning | A neuron with a bias of 1 | A neuron in the output layer | A ReLU replaced by sigmoid | Its gradient is 0 for negative inputs, so the weights never change. | M
+
+## Forward pass and loss functions
+
+### The forward pass
+The forward pass is the process of sending inputs through the network, layer by layer, to get a prediction. Nothing is learned in the forward pass; we just compute. For a network with one hidden layer:
+1. z1 = X W1 + b1
+2. a1 = relu(z1)
+3. z2 = a1 W2 + b2
+4. prediction = z2 (for regression) or sigmoid/softmax of z2 (for classification)
+
+Here we use the (in, out) shape for W, as many textbooks do. Both conventions give the same answer if you are consistent.
+
+```
+import numpy as np
+
+X = np.array([[1.0, 2.0]])  # one example, two features
+W1 = np.array([[0.1, -0.2, 0.3],
+               [0.4, 0.5, -0.6]])  # 2 inputs to 3 hidden units
+b1 = np.array([0.0, 0.1, 0.2])
+W2 = np.array([[1.0], [-1.0], [0.5]])  # 3 hidden to 1 output
+b2 = np.array([0.05])
+
+z1 = X @ W1 + b1
+a1 = np.maximum(0, z1)
+z2 = a1 @ W2 + b2
+print(z1.round(2), a1.round(2), z2.round(2))
+#> [[ 0.9  0.9 -0.7]] [[0.9 0.9 0. ]] [[0.05]]
+```
+
+Check the first hidden unit by hand: 1*0.1 + 2*0.4 + 0 = 0.9. The third unit is negative (-0.7), so ReLU makes it 0.
+
+### What a loss function is
+A loss function gives one number that says how wrong the predictions are. Small loss means good predictions. Training means changing the parameters to make the loss smaller. The choice of loss depends on the task.
+
+### Mean squared error for regression
+MSE = average of (prediction - target)^2. Squaring makes all errors positive and punishes big errors more.
+
+```
+import numpy as np
+
+pred = np.array([2.5, 0.0, 2.0])
+target = np.array([3.0, -0.5, 2.0])
+mse = np.mean((pred - target) ** 2)
+print(round(mse, 4))
+#> 0.1667
+```
+
+The errors are 0.5, 0.5 and 0, the squares are 0.25, 0.25 and 0, and the mean is 0.5/3.
+
+### Binary cross-entropy for yes/no
+For a target y (0 or 1) and a predicted probability p:
+BCE = -[y log(p) + (1 - y) log(1 - p)]
+If y = 1 and p = 0.9, the loss is -log(0.9), about 0.105. If y = 1 and p = 0.1, the loss is -log(0.1), about 2.303. Confident wrong answers are punished heavily. This pushes the model to be honest about its confidence.
+
+### Cross-entropy for many classes
+For multi-class problems, the loss is minus the log of the probability given to the correct class. With the softmax output [0.659, 0.242, 0.099] and correct class 0, the loss is -log(0.659), about 0.417. If the correct class were 2, the loss would be -log(0.099), about 2.31.
+
+```
+import numpy as np
+
+p = np.array([0.659, 0.242, 0.099])
+print(round(-np.log(p[0]), 3), round(-np.log(p[2]), 3))
+#> 0.417 2.313
+```
+
+```diagram Matching the task, output layer and loss
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 95 32 Task
+text 251 32 Output layer
+text 396 32 Loss
+text 549 32 PyTorch name
+line 10 10 628 10
+text 95 66 Regression
+text 251 66 1 unit, no activation
+text 396 66 Mean squared error
+text 549 66 nn.MSELoss
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 95 100 Binary classification
+text 251 100 1 unit, sigmoid
+text 396 100 Binary cross-entropy
+text 549 100 nn.BCEWithLogitsLoss
+line 10 78 628 78
+text 95 134 Multi-class classification
+text 251 134 k units, softmax
+text 396 134 Cross-entropy
+text 549 134 nn.CrossEntropyLoss
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 180 10 180 146
+line 322 10 322 146
+line 470 10 470 146
+line 628 10 628 146
+```
+
+In PyTorch, nn.BCEWithLogitsLoss and nn.CrossEntropyLoss take the raw logits and apply sigmoid or softmax inside. This is more numerically stable than doing it yourself.
+
+### Common mistakes
+- Using MSE for classification. It works badly because the gradients become small when the model is confidently wrong.
+- Taking log(0). Add a tiny number such as 1e-12, or use the built-in losses that handle this.
+- Comparing loss values between different loss functions. A loss of 0.3 in MSE and 0.3 in cross-entropy mean different things.
+
+### Practice
+1. Compute MSE for pred [1, 2] and target [2, 4]. Solution: errors 1 and 2, squares 1 and 4, mean 2.5.
+2. What is the BCE when y = 0 and p = 0.2? Solution: -log(0.8), about 0.223.
+3. In the forward pass example, change b2 to 1.0. What is the new output? Solution: 0.9 - 0.9 + 0 + 1.0 = 1.0.
+4. A model gives probability 1.0 to the correct class. What is its cross-entropy? Solution: -log(1) = 0.
+
+Q What happens in the forward pass? | Inputs flow through the layers to give a prediction | Weights are updated | The loss is minimised | Data is shuffled | The forward pass only computes outputs; learning happens later. | E
+Q Which loss is normally used for predicting house prices? | Mean squared error | Cross-entropy | Binary cross-entropy | Accuracy | House price is a continuous number, so it is a regression loss. | E
+Q If y = 1 and the model predicts p = 0.1, the BCE loss is about what? | 2.303 | 0.105 | 0.9 | 0 | The loss is -log(0.1), which is about 2.303. | M
+Q What does nn.CrossEntropyLoss expect as input? | Raw logits | Probabilities after softmax | Rounded class labels as predictions | One-hot vectors only | It applies log-softmax inside, so you pass raw scores. | M
+Q Why does cross-entropy punish confident wrong answers heavily? | Because -log(p) grows very large as p goes towards 0 | Because it squares the error | Because it ignores wrong answers | Because it uses accuracy | A tiny probability for the correct class gives a very large negative log. | H
+
+## Backpropagation worked by hand
+
+### The goal
+We have a loss L that depends on every weight. To lower the loss, we need to know, for each weight, which direction to move it and how much. That information is the gradient: the partial derivative of L with respect to the weight, written dL/dw. If dL/dw is positive, increasing w increases the loss, so we should decrease w. Gradient descent does exactly this:
+
+w_new = w - learning_rate * dL/dw
+
+Backpropagation (backprop) is the method that computes all these gradients efficiently. It goes backwards from the loss to the inputs, using the chain rule from calculus.
+
+### The chain rule in one line
+If L depends on a, and a depends on z, and z depends on w, then
+dL/dw = dL/da * da/dz * dz/dw
+Each piece is a small local derivative. Backprop multiplies the pieces as it walks back through the network.
+
+```diagram Forward goes right, gradients come back left
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 59 w and x
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 59 z = w*x + b
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 a =
+text 318 69 sigmoid(z)
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 59 L = (a - y)^2
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 Gradients
+text 578 59 flow back to
+text 578 80 w and b
+line 499 53.5 527 53.5 thick arrow
+```
+
+### Example 1: one neuron, every step
+Take one input x = 1.0, target y = 1, weight w = 0.5, bias b = 0. Activation is sigmoid, loss is squared error.
+
+Forward pass:
+- z = w*x + b = 0.5*1.0 + 0 = 0.5
+- a = sigmoid(0.5) = 0.6225 (rounded)
+- L = (a - y)^2 = (0.6225 - 1)^2 = 0.1425
+
+Backward pass, one local derivative at a time:
+- dL/da = 2(a - y) = 2(0.6225 - 1) = -0.7551
+- da/dz = a(1 - a) = 0.6225 * 0.3775 = 0.2350 (this is the sigmoid slope)
+- dL/dz = dL/da * da/dz = -0.7551 * 0.2350 = -0.1774
+- dz/dw = x = 1.0, so dL/dw = -0.1774 * 1.0 = -0.1774
+- dz/db = 1, so dL/db = -0.1774
+
+Both gradients are negative. That means increasing w and b will lower the loss. Update with learning rate 0.5:
+- w = 0.5 - 0.5 * (-0.1774) = 0.5887
+- b = 0 - 0.5 * (-0.1774) = 0.0887
+
+New forward pass: z = 0.5887 + 0.0887 = 0.6774, a = sigmoid(0.6774) = 0.6632, L = (0.6632 - 1)^2 = 0.1135. The loss fell from 0.1425 to 0.1135 after one step. That is learning.
+
+```
+import math
+
+x, y, w, b, lr = 1.0, 1.0, 0.5, 0.0, 0.5
+sig = lambda z: 1 / (1 + math.exp(-z))
+
+for step in range(3):
+    z = w * x + b
+    a = sig(z)
+    L = (a - y) ** 2
+    dL_da = 2 * (a - y)
+    da_dz = a * (1 - a)
+    dL_dz = dL_da * da_dz
+    w -= lr * dL_dz * x
+    b -= lr * dL_dz
+    print(step, round(L, 4))
+#> 0 0.1425
+#> 1 0.1135
+#> 2 0.0925
+```
+
+### Example 2: two layers with ReLU
+Now x = 2, a hidden unit h = relu(w1*x), output p = w2*h, loss L = (p - y)^2. Let w1 = 0.5, w2 = 3, y = 2.
+
+Forward:
+- z1 = w1*x = 1.0, h = relu(1.0) = 1.0
+- p = w2*h = 3.0
+- L = (3 - 2)^2 = 1.0
+
+Backward:
+- dL/dp = 2(p - y) = 2
+- dL/dw2 = dL/dp * h = 2 * 1 = 2
+- dL/dh = dL/dp * w2 = 2 * 3 = 6
+- dh/dz1 = 1 (because z1 > 0; it would be 0 if z1 were negative)
+- dL/dw1 = dL/dh * dh/dz1 * x = 6 * 1 * 2 = 12
+
+Notice how the gradient of w1 reuses dL/dh, which was already computed for the layer above. This reuse is why backprop is fast: each layer's gradient is built from the next layer's gradient. A network with millions of weights needs only about the same work as one extra forward pass.
+
+```diagram Local derivatives you will use again and again
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 133 32 Operation
+text 314 32 Output
+text 500 32 Local derivative
+line 10 10 628 10
+text 133 66 z = w*x + b
+text 314 66 z
+text 500 66 dz/dw = x, dz/dx = w, dz/db = 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 133 100 a = sigmoid(z)
+text 314 100 a
+text 500 100 a(1 - a)
+line 10 78 628 78
+text 133 134 a = tanh(z)
+text 314 134 a
+text 500 134 1 - a^2
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 133 168 a = relu(z)
+text 314 168 a
+text 500 168 1 if z > 0, else 0
+line 10 146 628 146
+text 133 202 L = (p - y)^2
+text 314 202 L
+text 500 202 2(p - y)
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 133 236 Sigmoid then BCE
+text 314 236 L
+text 500 236 dL/dz = a - y
+line 10 214 628 214
+text 133 270 Softmax then cross-entropy
+text 314 270 L
+text 500 270 dL/dz = p - one_hot(y)
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 255 10 255 282
+line 372 10 372 282
+line 628 10 628 282
+```
+
+The last two rows are worth remembering. When sigmoid is paired with BCE, or softmax with cross-entropy, the gradient at the logits is simply prediction minus target. This neat result is one reason these pairs are standard.
+
+### Vanishing and exploding gradients
+In a deep network the chain rule multiplies many local derivatives. If each is small, say the sigmoid's maximum of 0.25, then after 10 layers the product is about 0.25^10, which is less than 0.000001. The early layers barely learn. This is the vanishing gradient problem. If the factors are large, the product blows up instead: exploding gradients. Fixes include ReLU-type activations, careful weight initialisation, batch normalisation, residual connections and gradient clipping.
+
+```
+print(0.25 ** 10)
+#> 9.5367431640625e-07
+```
+
+### Common mistakes
+- Forgetting that ReLU's derivative is 0 for negative inputs. Gradients stop there.
+- Updating weights in the wrong direction. You subtract the gradient, because the gradient points uphill.
+- Thinking backprop is a learning algorithm by itself. Backprop only computes gradients; the optimiser (like gradient descent) uses them to update weights.
+
+### Practice
+1. In Example 1, use x = 2 instead of 1. What is the first dL/dw? Hint: z = 1.0, a = 0.7311, dL/da = -0.5379, da/dz = 0.1966, dL/dz = -0.1058, dL/dw = -0.2115.
+2. In Example 2, set w1 = -0.5. What are dL/dw1 and dL/dw2? Solution: h = 0, p = 0, L = 4, dL/dp = -4, dL/dw2 = 0, and dL/dw1 = 0 because ReLU blocks the gradient.
+3. Explain in one sentence why we subtract the gradient. Solution: the gradient points in the direction where the loss rises fastest, so moving the opposite way lowers it.
+4. Compute 0.9^50 and 1.1^50. What do they show? Solution: about 0.005 and 117; small factors vanish and large factors explode.
+
+Q What does backpropagation compute? | The gradient of the loss with respect to every parameter | The prediction of the network | The best learning rate | The training data | Backprop uses the chain rule to get dL/dw for each weight. | E
+Q If dL/dw is positive, how should w change to reduce the loss? | Decrease w | Increase w | Keep w the same | Set w to zero | A positive gradient means the loss rises when w rises, so we move w down. | E
+Q What is the derivative of relu(z) when z = -2? | 0 | 1 | -2 | 0.25 | ReLU is flat for negative inputs, so its slope is 0. | M
+Q For sigmoid output with binary cross-entropy, what is dL/dz? | a - y | a(1 - a) | 2(a - y) | y / a | The two derivatives combine and simplify to prediction minus target. | H
+Q Why is backpropagation efficient? | Each layer reuses the gradient already computed for the layer above | It skips the chain rule | It only updates the last layer | It uses random guesses | Gradients are passed backwards and reused, so all are found in one backward sweep. | M
+Q What is the vanishing gradient problem? | Gradients shrink as they pass back through many layers, so early layers learn very slowly | The loss becomes zero | The weights disappear from memory | The learning rate becomes negative | Multiplying many small local derivatives gives a tiny product. | M
+
+## A neural network from scratch in NumPy
+
+### The plan
+Before using PyTorch, we will build a full network with only NumPy. This shows that there is no magic: a deep learning library just does these same steps faster and automatically. Our task is XOR. The output is 1 when exactly one of two inputs is 1. A single straight line cannot separate XOR, so a model without a hidden layer fails, but a small network with one hidden layer solves it.
+
+```diagram The XOR problem
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 109 32 x1
+text 306 32 x2
+text 517 32 target
+line 10 10 628 10
+text 109 66 0
+text 306 66 0
+text 517 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 109 100 0
+text 306 100 1
+text 517 100 1
+line 10 78 628 78
+text 109 134 1
+text 306 134 0
+text 517 134 1
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 109 168 1
+text 306 168 1
+text 517 168 0
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 207 10 207 180
+line 405 10 405 180
+line 628 10 628 180
+```
+
+The network is 2 inputs, 4 hidden units with tanh, and 1 output with sigmoid. The loss is binary cross-entropy averaged over the 4 examples.
+
+### Step by step code
+```
+import numpy as np
+
+rng = np.random.default_rng(42)
+X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=float)
+y = np.array([[0], [1], [1], [0]], dtype=float)
+
+W1 = rng.normal(0, 1, size=(2, 4))  # 2 inputs to 4 hidden units
+b1 = np.zeros((1, 4))
+W2 = rng.normal(0, 1, size=(4, 1))  # 4 hidden units to 1 output
+b2 = np.zeros((1, 1))
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+lr = 1.0
+n = X.shape[0]
+for epoch in range(3001):
+    #- forward pass
+    z1 = X @ W1 + b1
+    a1 = np.tanh(z1)
+    z2 = a1 @ W2 + b2
+    a2 = sigmoid(z2)
+    eps = 1e-12
+    loss = -np.mean(y * np.log(a2 + eps) + (1 - y) * np.log(1 - a2 + eps))
+
+    #- backward pass
+    dz2 = (a2 - y) / n  # sigmoid + BCE gives a2 - y
+    dW2 = a1.T @ dz2
+    db2 = dz2.sum(axis=0, keepdims=True)
+    da1 = dz2 @ W2.T
+    dz1 = da1 * (1 - a1 ** 2)  # tanh slope
+    dW1 = X.T @ dz1
+    db1 = dz1.sum(axis=0, keepdims=True)
+
+    #- gradient descent update
+    W1 -= lr * dW1
+    b1 -= lr * db1
+    W2 -= lr * dW2
+    b2 -= lr * db2
+
+    if epoch % 1000 == 0:
+        print(epoch, round(loss, 4))
+
+print(a2.round(3).ravel())
+print((a2 > 0.5).astype(int).ravel())
+#> 0 0.8299
+#> 1000 0.0024
+#> 2000 0.0011
+#> 3000 0.0007
+#> [0.    0.999 0.999 0.001]
+#> [0 1 1 0]
+```
+
+The loss starts near 0.83 (random guessing) and falls close to zero. The final predictions are [0, 1, 1, 0], which is XOR. Exact numbers depend on the seed and the NumPy version, but the pattern should be the same.
+
+### Reading the backward pass
+- dz2 = (a2 - y) / n: the gradient at the output logits. We divide by n because the loss is a mean.
+- dW2 = a1.T @ dz2: each weight's gradient is its input times the gradient that arrives at its output, summed over the batch. The matrix product does that sum.
+- da1 = dz2 @ W2.T: the gradient is sent back through the weights to the hidden layer.
+- dz1 = da1 * (1 - a1 ** 2): multiply by the local tanh slope.
+- dW1 = X.T @ dz1: same rule as dW2, one layer lower.
+
+A useful habit: every gradient has exactly the same shape as the thing it is the gradient of. dW1 has the shape of W1, db2 the shape of b2. If the shapes do not match, there is a bug.
+
+### Checking gradients numerically
+How do we know our hand-written gradients are right? Use a gradient check. Nudge one weight by a tiny amount h and see how much the loss changes:
+numerical gradient = (L(w + h) - L(w - h)) / (2h)
+If this matches the backprop value to several decimal places, the code is correct.
+
+```
+import numpy as np
+
+def loss_fn(W1, b1, W2, b2):
+    a1 = np.tanh(X @ W1 + b1)
+    a2 = 1 / (1 + np.exp(-(a1 @ W2 + b2)))
+    return -np.mean(y * np.log(a2) + (1 - y) * np.log(1 - a2))
+
+h = 1e-5
+W1_plus = W1.copy()
+W1_plus[0, 0] += h
+W1_minus = W1.copy()
+W1_minus[0, 0] -= h
+numerical = (loss_fn(W1_plus, b1, W2, b2) - loss_fn(W1_minus, b1, W2, b2)) / (2 * h)
+print(numerical)  # compare with dW1[0, 0] from the same weights
+```
+
+Run this check with the same weights that produced dW1 (for example, before an update). The two numbers should agree closely. Libraries like PyTorch have been checked this way, which is why we can trust their automatic gradients.
+
+### Why we move to PyTorch
+Writing backward passes by hand is slow and easy to get wrong. For a network with 50 layers of different kinds it is impossible to do by hand in practice. PyTorch records the forward pass and computes every gradient automatically. It also runs on GPUs, which can be many times faster for large matrix work.
+
+### Common mistakes
+- Forgetting to divide by n when the loss is a mean. The gradients become n times too large.
+- Using the wrong slope, such as the sigmoid slope for a tanh layer.
+- Initialising all weights to zero. Every hidden unit then gets the same gradient and they stay identical forever. Random initialisation breaks this symmetry.
+
+### Practice
+1. Change the hidden layer to 2 units. Does it still learn XOR? Hint: often yes, but some seeds get stuck; try a few seeds.
+2. Replace tanh with ReLU in the hidden layer. What must change in the backward pass? Solution: `dz1 = da1 * (z1 > 0)`.
+3. Set all weights to zero at the start. What happens? Solution: all hidden units stay the same, and the model cannot learn XOR.
+4. Try lr = 0.01 and lr = 10. Describe what happens. Hint: very slow learning, and possibly jumping around.
+5. Add a print of the shapes of every gradient. Confirm each matches its parameter.
+
+Q Why can a model with no hidden layer not learn XOR? | XOR cannot be separated by a single straight line | XOR has too many examples | XOR needs a regression loss | XOR has no labels | A hidden layer with a non-linear activation is needed to bend the decision boundary. | E
+Q In the NumPy network, what shape does dW1 have? | The same shape as W1 | The shape of X | The shape of y | Always (1, 1) | Every gradient matches the shape of the parameter it belongs to. | E
+Q What happens if all weights start at zero? | All hidden units stay identical and the network cannot learn useful features | Training becomes faster | The loss becomes negative | Nothing changes | Identical units receive identical gradients, so the symmetry is never broken. | M
+Q What does a numerical gradient check compare? | A finite-difference estimate with the backprop gradient | Training loss with test loss | Two learning rates | Two random seeds | Nudging a weight and measuring the loss change should match the computed gradient. | M
+Q For a ReLU hidden layer, what is dz1? | da1 times 1 where z1 > 0 and 0 elsewhere | da1 times (1 - a1 squared) | da1 times a1 times (1 - a1) | da1 unchanged | ReLU's slope is 1 for positive inputs and 0 for negative ones. | H
+
+## PyTorch tensors and autograd
+
+### What PyTorch is
+PyTorch is an open-source deep learning library for Python. It gives you three things:
+1. Tensors: arrays like NumPy arrays that can also live on a GPU.
+2. Autograd: automatic computation of gradients.
+3. Ready-made building blocks: layers, losses, optimisers and data tools.
+
+Install it with the command from the official PyTorch website, which picks the right build for your system and GPU. For a CPU-only laptop, `pip install torch` is usually enough. Check it works:
+
+```
+import torch
+print(torch.__version__)  # prints the installed version, for example 2.x
+```
+
+### Tensors
+A tensor is a multi-dimensional array of numbers. A 0-D tensor is a single number (a scalar), 1-D is a vector, 2-D is a matrix, and higher dimensions hold things like batches of images (batch, channels, height, width).
+
+```
+import torch
+
+a = torch.tensor([1, 2, 3])
+b = torch.tensor([1.0, 2.0, 3.0])
+print(a, a.dtype)
+#> tensor([1, 2, 3]) torch.int64
+print(b, b.dtype)
+#> tensor([1., 2., 3.]) torch.float32
+
+z = torch.zeros(2, 3)
+r = torch.randn(2, 3)  # random numbers from a normal distribution
+print(z.shape, r.shape)
+#> torch.Size([2, 3]) torch.Size([2, 3])
+```
+
+Neural networks almost always use float32. Integer tensors are used for class labels and indices.
+
+### Operations look like NumPy
+```
+import torch
+
+x = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
+print(x + 10)
+#> tensor([[11., 12.],
+#>         [13., 14.]])
+print(x @ x)  # matrix product
+#> tensor([[ 7., 10.],
+#>         [15., 22.]])
+print(x.sum(), x.mean(dim=0))
+#> tensor(10.) tensor([2., 3.])
+print(x.reshape(4))
+#> tensor([1., 2., 3., 4.])
+print(x[:, 1])  # second column
+#> tensor([2., 4.])
+```
+
+The `dim` argument works like NumPy's `axis`. Broadcasting follows the same rules as NumPy.
+
+### Moving between NumPy and PyTorch
+```
+import numpy as np
+import torch
+
+arr = np.array([1.0, 2.0, 3.0])
+t = torch.from_numpy(arr)  # shares memory with arr
+back = t.numpy()
+print(t.dtype)
+#> torch.float64
+t32 = t.float()  # convert to float32 for model use
+```
+
+Note that a NumPy float array becomes float64. Convert it with `.float()` before feeding it to a model, or you will get a dtype mismatch error.
+
+```diagram Tensor shapes in common AI data
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 92 32 Data
+text 280 32 Typical tensor shape
+text 507 32 Meaning
+line 10 10 629 10
+text 92 66 Table of features
+text 280 66 (batch, features)
+text 507 66 One row per example
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 92 100 Grayscale images
+text 280 100 (batch, 1, height, width)
+text 507 100 One channel
+line 10 78 629 78
+text 92 134 Colour images
+text 280 134 (batch, 3, height, width)
+text 507 134 Red, green, blue channels
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 92 168 Text token ids
+text 280 168 (batch, sequence_length)
+text 507 168 One integer per token
+line 10 146 629 146
+text 92 202 Class labels
+text 280 202 (batch,)
+text 507 202 One integer class per example
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 174 10 174 214
+line 385 10 385 214
+line 629 10 629 214
+```
+
+### Autograd: gradients for free
+If you create a tensor with `requires_grad=True`, PyTorch records every operation done with it. This record is called the computational graph. When you call `.backward()` on a scalar result, PyTorch walks the graph backwards and fills `.grad` for each tensor that needs it. This is the same backpropagation you did by hand.
+
+```
+import torch
+
+x = torch.tensor(2.0, requires_grad=True)
+y = x ** 2 + 3 * x  # dy/dx = 2x + 3
+y.backward()
+print(x.grad)
+#> tensor(7.)
+```
+
+At x = 2, 2*2 + 3 = 7. PyTorch got it right without us writing a derivative.
+
+### Checking our hand-worked neuron
+```
+import torch
+
+x = torch.tensor(1.0)
+y = torch.tensor(1.0)
+w = torch.tensor(0.5, requires_grad=True)
+b = torch.tensor(0.0, requires_grad=True)
+
+a = torch.sigmoid(w * x + b)
+L = (a - y) ** 2
+L.backward()
+print(round(L.item(), 4), round(w.grad.item(), 4), round(b.grad.item(), 4))
+#> 0.1425 -0.1774 -0.1774
+```
+
+These are exactly the numbers from the backpropagation lesson. `.item()` turns a one-number tensor into a plain Python float.
+
+### Three autograd rules you must know
+1. Gradients add up. Each call to `.backward()` adds to `.grad` instead of replacing it. So before each new backward pass in training, we reset the gradients to zero (with `optimizer.zero_grad()`).
+2. Use `torch.no_grad()` when you do not need gradients, such as during evaluation or when updating weights by hand. It saves memory and time.
+3. Use `.detach()` to get a copy of a tensor cut off from the graph, for example before converting it to NumPy for plotting.
+
+```
+import torch
+
+w = torch.tensor(1.0, requires_grad=True)
+for _ in range(2):
+    loss = 3 * w
+    loss.backward()
+print(w.grad)  # 3 + 3, because gradients accumulated
+#> tensor(6.)
+
+w.grad.zero_()
+with torch.no_grad():
+    w -= 0.1 * 3  # manual update, not recorded in the graph
+print(w)
+#> tensor(0.7000, requires_grad=True)
+```
+
+### Gradient descent with autograd only
+Here we fit y = 2x + 1 with plain tensors, no layers yet:
+```
+import torch
+
+torch.manual_seed(0)
+X = torch.linspace(0, 1, 20)
+Y = 2 * X + 1
+w = torch.zeros(1, requires_grad=True)
+b = torch.zeros(1, requires_grad=True)
+
+for step in range(500):
+    pred = w * X + b
+    loss = ((pred - Y) ** 2).mean()
+    loss.backward()
+    with torch.no_grad():
+        w -= 0.5 * w.grad
+        b -= 0.5 * b.grad
+        w.grad.zero_()
+        b.grad.zero_()
+
+print(round(w.item(), 2), round(b.item(), 2))
+#> 2.0 1.0
+```
+
+### Common mistakes
+- Calling `.numpy()` on a tensor that requires grad. Use `t.detach().numpy()`.
+- Forgetting to zero gradients, so they keep growing every step.
+- Updating weights without `torch.no_grad()`. PyTorch raises an error for in-place changes to leaf tensors that require grad.
+- Calling `.backward()` on a tensor with many elements. It needs a scalar, so take `.mean()` or `.sum()` first.
+
+### Practice
+1. Create a 3 by 4 tensor of ones and find its sum. Solution: `torch.ones(3, 4).sum()` gives tensor(12.).
+2. Use autograd to find the derivative of y = x^3 at x = 2. Solution: 3x^2 = 12.
+3. What is the dtype of `torch.tensor([1, 2]) / 2`? Solution: float32, because true division gives floats.
+4. Change the learning rate in the last example to 0.01. How many steps does it now need? Hint: many more; try printing the loss.
+
+Q What does requires_grad=True tell PyTorch? | To record operations on the tensor so gradients can be computed | To move the tensor to the GPU | To make the tensor an integer | To freeze the tensor | Autograd tracks the tensor's operations for the backward pass. | E
+Q What does loss.backward() do? | Computes gradients and stores them in each parameter's .grad | Updates the weights | Resets the gradients | Prints the loss | backward() runs backpropagation; the optimiser does the update. | E
+Q Why do we call zero_grad() before each backward pass in training? | Because PyTorch adds new gradients to the old ones | Because backward() needs it to run | To reset the weights | To change the learning rate | Gradients accumulate by default, so they must be cleared each step. | M
+Q What is the dtype of torch.from_numpy(np.array([1.0, 2.0]))? | torch.float64 | torch.float32 | torch.int64 | torch.float16 | NumPy floats are float64 by default, and from_numpy keeps the dtype. | M
+Q How do you turn a tensor that requires grad into a NumPy array? | t.detach().numpy() | t.numpy() always | np.array(t.grad) | t.item() for any shape | You must cut it from the graph with detach() before converting. | H
+
+## Building models with nn.Module, the training loop and DataLoader
+
+### nn.Linear: a layer object
+`torch.nn` holds ready-made layers. `nn.Linear(in_features, out_features)` is a dense layer. It creates its weight (shape out by in) and bias for you, with a sensible random start, and marks them as parameters that need gradients.
+
+```
+import torch
+from torch import nn
+
+torch.manual_seed(0)
+layer = nn.Linear(4, 3)
+print(layer.weight.shape, layer.bias.shape)
+#> torch.Size([3, 4]) torch.Size([3])
+x = torch.randn(5, 4)
+print(layer(x).shape)
+#> torch.Size([5, 3])
+```
+
+### nn.Sequential for simple stacks
+```
+from torch import nn
+
+model = nn.Sequential(
+    nn.Linear(4, 8),
+    nn.ReLU(),
+    nn.Linear(8, 3),
+)
+n_params = sum(p.numel() for p in model.parameters())
+print(n_params)
+#> 67
+```
+
+This is the 4 > 8 > 3 network from the first lesson, and it has the same 67 parameters.
+
+### Writing your own nn.Module
+For anything beyond a simple stack, you write a class that inherits from `nn.Module`. You create layers in `__init__` and describe the forward pass in `forward`. You never call `forward` directly; you call the model like a function, `model(x)`, which runs `forward` plus some PyTorch bookkeeping.
+
+```
+import torch
+from torch import nn
+
+class TinyNet(nn.Module):
+    def __init__(self, n_in, n_hidden, n_out):
+        super().__init__()
+        self.fc1 = nn.Linear(n_in, n_hidden)
+        self.fc2 = nn.Linear(n_hidden, n_out)
+        self.act = nn.ReLU()
+
+    def forward(self, x):
+        x = self.act(self.fc1(x))
+        return self.fc2(x)  # raw logits
+
+model = TinyNet(4, 16, 3)
+print(model)
+#> TinyNet(
+#>   (fc1): Linear(in_features=4, out_features=16, bias=True)
+#>   (fc2): Linear(in_features=16, out_features=3, bias=True)
+#>   (act): ReLU()
+#> )
+```
+
+Any layer you assign as an attribute (like `self.fc1`) is registered automatically, so `model.parameters()` finds its weights.
+
+### Dataset and DataLoader
+Real datasets are too big to push through the model in one go. We split them into mini-batches, often of 32 to 256 examples. One full pass over all training data is called an epoch.
+
+- A Dataset knows how many examples there are (`__len__`) and how to return example number i (`__getitem__`).
+- A DataLoader wraps a Dataset and gives you batches. With `shuffle=True` it mixes the order every epoch, which helps training.
+
+For data already in tensors, `TensorDataset` is the easy choice.
+
+```
+import torch
+from torch.utils.data import TensorDataset, DataLoader
+
+X = torch.randn(100, 4)
+y = torch.randint(0, 3, (100,))
+ds = TensorDataset(X, y)
+loader = DataLoader(ds, batch_size=32, shuffle=True)
+
+for xb, yb in loader:
+    print(xb.shape, yb.shape)
+#> torch.Size([32, 4]) torch.Size([32])
+#> torch.Size([32, 4]) torch.Size([32])
+#> torch.Size([32, 4]) torch.Size([32])
+#> torch.Size([4, 4]) torch.Size([4])
+```
+
+100 examples in batches of 32 give three full batches and one last batch of 4. Pass `drop_last=True` if you want to skip the small batch.
+
+A custom Dataset looks like this. It is useful when examples come from files, such as images on disk:
+```
+from torch.utils.data import Dataset
+
+class SquaresDataset(Dataset):
+    def __init__(self, n):
+        self.x = torch.arange(n, dtype=torch.float32).unsqueeze(1)
+
+    def __len__(self):
+        return len(self.x)
+
+    def __getitem__(self, i):
+        return self.x[i], self.x[i] ** 2
+
+ds = SquaresDataset(10)
+print(len(ds), ds[3])
+#> 10 (tensor([3.]), tensor([9.]))
+```
+
+### The standard training loop
+Almost every PyTorch project uses the same five steps for each batch:
+```diagram The five steps of every training step
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Forward: pred = model(xb)
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Loss: loss_fn(pred, yb)
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 zero_grad()
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 loss.backward()
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 optimizer.step()
+```
+
+Here is a complete example. We learn y = 3x + 2 with some noise.
+```
+import torch
+from torch import nn
+from torch.utils.data import TensorDataset, DataLoader
+
+torch.manual_seed(0)
+X = torch.rand(200, 1) * 10
+y = 3 * X + 2 + torch.randn(200, 1) * 0.5
+loader = DataLoader(TensorDataset(X, y), batch_size=20, shuffle=True)
+
+model = nn.Linear(1, 1)
+loss_fn = nn.MSELoss()
+optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
+
+for epoch in range(100):
+    for xb, yb in loader:
+        pred = model(xb)  # 1 forward
+        loss = loss_fn(pred, yb)  # 2 loss
+        optimizer.zero_grad()  # 3 clear old gradients
+        loss.backward()  # 4 backprop
+        optimizer.step()  # 5 update weights
+    if epoch % 25 == 0:
+        print(epoch, round(loss.item(), 3))
+
+print(model.weight.item(), model.bias.item())  # close to 3 and 2
+```
+
+The printed loss goes down over the epochs, and the final weight and bias come out near 3 and 2. Your exact numbers will differ a little because of the random noise.
+
+### Evaluation mode
+When you measure performance on validation or test data:
+```
+model.eval()  # switch layers like dropout and batch norm to evaluation behaviour
+with torch.no_grad():  # no graph, saves memory
+    val_pred = model(X_val)
+model.train()  # back to training mode before training again
+```
+
+`model.eval()` and `torch.no_grad()` do different jobs. `eval()` changes how some layers behave; `no_grad()` stops gradient tracking. Use both during evaluation.
+
+### Common mistakes
+- Forgetting `super().__init__()` in your module. PyTorch then raises an error when you assign layers.
+- Passing labels with the wrong dtype. CrossEntropyLoss wants class labels as int64 (long) of shape (batch,), not one-hot float vectors.
+- Shape mismatch in MSELoss: predictions of shape (batch, 1) against targets of shape (batch,). PyTorch broadcasts them to (batch, batch) and warns. Make both the same shape.
+- Calling `optimizer.step()` before `loss.backward()`.
+
+### Practice
+1. Build an nn.Sequential for 10 > 32 > 32 > 1 with ReLU. Count its parameters. Solution: 352 + 1056 + 33 = 1441.
+2. A dataset has 1000 examples and batch size 64. How many batches per epoch? Solution: 16 (15 full and one of 40).
+3. Write a Dataset that returns (x, 1 if x is even else 0) for x from 0 to 99.
+4. In the training loop, what goes wrong if you remove `optimizer.zero_grad()`? Hint: gradients add up across batches and the updates become too large.
+
+Q In an nn.Module, where do you describe how the input flows through the layers? | In the forward method | In the __len__ method | In the optimizer | In the DataLoader | forward defines the computation; you call model(x) to run it. | E
+Q What does one epoch mean? | One full pass over all the training data | One batch | One weight update | One layer | An epoch ends when every training example has been seen once. | E
+Q What is the correct order of the core training step? | Forward, loss, zero_grad, backward, step | Step, backward, loss, forward | Backward, forward, step, loss | Loss, step, forward, backward | We compute the loss, clear old gradients, backprop, then update. | M
+Q What does DataLoader with shuffle=True do? | Mixes the order of examples every epoch | Removes duplicate examples | Sorts the labels | Splits data into train and test | Shuffling gives different batches each epoch, which helps training. | E
+Q What label format does nn.CrossEntropyLoss expect for plain class targets? | Integer class indices of shape (batch,) | One-hot floats of shape (batch, classes) only | Strings | Probabilities of shape (batch,) | It takes int64 class ids and logits of shape (batch, classes). | M
+Q What does model.eval() change? | It switches layers like dropout and batch norm to evaluation behaviour | It stops gradient tracking | It saves the model | It resets the weights | eval() changes layer behaviour; torch.no_grad() is what stops gradients. | H
+
+## Optimisers and the learning rate
+
+### What an optimiser does
+After `loss.backward()`, every parameter has a gradient. The optimiser decides how to use those gradients to change the parameters. All PyTorch optimisers live in `torch.optim` and are used the same way: create one with `model.parameters()` and a learning rate, then call `zero_grad()` and `step()` in the loop. This means you can swap one optimiser for another by changing a single line.
+
+### The learning rate
+The learning rate (lr) is the size of each step. It is the most important setting, called a hyperparameter, in deep learning. A hyperparameter is a setting you choose before training; the model does not learn it.
+- Too small: the loss falls very slowly, and training wastes time.
+- Too large: the steps jump over the minimum. The loss bounces up and down, or grows until it becomes `nan` (not a number).
+- About right: the loss falls quickly and smoothly, then levels off.
+
+You can see this with a tiny example. We minimise f(w) = w^2, whose gradient is 2w and whose minimum is at w = 0.
+
+```
+def run(lr, steps=5, w=1.0):
+    path = []
+    for _ in range(steps):
+        w = w - lr * 2 * w
+        path.append(round(w, 3))
+    return path
+
+print(run(0.01))
+#> [0.98, 0.96, 0.941, 0.922, 0.904]
+print(run(0.4))
+#> [0.2, 0.04, 0.008, 0.002, 0.0]
+print(run(1.1))
+#> [-1.2, 1.44, -1.728, 2.074, -2.488]
+```
+
+With lr 0.01 the progress is slow. With 0.4 it reaches the minimum fast. With 1.1 each step overshoots further, and w grows in size: training diverges.
+
+### Plain SGD
+SGD means stochastic gradient descent. "Stochastic" means random: each step uses the gradient of one random mini-batch instead of the whole dataset. The update is:
+w = w - lr * grad
+It is simple and, with good tuning, still works very well, especially for image models.
+
+```
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+```
+
+### SGD with momentum
+Mini-batch gradients are noisy; they point in slightly different directions each step. Momentum keeps a running average of recent gradients, called the velocity, and moves along it. Think of a ball rolling downhill: it builds speed in a steady direction and is not thrown off by small bumps.
+- v = momentum * v + grad
+- w = w - lr * v
+A momentum of 0.9 is the usual choice.
+
+```
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1, momentum=0.9)
+```
+
+### Adam
+Adam (adaptive moment estimation) keeps two running averages for each parameter: the average gradient (like momentum) and the average squared gradient. It divides the step by the square root of the second one. As a result, each parameter gets its own effective step size: parameters with large, noisy gradients take smaller steps, and those with small gradients take larger ones. Adam usually works well with little tuning, and a learning rate of 0.001 is the common starting point.
+
+```
+optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+```
+
+### AdamW and weight decay
+Weight decay adds a pull towards zero on every weight, which keeps weights small and reduces overfitting. AdamW is a version of Adam that applies weight decay separately from the gradient step, which works better than mixing them. AdamW is the standard optimiser for training transformer models.
+
+```
+optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=0.01)
+```
+
+```diagram Choosing an optimiser
+size 274
+curve sky fill M10,10 L629,10 L629,65 L10,65 Z
+text 69 43 Optimiser
+text 238 43 Main idea
+text 410 32 Common
+text 410 53 starting lr
+text 550 43 Good for
+line 10 10 629 10
+text 69 98 SGD
+text 238 98 Step along the batch gradient
+text 410 98 0.01 to 0.1
+text 550 87 Simple problems,
+text 550 108 teaching
+line 10 65 629 65
+curve cream fill M10,120 L629,120 L629,175 L10,175 Z
+text 69 142 SGD +
+text 69 163 momentum
+text 238 142 Smooth steps using a running
+text 238 163 average
+text 410 153 0.01 to 0.1
+text 550 153 Image models (CNNs)
+line 10 120 629 120
+text 69 197 Adam
+text 238 197 Per-parameter adaptive step size
+text 410 197 0.001
+text 550 197 Quick, reliable default
+line 10 175 629 175
+curve cream fill M10,209 L629,209 L629,264 L10,264 Z
+text 69 242 AdamW
+text 238 231 Adam with separate weight
+text 238 252 decay
+text 410 242 0.0001 to 0.001
+text 550 231 Transformers,
+text 550 252 fine-tuning
+line 10 209 629 209
+line 10 264 629 264
+line 10 10 10 264
+line 127 10 127 264
+line 348 10 348 264
+line 471 10 471 264
+line 629 10 629 264
+```
+
+### Learning rate schedules
+A fixed learning rate is rarely best. Early in training, big steps make fast progress. Later, smaller steps help settle into a good minimum. A scheduler changes the learning rate during training. You call `scheduler.step()` once per epoch (or per batch, depending on the scheduler).
+
+```
+import torch
+from torch import nn
+
+model = nn.Linear(10, 1)
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=10, gamma=0.5)
+
+for epoch in range(30):
+    #- ... the training loop for one epoch goes here ...
+    optimizer.step()
+    scheduler.step()
+    if epoch % 10 == 9:
+        print(epoch + 1, optimizer.param_groups[0]["lr"])
+#> 10 0.05
+#> 20 0.025
+#> 30 0.0125
+```
+
+StepLR halves the learning rate every 10 epochs here. Other popular schedules:
+- CosineAnnealingLR: lowers the learning rate smoothly along a cosine curve.
+- Warmup: starts with a tiny learning rate and raises it over the first steps. It is common when training transformers, because large early steps can make them unstable.
+- ReduceLROnPlateau: lowers the learning rate when the validation loss stops improving.
+
+### Finding a good learning rate in practice
+1. Start with the usual default: 1e-3 for Adam, 0.1 for SGD with momentum.
+2. Train for a short time with a few values spread out by factors of 10, such as 1e-4, 1e-3 and 1e-2.
+3. Pick the largest one whose loss falls smoothly without spikes.
+4. If the loss becomes `nan`, lower the learning rate first.
+
+### Gradient clipping
+Sometimes one bad batch gives a huge gradient that throws the weights far away. Gradient clipping limits the total size (norm) of the gradients before the update:
+```
+loss.backward()
+torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+optimizer.step()
+```
+It is standard in training recurrent networks and large language models.
+
+### Common mistakes
+- Creating the optimiser before moving the model to the GPU, then moving it. Move the model first, then create the optimiser.
+- Calling `scheduler.step()` before `optimizer.step()`. PyTorch warns about this; call the optimiser first.
+- Using the same learning rate when switching from SGD to Adam. Their good ranges are different.
+- Judging an optimiser on one short run. Compare after several epochs.
+
+### Practice
+1. Run `run(0.5)` from the example. What happens? Solution: w becomes 0 after one step, because 1 - 0.5*2 = 0.
+2. For f(w) = w^2, which learning rates make gradient descent diverge? Solution: any lr above 1, because then the factor 1 - 2*lr has size greater than 1.
+3. Train the y = 3x + 2 model from the last lesson with Adam (lr 0.1) instead of SGD. Compare how many epochs each needs.
+4. Write a StepLR that multiplies the learning rate by 0.1 every 5 epochs, starting from 0.01. What is the lr at epoch 12? Solution: 0.01 times 0.1 twice, which is 0.0001.
+
+Q What happens if the learning rate is far too large? | The loss jumps around or grows and may become nan | Training becomes slower but more accurate | Nothing changes | The model gets more layers | Large steps overshoot the minimum, so training diverges. | E
+Q What does the word stochastic mean in SGD? | Each step uses a random mini-batch rather than all the data | The learning rate is random | The weights are never updated | Gradients are guessed | A random batch gives a noisy but cheap estimate of the full gradient. | M
+Q What is a common starting learning rate for Adam? | 0.001 | 10 | 1 | 0.5 | 1e-3 is the widely used default for Adam. | E
+Q How does momentum help SGD? | It averages recent gradients so steps are smoother and faster in steady directions | It removes the need for a learning rate | It makes every gradient zero | It adds more training data | Like a rolling ball, it keeps moving in consistent directions and smooths out noise. | M
+Q What is the purpose of a learning rate warmup? | To start with small steps so early training stays stable | To heat up the GPU | To increase the batch size | To skip the first epoch | Large steps at the very start can destabilise a fresh model, so the lr is raised gradually. | H
+Q What does clip_grad_norm_ do? | Scales down gradients whose total norm is above a limit | Sets the learning rate to zero | Deletes large weights | Rounds the loss | It caps the gradient size before the update so one bad batch cannot ruin training. | M
+
+## Overfitting control: dropout, batch norm and more
+
+### Overfitting in neural networks
+Neural networks have many parameters, so they can memorise the training data. Overfitting means the model does very well on the training data but badly on new data. You spot it by plotting two curves: training loss and validation loss. If the training loss keeps falling while the validation loss starts rising, the model is overfitting.
+
+```diagram Reading the loss curves
+size 253
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 58 32 Training loss
+text 177 32 Validation loss
+text 302 32 Diagnosis
+text 493 32 What to try
+line 10 10 629 10
+text 58 66 High
+text 177 66 High
+text 302 66 Underfitting
+text 493 66 Bigger model, train longer, higher lr
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,133 L10,133 Z
+text 58 111 Low
+text 177 100 Low, close to
+text 177 121 training
+text 302 111 Good fit
+text 493 111 Keep it, test on the test set
+line 10 78 629 78
+text 58 166 Low
+text 177 155 Much higher, and
+text 177 176 rising
+text 302 166 Overfitting
+text 493 155 More data, dropout, weight decay, early
+text 493 176 stopping
+line 10 133 629 133
+curve cream fill M10,188 L629,188 L629,243 L10,243 Z
+text 58 210 Jumping
+text 58 231 wildly
+text 177 221 Jumping wildly
+text 302 210 Unstable
+text 302 231 training
+text 493 210 Lower lr, gradient clipping, check the
+text 493 231 data
+line 10 188 629 188
+line 10 243 629 243
+line 10 10 10 243
+line 106 10 106 243
+line 247 10 247 243
+line 356 10 356 243
+line 629 10 629 243
+```
+
+The main tools against overfitting are more data, data augmentation, dropout, weight decay and early stopping. Batch normalisation mainly helps training speed, but it also has a mild regularising effect.
+
+### Dropout
+Dropout randomly switches off a fraction p of the neurons in a layer during each training step. Their outputs are set to 0. Because any neuron might disappear, the network cannot depend on a few special neurons. It has to spread knowledge across many neurons, which generalises better. To keep the average signal the same, PyTorch scales the kept outputs up by 1/(1 - p) during training.
+
+At evaluation time dropout is turned off: every neuron is used. This is why `model.eval()` matters.
+
+```
+import torch
+from torch import nn
+
+torch.manual_seed(0)
+drop = nn.Dropout(p=0.5)
+x = torch.ones(8)
+
+drop.train()
+print(drop(x))  # about half are 0, the rest are 2.0
+drop.eval()
+print(drop(x))
+#> tensor([1., 1., 1., 1., 1., 1., 1., 1.])
+```
+
+In training mode, the kept values become 2.0 because 1/(1 - 0.5) = 2. Which positions become 0 changes each call. In eval mode the input passes through unchanged.
+
+Where to place it: after the activation of hidden layers, for example `nn.Linear, nn.ReLU, nn.Dropout(0.3)`. Typical p values are 0.1 to 0.5. Do not put dropout on the output layer.
+
+### Batch normalisation
+As training goes on, the outputs of each layer keep changing in scale. Batch normalisation (batch norm) fixes this. For each feature, it takes the current mini-batch, subtracts the batch mean and divides by the batch standard deviation, so the values have mean 0 and spread 1. Then it multiplies by a learned scale (gamma) and adds a learned shift (beta), so the network can still choose the best range.
+
+Benefits:
+- Training is faster and more stable, and higher learning rates often work.
+- The network is less sensitive to how the weights were initialised.
+- Batch statistics add a little noise, which helps against overfitting.
+
+During training it uses each batch's statistics and also keeps running averages. In eval mode it uses those running averages, so a single example gives a stable answer.
+
+```
+import torch
+from torch import nn
+
+torch.manual_seed(0)
+bn = nn.BatchNorm1d(3)  # 3 features
+x = torch.randn(64, 3) * 5 + 10  # mean about 10, spread about 5
+out = bn(x)
+print(out.mean(dim=0).abs().max() < 1e-5)
+#> tensor(True)
+print(out.std(dim=0))  # close to 1 for each feature
+```
+
+Typical placement: `nn.Linear, nn.BatchNorm1d, nn.ReLU`. For images, `nn.BatchNorm2d` is used after convolution layers. Transformers use a related layer, `nn.LayerNorm`, which normalises across the features of each example instead of across the batch. It works the same for any batch size.
+
+### Weight decay
+Weight decay, also called L2 regularisation, adds a penalty for large weights. Big weights make the model's output change sharply for small input changes, which often means it has memorised noise. Pass `weight_decay` to the optimiser, for example `torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=0.01)`.
+
+### Early stopping
+Keep track of the validation loss after each epoch. Save the model whenever it reaches a new best. If it has not improved for a number of epochs, called the patience, stop training and load the best saved model.
+
+```
+best_val = float("inf")
+patience, bad_epochs = 5, 0
+for epoch in range(100):
+    train_one_epoch(model, train_loader)  # your training function
+    val_loss = evaluate(model, val_loader)  # your evaluation function
+    if val_loss < best_val:
+        best_val = val_loss
+        bad_epochs = 0
+        torch.save(model.state_dict(), "best.pt")
+    else:
+        bad_epochs += 1
+        if bad_epochs >= patience:
+            print("stopping at epoch", epoch)
+            break
+model.load_state_dict(torch.load("best.pt"))
+```
+
+### Data augmentation
+For images, you can make new training examples by small random changes: flips, small rotations, crops and colour changes. A cat flipped left to right is still a cat. The model sees more variety and overfits less. The `torchvision.transforms` module provides these. For text and audio there are similar tricks, such as adding noise to sound.
+
+### Weight initialisation
+The starting weights matter. If they are too large, activations explode; if too small, they vanish. PyTorch's layers already use sensible defaults based on the layer size. For ReLU networks, Kaiming (He) initialisation is designed to keep the signal size stable, and you can apply it with `nn.init.kaiming_normal_(layer.weight)`. Usually the defaults are fine.
+
+### A regularised model
+```
+from torch import nn
+
+model = nn.Sequential(
+    nn.Linear(20, 128),
+    nn.BatchNorm1d(128),
+    nn.ReLU(),
+    nn.Dropout(0.3),
+    nn.Linear(128, 64),
+    nn.BatchNorm1d(64),
+    nn.ReLU(),
+    nn.Dropout(0.3),
+    nn.Linear(64, 2),  # logits for 2 classes
+)
+```
+
+### Common mistakes
+- Forgetting `model.eval()` before testing. Dropout keeps dropping neurons and batch norm uses batch statistics, so results are noisy and worse.
+- Using batch norm with a batch size of 1 in training. A single value has no spread; PyTorch raises an error for BatchNorm1d in this case.
+- Using the test set for early stopping. The test set must stay untouched until the very end; use a validation set.
+- Adding heavy dropout to a model that is underfitting. It only makes underfitting worse.
+
+### Practice
+1. With `nn.Dropout(p=0.2)`, what value does a kept input of 1.0 become in training? Solution: 1/(1 - 0.2) = 1.25.
+2. Your training accuracy is 99% and validation accuracy is 70%. Name three fixes. Solution: more data or augmentation, dropout or weight decay, early stopping or a smaller model.
+3. Write an early-stopping check with patience 3 for the list of validation losses [0.9, 0.7, 0.72, 0.71, 0.75, 0.6]. When does it stop? Solution: best is 0.7 at epoch 1; epochs 2, 3 and 4 do not improve, so it stops after epoch 4 and never sees 0.6.
+4. Why does LayerNorm suit transformers better than BatchNorm? Hint: it does not depend on the batch, so it works with any batch size and variable-length text.
+
+Q What does dropout do during training? | Randomly sets a fraction of neuron outputs to zero | Removes layers permanently | Lowers the learning rate | Deletes training examples | Random switching off forces the network not to rely on a few neurons. | E
+Q What does dropout do in eval mode? | Nothing; all neurons are used | It drops twice as many neurons | It drops the output layer | It stops the model | Dropout is only active in training mode. | E
+Q Training loss keeps falling but validation loss rises. What is happening? | Overfitting | Underfitting | A perfect fit | A data loading error only | The model is memorising the training data and doing worse on new data. | M
+Q What does batch normalisation do to each feature in a mini-batch? | Shifts it to mean 0 and spread 1, then applies a learned scale and shift | Sorts the values | Squares them | Sets them all to 1 | It standardises each feature and then lets the network rescale it. | M
+Q Why are kept values scaled by 1/(1 - p) in dropout? | To keep the expected output the same as without dropout | To make the loss bigger | To speed up the GPU | To reduce the number of parameters | Scaling keeps the average signal equal between training and evaluation. | H
+Q Which data should early stopping watch? | The validation loss | The test loss | The training loss only | The learning rate | Validation data guides training choices; test data is kept for the final check. | M
+
+## Using a GPU, and saving and loading models
+
+### Why GPUs
+Training a neural network is mostly matrix multiplication. A CPU has a few powerful cores that work through tasks one after another. A GPU (graphics processing unit) has thousands of small cores that do many simple multiplications at the same time. For large matrix work, a GPU is often many times faster. NVIDIA GPUs are used through CUDA, NVIDIA's platform for running general computations on its GPUs. Apple silicon Macs have their own GPU backend in PyTorch called MPS.
+
+If you do not have a GPU, you can still learn everything in this module on a CPU, because our examples are small. Free cloud notebooks such as Google Colab and Kaggle Notebooks offer GPU time, with limits that change over time.
+
+### Choosing the device
+```
+import torch
+
+if torch.cuda.is_available():
+    device = torch.device("cuda")
+elif torch.backends.mps.is_available():
+    device = torch.device("mps")
+else:
+    device = torch.device("cpu")
+print(device)
+#> cpu   (or cuda / mps, depending on your machine)
+```
+
+Write your code once with a `device` variable. It then runs on any machine.
+
+### Moving the model and the data
+Both the model and every batch must be on the same device.
+```
+model = TinyNet(4, 16, 3).to(device)  # moves all parameters
+optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)  # create after moving
+
+for xb, yb in loader:
+    xb, yb = xb.to(device), yb.to(device)
+    pred = model(xb)
+    loss = loss_fn(pred, yb)
+    optimizer.zero_grad()
+    loss.backward()
+    optimizer.step()
+```
+
+For a model, `.to(device)` moves it in place and also returns it. For a tensor, `.to(device)` returns a new tensor, so you must assign the result: `xb = xb.to(device)`.
+
+If a tensor is on the GPU and a layer is on the CPU, PyTorch raises an error that says the tensors are on different devices. When you see it, check that you moved both.
+
+### Getting results back
+To print, plot or use NumPy, bring a tensor back to the CPU: `pred.detach().cpu().numpy()`. For a single number, `loss.item()` works on any device.
+
+### Speed tips
+- Use the largest batch size that fits in GPU memory. Larger batches keep the GPU busy. If you get "CUDA out of memory", lower the batch size.
+- In DataLoader, `num_workers` loads batches in parallel background processes, and `pin_memory=True` can speed up copying to an NVIDIA GPU.
+- Mixed precision runs parts of the model in 16-bit numbers to save memory and time. PyTorch offers it through `torch.autocast`. Learn it once your basic training loop is solid.
+- Avoid calling `.item()` or printing inside the inner loop on every batch; it forces the GPU to wait. Print every few hundred steps instead.
+
+```diagram Where your code runs
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 85 32 Device
+text 249 32 Name in PyTorch
+text 483 32 Typical hardware
+line 10 10 628 10
+text 85 66 CPU
+text 249 66 cpu
+text 483 66 Any laptop or server
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 85 100 NVIDIA GPU
+text 249 100 cuda
+text 483 100 Gaming laptops, cloud GPUs, Colab
+line 10 78 628 78
+text 85 134 Apple GPU
+text 249 134 mps
+text 483 134 MacBooks with Apple silicon
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 159 10 159 146
+line 338 10 338 146
+line 628 10 628 146
+```
+
+### Saving and loading: the state_dict
+A model's learned numbers live in its state_dict, a dictionary that maps each layer's parameter names to their tensors. The recommended way to save a model is to save its state_dict, not the whole model object.
+
+```
+import torch
+from torch import nn
+
+model = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 3))
+print(list(model.state_dict().keys()))
+#> ['0.weight', '0.bias', '2.weight', '2.bias']
+
+torch.save(model.state_dict(), "model.pt")
+
+#- later, maybe in another program
+new_model = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 3))  # same architecture
+new_model.load_state_dict(torch.load("model.pt", map_location="cpu"))
+new_model.eval()
+```
+
+To load, you first build a model with the same architecture, then fill it with the saved numbers. `map_location` lets you load weights saved on a GPU into a CPU-only machine. The ReLU layer has no parameters, so it has no keys, which is why the names jump from 0 to 2.
+
+Recent PyTorch versions load files in a safer mode (the `weights_only` option) that only reads tensors and simple data, not arbitrary Python objects. Only load files from sources you trust, because older formats can run code when loaded.
+
+### Checkpoints for long training
+A checkpoint saves everything needed to resume training: the model, the optimiser state (Adam keeps running averages for each parameter), the epoch number and the best score.
+
+```
+checkpoint = {
+    "epoch": epoch,
+    "model": model.state_dict(),
+    "optimizer": optimizer.state_dict(),
+    "best_val": best_val,
+}
+torch.save(checkpoint, "checkpoint.pt")
+
+#- resume
+ckpt = torch.load("checkpoint.pt", map_location=device)
+model.load_state_dict(ckpt["model"])
+optimizer.load_state_dict(ckpt["optimizer"])
+start_epoch = ckpt["epoch"] + 1
+```
+
+Save checkpoints regularly on cloud notebooks. A free session can stop without warning, and you lose all unsaved progress.
+
+### Using a saved model for prediction
+```
+model.eval()
+with torch.no_grad():
+    x_new = torch.tensor([[5.1, 3.5, 1.4, 0.2]])
+    logits = model(x_new)
+    probs = torch.softmax(logits, dim=1)
+    print(probs.argmax(dim=1).item())  # predicted class id
+```
+
+Remember to apply the same preprocessing (such as scaling) to new data that you used in training. Save the scaler's numbers together with the model.
+
+### Common mistakes
+- Writing `xb.to(device)` without assigning the result. The tensor stays on the CPU.
+- Loading a state_dict into a model with a different architecture. You get "missing keys" or "size mismatch" errors.
+- Forgetting `model.eval()` after loading, so dropout stays active during prediction.
+- Saving only the model, then trying to resume training with a fresh optimiser. Adam's averages restart and the first steps can jump.
+
+### Practice
+1. Write a function `get_device()` that returns the best available device.
+2. Save a model, load it into a new instance, and check that both give the same output on the same input. Hint: use `torch.allclose`.
+3. What keys does the state_dict of `nn.Linear(3, 2)` have? Solution: 'weight' and 'bias'.
+4. You trained on a GPU and want to predict on a laptop without one. What argument do you add to `torch.load`? Solution: `map_location="cpu"`.
+
+Q What does model.to(device) do? | Moves the model's parameters to that device | Copies the training data to the GPU | Saves the model | Changes the learning rate | It moves all parameters and buffers, for example to the GPU. | E
+Q Why must you write xb = xb.to(device) instead of just xb.to(device)? | For tensors, .to() returns a new tensor and leaves the original unchanged | Because .to() deletes the tensor | Because it is faster | It is only a style rule | Tensor.to returns a moved copy, so you must keep the result. | M
+Q What is the recommended way to save a PyTorch model's weights? | Save model.state_dict() with torch.save | Print the weights and copy them | Save the training data | Save only the loss | The state_dict holds all learned tensors and loads into the same architecture. | E
+Q What should a training checkpoint contain besides the model weights? | The optimiser state and the epoch number | Only the test data | The Python version | The GPU driver | These let training resume exactly where it stopped. | M
+Q What does map_location="cpu" in torch.load allow? | Loading GPU-saved weights on a machine without a GPU | Training faster | Saving to the cloud | Converting the model to NumPy | It remaps tensors to the CPU while loading. | M
+Q What is MPS in PyTorch? | The GPU backend for Apple silicon Macs | A loss function | A type of optimiser | A dataset format | MPS lets PyTorch use the GPU on Apple silicon. | H
+
+## Mini project: a handwritten digit classifier in PyTorch
+
+### The goal
+We will put the whole module together: data, a model with dropout and batch norm, the training loop with DataLoader, the Adam optimiser, a learning rate schedule, validation with early stopping, GPU support, and saving the best model. The data is the digits dataset that ships with scikit-learn: 1,797 small grayscale images of handwritten digits 0 to 9. Each image is 8 by 8 pixels, so it has 64 features with values from 0 to 16. Because it is small, the whole project runs in under a minute on a normal laptop CPU.
+
+```diagram The project pipeline
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Load and split data
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Scale features
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Tensors and DataLoaders
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Model, loss, optimiser
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Train with validation
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Test the best model
+```
+
+### Step 1: load, split and scale
+```
+import numpy as np
+import torch
+from torch import nn
+from torch.utils.data import TensorDataset, DataLoader
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+torch.manual_seed(0)
+X, y = load_digits(return_X_y=True)
+print(X.shape, y.shape)
+#> (1797, 64) (1797,)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=0, stratify=y)
+X_train, X_val, y_train, y_val = train_test_split(
+    X_train, y_train, test_size=0.2, random_state=0, stratify=y_train)
+
+scaler = StandardScaler().fit(X_train)  # fit on training data only
+X_train, X_val, X_test = (scaler.transform(a) for a in (X_train, X_val, X_test))
+```
+
+We split into training (64%), validation (16%) and test (20%). `stratify` keeps the share of each digit the same in every part. The scaler learns the mean and spread from the training set only, so no information leaks from validation or test data.
+
+### Step 2: tensors and loaders
+```
+def to_loader(X, y, shuffle):
+    ds = TensorDataset(torch.tensor(X, dtype=torch.float32),
+                       torch.tensor(y, dtype=torch.long))
+    return DataLoader(ds, batch_size=64, shuffle=shuffle)
+
+train_loader = to_loader(X_train, y_train, shuffle=True)
+val_loader = to_loader(X_val, y_val, shuffle=False)
+test_loader = to_loader(X_test, y_test, shuffle=False)
+```
+
+Features are float32 and labels are long (int64), as CrossEntropyLoss needs. Only the training loader shuffles.
+
+### Step 3: the model
+```
+class DigitNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(64, 128),
+            nn.BatchNorm1d(128),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Linear(128, 64),
+            nn.BatchNorm1d(64),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Linear(64, 10),  # one logit per digit
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model = DigitNet().to(device)
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
+scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=20, gamma=0.5)
+```
+
+### Step 4: helper functions
+```
+def train_one_epoch():
+    model.train()
+    total = 0.0
+    for xb, yb in train_loader:
+        xb, yb = xb.to(device), yb.to(device)
+        loss = loss_fn(model(xb), yb)
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+        total += loss.item() * len(xb)
+    return total / len(train_loader.dataset)
+
+def evaluate(loader):
+    model.eval()
+    total, correct = 0.0, 0
+    with torch.no_grad():
+        for xb, yb in loader:
+            xb, yb = xb.to(device), yb.to(device)
+            logits = model(xb)
+            total += loss_fn(logits, yb).item() * len(xb)
+            correct += (logits.argmax(dim=1) == yb).sum().item()
+    n = len(loader.dataset)
+    return total / n, correct / n
+```
+
+We multiply each batch loss by the batch size and divide by the dataset size at the end. This gives the true average even when the last batch is smaller.
+
+### Step 5: train with early stopping
+```
+best_val, patience, bad = float("inf"), 8, 0
+for epoch in range(100):
+    train_loss = train_one_epoch()
+    val_loss, val_acc = evaluate(val_loader)
+    scheduler.step()
+    if epoch % 10 == 0:
+        print(f"epoch {epoch:3d}  train {train_loss:.3f}  val {val_loss:.3f}  acc {val_acc:.3f}")
+    if val_loss < best_val:
+        best_val, bad = val_loss, 0
+        torch.save(model.state_dict(), "digits_best.pt")
+    else:
+        bad += 1
+        if bad >= patience:
+            print("early stop at epoch", epoch)
+            break
+```
+
+You should see the training and validation losses fall quickly in the first epochs and the validation accuracy rise above 0.9. Training will usually stop early, once the validation loss stops improving. Exact numbers depend on your machine and library versions.
+
+### Step 6: test the best model
+```
+model.load_state_dict(torch.load("digits_best.pt", map_location=device))
+test_loss, test_acc = evaluate(test_loader)
+print(f"test accuracy: {test_acc:.3f}")
+```
+
+A small MLP like this usually reaches well above 90% test accuracy on this dataset, often around 95% or more. We touch the test set only once, at the very end, so the number is an honest estimate of performance on new data.
+
+### Step 7: look at the mistakes
+```
+from sklearn.metrics import confusion_matrix
+
+model.eval()
+with torch.no_grad():
+    logits = model(torch.tensor(X_test, dtype=torch.float32).to(device))
+    preds = logits.argmax(dim=1).cpu().numpy()
+print(confusion_matrix(y_test, preds))
+```
+
+The confusion matrix (from the model evaluation module) shows which digits get mixed up. Common confusions are between digits that look alike when drawn quickly, such as 8 and 1, or 9 and 3. Looking at errors often gives ideas for improvement.
+
+```diagram Project checklist
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 90 32 Step
+text 304 32 What we used
+text 534 32 Lesson
+line 10 10 628 10
+text 90 66 Model
+text 304 66 nn.Module, nn.Sequential, nn.Linear
+text 534 66 Building models
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 90 100 Activations
+text 304 100 ReLU in hidden layers, logits out
+text 534 100 Activation functions
+line 10 78 628 78
+text 90 134 Loss
+text 304 134 nn.CrossEntropyLoss on logits
+text 534 134 Forward pass and loss
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 90 168 Learning
+text 304 168 Autograd and backward()
+text 534 168 Backprop and autograd
+line 10 146 628 146
+text 90 202 Optimiser
+text 304 202 Adam with weight decay, StepLR
+text 534 202 Optimisers
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 90 236 Overfitting
+text 304 236 Dropout, batch norm, early stopping
+text 534 236 Overfitting control
+line 10 214 628 214
+text 90 270 Hardware and files
+text 304 270 device, state_dict, torch.save
+text 534 270 GPU and saving
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 169 10 169 282
+line 439 10 439 282
+line 628 10 628 282
+```
+
+### Ideas to extend the project
+1. Compare with a scikit-learn LogisticRegression on the same split. Is the neural network clearly better? On a dataset this small, simple models can be close, which is a useful lesson in itself.
+2. Remove dropout and batch norm, and train again. Plot the training and validation loss curves with matplotlib and compare the gap.
+3. Try SGD with momentum 0.9 and lr 0.05 instead of Adam.
+4. Add a third hidden layer, or change the widths to 256 and 128. Does accuracy change?
+5. Write a `predict(image_8x8)` function that loads `digits_best.pt` and the scaler numbers and returns the digit.
+
+### Practice
+1. Why do we fit the StandardScaler on the training set only? Solution: fitting it on all data would leak information about validation and test data into training.
+2. Why does only the training loader shuffle? Solution: order matters only for learning; evaluation gives the same result in any order.
+3. What would go wrong if you forgot `model.eval()` inside `evaluate`? Solution: dropout would stay on and batch norm would use batch statistics, so validation scores would be noisy and lower.
+4. How many parameters does DigitNet have? Hint: count the Linear layers (8,320 + 8,256 + 650) and the batch norm scales and shifts (256 + 128); the total is 17,610.
+
+Q Why is the digits dataset split into training, validation and test parts? | Training learns weights, validation guides choices, test gives a final honest score | To make training three times faster | Because PyTorch needs exactly three parts | To remove bad images | Each part has a separate job so the final score is not biased. | E
+Q What dtype must the label tensor have for nn.CrossEntropyLoss here? | torch.long | torch.float32 | torch.bool | torch.float16 | Class indices must be 64-bit integers. | E
+Q Why multiply each batch loss by the batch size before averaging? | To get the correct average when batches have different sizes | To make the loss larger for the optimiser | Because CrossEntropyLoss returns a sum | To convert it to accuracy | A weighted sum divided by the total count gives the true mean. | M
+Q When should the test set be used? | Once, at the end, on the best saved model | After every epoch to choose the learning rate | For early stopping | For fitting the scaler | Using it earlier would tune the model to the test set and inflate the score. | M
+Q The output layer of DigitNet has 10 units. What do they hold? | One raw score (logit) per digit class | Ten probabilities that are already softmaxed | Ten copies of the same prediction | Ten hidden features | CrossEntropyLoss takes logits; argmax of them gives the predicted digit. | M
+Q What does logits.argmax(dim=1) return? | The predicted class index for each example | The largest logit value in the whole batch | The loss | The number of classes | argmax along the class dimension picks the highest-scoring class per row. | H

@@ -1,0 +1,1956 @@
+# aipy19 | Natural language processing
+
+## What NLP is and the text pipeline
+
+### Computers and human language
+Natural language processing (NLP) is the part of AI that works with human language: text and speech. A natural language is a language people speak, such as English, Hindi, Tamil or Bengali. It is called natural to set it apart from programming languages like Python, which were designed on purpose and follow strict rules.
+
+Human language is hard for a computer for a few reasons:
+- It is ambiguous. "I saw the man with the telescope" has two meanings. Who has the telescope?
+- It depends on context. "The bank was full" could be a river bank or a money bank.
+- It is messy. People write "gr8", "plz", "sooo good", mix Hindi and English ("movie bahut acchi thi"), and make spelling mistakes.
+- It changes. New words like "selfie" or "UPI" appear every year.
+
+A computer only understands numbers. So the central job of classic NLP is simple to state: turn text into numbers in a way that keeps the meaning, then use machine learning on those numbers.
+
+### Where NLP is used
+You use NLP many times a day, often without noticing:
+- Spam filters in your email.
+- Autocomplete and next-word suggestions on your phone keyboard.
+- Search engines that understand "cheap flights to Delhi tomorrow".
+- Customer support chatbots on banking and shopping apps.
+- Sentiment analysis: a company reads thousands of reviews and asks "are customers happy?"
+- Machine translation between English and Indian languages.
+- Voice assistants, which turn speech into text and then use NLP.
+
+### Common NLP tasks
+It helps to name the main kinds of problems, because each one has a standard shape.
+
+```diagram Common NLP tasks and their input and output
+size 342
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 93 32 Task
+text 247 32 Input
+text 372 32 Output
+text 527 32 Example
+line 10 10 628 10
+text 93 77 Text classification
+text 247 77 A whole text
+text 372 77 One label
+text 527 66 Review to positive or
+text 527 87 negative
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 93 132 Sentiment analysis
+text 247 132 A whole text
+text 372 132 Mood or score
+text 527 121 Tweet to happy, angry or
+text 527 142 neutral
+line 10 99 628 99
+text 93 176 Named entity
+text 93 197 recognition
+text 247 187 A sentence
+text 372 187 A tag per word
+text 527 176 "Ratan Tata" tagged as
+text 527 197 PERSON
+line 10 154 628 154
+curve cream fill M10,209 L628,209 L628,243 L10,243 Z
+text 93 231 Machine translation
+text 247 231 A sentence
+text 372 231 A sentence
+text 527 231 English to Hindi
+line 10 209 628 209
+text 93 265 Summarisation
+text 247 265 A long text
+text 372 265 A short text
+text 527 265 News article to 3 lines
+line 10 243 628 243
+curve cream fill M10,277 L628,277 L628,332 L10,332 Z
+text 93 310 Question answering
+text 247 299 Question and
+text 247 320 passage
+text 372 299 An answer
+text 372 320 span
+text 527 310 Who founded ISRO?
+line 10 277 628 277
+line 10 332 628 332
+line 10 10 10 332
+line 175 10 175 332
+line 318 10 318 332
+line 426 10 426 332
+line 628 10 628 332
+```
+
+### The classic NLP pipeline
+Almost every NLP project follows the same steps. We will spend one lesson on each.
+
+```diagram The classic NLP pipeline
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Raw text
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Clean
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Tokenise
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Normalise
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Vectorise
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Model
+```
+
+1. Raw text: reviews, tweets, documents.
+2. Clean: remove junk like links, HTML tags and extra spaces.
+3. Tokenise: split the text into small units called tokens (usually words).
+4. Normalise: make different forms of a word look the same (lowercase, stemming, lemmatisation), and maybe remove very common words.
+5. Vectorise: turn the tokens into numbers (bag of words, TF-IDF or embeddings).
+6. Model: train a classifier or a neural network on the numbers.
+
+Modern deep learning models (like the transformers you meet in the next module) do less manual cleaning, but they still tokenise and still turn tokens into vectors. So everything in this module is the foundation for large language models too.
+
+### A first taste
+Here is a tiny program that already does some NLP. It counts the words in a sentence.
+
+```
+from collections import Counter
+
+text = "the tea is hot and the tea is sweet"
+words = text.split()           # split on spaces
+counts = Counter(words)
+print(counts.most_common(3))
+#> [('the', 2), ('tea', 2), ('is', 2)]
+```
+
+Counting words looks too simple to be useful. But word counts are exactly what the bag of words model uses, and bag of words with a good classifier still makes a strong baseline for many real projects.
+
+### Common mistakes
+- Jumping straight to a big neural network. Always build a simple baseline first (TF-IDF plus logistic regression). It is fast, and it tells you how good "good" is.
+- Forgetting that the same cleaning must be applied to training text and to new text at prediction time.
+- Treating all languages like English. Hindi, Tamil and other Indian languages need extra care, which we cover in a later lesson.
+
+### Practice
+1. List three NLP products you used this week and name the task each one solves. Hint: keyboard suggestions are next-word prediction.
+2. Write the sentence "Visiting relatives can be boring" and explain its two meanings. Solution: either the act of visiting them is boring, or the relatives who visit are boring.
+3. Use Counter to find the most common word in a paragraph of your choice.
+4. For a food delivery app, say which NLP task would sort complaints into "late", "cold food" and "wrong item". Solution: text classification.
+
+Q What is the central job of classic NLP before training a model? | Turning text into numbers that keep meaning | Translating text into English | Deleting all punctuation | Writing rules for grammar | Models only work with numbers, so text must be turned into vectors first. | E
+Q Which task gives one label for a whole text? | Text classification | Named entity recognition | Machine translation | Summarisation | Classification maps a whole document to a single label such as spam or not spam. | E
+Q In the classic pipeline, what comes right after cleaning? | Tokenisation | Vectorisation | Model training | Evaluation | After removing junk, text is split into tokens before normalising and vectorising. | E
+Q Why is a simple TF-IDF plus logistic regression model a good first step? | It is a fast baseline that shows how good a bigger model must be | It always beats neural networks | It needs no training data | It works only for English | A baseline is cheap to build and sets the score any complex model must beat. | M
+Q Named entity recognition produces what kind of output? | A tag for each word | One label per document | A shorter text | A translated sentence | NER marks words such as names, places and dates, so it outputs one tag per token. | M
+
+## Cleaning and normalising text
+
+### Why clean text at all
+Real text is full of things that do not help the task. A product review may contain a link, a phone number, emojis, hashtags, HTML tags copied from a website, and five exclamation marks. If you feed all of this to a bag of words model, every link becomes a separate "word" and the vocabulary fills with junk. Cleaning reduces noise so the model can see the useful words.
+
+But be careful: what counts as junk depends on the task. For sentiment analysis, "!!!" and emojis carry feeling, so you may want to keep them or turn them into words like "excited". For topic classification, they rarely matter.
+
+### Lowercasing
+The simplest normalisation is lowercasing. Without it, "Tea", "tea" and "TEA" are three different tokens.
+
+```
+text = "Tea is GREAT. tea is life."
+print(text.lower())
+#> tea is great. tea is life.
+```
+
+Lowercasing loses a little information ("US" the country becomes "us" the pronoun), but for most classification tasks the gain is bigger than the loss. Models for named entity recognition usually keep the case, because capital letters help find names.
+
+### Regular expressions for cleaning
+A regular expression (regex) is a small pattern language for finding text. Python has it in the built-in re module. The main function for cleaning is re.sub(pattern, replacement, text), which replaces every match.
+
+```
+import re
+
+text = "Loved the Biryani!!! Visit https://example.com or call 98765-43210. #foodie @RajCafe"
+
+t = text.lower()
+t = re.sub(r"https?://\S+", " ", t)     # remove links
+t = re.sub(r"[@#]\w+", " ", t)          # remove mentions and hashtags
+t = re.sub(r"\d+", " ", t)              # remove numbers
+t = re.sub(r"[^a-z\s]", " ", t)         # keep only letters and spaces
+t = re.sub(r"\s+", " ", t).strip()      # squeeze spaces
+print(repr(t))
+#> 'loved the biryani visit or call'
+```
+
+Read the patterns slowly:
+- https?:// matches "http://" or "https://" (the ? makes the s optional), and \S+ matches everything until the next space.
+- [@#]\w+ matches an @ or # followed by word characters.
+- \d+ matches one or more digits.
+- [^a-z\s] means "any character that is not a lowercase letter or a space". The ^ inside square brackets means not.
+- \s+ matches any run of spaces, tabs or newlines.
+
+Always write regex patterns as raw strings (r"..."), so Python does not treat the backslashes as escape codes.
+
+### Wrapping cleaning in a function
+Put your cleaning steps in one function and use that same function everywhere: in training, in testing and in the live app.
+
+```
+import re
+
+def clean(text):
+    text = text.lower()
+    text = re.sub(r"<[^>]+>", " ", text)        # HTML tags
+    text = re.sub(r"https?://\S+", " ", text)
+    text = re.sub(r"[^a-z\s]", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+reviews = ["<p>Great FOOD!</p>", "Bad service :( see www link http://x.in"]
+print([clean(r) for r in reviews])
+#> ['great food', 'bad service see www link']
+```
+
+Notice "www" survived because our link pattern only removes text starting with http. Cleaning is never perfect. Look at your cleaned data with your own eyes and improve the rules step by step.
+
+### Unicode normalisation
+Text on computers is stored as Unicode. Sometimes the same visible letter can be stored in two ways. For example "café" can be one character é, or the letter e followed by a combining accent mark. They look identical but compare as different strings.
+
+```
+import unicodedata
+
+a = "café"               # é as one character
+b = "cafe\u0301"         # e plus a combining accent
+print(a == b)
+#> False
+print(unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))
+#> True
+print(unicodedata.normalize("NFKC", "\uff46\uff55\uff4c\uff4c width"))   # full-width letters
+#> full width
+```
+
+NFC joins such pairs into single characters. NFKC also turns look-alike forms (like the full-width letters some phones produce) into normal letters. This matters a lot for Indian scripts, where vowel signs and the nukta dot can be typed in more than one way. A good habit: apply unicodedata.normalize("NFKC", text) as the very first cleaning step.
+
+### Handling emojis and slang
+For sentiment, you can turn emojis into words instead of deleting them. A tiny dictionary is enough to start:
+
+```
+emoji_map = {"\U0001F60B": " tasty ",   # face savouring food
+             "\U0001F621": " angry ",   # angry face
+             "\U0001F44D": " good "}    # thumbs up
+
+def replace_emoji(text):
+    for e, word in emoji_map.items():
+        text = text.replace(e, word)
+    return text
+
+print(replace_emoji("Biryani \U0001F60B\U0001F44D").split())
+#> ['Biryani', 'tasty', 'good']
+```
+
+The same trick works for slang: map "gr8" to "great" and "plz" to "please". Libraries exist for full emoji lists, but a small hand-made map tuned to your data is often enough.
+
+### Common mistakes
+- Removing all punctuation before tokenising sentences. You then lose the full stops that mark sentence ends.
+- Removing negation words. "not good" turns into "good" and flips the meaning. Be careful with stop word lists (next lessons).
+- Using a cleaning rule written for English on Hindi text. The pattern [^a-z\s] deletes every Devanagari letter.
+- Cleaning training data in a notebook and forgetting to clean live input the same way.
+
+### Where this is used
+Every production NLP system has a preprocessing function like clean(). In companies, it is tested like any other code, because a small change (say, keeping digits) can change model results.
+
+### Practice
+1. Write a regex that removes email addresses. Hint: r"\S+@\S+".
+2. Change clean() so it keeps the words "not" and "no" and also keeps "!" as a separate token. Hint: add "!" to the allowed set and put spaces around it with re.sub(r"!", " ! ", text).
+3. Normalise "\ufb01le" (written with the single ligature character U+FB01) with NFKC and print it. Solution: it becomes "file".
+4. Build an emoji map of five emojis common in Indian food reviews and test it on three sentences.
+
+Q Why should regex patterns be written as raw strings like r"\d+"? | So Python does not treat backslashes as escape codes | Raw strings run faster | Regex only accepts raw strings | To make the pattern case-insensitive | In a normal string "\d" may be read as an escape; raw strings keep the backslash for the regex engine. | E
+Q What does the pattern [^a-z\s] match? | Any character that is not a lowercase letter or whitespace | Only lowercase letters | Only spaces | The start of a line | Inside square brackets, ^ means not, so it matches everything except letters a-z and whitespace. | M
+Q Why can removing stop words hurt sentiment analysis? | Lists often include "not", which flips meaning | Stop words carry the main topic | It makes the vocabulary larger | Stop words are always nouns | Dropping "not" turns "not good" into "good", the opposite sentiment. | M
+Q Two strings look identical but compare as unequal. What is the likely fix? | Apply Unicode normalisation such as NFC or NFKC | Convert them to uppercase | Remove all spaces | Encode them as ASCII | The same letter can be stored as one character or as a base plus combining mark; normalisation makes them the same. | M
+Q Which cleaning rule would wrongly delete all Hindi text? | Keeping only characters in a-z | Lowercasing | Squeezing multiple spaces | Removing URLs | Devanagari letters are outside a-z, so a rule keeping only a-z removes them all. | E
+
+## Tokenisation
+
+### What a token is
+A token is one unit of text that a model treats as a single item. Usually it is a word, but it can also be a punctuation mark, a number, a piece of a word, or even a single character. Tokenisation is the step that splits text into tokens.
+
+Tokenisation decides what the model can "see". If "don't" becomes one token, the model sees it as one thing. If it becomes "do" and "n't", the model can learn that "n't" means negation.
+
+### Splitting on spaces
+The simplest tokeniser is str.split().
+
+```
+text = "I can't wait for the match, Virat is batting!"
+print(text.split())
+#> ['I', "can't", 'wait', 'for', 'the', 'match,', 'Virat', 'is', 'batting!']
+```
+
+Problem: punctuation sticks to words. "match," and "match" become different tokens. "batting!" is not "batting".
+
+### Regex tokenisers
+A regex lets us choose exactly what a token is. Here, a token is either a run of word characters or a single punctuation mark.
+
+```
+import re
+
+print(re.findall(r"\w+|[^\w\s]", "I can't wait!"))
+#> ['I', 'can', "'", 't', 'wait', '!']
+```
+
+This keeps "!" as its own token, which is useful for sentiment. It splits "can't" into "can", "'" and "t", which is not ideal but is consistent, and consistency is what matters most to a model.
+
+scikit-learn's text tools use the token pattern r"(?u)\b\w\w+\b" by default. It keeps runs of two or more word characters and drops everything else, including single-letter words like "I" and "a".
+
+```
+import re
+
+print(re.findall(r"\b\w\w+\b", "I can't believe it's 5 pm, Mr. Rao!"))
+#> ['can', 'believe', 'it', 'pm', 'Mr', 'Rao']
+```
+
+"I", "t", "s" and "5" disappeared. Knowing this default saves confusion later when a word you expected is missing from the vocabulary.
+
+### Library tokenisers
+Libraries such as NLTK and spaCy have carefully written tokenisers that handle contractions, abbreviations like "Mr." and "U.S.", and sentence splitting. With NLTK installed (pip install nltk) and its tokeniser data downloaded:
+
+```
+import nltk
+nltk.download("punkt_tab")      # tokeniser data, needed once
+from nltk.tokenize import word_tokenize, sent_tokenize
+
+text = "Mr. Rao lives in Pune. He doesn't like rain."
+print(sent_tokenize(text))
+#> ['Mr. Rao lives in Pune.', "He doesn't like rain."]
+print(word_tokenize("He doesn't like rain."))
+#> ['He', 'does', "n't", 'like', 'rain', '.']
+```
+
+Notice two smart things: the full stop after "Mr" did not end the sentence, and "doesn't" became "does" plus "n't". The name of the data package has changed between NLTK versions (older code uses "punkt"), so if you get a LookupError, read the message; it tells you which package to download.
+
+### Sentence tokenisation
+Sometimes you need sentences, not words. For example, a summariser picks the best sentences, and a chatbot may answer one sentence at a time. Splitting on "." fails on "Dr.", "3.5" and "e.g.", which is why library sentence splitters exist.
+
+### Subword tokenisation
+Word tokenisers have a big problem: unknown words. If the model never saw "chaiwala" in training, it has no token for it. Its vocabulary also grows huge, since every form of every word ("play", "plays", "played", "playing") needs its own entry.
+
+Modern models solve this with subword tokenisation. Common words stay whole, and rare words are split into frequent pieces. Byte-pair encoding (BPE) is a popular method. It starts with single characters and repeatedly merges the most frequent neighbouring pair into a new token, until the vocabulary reaches a chosen size.
+
+```diagram Three levels of tokenisation for the word "unhappiness"
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 54 32 Level
+text 155 32 Tokens
+text 314 32 Vocabulary size
+text 522 32 Unknown words
+line 10 10 628 10
+text 54 66 Word
+text 155 66 unhappiness
+text 314 66 Very large
+text 522 66 Common problem
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 54 100 Subword
+text 155 100 un, happi, ness
+text 314 100 Medium (tens of thousands)
+text 522 100 Rare
+line 10 78 628 78
+text 54 134 Character
+text 155 134 u, n, h, a, p ...
+text 314 134 Tiny
+text 522 134 Never, but sequences get long
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 97 10 97 146
+line 213 10 213 146
+line 415 10 415 146
+line 628 10 628 146
+```
+
+The exact pieces depend on the trained tokeniser, so the subword split above is only an illustration. In the next module you will use real subword tokenisers from the transformers library.
+
+### A tiny BPE merge step by hand
+To see the idea, count neighbouring pairs in a small word list and merge the most common one.
+
+```
+from collections import Counter
+
+words = [list("lower"), list("lowest"), list("low"), list("newer")]
+
+pairs = Counter()
+for w in words:
+    for a, b in zip(w, w[1:]):
+        pairs[(a, b)] += 1
+print(pairs.most_common(2))
+#> [(('l', 'o'), 3), (('o', 'w'), 3)]
+```
+
+Both ("l","o") and ("o","w") appear three times. BPE would merge one of them (say "lo") into a new token, recount, and repeat. After many merges, pieces like "low" and "er" become single tokens.
+
+### Common mistakes
+- Using different tokenisers in training and prediction.
+- Thinking one tokeniser fits all languages. Splitting on spaces fails for Chinese and Japanese, and simple regex patterns can break Hindi words (see the Indian languages lesson).
+- Forgetting that the default sklearn pattern drops one-letter words. In Hindi or code-mixed text this can delete meaningful tokens.
+
+### Practice
+1. Tokenise "Price: Rs. 499 only!!!" with split(), with re.findall(r"\w+|[^\w\s]", ...) and with the sklearn default pattern. Compare the three outputs.
+2. Write a simple sentence splitter using re.split(r"(?<=[.!?])\s+", text) and find a sentence where it fails. Hint: try "I met Dr. Shah today."
+3. Continue the BPE example: merge ("l","o") into "lo" in every word and count pairs again.
+4. Explain why subword tokenisers almost never meet an unknown word. Solution: any word can be built from smaller pieces, down to single characters.
+
+Q What is tokenisation? | Splitting text into units the model treats as single items | Turning words into vectors | Removing stop words | Translating text | Tokenisation breaks text into tokens such as words, subwords or characters. | E
+Q What does scikit-learn's default token pattern drop? | Single-character tokens like "I" and "a" | All nouns | Words with capital letters | Words longer than ten letters | The pattern needs two or more word characters, so one-letter tokens are skipped. | M
+Q Why do modern language models use subword tokens? | They handle rare and new words with a moderate vocabulary | They make texts shorter than characters always | They remove the need for training | They work only with English | Rare words split into known pieces, so there are few unknown tokens and the vocabulary stays manageable. | M
+Q In byte-pair encoding, which pair is merged at each step? | The most frequent neighbouring pair | A random pair | The rarest pair | The first two letters of each word | BPE repeatedly merges the most common adjacent pair into a new token. | M
+Q Why does splitting sentences on every full stop fail? | Abbreviations and decimals like "Dr." and "3.5" also contain full stops | Sentences never end with full stops | It is too slow | Python cannot split on dots | Full stops are used in many places that are not sentence ends. | E
+
+## Stop words, stemming and lemmatisation
+
+### Stop words
+Stop words are very common words such as "the", "is", "and", "of" and "to". They appear in almost every document, so for tasks like topic classification they add little information. Removing them makes the vocabulary smaller and lets the model focus on content words like "cricket", "refund" or "delivery".
+
+scikit-learn ships a built-in English stop word list, and NLTK has lists for several languages.
+
+```
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+
+tokens = "the delivery was not fast and the food is very cold".split()
+kept = [t for t in tokens if t not in ENGLISH_STOP_WORDS]
+print(kept)
+#> ['delivery', 'fast', 'food', 'cold']
+```
+
+Look closely at what happened. "not" and "very" are in the list, so they were removed. The sentence "the delivery was not fast" became "delivery fast", which sounds positive. This is the single most common stop word mistake in sentiment analysis.
+
+### Making your own stop word list
+The fix is to start from a standard list and remove the words that matter for your task.
+
+```
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+
+keep = {"not", "no", "nor", "very", "never"}
+my_stops = ENGLISH_STOP_WORDS - keep        # set difference
+
+tokens = "the delivery was not fast and the food is very cold".split()
+print([t for t in tokens if t not in my_stops])
+#> ['delivery', 'not', 'fast', 'food', 'very', 'cold']
+```
+
+With NLTK (after nltk.download("stopwords")) the list is available through stopwords.words("english"). The exact list size can differ between library versions, so never hard-code the number of stop words in tests.
+
+### When not to remove stop words
+- Sentiment and intent tasks, where small words like "not" or "but" change meaning.
+- Any model that reads word order, such as an LSTM or a transformer. These models learn which small words matter, so removal usually hurts.
+- Short texts like search queries ("flights to goa"), where every word counts.
+
+A good rule: for bag of words models, try both with and without stop word removal and keep whichever validates better. For neural sequence models, keep them.
+
+### Stemming
+Words come in many forms: "run", "runs", "running". For a bag of words model these are three unrelated columns, though they mean almost the same thing. Normalising them to one form shares the evidence.
+
+Stemming chops word endings using fixed rules. It is fast and needs no dictionary. The Porter stemmer is the classic one; the Snowball stemmer is an improved version that also supports several other European languages.
+
+```
+from nltk.stem import PorterStemmer
+
+ps = PorterStemmer()
+words = ["running", "runs", "ran", "studies", "studying",
+         "happily", "flies", "connection", "connected", "university"]
+print([ps.stem(w) for w in words])
+#> ['run', 'run', 'ran', 'studi', 'studi', 'happili', 'fli', 'connect', 'connect', 'univers']
+```
+
+Note three things:
+- Stems are not always real words: "studi", "happili", "fli".
+- Irregular forms are missed: "ran" stays "ran".
+- Different words can collapse together. For example "university" and "universe" both become "univers", though they mean different things.
+
+None of this matters much for a classifier, because it only needs a consistent column for each group of word forms. It does matter if a human must read the output.
+
+### Lemmatisation
+Lemmatisation turns each word into its lemma: the dictionary form you would look up. "studies" becomes "study", "mice" becomes "mouse", "was" becomes "be". It uses a vocabulary and grammar, so it is slower than stemming but gives real words.
+
+```
+import nltk
+nltk.download("wordnet")        # dictionary data, needed once
+from nltk.stem import WordNetLemmatizer
+
+lem = WordNetLemmatizer()
+print(lem.lemmatize("studies"))            #> study
+print(lem.lemmatize("mice"))               #> mouse
+print(lem.lemmatize("running"))            #> running
+print(lem.lemmatize("running", pos="v"))   #> run
+print(lem.lemmatize("better", pos="a"))    #> good
+print(lem.lemmatize("was", pos="v"))       #> be
+```
+
+The pos argument is the part of speech: "n" for noun (the default), "v" for verb, "a" for adjective. Without it, "running" is treated as a noun and left alone. Libraries like spaCy tag the part of speech automatically and then lemmatise, which is why spaCy lemmas are usually better in practice:
+
+```
+import spacy
+nlp = spacy.load("en_core_web_sm")    # install once: python -m spacy download en_core_web_sm
+doc = nlp("The children were running to the shops")
+print([t.lemma_ for t in doc])
+#> ['the', 'child', 'be', 'run', 'to', 'the', 'shop']
+```
+
+The exact lemmas can vary slightly between model versions.
+
+```diagram Stemming compared with lemmatisation
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 77 32 Point
+text 255 32 Stemming
+text 498 32 Lemmatisation
+line 10 10 628 10
+text 77 66 Method
+text 255 66 Cuts endings by rules
+text 498 66 Looks up the dictionary form
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 77 100 Output
+text 255 100 May not be a real word (studi)
+text 498 100 Real word (study)
+line 10 78 628 78
+text 77 134 Speed
+text 255 134 Very fast
+text 498 134 Slower
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 77 168 Needs
+text 255 168 Nothing extra
+text 498 168 Dictionary and often part of speech
+line 10 146 628 146
+text 77 202 Irregular forms
+text 255 202 Missed (ran stays ran)
+text 498 202 Handled (ran to run)
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 77 236 Good for
+text 255 236 Search, quick baselines
+text 498 236 Readable output, better features
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 143 10 143 248
+line 367 10 367 248
+line 628 10 628 248
+```
+
+### Where this is used
+Search engines have long used stemming so that a search for "running shoes" also finds "run shoe". Classic text classifiers use stemming or lemmatisation to reduce vocabulary size. Modern transformer models skip both steps, because subword tokens already share pieces between word forms.
+
+### Practice
+1. Stem the words "generously", "generous", "generation" and "general". Which ones collapse together and is that good?
+2. Lemmatise "geese", "feet", "went" (as a verb) and "worse" (as an adjective). Hint: use pos="v" and pos="a".
+3. Write a function preprocess(text) that lowercases, tokenises with re.findall(r"[a-z]+", ...), removes your custom stop list and stems each token.
+4. Explain to a friend why removing "not" breaks a review classifier, using your own example sentence.
+
+Q Why can the standard English stop word list hurt sentiment models? | It contains negations like "not" and "no" | It contains all adjectives | It is too short | It removes nouns | Removing negations changes "not good" into "good", flipping the sentiment. | E
+Q What does the Porter stemmer turn "studies" into? | studi | study | stud | studies | Porter cuts endings by rules and gives "studi", which is not a dictionary word. | M
+Q Why does WordNetLemmatizer leave "running" unchanged by default? | The default part of speech is noun | It cannot handle verbs | Running is already a lemma for all uses | It only works on plural words | With pos="n" running is read as a noun; passing pos="v" gives "run". | M
+Q Which statement about lemmatisation is true? | It returns real dictionary forms such as "mouse" for "mice" | It is always faster than stemming | It never needs part of speech information | It only removes the letter s | Lemmatisation maps words to dictionary forms, handling irregular words. | E
+Q Why do transformer models usually skip stemming? | Subword tokens already share pieces between word forms | Transformers cannot read stems | Stemming is illegal in deep learning | Transformers remove all suffixes internally | Subword tokenisers split words into shared pieces, so explicit stemming adds little. | H
+
+## Bag of words and TF-IDF
+
+### The bag of words idea
+A bag of words represents a document by counting how many times each word appears, ignoring word order. Picture cutting a sentence into words and throwing them into a bag: you know what is inside, but not the order.
+
+The steps are:
+1. Build a vocabulary: the list of all distinct tokens in the training documents.
+2. For each document, make a vector with one number per vocabulary word: how many times that word appears.
+
+Three short documents and their bag of words vectors:
+
+```
+from sklearn.feature_extraction.text import CountVectorizer
+
+docs = ["Tea is hot", "Coffee is hot", "I like sweet tea, sweet tea!"]
+
+cv = CountVectorizer()
+X = cv.fit_transform(docs)          # learn vocabulary and count
+print(cv.get_feature_names_out())
+#> ['coffee' 'hot' 'is' 'like' 'sweet' 'tea']
+print(X.toarray())
+#> [[0 1 1 0 0 1]
+#>  [1 1 1 0 0 0]
+#>  [0 0 0 1 2 2]]
+print(X.shape)
+#> (3, 6)
+```
+
+Each row is a document and each column is a word. Row 3 has 2 under "sweet" and 2 under "tea". The word "I" is missing because the default token pattern drops one-letter tokens, and CountVectorizer lowercases by default.
+
+```diagram The document-term matrix from the example
+size 156
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 114 32 Document
+text 258 32 coffee
+text 332 32 hot
+text 391 32 is
+text 450 32 like
+text 523 32 sweet
+text 595 32 tea
+line 10 10 627 10
+text 114 66 Tea is hot
+text 258 66 0
+text 332 66 1
+text 391 66 1
+text 450 66 0
+text 523 66 0
+text 595 66 1
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 114 100 Coffee is hot
+text 258 100 1
+text 332 100 1
+text 391 100 1
+text 450 100 0
+text 523 100 0
+text 595 100 0
+line 10 78 627 78
+text 114 134 I like sweet tea, sweet tea!
+text 258 134 0
+text 332 134 0
+text 391 134 0
+text 450 134 1
+text 523 134 2
+text 595 134 2
+line 10 112 627 112
+line 10 146 627 146
+line 10 10 10 146
+line 217 10 217 146
+line 299 10 299 146
+line 364 10 364 146
+line 417 10 417 146
+line 482 10 482 146
+line 563 10 563 146
+line 627 10 627 146
+```
+
+This table is called a document-term matrix.
+
+### Sparse matrices
+fit_transform returns a sparse matrix, not a normal NumPy array. A real vocabulary has tens of thousands of words and each document uses only a few of them, so almost every entry is zero. A sparse matrix stores only the non-zero values, which saves a huge amount of memory. Call .toarray() only for small examples; on a real dataset it can fill your RAM.
+
+### fit versus transform
+fit learns the vocabulary from training text. transform counts words using the learned vocabulary. On new text, call only transform:
+
+```
+print(cv.transform(["Hot hot chai"]).toarray())
+#> [[0 2 0 0 0 0]]
+```
+
+"chai" was not in the training vocabulary, so it is silently ignored. Calling fit again on test data would build a different vocabulary with different columns, and the model would read garbage. This is the text version of data leakage that you met in the machine learning modules.
+
+### N-grams
+Bag of words loses word order, so "not good" and "good, not bad" look similar. N-grams recover a little order. An n-gram is a run of n neighbouring tokens: unigrams are single words, bigrams are pairs.
+
+```
+cv2 = CountVectorizer(ngram_range=(1, 2))   # unigrams and bigrams
+cv2.fit(docs)
+print(cv2.get_feature_names_out())
+#> ['coffee' 'coffee is' 'hot' 'is' 'is hot' 'like' 'like sweet' 'sweet'
+#>  'sweet tea' 'tea' 'tea is' 'tea sweet']
+```
+
+Now "not good" can be its own feature. The cost: the vocabulary grows fast. Use min_df (ignore terms in fewer than this many documents) and max_features (keep only the most frequent terms) to control it.
+
+### Useful CountVectorizer options
+- lowercase=True by default.
+- stop_words="english" uses the built-in list (with the caveats of the last lesson), or pass your own list.
+- min_df=2 drops words seen in only one document, which removes many typos.
+- max_df=0.9 drops words found in more than 90 percent of documents.
+- token_pattern lets you change what a token is, which you need for Hindi.
+- binary=True records only presence (1) or absence (0), not counts.
+
+### The problem with raw counts
+Raw counts treat every word as equally important. But a word that appears in every document, like "is", tells us nothing about which document is which. A word that appears in only one document, like "coffee", is a strong clue. TF-IDF fixes this.
+
+### TF-IDF
+TF-IDF stands for term frequency times inverse document frequency.
+- Term frequency (TF): how often the term appears in this document.
+- Document frequency (df): in how many documents the term appears.
+- Inverse document frequency (IDF): a weight that is high for rare terms and low for common ones.
+
+scikit-learn's default formula is idf = ln((1 + n) / (1 + df)) + 1, where n is the number of documents. The 1s avoid division by zero, and the +1 at the end keeps common words from getting a weight of exactly zero. Each document vector is then scaled to length 1 (L2 normalisation), so long and short documents can be compared fairly.
+
+Check it for our three documents (n = 3):
+- "coffee" is in 1 document: ln(4/2) + 1 = 0.693 + 1 = 1.693.
+- "tea" is in 2 documents: ln(4/3) + 1 = 0.288 + 1 = 1.288.
+
+```
+from sklearn.feature_extraction.text import TfidfVectorizer
+import numpy as np
+
+tf = TfidfVectorizer()
+T = tf.fit_transform(docs)
+print(tf.get_feature_names_out())
+#> ['coffee' 'hot' 'is' 'like' 'sweet' 'tea']
+print(np.round(tf.idf_, 3))
+#> [1.693 1.288 1.288 1.693 1.693 1.288]
+print(np.round(T.toarray(), 2))
+#> [[0.   0.58 0.58 0.   0.   0.58]
+#>  [0.68 0.52 0.52 0.   0.   0.  ]
+#>  [0.   0.   0.   0.37 0.74 0.56]]
+```
+
+In row 2, "coffee" (0.68) now outweighs "hot" and "is" (0.52), because it is rarer. In row 3, "sweet" (0.74) beats "tea" (0.56): both appear twice, but "sweet" is rarer across the collection.
+
+### Comparing documents with TF-IDF
+Because TF-IDF vectors have length 1, the dot product of two vectors is their cosine similarity (covered fully in the embeddings lesson). This gives a quick search engine.
+
+```
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+d = ["cheap flight to delhi", "low cost flight to delhi", "best paneer recipe"]
+T = TfidfVectorizer().fit_transform(d)
+print(cosine_similarity(T).round(2))
+#> [[1.   0.54 0.  ]
+#>  [0.54 1.   0.  ]
+#>  [0.   0.   1.  ]]
+```
+
+The two flight texts score 0.54; the recipe shares no words with them and scores 0. Notice a weakness: "cheap" and "low cost" mean the same thing, but TF-IDF cannot know that. Word embeddings fix this.
+
+### Common mistakes
+- Calling fit_transform on the test set.
+- Converting a large sparse matrix to dense with toarray().
+- Using huge n-gram ranges without min_df, creating millions of useless columns.
+- Expecting TF-IDF to understand synonyms. It only matches exact tokens.
+
+### Practice
+1. Build a CountVectorizer with binary=True on the three tea documents and print the matrix. What changed in row 3? Solution: the 2s become 1s.
+2. Compute by hand the IDF of "hot" (in 2 of 3 documents) and check it equals 1.288.
+3. Make a tiny search engine: five FAQ answers from a bank, a TF-IDF vectorizer, and a function that returns the answer most similar to a user question.
+4. Add ngram_range=(1, 2) and min_df=2 to a vectorizer on ten sentences of your choice and see how many features remain.
+
+Q What does a bag of words vector ignore? | Word order | Word counts | The vocabulary | Which words appear | Bag of words keeps counts but throws away the order of words. | E
+Q Why does CountVectorizer return a sparse matrix? | Most entries are zero, so storing only non-zeros saves memory | Sparse matrices are more accurate | NumPy cannot store integers | Sparse matrices are required by Python | Each document uses few of the many vocabulary words, so the matrix is mostly zeros. | M
+Q What happens to a word in test text that was not in the training vocabulary? | It is ignored by transform | It is added as a new column | It raises an error | It is counted as the most common word | transform only uses the vocabulary learned during fit, so unseen words are dropped. | M
+Q In TF-IDF, which word gets the highest IDF? | A word that appears in very few documents | A word that appears in every document | The longest word | The first word of each document | IDF grows as document frequency falls, so rare words weigh more. | E
+Q With n = 3 documents, what is sklearn's default IDF for a term found in 1 document? | ln(4/2) + 1, about 1.693 | ln(3/1), about 1.099 | 3 divided by 1 | 0.5 | The smoothed formula is ln((1+n)/(1+df)) + 1 = ln(2) + 1. | H
+Q What weakness of TF-IDF does "cheap" versus "low cost" show? | It cannot match words that mean the same thing | It ignores rare words | It cannot handle short texts | It always gives similarity 1 | TF-IDF matches exact tokens only, so synonyms count as unrelated. | M
+
+## Text classification with scikit-learn
+
+### The task
+Text classification means giving each text a label from a fixed set. Examples: spam or not spam, positive or negative review, which department should handle a complaint, which language a sentence is in. It is the most common NLP task in industry, and a TF-IDF model is often good enough to ship.
+
+### A pipeline joins vectoriser and model
+A scikit-learn Pipeline chains steps so that fit runs fit_transform on the vectoriser and fit on the model, and predict runs transform and predict. This makes leakage much harder, because you cannot accidentally fit the vectoriser on test data.
+
+```
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+
+texts = [
+    "the food was great and tasty", "loved the service, very friendly staff",
+    "amazing taste, will come again", "great value and quick delivery",
+    "the paneer was fresh and delicious", "friendly staff and great ambience",
+    "very tasty biryani, loved it", "quick service and fresh food",
+    "the food was cold and bland", "terrible service, rude staff",
+    "worst biryani ever, never again", "slow delivery and cold food",
+    "the paneer was stale and oily", "rude waiter and dirty tables",
+    "bland taste, waste of money", "very slow service, not happy",
+]
+labels = [1] * 8 + [0] * 8          # 1 = positive, 0 = negative
+
+nb = make_pipeline(TfidfVectorizer(), MultinomialNB())
+nb.fit(texts, labels)
+
+tests = ["the biryani was tasty and fresh", "cold food and rude staff", "service was slow"]
+print(nb.predict(tests))
+#> [1 0 0]
+print(nb.predict_proba(tests).round(2))
+#> [[0.32 0.68]
+#>  [0.64 0.36]
+#>  [0.61 0.39]]
+```
+
+predict_proba gives one column per class in the order of nb.classes_ (here 0 then 1). The first test is 68 percent positive.
+
+### Naive Bayes in one paragraph
+Multinomial Naive Bayes asks: "if a review is positive, how likely is each word?" It learns these word probabilities from counts, then for a new text it multiplies the probabilities of its words (using logarithms to stay stable) and picks the class with the highest score. It is called naive because it assumes words are independent of each other, which is false, yet it works surprisingly well on text. It trains in a single pass over the data, so it is very fast.
+
+### Logistic regression and reading the model
+Logistic regression usually beats Naive Bayes when you have more data. A nice bonus: its coefficients tell you which words push towards each class.
+
+```
+from sklearn.linear_model import LogisticRegression
+import numpy as np
+
+lr = make_pipeline(TfidfVectorizer(), LogisticRegression())
+lr.fit(texts, labels)
+print(lr.predict(tests))
+#> [1 0 0]
+
+vec = lr.named_steps["tfidfvectorizer"]
+clf = lr.named_steps["logisticregression"]
+names = vec.get_feature_names_out()
+order = np.argsort(clf.coef_[0])
+print("negative:", list(names[order[:5]]))
+#> negative: ['cold', 'rude', 'slow', 'bland', 'terrible']
+print("positive:", list(names[order[-5:]]))
+#> positive: ['friendly', 'tasty', 'quick', 'fresh', 'great']
+```
+
+make_pipeline names each step after its class in lowercase, which is why we can use named_steps["logisticregression"]. Inspecting top words is one of the best debugging tools you have. If the top positive word is "restaurant_name" or a date, your data has a leak or a bias.
+
+### Where bag of words fails: negation
+```
+print(lr.predict(["the food was not great"]))
+#> [1]
+```
+
+The model says positive. It sees "food", "was" and "great", and "great" is a strong positive word. "not" never appeared in a positive or negative training example often enough to matter. Two cheap fixes are bigrams (ngram_range=(1, 2), so "not great" becomes a feature) and more training data containing negations. The deeper fix is a model that reads order, such as an LSTM.
+
+### Evaluating properly
+A score on the training data means nothing. Use a held-out test set or cross-validation. Because the pipeline includes the vectoriser, cross-validation refits the vocabulary inside each fold, which is the correct way.
+
+```
+from sklearn.model_selection import cross_val_score
+
+scores = cross_val_score(make_pipeline(TfidfVectorizer(), LogisticRegression()),
+                         texts, labels, cv=4)
+print(scores, scores.mean())
+#> [1.   0.5  0.75 1.  ] 0.8125
+```
+
+With only 16 texts the fold scores jump around a lot. Real projects use thousands of labelled examples, and report precision, recall and F1 per class with classification_report from sklearn.metrics, especially when classes are imbalanced (for example 2 percent spam).
+
+### A realistic workflow
+```
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report
+
+X_train, X_test, y_train, y_test = train_test_split(
+    texts, labels, test_size=0.25, random_state=42, stratify=labels)
+
+model = make_pipeline(
+    TfidfVectorizer(ngram_range=(1, 2), min_df=1, sublinear_tf=True),
+    LogisticRegression(max_iter=1000, C=1.0),
+)
+model.fit(X_train, y_train)
+print(classification_report(y_test, model.predict(X_test), zero_division=0))
+```
+
+stratify keeps the same share of each class in both splits. sublinear_tf=True replaces a raw count c with 1 + ln(c), so a word repeated ten times does not dominate. C is the inverse regularisation strength: smaller C means a simpler model.
+
+### Tuning with grid search
+```
+from sklearn.model_selection import GridSearchCV
+
+grid = GridSearchCV(
+    make_pipeline(TfidfVectorizer(), LogisticRegression(max_iter=1000)),
+    param_grid={
+        "tfidfvectorizer__ngram_range": [(1, 1), (1, 2)],
+        "logisticregression__C": [0.1, 1, 10],
+    },
+    cv=4,
+)
+grid.fit(texts, labels)
+print(grid.best_params_)
+```
+
+The double underscore reaches inside a pipeline step: step name, two underscores, parameter name.
+
+### Choosing a classifier
+```diagram Classic text classifiers compared
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 99 32 Model
+text 304 32 Strength
+text 525 32 Weakness
+line 10 10 628 10
+text 99 66 Multinomial Naive Bayes
+text 304 66 Very fast, good with little data
+text 525 66 Assumes word independence
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 99 100 Logistic regression
+text 304 100 Strong baseline, readable weights
+text 525 100 Linear, misses word order
+line 10 78 628 78
+text 99 134 Linear SVM (LinearSVC)
+text 304 134 Often top accuracy on TF-IDF
+text 525 134 No probabilities by default
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 99 168 Random forest
+text 304 168 Handles non-linear patterns
+text 525 168 Slow and weak on sparse text
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 187 10 187 180
+line 421 10 421 180
+line 628 10 628 180
+```
+
+### Saving the model
+Save the whole pipeline, not just the classifier, so the exact vocabulary travels with it.
+
+```
+import joblib
+joblib.dump(model, "review_model.joblib")
+loaded = joblib.load("review_model.joblib")
+print(loaded.predict(["fresh and tasty"]))
+```
+
+### Practice
+1. Replace MultinomialNB with LinearSVC from sklearn.svm and compare the predictions on the three tests.
+2. Add ngram_range=(1, 2) and five training sentences with "not" and check whether "the food was not great" becomes negative.
+3. Print the five most positive and negative words of your own model and judge whether they make sense.
+4. Build a three-class classifier (delivery, food quality, payment) from 30 short complaints you write yourself.
+5. Explain why the vectoriser must be inside the pipeline during cross-validation. Solution: otherwise it learns the vocabulary and IDF from the validation fold, which leaks information.
+
+Q What is the main benefit of putting TfidfVectorizer and a classifier in one Pipeline? | The vectoriser is fitted only on training data, avoiding leakage | It makes the model nonlinear | It removes the need for labels | It converts the output to probabilities | The pipeline fits the vectoriser inside fit, so test or validation text never shapes the vocabulary. | M
+Q Why is Naive Bayes called naive? | It assumes words are independent given the class | It uses no training data | It only works for two classes | It ignores word counts | The independence assumption is unrealistic but simplifies the maths. | E
+Q A logistic regression review model says "the food was not great" is positive. What is the cheapest fix to try? | Add bigrams such as "not great" as features | Remove all adjectives | Use only character counts | Increase the test size | Bigrams turn "not great" into a single feature that can learn a negative weight. | M
+Q In GridSearchCV over a pipeline, what does "logisticregression__C" mean? | The C parameter of the logisticregression step | A new model called C | The column named C in the data | The second class of the model | Step name, double underscore, then the parameter name. | M
+Q What does sublinear_tf=True do in TfidfVectorizer? | Replaces count c with 1 + ln(c) | Removes rare words | Turns off IDF | Lowercases the text | It dampens repeated words so one word repeated many times does not dominate. | H
+Q Why save the whole pipeline rather than only the classifier? | The classifier needs the exact same vocabulary and IDF at prediction time | Pipelines are smaller files | Classifiers cannot be saved alone | It makes predictions faster | Without the fitted vectoriser, new text cannot be turned into the same columns. | E
+
+## Word embeddings and cosine similarity
+
+### The limit of one column per word
+In bag of words, every word is its own column. The vectors for "cheap" and "inexpensive" share nothing, and the vectors for "cheap" and "luxury" are just as different. The representation knows nothing about meaning. Vocabularies of 50,000 words also give 50,000-dimensional, mostly zero vectors.
+
+One-hot encoding makes this explicit: a word is a vector of zeros with a single 1 at its own index. Every pair of different one-hot vectors has dot product 0, so all words look equally unrelated.
+
+### Dense embeddings
+A word embedding is a short, dense vector of real numbers, say 50 to 300 numbers, learned so that words with similar meanings get similar vectors. "cheap" and "inexpensive" end up close together; "cheap" and "mango" end up far apart.
+
+The idea behind learning them is the distributional hypothesis: "you shall know a word by the company it keeps". Words that appear in similar contexts tend to have similar meanings. "chai" and "coffee" both appear near "cup", "hot", "drink" and "morning", so their vectors become similar.
+
+```diagram One-hot vectors compared with dense embeddings
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 95 32 Point
+text 296 32 One-hot or bag of words
+text 520 32 Dense embedding
+line 10 10 629 10
+text 95 66 Length
+text 296 66 Vocabulary size (huge)
+text 520 66 Small, for example 100
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 95 100 Values
+text 296 100 Mostly zeros
+text 520 100 All real numbers
+line 10 78 629 78
+text 95 134 Similar words
+text 296 134 Look unrelated
+text 520 134 Close together
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 95 168 How it is made
+text 296 168 Counting
+text 520 168 Learned from data
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 180 10 180 180
+line 411 10 411 180
+line 629 10 629 180
+```
+
+### The word2vec idea
+Word2vec (2013) learns embeddings with a tiny neural network and a fake task. It slides a window over a huge amount of text. In the skip-gram version, the network sees the centre word and must predict the words around it. In the CBOW (continuous bag of words) version, it sees the surrounding words and must predict the centre word.
+
+```diagram Skip-gram turns raw text into training pairs
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 Sentence: I
+text 58 59 drink hot
+text 58 80 chai daily
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 Centre word:
+text 188 69 chai
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 Context:
+text 318 59 drink, hot,
+text 318 80 daily
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 Pairs: (chai,
+text 448 59 drink), (chai,
+text 448 80 hot) ...
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 Train to
+text 578 59 predict
+text 578 80 context
+line 499 53.5 527 53.5 thick arrow
+```
+
+Nobody cares about the predictions themselves. After training, the weights of the hidden layer are kept as the word vectors. To do well on the fake task, the network had to place words with similar contexts in similar positions, and that is exactly what we want.
+
+Related methods include GloVe, which builds vectors from global word co-occurrence counts, and fastText, which builds a word vector from its character n-grams so it can make vectors for unseen words, a real help for Indian languages with many word forms.
+
+### Training word2vec with gensim
+The gensim library (pip install gensim) has a standard implementation. With a toy corpus the vectors are meaningless, but the code is the same as for a real one with millions of sentences.
+
+```
+from gensim.models import Word2Vec
+
+sentences = [
+    ["i", "drink", "hot", "chai", "every", "morning"],
+    ["i", "drink", "hot", "coffee", "every", "morning"],
+    ["chai", "and", "coffee", "are", "hot", "drinks"],
+    ["mango", "is", "a", "sweet", "fruit"],
+    ["banana", "is", "a", "sweet", "fruit"],
+]
+model = Word2Vec(sentences, vector_size=20, window=2, min_count=1, sg=1, seed=1, epochs=200)
+print(model.wv["chai"].shape)          #> (20,)
+print(model.wv.most_similar("chai", topn=2))
+```
+
+sg=1 selects skip-gram; sg=0 is CBOW. The similarity scores you get will vary with the library version and threads, and with five sentences they are not trustworthy. Real embeddings need millions of words, which is why people usually download pretrained vectors.
+
+### Cosine similarity
+To compare two vectors we usually use cosine similarity: the cosine of the angle between them.
+
+cos(a, b) = (a · b) / (|a| × |b|)
+
+- 1 means same direction (very similar).
+- 0 means at right angles (unrelated).
+- -1 means opposite directions.
+
+Cosine ignores vector length and looks only at direction, so a long document and a short one about the same topic still score high.
+
+```
+import numpy as np
+
+def cosine(a, b):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    return a @ b / (np.linalg.norm(a) * np.linalg.norm(b))
+
+print(round(cosine([1, 2], [2, 4]), 3))     #> 1.0
+print(round(cosine([1, 0], [0, 1]), 3))     #> 0.0
+print(round(cosine([1, 0], [-1, 0]), 3))    #> -1.0
+```
+
+[2, 4] is twice [1, 2], so the angle is zero and the cosine is 1 though the lengths differ.
+
+```diagram Cosine similarity looks at the angle between vectors, not their length
+size 230
+line 60 200 600 200 thick arrow
+line 60 200 60 20 thick arrow
+line 60 200 300 80 blue thick arrow
+line 60 200 420 30 blue thick arrow
+line 60 200 380 190 orange thick arrow
+text 306 76 start blue chai
+text 428 32 start blue coffee
+text 388 184 start orange mango
+text 250 130 small angle: high cosine
+text 300 215 large angle: low cosine
+```
+
+### Analogies with toy vectors
+A famous property of good embeddings is that directions carry meaning. king - man + woman lands near queen. We can see the idea with made-up 3-number vectors, where the numbers stand for (royal, male, female).
+
+```
+import numpy as np
+
+v = {
+    "king":  np.array([0.9, 0.8, 0.1]),
+    "queen": np.array([0.9, 0.1, 0.8]),
+    "man":   np.array([0.1, 0.9, 0.1]),
+    "woman": np.array([0.1, 0.1, 0.9]),
+    "mango": np.array([0.0, 0.2, 0.2]),
+}
+
+def cosine(a, b):
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+target = v["king"] - v["man"] + v["woman"]
+print(np.round(target, 2))
+#> [0.9 0.  0.9]
+print({w: round(cosine(target, x), 3) for w, x in v.items()})
+#> {'king': 0.585, 'queen': 0.995, 'man': 0.155, 'woman': 0.776, 'mango': 0.5}
+```
+
+Queen wins with 0.995. In real trained embeddings no one chooses the dimensions; they are learned and not individually readable, and analogies work only roughly.
+
+### From word vectors to sentence vectors
+A classifier needs one vector per text. The simplest way is to average the vectors of its words. This works better than you might expect for short texts, but it ignores order, just like bag of words. Better ways are a recurrent network over the word vectors (next lessons) or a transformer sentence encoder (next module).
+
+```
+import numpy as np
+
+def sentence_vector(tokens, wv, dim):
+    vecs = [wv[t] for t in tokens if t in wv]
+    return np.mean(vecs, axis=0) if vecs else np.zeros(dim)
+```
+
+### Limits of static embeddings
+Word2vec gives one vector per word, whatever the sentence. "bank" in "river bank" and "bank loan" gets the same vector. Embeddings also absorb biases in their training text, for example linking certain jobs to one gender. Contextual embeddings from transformers solve the first problem; the second needs careful data and testing.
+
+### Where embeddings are used
+Semantic search ("cheap flights" finds "low-cost airfare"), recommendations, clustering similar support tickets, and as the first layer of every neural NLP model. In PyTorch the first layer is nn.Embedding, which you will use next.
+
+### Practice
+1. Compute by hand the cosine of [3, 4] and [4, 3]. Solution: (12 + 12) / (5 × 5) = 0.96.
+2. Add "prince" = [0.8, 0.7, 0.1] to the toy dictionary and find which word is most similar to it.
+3. Write a function most_similar(word, v) that returns the other word with the highest cosine.
+4. Explain in two sentences why fastText can create a vector for a misspelled word but word2vec cannot.
+
+Q What is the distributional hypothesis? | Words in similar contexts tend to have similar meanings | Every word must appear equally often | Rare words are more important | Word order does not matter | Embeddings are learned from the contexts words appear in. | E
+Q In skip-gram word2vec, what does the network predict? | The surrounding words from the centre word | The centre word from the surrounding words | The next sentence | The sentiment of the text | Skip-gram uses the centre word to predict its context; CBOW does the reverse. | M
+Q What is the cosine similarity of [1, 2] and [2, 4]? | 1 | 0 | 0.5 | 2 | They point the same way, so the angle is zero and the cosine is 1. | E
+Q Why do dense embeddings beat one-hot vectors for meaning? | Similar words get nearby vectors | They are always longer | They contain only zeros and ones | They need no training | One-hot vectors are all equally far apart; embeddings place related words close. | M
+Q What is a key limit of word2vec vectors? | Each word gets one vector regardless of context | They cannot be used in neural networks | They only work for numbers | They require labelled data | "bank" gets the same vector in river bank and bank loan; contextual models fix this. | M
+Q Why is fastText useful for languages with many word forms? | It builds vectors from character n-grams, so unseen forms still get vectors | It translates them into English | It removes all suffixes | It uses one-hot vectors | Pieces of words are shared, so new or rare forms are covered. | H
+
+## Recurrent neural networks in PyTorch
+
+### Why order needs a new kind of model
+Bag of words, TF-IDF and averaged embeddings all ignore order. But order carries meaning: "dog bites man" is not "man bites dog", and "not really tasty" is not "really tasty". A feed-forward network (the multilayer perceptron from the deep learning module) also takes a fixed-size input, while sentences have different lengths.
+
+A recurrent neural network (RNN) solves both problems. It reads a sequence one token at a time and keeps a hidden state: a vector that acts as a running memory of what it has read so far. At every step it combines the new token with the previous hidden state to make a new hidden state.
+
+### The recurrence
+At time step t, with input vector x_t and previous hidden state h_(t-1):
+
+h_t = tanh(W_ih x_t + b_ih + W_hh h_(t-1) + b_hh)
+
+- W_ih maps the input to the hidden size.
+- W_hh maps the old hidden state to the new one.
+- tanh squashes values into the range -1 to 1.
+- The same weights are used at every step. This weight sharing is what lets one RNN handle sequences of any length.
+
+The starting state h_0 is usually all zeros.
+
+```diagram An RNN unrolled over three time steps: the same cell, sharing weights, passes its hidden state forward
+size 250
+curve pale fill M60,90 L170,90 L170,150 L60,150 Z
+curve M60,90 L170,90 L170,150 L60,150 Z
+curve pale fill M265,90 L375,90 L375,150 L265,150 Z
+curve M265,90 L375,90 L375,150 L265,150 Z
+curve pale fill M470,90 L580,90 L580,150 L470,150 Z
+curve M470,90 L580,90 L580,150 L470,150 Z
+text 115 125 RNN cell
+text 320 125 RNN cell
+text 525 125 RNN cell
+line 10 120 57 120 thick arrow
+text 30 110 h0
+line 170 120 262 120 blue thick arrow
+text 216 110 blue h1
+line 375 120 467 120 blue thick arrow
+text 421 110 blue h2
+line 580 120 630 120 blue thick arrow
+text 610 110 blue h3
+line 115 215 115 153 thick arrow
+line 320 215 320 153 thick arrow
+line 525 215 525 153 thick arrow
+text 115 236 x1: the
+text 320 236 x2: food
+text 525 236 x3: was
+line 115 88 115 30 green thick arrow
+line 320 88 320 30 green thick arrow
+line 525 88 525 30 green thick arrow
+text 150 25 green out1
+text 355 25 green out2
+text 560 25 green out3
+```
+
+### nn.RNN and its shapes
+PyTorch gives you this cell as nn.RNN. The most important skill with recurrent layers is knowing the tensor shapes. With batch_first=True, input has shape (batch, sequence length, features).
+
+```
+import torch
+import torch.nn as nn
+
+torch.manual_seed(0)
+rnn = nn.RNN(input_size=8, hidden_size=16, batch_first=True)
+x = torch.randn(4, 10, 8)        # 4 sentences, 10 tokens each, 8 numbers per token
+
+out, h_n = rnn(x)
+print(out.shape)    #> torch.Size([4, 10, 16])
+print(h_n.shape)    #> torch.Size([1, 4, 16])
+print(sum(p.numel() for p in rnn.parameters()))   #> 416
+```
+
+- out holds the hidden state at every time step: (batch, steps, hidden).
+- h_n holds only the last hidden state: (layers × directions, batch, hidden). It does not follow batch_first, which confuses many people.
+- Parameters: W_ih is 16 × 8 = 128, W_hh is 16 × 16 = 256, plus two bias vectors of 16: 128 + 256 + 32 = 416.
+
+### Checking the formula by hand
+You should never treat a layer as magic. Here we compute the recurrence ourselves and compare with PyTorch.
+
+```
+import torch
+import torch.nn as nn
+
+torch.manual_seed(0)
+rnn = nn.RNN(input_size=3, hidden_size=2, batch_first=True)
+x = torch.randn(1, 4, 3)
+out, h_n = rnn(x)
+
+W_ih, W_hh = rnn.weight_ih_l0, rnn.weight_hh_l0
+b_ih, b_hh = rnn.bias_ih_l0, rnn.bias_hh_l0
+h = torch.zeros(2)
+for t in range(4):
+    h = torch.tanh(W_ih @ x[0, t] + b_ih + W_hh @ h + b_hh)
+
+print(torch.allclose(h, h_n[0, 0], atol=1e-6))   #> True
+print(W_ih.shape, W_hh.shape)                    #> torch.Size([2, 3]) torch.Size([2, 2])
+```
+
+The loop is the whole RNN. PyTorch just runs it in fast compiled code.
+
+### From token ids to vectors: nn.Embedding
+An RNN needs a vector for each token. nn.Embedding is a lookup table: row i is the vector for token id i. Its values are learned during training, just like word2vec vectors but trained for your task.
+
+```
+emb = nn.Embedding(num_embeddings=1000, embedding_dim=32, padding_idx=0)
+ids = torch.tensor([[5, 2, 0]])        # one sentence of 3 token ids, 0 = padding
+print(emb(ids).shape)                  #> torch.Size([1, 3, 32])
+print(sum(p.numel() for p in emb.parameters()))   #> 32000
+```
+
+padding_idx=0 keeps the vector for id 0 fixed at zero and never updates it, which is what we want for padding (explained in the sequence tasks lesson).
+
+### A complete RNN classifier
+```
+class RNNClassifier(nn.Module):
+    def __init__(self, vocab_size, emb_dim=32, hidden=64, n_classes=2):
+        super().__init__()
+        self.emb = nn.Embedding(vocab_size, emb_dim, padding_idx=0)
+        self.rnn = nn.RNN(emb_dim, hidden, batch_first=True)
+        self.fc = nn.Linear(hidden, n_classes)
+
+    def forward(self, ids):
+        e = self.emb(ids)              #- (batch, steps, emb_dim)
+        _, h_n = self.rnn(e)           #- h_n: (1, batch, hidden)
+        return self.fc(h_n[-1])        #- (batch, n_classes) logits
+
+model = RNNClassifier(vocab_size=1000)
+logits = model(torch.randint(1, 1000, (4, 12)))
+print(logits.shape)                    #> torch.Size([4, 2])
+```
+
+The last hidden state is a summary of the whole sentence, and a linear layer turns it into class scores (logits). Train it with nn.CrossEntropyLoss exactly as in the PyTorch module.
+
+### The vanishing gradient problem
+Training an RNN uses backpropagation through time: the network is unrolled over all steps and gradients flow backwards through every step. At each step the gradient is multiplied by the recurrent weights and by the slope of tanh, which is at most 1. Over 50 steps, a factor of 0.9 per step shrinks the signal to about 0.005 (0.9 to the power 50). The early words then barely affect learning. This is the vanishing gradient problem. The opposite, exploding gradients, happens when the factors are bigger than 1; the usual cure is gradient clipping:
+
+```
+torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)   # call after loss.backward()
+```
+
+Because of vanishing gradients, a plain RNN struggles to remember anything more than a few words back. LSTM and GRU were designed to fix this.
+
+### Common mistakes
+- Forgetting batch_first=True and passing (batch, steps, features) to a layer that expects (steps, batch, features). There is no error; the results are silently wrong.
+- Using out[:, -1] as the sentence summary when sentences are padded at the end. For short sentences, the last step is padding. Packing (next lessons) fixes this.
+- Forgetting that h_n is (layers, batch, hidden) even with batch_first=True.
+
+### Practice
+1. Create nn.RNN(input_size=5, hidden_size=7, num_layers=2, batch_first=True) and predict the shapes of out and h_n for an input of shape (3, 9, 5). Check in code. Solution: out (3, 9, 7), h_n (2, 3, 7).
+2. Compute the parameter count of nn.RNN(10, 20) by hand. Solution: 20×10 + 20×20 + 20 + 20 = 640.
+3. Change the manual loop to also collect every h and check that the stacked result equals out[0].
+4. Compute 0.9 to the power 10, 50 and 100 in Python and explain what it says about long sentences.
+
+Q What does the hidden state of an RNN represent? | A running memory of the tokens read so far | The final class label | The vocabulary | The learning rate | The hidden state is updated at each step and summarises the sequence up to that point. | E
+Q For nn.RNN(8, 16, batch_first=True) and input (4, 10, 8), what is the shape of h_n? | (1, 4, 16) | (4, 10, 16) | (4, 16) | (10, 4, 16) | h_n is (layers × directions, batch, hidden) and ignores batch_first. | M
+Q Why can one RNN handle sentences of any length? | The same weights are reused at every time step | It pads all sentences to length 1000 | It reads the whole sentence at once | It has one layer per word | Weight sharing across steps means the number of parameters does not depend on length. | M
+Q What causes the vanishing gradient problem in plain RNNs? | Gradients are multiplied by small factors at many time steps | The learning rate is too high | The vocabulary is too large | Embeddings are too long | Repeated multiplication by values below 1 makes the gradient for early steps tiny. | H
+Q What is the usual fix for exploding gradients? | Gradient clipping | Removing the embedding layer | Using more padding | Lowercasing the text | clip_grad_norm_ rescales gradients whose norm exceeds a limit. | M
+Q What does padding_idx=0 do in nn.Embedding? | Keeps the vector for id 0 at zero and does not update it | Deletes token 0 from the input | Makes id 0 the most important word | Sets every embedding to zero | The padding row stays zero so padding adds no information. | M
+
+## LSTM and GRU
+
+### The LSTM idea
+The long short-term memory network (LSTM), introduced in 1997, adds a second state called the cell state c_t, a kind of conveyor belt that carries information along the sequence with only small, controlled changes. Small neural layers called gates decide what to write to it, what to erase and what to read out. Each gate outputs numbers between 0 and 1 (using the sigmoid function), which act like valves: 0 means closed, 1 means fully open.
+
+- Forget gate f_t: how much of the old cell state to keep.
+- Input gate i_t: how much of the new candidate information to write.
+- Candidate g_t: the new information itself (using tanh).
+- Output gate o_t: how much of the cell state to show as the hidden state.
+
+The update is:
+
+c_t = f_t * c_(t-1) + i_t * g_t
+h_t = o_t * tanh(c_t)
+
+Here * means element-wise multiplication. The key is the first line. The cell state is updated by addition, not by repeated squashing through a weight matrix. When the forget gate stays near 1, information and gradients can flow across many steps almost unchanged. This greatly reduces the vanishing gradient problem.
+
+```diagram Inside an LSTM cell: the cell state runs along the top, gates control what is forgotten, written and read
+size 260
+line 20 50 620 50 thick arrow
+text 40 40 start c(t-1)
+text 600 40 end c(t)
+circle 200 50 16 pink fill
+text 200 56 ×
+circle 360 50 16 mint fill
+text 360 56 +
+curve pale fill M160,150 L240,150 L240,190 L160,190 Z
+text 200 176 forget f
+curve pale fill M300,150 L420,150 L420,190 L300,190 Z
+text 360 176 input i and g
+curve pale fill M460,150 L560,150 L560,190 L460,190 Z
+text 510 176 output o
+line 200 150 200 68 thick arrow
+line 360 150 360 68 thick arrow
+line 510 50 510 148 dash
+line 20 230 620 230 blue thick arrow
+text 40 222 start blue h(t-1), x(t)
+text 600 222 end blue h(t)
+line 200 230 200 192
+line 360 230 360 192
+line 510 230 510 192
+```
+
+### nn.LSTM in PyTorch
+nn.LSTM is used like nn.RNN, but it returns two states.
+
+```
+import torch
+import torch.nn as nn
+
+torch.manual_seed(0)
+lstm = nn.LSTM(input_size=8, hidden_size=16, batch_first=True)
+x = torch.randn(4, 10, 8)
+
+out, (h_n, c_n) = lstm(x)
+print(out.shape)    #> torch.Size([4, 10, 16])
+print(h_n.shape)    #> torch.Size([1, 4, 16])
+print(c_n.shape)    #> torch.Size([1, 4, 16])
+print(sum(p.numel() for p in lstm.parameters()))   #> 1664
+```
+
+The parameter count is exactly 4 times the RNN's 416, because there are four sets of weights (three gates plus the candidate). Note the tuple: out, (h_n, c_n). Writing out, h_n = lstm(x) gives you the tuple in h_n, and the error appears later.
+
+### GRU: a lighter alternative
+The gated recurrent unit (GRU), from 2014, merges the cell state and hidden state into one, and uses two gates:
+- Update gate z_t: how much to replace the old state with the new candidate (a combined forget and input gate).
+- Reset gate r_t: how much of the old state to use when computing the candidate.
+
+```
+gru = nn.GRU(input_size=8, hidden_size=16, batch_first=True)
+out, h_n = gru(x)              # one state, like nn.RNN
+print(sum(p.numel() for p in gru.parameters()))   #> 1248
+```
+
+Three weight sets give 3 × 416 = 1248 parameters, so a GRU is about 25 percent smaller and faster than an LSTM of the same size. In practice their accuracy is often similar; try both.
+
+```diagram RNN, LSTM and GRU compared
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 101 32 Point
+text 254 32 Plain RNN
+text 406 32 LSTM
+text 562 32 GRU
+line 10 10 628 10
+text 101 66 States
+text 254 66 Hidden only
+text 406 66 Hidden and cell
+text 562 66 Hidden only
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 101 100 Gates
+text 254 100 None
+text 406 100 Forget, input, output
+text 562 100 Update, reset
+line 10 78 628 78
+text 101 134 Parameters for (8, 16)
+text 254 134 416
+text 406 134 1664
+text 562 134 1248
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 101 168 Long-range memory
+text 254 168 Poor
+text 406 168 Good
+text 562 168 Good
+line 10 146 628 146
+text 101 202 Speed
+text 254 202 Fastest
+text 406 202 Slowest
+text 562 202 In between
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 192 10 192 214
+line 316 10 316 214
+line 495 10 495 214
+line 628 10 628 214
+```
+
+### Stacking and bidirectional layers
+Two options make recurrent models stronger:
+- num_layers=2 stacks two LSTMs. The second reads the hidden states of the first, learning higher-level patterns.
+- bidirectional=True runs one LSTM left to right and another right to left, then joins their outputs. Each position then knows both its past and future context, which helps tagging tasks such as named entity recognition. It cannot be used for generating text, because the future is not known yet.
+
+```
+bi = nn.LSTM(8, 16, num_layers=2, batch_first=True, bidirectional=True)
+out, (h_n, c_n) = bi(x)
+print(out.shape)    #> torch.Size([4, 10, 32])
+print(h_n.shape)    #> torch.Size([4, 4, 16])
+```
+
+out has 32 features per step: 16 forward plus 16 backward. h_n has 4 = 2 layers × 2 directions. For the final sentence summary of a bidirectional model, join the last layer's forward and backward states: torch.cat([h_n[-2], h_n[-1]], dim=1), which has shape (batch, 32). Add dropout=0.3 to apply dropout between stacked layers.
+
+### When to use recurrent models today
+Since 2017, transformers (next module) have replaced LSTMs for most large NLP tasks, because they process all tokens in parallel and handle long-range links better. LSTMs and GRUs are still useful for small datasets, devices with little memory, streaming data that arrives one step at a time, and time series. Understanding them also makes attention and transformers much easier to learn.
+
+### Practice
+1. Predict the parameter count of nn.LSTM(10, 20). Solution: 4 × (20×10 + 20×20 + 20 + 20) = 2560.
+2. Swap nn.RNN for nn.LSTM in the RNNClassifier of the last lesson. What two lines must change? Hint: the layer and the unpacking of its output.
+3. Build a bidirectional GRU classifier and use torch.cat on the last two rows of h_n as the summary.
+4. In your own words, explain why addition in the cell state update helps gradients flow.
+
+Q What is the role of the LSTM forget gate? | Deciding how much of the old cell state to keep | Choosing the next word | Removing stop words | Resetting the learning rate | The forget gate multiplies the old cell state by values between 0 and 1. | E
+Q Why do LSTMs suffer less from vanishing gradients than plain RNNs? | The cell state is updated mainly by addition with gates near 1 | They use no activation functions | They have fewer parameters | They read text backwards | Additive updates let information and gradients pass across many steps. | H
+Q What does nn.LSTM return? | out and a tuple (h_n, c_n) | Only out | out and h_n | Three separate tensors with no tuple | LSTM has two states, so they are returned together as a tuple. | M
+Q nn.LSTM(8, 16) has how many parameters, given nn.RNN(8, 16) has 416? | 1664 | 416 | 1248 | 832 | LSTM uses four weight sets, so 4 × 416 = 1664. | M
+Q Which gates does a GRU use? | Update and reset | Forget, input and output | Only an output gate | Attention and memory | The GRU combines forget and input into an update gate and adds a reset gate. | E
+Q Why can't a bidirectional LSTM be used to generate text word by word? | The backward pass needs future words that are not yet written | It has too many parameters | It only works on numbers | It cannot output probabilities | Generation goes left to right, so the right-to-left direction has nothing to read. | M
+
+## Sequence tasks, padding and packing
+
+### Shapes of sequence problems
+Recurrent models can be arranged in a few standard ways, depending on what goes in and what comes out.
+
+```diagram Kinds of sequence tasks
+size 287
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 106 32 Shape
+text 247 32 Input
+text 351 32 Output
+text 519 32 Example
+line 10 10 627 10
+text 106 66 Many to one
+text 247 66 A sequence
+text 351 66 One label
+text 519 66 Sentiment of a review
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,133 L10,133 Z
+text 106 100 Many to many (same
+text 106 121 length)
+text 247 111 A sequence
+text 351 100 A label per
+text 351 121 token
+text 519 100 Named entity or part-of-speech
+text 519 121 tags
+line 10 78 627 78
+text 106 155 Many to many (different
+text 106 176 length)
+text 247 166 A sequence
+text 351 155 Another
+text 351 176 sequence
+text 519 166 Translation, summarisation
+line 10 133 627 133
+curve cream fill M10,188 L627,188 L627,222 L10,222 Z
+text 106 210 One to many
+text 247 210 One item
+text 351 210 A sequence
+text 519 210 Writing a caption for an image
+line 10 188 627 188
+text 106 255 Generation
+text 247 244 Tokens so
+text 247 265 far
+text 351 255 The next token
+text 519 255 Phone keyboard suggestions
+line 10 222 627 222
+line 10 277 627 277
+line 10 10 10 277
+line 202 10 202 277
+line 292 10 292 277
+line 410 10 410 277
+line 627 10 627 277
+```
+
+- Many to one: use the final hidden state (h_n), as in our classifiers.
+- Many to many, same length: use out, which has a vector for every token, and put a linear layer on each.
+- Different lengths: use an encoder-decoder (seq2seq) model. One RNN, the encoder, reads the input and produces a summary state. A second RNN, the decoder, starts from that state and produces the output one token at a time. Squeezing a whole sentence into one vector is a bottleneck, and the attention mechanism was invented to let the decoder look back at every encoder state. Attention is the core idea of transformers, which you study next.
+
+### Batches need equal lengths
+To train fast we feed many sentences at once as one tensor, and tensors must be rectangular. Sentences have different lengths, so we pad short ones with a special padding id (0) until they match the longest in the batch.
+
+```
+import torch
+from torch.nn.utils.rnn import pad_sequence
+
+seqs = [torch.tensor([4, 7, 2]), torch.tensor([5, 9]), torch.tensor([8, 3, 6, 1])]
+padded = pad_sequence(seqs, batch_first=True, padding_value=0)
+print(padded)
+#> tensor([[4, 7, 2, 0],
+#>         [5, 9, 0, 0],
+#>         [8, 3, 6, 1]])
+lengths = torch.tensor([len(s) for s in seqs])
+print(lengths)
+#> tensor([3, 2, 4])
+```
+
+Padding per batch, rather than to the longest sentence in the whole dataset, saves a lot of computation. Sorting or bucketing sentences by length so each batch has similar lengths saves even more.
+
+### Packing: telling the RNN to skip padding
+Without extra help, the RNN reads the padding as if it were real input, and the final hidden state of a short sentence gets spoiled by several steps of padding. pack_padded_sequence fixes this. It packs the batch together with the true lengths so the RNN stops at each sentence's real end.
+
+```
+import torch.nn as nn
+from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
+
+torch.manual_seed(0)
+emb = nn.Embedding(10, 4, padding_idx=0)
+lstm = nn.LSTM(4, 6, batch_first=True)
+
+packed = pack_padded_sequence(emb(padded), lengths, batch_first=True, enforce_sorted=False)
+out_packed, (h_n, c_n) = lstm(packed)
+out, out_lengths = pad_packed_sequence(out_packed, batch_first=True)
+
+print(out.shape, out_lengths, h_n.shape)
+#> torch.Size([3, 4, 6]) tensor([3, 2, 4]) torch.Size([1, 3, 6])
+print(torch.allclose(out[1, 1], h_n[0, 1]))
+#> True
+```
+
+The last check proves the point: for sentence 2 (length 2), h_n equals the output at step 2 (index 1), not at the padded final step. enforce_sorted=False lets you pass batches in any order; PyTorch sorts them internally. lengths must be a CPU tensor or a list.
+
+### Token-level tasks and ignoring padding in the loss
+For tagging, each token has a label, and the padded positions must not count in the loss. nn.CrossEntropyLoss has ignore_index for exactly this: give padded positions the label -100 (its default ignore value).
+
+```
+tagger = nn.Linear(6, 3)                 # 3 tag classes, for example O, PERSON, PLACE
+logits = tagger(out)                     # (batch, steps, 3)
+tags = torch.tensor([[0, 1, 2, -100],
+                     [1, 1, -100, -100],
+                     [0, 0, 1, 2]])
+loss_fn = nn.CrossEntropyLoss(ignore_index=-100)
+loss = loss_fn(logits.reshape(-1, 3), tags.reshape(-1))
+print(logits.reshape(-1, 3).shape, tags.reshape(-1).shape)
+#> torch.Size([12, 3]) torch.Size([12])
+```
+
+CrossEntropyLoss expects (N, classes) and (N,), so we flatten batch and steps together with reshape.
+
+### Named entity tags with the BIO scheme
+In named entity recognition (NER), many entities span several words, like "Ratan Tata" or "New Delhi". The BIO scheme tags each token as B (beginning of an entity), I (inside an entity) or O (outside).
+
+```diagram BIO tags for one sentence
+size 88
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 62 32 Token
+text 166 32 Ratan
+text 266 32 Tata
+text 369 32 visited
+text 475 32 New
+text 577 32 Delhi
+line 10 10 627 10
+text 62 66 Tag
+text 166 66 B-PER
+text 266 66 I-PER
+text 369 66 O
+text 475 66 B-LOC
+text 577 66 I-LOC
+line 10 44 627 44
+line 10 78 627 78
+line 10 10 10 78
+line 114 10 114 78
+line 217 10 217 78
+line 315 10 315 78
+line 423 10 423 78
+line 527 10 527 78
+line 627 10 627 78
+```
+
+A bidirectional LSTM is a natural fit for tagging, because knowing the next word ("Delhi") helps tag the current one ("New").
+
+### Generation: predicting the next token
+A language model predicts the next token from the tokens so far. Training data is easy to make from any text: the input is the sequence, and the target is the same sequence shifted by one.
+
+```
+text = "chai is hot"
+chars = sorted(set(text))
+stoi = {c: i for i, c in enumerate(chars)}
+ids = [stoi[c] for c in text]
+x, y = ids[:-1], ids[1:]            # input and next-character target
+print(chars)
+#> [' ', 'a', 'c', 'h', 'i', 'o', 's', 't']
+print(x[:4], y[:4])
+#> [2, 3, 1, 4] [3, 1, 4, 0]
+```
+
+An LSTM trained on such pairs, with a linear layer over its out tensor producing a score for every character, learns to write text one character at a time. To generate, feed a start character, sample the next one from the softmax of the scores, feed it back in, and repeat. Large language models do the same thing with subword tokens and transformers at a vastly larger scale.
+
+### Practice
+1. Pad the sequences [1, 2], [3] and [4, 5, 6, 7] and write down the result before running the code.
+2. Without packing, run the LSTM on the padded batch and check whether out[1, 1] still equals h_n[0, 1]. Explain the result. Hint: h_n is now taken after the padding steps.
+3. Write BIO tags for "Sachin Tendulkar lives in Mumbai".
+4. Build the (x, y) next-character pairs for the word "namaste" and print them as characters.
+
+Q Which output should a many-to-one sentiment model use? | The final hidden state | The output at every step | The embedding table | The padding mask | One label per sequence comes from the summary state at the end. | E
+Q Why do we pad sequences in a batch? | Tensors must be rectangular, so shorter sequences are filled to equal length | Padding improves accuracy by adding words | RNNs cannot read short sentences | It removes stop words | A batch is one tensor, so every row needs the same length. | E
+Q What does pack_padded_sequence do? | Lets the RNN stop at each sequence's true length, skipping padding | Removes rare words | Sorts the vocabulary | Converts tokens to embeddings | Packing tells the RNN the real lengths so padding does not spoil hidden states. | M
+Q In a tagging loss, how are padded positions usually excluded? | Label them -100 and use ignore_index in CrossEntropyLoss | Set their embeddings to one | Remove the loss function | Use a smaller learning rate | ignore_index skips those targets when computing the loss. | M
+Q In the BIO scheme, what does the tag I-LOC mean? | A token inside a location entity, after its first token | The first token of a location | A token outside any entity | An invalid location | B marks the beginning, I marks the inside, O marks outside. | M
+Q What problem did attention solve for encoder-decoder models? | Squeezing a whole input into one fixed vector | Padding sequences | Tokenising Hindi | Choosing the learning rate | Attention lets the decoder look at every encoder state rather than one summary. | H
+
+## Working with Hindi and other Indian languages
+
+### Why Indian languages need extra care
+India has 22 languages listed in the Eighth Schedule of the Constitution and many more spoken ones, written in scripts such as Devanagari, Bengali, Gurmukhi, Tamil, Telugu, Kannada and Malayalam. Most NLP tools were first built for English, and their defaults can silently break Indian text. Common challenges:
+- Scripts with combining marks: a syllable like "मु" is two code points, a consonant plus a vowel sign.
+- Rich morphology: one root appears in many forms (लड़का, लड़के, लड़कों, लड़की, लड़कियों).
+- Code-mixing: people write "movie bahut acchi thi" in Roman letters, or mix English words into Devanagari.
+- Less labelled data than English for many tasks.
+
+### The regex word-character trap
+In Python's re module, \w matches letters and digits, but Devanagari vowel signs (matras) and the virama are combining marks, not letters. So \w+ breaks Hindi words apart.
+
+```
+import re
+
+print(re.findall(r"\w+", "मुझे चाय पसंद है।"))
+#> ['म', 'झ', 'च', 'य', 'पस', 'द', 'ह']
+print("मुझे चाय पसंद है।".replace("।", " ").split())
+#> ['मुझे', 'चाय', 'पसंद', 'है']
+```
+
+The same trap hits scikit-learn, because its default token pattern is built on \w:
+
+```
+from sklearn.feature_extraction.text import CountVectorizer
+
+docs = ["मुझे चाय पसंद है।", "मुझे कॉफी पसंद नहीं है।"]
+print(CountVectorizer().fit(docs).get_feature_names_out())
+#> ['नह' 'पस']
+
+cv = CountVectorizer(token_pattern=r"[^\s।]+")     # any run of non-space, non-danda
+print(cv.fit(docs).get_feature_names_out())
+#> ['कॉफी' 'चाय' 'नहीं' 'पसंद' 'मुझे' 'है']
+```
+
+With the default, the whole vocabulary was two broken fragments and no error was raised. Always print your vocabulary when working with a new language.
+
+### A Hindi tokeniser and stop words
+A simple, reliable approach for Hindi is: normalise Unicode, replace punctuation (including the danda "।" and double danda "॥") with spaces, then split on whitespace.
+
+```
+import re, unicodedata
+
+def hi_tokens(text):
+    text = unicodedata.normalize("NFC", text)
+    text = re.sub(r"[।॥,.!?\"'()\-]", " ", text)
+    return text.split()
+
+print(hi_tokens("मुझे चाय पसंद है। क्या आपको भी पसंद है?"))
+#> ['मुझे', 'चाय', 'पसंद', 'है', 'क्या', 'आपको', 'भी', 'पसंद', 'है']
+
+hi_stop = {"है", "हैं", "का", "की", "के", "को", "में", "से", "और", "भी", "यह", "वह", "था", "थी", "थे"}
+toks = hi_tokens("खाना बहुत अच्छा था और सेवा भी अच्छी थी")
+print([t for t in toks if t not in hi_stop])
+#> ['खाना', 'बहुत', 'अच्छा', 'सेवा', 'अच्छी']
+```
+
+The stop list here is a small hand-made example. As with English, never remove negations such as "नहीं", "न" and "मत" for sentiment tasks.
+
+To plug a custom tokeniser into scikit-learn, pass tokenizer= and set token_pattern=None (so sklearn does not warn that the pattern is unused) and lowercase=False (Devanagari has no case):
+
+```
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+docs = ["खाना बहुत अच्छा था", "खाना ठंडा था", "सेवा बहुत अच्छी थी"]
+v = TfidfVectorizer(tokenizer=hi_tokens, token_pattern=None, lowercase=False)
+v.fit(docs)
+print(v.get_feature_names_out())
+#> ['अच्छा' 'अच्छी' 'खाना' 'ठंडा' 'था' 'थी' 'बहुत' 'सेवा']
+```
+
+### Unicode normalisation matters even more
+Some Devanagari letters with a nukta dot, such as क़, can be stored as a single precomposed character or as क followed by the nukta sign. Text from different keyboards and websites mixes both.
+
+```
+import unicodedata
+
+a = "\u0958"            # precomposed qa
+b = "\u0915\u093c"      # ka + nukta
+print(a == b)                                         #> False
+print(unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))   #> True
+```
+
+Normalise every text to one form (NFC is common) before tokenising, or the same word will occupy two vocabulary slots.
+
+### Suffix stripping for Hindi
+NLTK's Porter stemmer is English only. A light Hindi stemmer can strip common inflection endings, longest first:
+
+```
+suffixes = sorted(["ों", "ें", "ाओं", "ियों", "ियां", "ी", "ा", "े", "ाएं"], key=len, reverse=True)
+
+def hi_stem(word):
+    for s in suffixes:
+        if word.endswith(s) and len(word) > len(s) + 1:
+            return word[: -len(s)]
+    return word
+
+words = ["लड़का", "लड़के", "लड़कों", "लड़की", "लड़कियों", "किताबें", "अच्छा", "अच्छी"]
+print([hi_stem(w) for w in words])
+#> ['लड़क', 'लड़क', 'लड़क', 'लड़क', 'लड़क', 'किताब', 'अच्छ', 'अच्छ']
+```
+
+All five forms of लड़का now share one stem. Like English stems, the results are not real words, and a list this short will make mistakes on other words. For serious work, look at tools built for Indian languages, such as the Indic NLP Library from the research community, or the Hindi support in libraries like Stanza. Check their current documentation, as these projects change.
+
+### Code-mixed and romanised text
+Much Indian social media text is Hinglish in Roman script. Spelling is not fixed: "accha", "acha" and "achha" all mean the same. Practical tips:
+- Build a small normalisation map for frequent variants ("acha" and "achha" to "accha").
+- Use character n-grams, which are robust to spelling variation: TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4)).
+- Transliteration tools can convert romanised text to Devanagari and back, which helps when your training data is in one script and user input in another.
+
+```
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+v = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 3))
+v.fit(["accha", "acha"])
+print(v.get_feature_names_out())
+#> [' ac' 'acc' 'ach' 'cch' 'cha' 'ha ']
+```
+
+char_wb builds n-grams only inside word boundaries, padding each word with a space. "accha" and "acha" share the pieces " ac", "cha" and "ha ", so they get similar vectors, unlike word-level features which would treat them as unrelated.
+
+### Pretrained models for Indian languages
+Multilingual and India-focused pretrained models now exist, trained on large amounts of Indian-language text, for example IndicBERT from AI4Bharat and MuRIL from Google. Multilingual embeddings such as fastText's published vectors also cover Hindi and many other Indian languages. These usually beat anything trained from scratch on a small dataset. You will learn to fine-tune such models in the transformers module. Model names and versions change, so search the model hub for the current options.
+
+### Practice
+1. Tokenise a Hindi news headline with hi_tokens and with re.findall(r"\w+", ...) and compare.
+2. Extend the Hindi stop list with ten more words, keeping all negations out of it.
+3. Train a TF-IDF plus logistic regression classifier on 20 short Hindi reviews you write yourself (10 positive, 10 negative), using hi_tokens.
+4. Use char_wb trigrams on "bahut", "bahot" and "bohot" and compute their cosine similarities.
+
+Q Why does re.findall(r"\w+", ...) break Hindi words? | Vowel signs and the virama are combining marks, not word characters | Python cannot read Unicode | Hindi has no spaces | \w only matches digits | Matras are not matched by \w, so words split at each vowel sign. | M
+Q How do you plug a custom tokeniser into TfidfVectorizer cleanly? | Pass tokenizer=your_function and token_pattern=None | Set stop_words="hindi" | Use analyzer="word" only | Set max_df=0 | The tokenizer replaces the pattern, so token_pattern is set to None. | M
+Q Why normalise Hindi text with NFC before tokenising? | The same letter may be stored as one or two code points | It translates text to English | It removes stop words | It converts text to lowercase | Precomposed and decomposed nukta forms look the same but compare as different. | M
+Q Which feature type handles spelling variants like "acha" and "accha" best? | Character n-grams | Word unigrams | One-hot word ids | Sentence length | Variants share many character pieces, so their vectors stay similar. | E
+Q Which Hindi words must stay in the text for sentiment analysis? | Negations like नहीं and मत | Postpositions like का and को | Auxiliaries like है | Conjunctions like और | Negations flip the meaning, just like "not" in English. | E
+
+## Mini project: sentiment analysis from baseline to LSTM
+
+### The goal
+We will build a food-review sentiment classifier in two ways and compare them honestly:
+1. A TF-IDF plus logistic regression baseline.
+2. An LSTM in PyTorch that reads word order.
+
+To keep the project fully runnable without downloads, we generate reviews with a small template program. The templates are designed so negation matters, including long-range negation like "not really tasty", where a bigram model has trouble.
+
+### Step 1: make the data
+```
+import random, re
+import torch
+import torch.nn as nn
+from collections import Counter
+
+random.seed(42)
+torch.manual_seed(42)
+
+pos_words = ["tasty", "fresh", "great", "friendly", "quick", "delicious", "amazing", "hot"]
+neg_words = ["cold", "stale", "rude", "slow", "bland", "oily", "terrible", "late"]
+items = ["food", "biryani", "paneer", "service", "delivery", "staff", "dosa", "thali"]
+
+def make_review(label):
+    item = random.choice(items)
+    good, bad = random.choice(pos_words), random.choice(neg_words)
+    r = random.random()
+    if r < 0.2:
+        word = bad if label == 1 else good
+        return f"the {item} was not {word}"
+    if r < 0.4:
+        word = bad if label == 1 else good
+        return f"the {item} was not really {word}"
+    word = good if label == 1 else bad
+    if random.random() < 0.5:
+        return f"the {item} was really {word}"
+    return f"{word} {item} and {random.choice(items)}"
+
+data = [(make_review(l), l) for l in [0, 1] * 600]
+random.shuffle(data)
+train, test = data[:1000], data[1000:]
+print(len(train), len(test), train[0])
+#> 1000 200 ('the food was not slow', 1)
+```
+
+Note that "not slow" is labelled positive. Each label is 1 for positive and 0 for negative. Generated data is a teaching tool: real reviews are far messier, so treat the final scores here as a demonstration, not a benchmark.
+
+### Step 2: the baseline
+```
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+
+X_train, y_train = [t for t, _ in train], [l for _, l in train]
+X_test, y_test = [t for t, _ in test], [l for _, l in test]
+
+for ng in [(1, 1), (1, 2)]:
+    base = make_pipeline(TfidfVectorizer(ngram_range=ng), LogisticRegression(max_iter=1000))
+    base.fit(X_train, y_train)
+    print(ng, round(accuracy_score(y_test, base.predict(X_test)), 3))
+#> (1, 1) 0.62
+#> (1, 2) 0.805
+```
+
+Unigrams score 0.62: the model sees "tasty" and cannot tell "was really tasty" from "was not really tasty". Bigrams help a lot ("not tasty" becomes a feature) but still miss "not really tasty", because "not really" is neutral and "really tasty" looks positive.
+
+### Step 3: vocabulary and batches
+```
+def tokenize(text):
+    return re.findall(r"[a-z]+", text.lower())
+
+counter = Counter(w for t in X_train for w in tokenize(t))
+vocab = {"<pad>": 0, "<unk>": 1}
+for w in counter:
+    vocab[w] = len(vocab)
+
+def encode(text):
+    return [vocab.get(w, 1) for w in tokenize(text)]     # 1 = unknown word
+
+def batchify(texts):
+    ids = [torch.tensor(encode(t)) for t in texts]
+    lengths = torch.tensor([len(i) for i in ids])
+    return nn.utils.rnn.pad_sequence(ids, batch_first=True, padding_value=0), lengths
+```
+
+The vocabulary comes from training text only. Words never seen in training map to the <unk> id 1, and id 0 is reserved for padding.
+
+### Step 4: the model
+```
+class SentimentLSTM(nn.Module):
+    def __init__(self, vocab_size, emb=32, hidden=64):
+        super().__init__()
+        self.emb = nn.Embedding(vocab_size, emb, padding_idx=0)
+        self.lstm = nn.LSTM(emb, hidden, batch_first=True)
+        self.fc = nn.Linear(hidden, 1)
+
+    def forward(self, x, lengths):
+        e = self.emb(x)
+        packed = nn.utils.rnn.pack_padded_sequence(
+            e, lengths, batch_first=True, enforce_sorted=False)
+        _, (h, _) = self.lstm(packed)
+        return self.fc(h[-1]).squeeze(1)       #- one logit per review
+
+model = SentimentLSTM(len(vocab))
+opt = torch.optim.Adam(model.parameters(), lr=0.01)
+loss_fn = nn.BCEWithLogitsLoss()
+```
+
+With two classes we output a single logit and use BCEWithLogitsLoss, which applies the sigmoid inside the loss in a numerically stable way.
+
+### Step 5: train and evaluate
+```
+for epoch in range(5):
+    model.train()
+    random.shuffle(train)
+    total = 0
+    for i in range(0, len(train), 32):
+        chunk = train[i:i + 32]
+        x, lengths = batchify([t for t, _ in chunk])
+        y = torch.tensor([l for _, l in chunk], dtype=torch.float)
+        opt.zero_grad()
+        loss = loss_fn(model(x, lengths), y)
+        loss.backward()
+        opt.step()
+        total += loss.item() * len(chunk)
+
+    model.eval()
+    with torch.no_grad():
+        x, lengths = batchify(X_test)
+        pred = (model(x, lengths) > 0).long()
+    acc = (pred == torch.tensor(y_test)).float().mean().item()
+    print(f"epoch {epoch + 1} loss {total / len(train):.3f} test acc {acc:.3f}")
+#> epoch 1 loss 0.609 test acc 0.970
+#> epoch 2 loss 0.038 test acc 1.000
+#> epoch 3 loss 0.001 test acc 1.000
+#> epoch 4 loss 0.001 test acc 1.000
+#> epoch 5 loss 0.001 test acc 1.000
+```
+
+Your numbers may differ slightly with another PyTorch version or machine. A logit above 0 means a probability above 0.5, so (logit > 0) gives the predicted class.
+
+### Step 6: try it
+```
+def predict(texts):
+    model.eval()
+    with torch.no_grad():
+        x, lengths = batchify(texts)
+        return torch.sigmoid(model(x, lengths)).tolist()
+
+tests = ["the biryani was really tasty", "the dosa was not really tasty",
+         "the service was not slow", "cold thali and food"]
+for t, p in zip(tests, predict(tests)):
+    print(f"{p:.2f}  {t}")
+#> 1.00  the biryani was really tasty
+#> 0.00  the dosa was not really tasty
+#> 1.00  the service was not slow
+#> 0.00  cold thali and food
+```
+
+The LSTM handles "not really tasty" and "not slow" correctly, because it reads the words in order and its memory carries "not" forward.
+
+### What to learn from the comparison
+```diagram Results on the generated review data
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 190 32 Model
+text 435 32 Test accuracy
+text 564 32 Reads order?
+line 10 10 628 10
+text 190 66 TF-IDF unigrams + logistic regression
+text 435 66 0.62
+text 564 66 No
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 190 100 TF-IDF unigrams and bigrams + logistic regression
+text 435 100 0.805
+text 564 100 Only pairs
+line 10 78 628 78
+text 190 134 LSTM with learned embeddings
+text 435 134 1.00
+text 564 134 Yes
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 369 10 369 146
+line 500 10 500 146
+line 628 10 628 146
+```
+
+- The data was built so order matters, so the order-aware model wins. On many real datasets the gap is much smaller, and a well-tuned TF-IDF baseline is sometimes close to an LSTM while being far cheaper. Always measure.
+- Perfect accuracy on synthetic data does not mean the model is perfect. It has only seen 8 items and 16 adjectives. Test it on "the samosa was average" and watch it guess.
+- The baseline took two lines and seconds to train. Keep it as a reference forever.
+
+### Extensions
+1. Replace nn.LSTM with nn.GRU and compare speed and accuracy. Hint: the GRU returns h directly, not a tuple.
+2. Make it bidirectional and use torch.cat([h[-2], h[-1]], dim=1) with a Linear layer of input size 2 × hidden.
+3. Add a validation split and keep the model from the epoch with the best validation accuracy.
+4. Write 50 real-style reviews yourself (with typos, emojis and Hinglish), clean them with the functions from earlier lessons, and test both models on them.
+5. Save the model with torch.save(model.state_dict(), "sentiment.pt") and save the vocab dictionary with json, since the model is useless without the exact same vocabulary.
+
+### Practice
+1. Explain why the vocabulary must be built only from the training data.
+2. Why does the model output one logit instead of two? Solution: for two classes, one logit and a sigmoid are enough; BCEWithLogitsLoss expects this.
+3. Print the predicted probability for "the paneer was not really cold". What should it be? Solution: positive, close to 1.
+4. Change the share of negated templates from 40 percent to 10 percent and see how the baseline scores change.
+
+Q Why does a unigram TF-IDF model fail on "the dosa was not really tasty"? | It ignores order and sees "tasty" as a positive word | It cannot read the word "dosa" | It needs more epochs | TF-IDF does not accept short texts | Without order, the negation far from "tasty" is lost. | M
+Q What does BCEWithLogitsLoss expect from the model in a two-class task? | One raw logit per example | Two probabilities per example | Token ids | A softmax over the vocabulary | It applies the sigmoid itself, so the model outputs a single unscaled score. | M
+Q What does the <unk> token handle? | Words not seen in the training vocabulary | Padding positions | Sentence ends | Numbers only | Unknown words at prediction time map to the <unk> id instead of failing. | E
+Q Why is perfect accuracy on the generated data not proof of a good real model? | The data is small and templated, unlike messy real reviews | Accuracy is always wrong | LSTMs cannot overfit | The test set was too large | Real text has words and patterns the templates never covered. | M
+Q What must be saved along with the model weights? | The vocabulary used to encode text | The optimiser learning rate only | The random seed only | Nothing else | Without the same word-to-id mapping, new text cannot be encoded correctly. | E
+

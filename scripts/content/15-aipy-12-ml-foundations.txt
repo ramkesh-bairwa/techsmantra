@@ -1,0 +1,1848 @@
+# aipy12 | Machine learning foundations with scikit-learn
+
+## What learning from data means
+
+### From rules to examples
+In normal programming, you write the rules. You tell the computer: "if the email contains the word lottery, mark it as spam." The computer follows your rules exactly. This works when the rules are few and clear. It fails when the rules are many, fuzzy or keep changing.
+
+Machine learning (ML) turns this around. Instead of writing the rules, you give the computer many examples together with the right answers. The computer finds the rules by itself. A program that finds rules from examples is called a learning algorithm. The rules it finds, stored as numbers, are called a model.
+
+Here is the difference in one line:
+- Traditional programming: rules + data gives answers.
+- Machine learning: data + answers gives rules (the model).
+
+```diagram Traditional programming compared with machine learning
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 111 32 Question
+text 314 32 Traditional programming
+text 523 32 Machine learning
+line 10 10 629 10
+text 111 66 Who writes the rules?
+text 314 66 The programmer
+text 523 66 The algorithm learns them
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 111 100 What do you need?
+text 314 100 Clear logic
+text 523 100 Many labelled examples
+line 10 78 629 78
+text 111 134 Good for
+text 314 134 Tax rules, billing, sorting
+text 523 134 Spam, faces, speech, prices
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 111 168 When the world changes
+text 314 168 You rewrite the code
+text 523 168 You retrain on new data
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 212 10 212 180
+line 416 10 416 180
+line 629 10 629 180
+```
+
+### A tiny example you can run
+Suppose a shop owner in Jaipur notices that more tea is sold on colder days. She writes down the temperature and the cups sold for a few days. We want a program that predicts cups from temperature. We will not write the rule. We will let a model find it.
+
+```
+from sklearn.linear_model import LinearRegression
+import numpy as np
+
+temps = np.array([[10], [15], [20], [25], [30]])   # input, 2D: rows x columns
+cups = np.array([200, 170, 140, 110, 80])           # answers
+
+model = LinearRegression()
+model.fit(temps, cups)          # learning happens here
+
+print(model.predict([[18]]))    # [152.]
+print(model.coef_, model.intercept_)  # [-6.] 260.0
+```
+
+The model learned that each extra degree reduces sales by 6 cups, starting from 260 cups at 0 degrees. Nobody typed the number 6. The model found it from the data. This is learning from data in its smallest form.
+
+### What "learning" really means
+Learning means the model gets better at a task as it sees more data, measured by some score. Tom Mitchell gave a famous definition: a program learns from experience E for task T with performance measure P if its performance on T, measured by P, improves with E. In our tea example:
+- Task T: predict cups sold.
+- Experience E: the five days of records.
+- Performance P: how close predictions are to real sales.
+
+### Why models need numbers
+A computer model works with numbers. Text, images and sound must first be turned into numbers. An image is a grid of pixel values. A sentence can become a list of word counts. Later modules show these conversions. For now, remember: every ML input ends up as a table of numbers.
+
+### Common mistakes
+- Thinking ML is magic. A model only finds patterns that exist in the data you give it. Bad data gives a bad model.
+- Using ML when a simple rule works. If GST is always 18 percent of the price, write the formula. Do not train a model.
+- Passing a 1D array to fit. scikit-learn wants inputs as a 2D table, even with one column. Use `X.reshape(-1, 1)` or double brackets.
+
+### Where this is used in real AI work
+Every modern AI system, from UPI fraud alerts to voice assistants and chatbots, is a model trained on examples. Large language models learn from huge amounts of text. The core idea is the same as our tea model: adjust numbers until predictions match the data.
+
+### Practice
+1. Name two problems where writing rules is better than ML, and two where ML is better. Hint: fixed formulas versus fuzzy patterns like handwriting.
+2. Change the tea data so that each degree reduces sales by 4 cups. Fit again and check `coef_`. Solution: use cups like 220, 200, 180, 160, 140; coef_ becomes about -4.
+3. For a model that predicts exam marks from hours studied, write down T, E and P.
+4. Why does `model.fit([10, 15, 20], [1, 2, 3])` fail? Solution: X must be 2D; use `[[10], [15], [20]]`.
+
+Q In machine learning, what does the algorithm produce from data and answers? | A model that holds the learned rules | A new dataset | A list of if-else statements typed by the programmer | A database table | The learning algorithm finds rules from examples and stores them as a model. | E
+Q When is plain programming better than ML? | When the rule is fixed and known, like a tax formula | When the task is recognising faces | When the rules keep changing | When there are millions of fuzzy patterns | If the rule is clear and fixed, a formula is simpler and exact. | E
+Q What shape does scikit-learn expect for the input X? | A 2D array of rows and columns | A 1D list always | A single number | A dictionary | Each row is one example and each column is one feature, so X must be 2D. | E
+Q In Mitchell's definition, what is P? | A performance measure | The program code | The number of features | The training time | P measures how well the program does the task, such as error or accuracy. | M
+Q In the tea model, coef_ was -6. What does it mean? | Each extra degree lowers predicted sales by 6 cups | Sales are 6 cups on every day | The model made 6 mistakes | Six days were used | A linear model's coefficient is the change in output for one unit change in the input. | M
+
+## Types of machine learning
+
+### Three big families
+ML problems are grouped by what kind of feedback the learner gets.
+
+Supervised learning: every training example comes with the correct answer, called a label. The model learns to map inputs to labels. Example: photos of fruits with the name of the fruit.
+
+Unsupervised learning: there are no labels. The model looks for structure by itself, such as groups of similar customers. Example: grouping shoppers by buying habits without being told the groups.
+
+Reinforcement learning (RL): an agent takes actions in an environment and receives rewards or penalties. It learns which actions bring the most reward over time. Example: a program learning to play chess by playing many games.
+
+```diagram The three families of machine learning
+size 219
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 66 32 Family
+text 210 32 Feedback
+text 400 32 Typical tasks
+text 566 32 Example
+line 10 10 628 10
+text 66 77 Supervised
+text 210 66 Correct label for each
+text 210 87 example
+text 400 77 Classification, regression
+text 566 77 Spam filter
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 66 132 Unsupervised
+text 210 132 No labels
+text 400 121 Clustering, dimensionality
+text 400 142 reduction
+text 566 121 Customer
+text 566 142 segments
+line 10 99 628 99
+text 66 187 Reinforcement
+text 210 187 Reward after actions
+text 400 187 Games, robotics, control
+text 566 176 Game-playing
+text 566 197 agent
+line 10 154 628 154
+line 10 209 628 209
+line 10 10 10 209
+line 122 10 122 209
+line 297 10 297 209
+line 503 10 503 209
+line 628 10 628 209
+```
+
+### Two kinds of supervised learning
+Classification predicts a category. The output is one of a fixed set of classes: spam or not spam, cat or dog or bird. When there are two classes, it is binary classification. With more, it is multiclass classification.
+
+Regression predicts a number on a continuous scale: a house price, tomorrow's temperature, cups of tea sold.
+
+A quick test: if the answer is a name or a yes/no, it is classification. If the answer is a quantity you could average, it is regression.
+
+### Supervised example: classification
+```
+from sklearn.datasets import load_iris
+from sklearn.neighbors import KNeighborsClassifier
+
+X, y = load_iris(return_X_y=True)   # 150 flowers, 4 measurements, 3 species
+clf = KNeighborsClassifier(n_neighbors=3)
+clf.fit(X, y)
+print(clf.predict([[5.1, 3.5, 1.4, 0.2]]))  # [0]  -> species setosa
+```
+
+### Unsupervised example: clustering
+```
+from sklearn.datasets import make_blobs
+from sklearn.cluster import KMeans
+
+X, _ = make_blobs(n_samples=300, centers=3, random_state=42)  # we ignore labels
+km = KMeans(n_clusters=3, n_init=10, random_state=42)
+groups = km.fit_predict(X)
+print(groups[:10])           # e.g. [2 1 0 1 2 ...] cluster ids, not names
+print(km.cluster_centers_.shape)  # (3, 2)
+```
+Notice that KMeans gives cluster numbers, not meaningful names. A human must look at each group and decide what it means, such as "budget shoppers".
+
+### Reinforcement learning in one picture
+RL does not fit the fit/predict pattern of scikit-learn, so we only describe it here. The agent sees a state, picks an action, gets a reward and a new state. It repeats this loop many times.
+
+```diagram The reinforcement learning loop
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 38 Agent sees
+text 58 59 state
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 Agent picks
+text 188 59 action
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 Environment
+text 318 59 gives reward
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 48 New state
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 Agent sees
+text 578 59 state
+line 499 43 527 43 thick arrow
+```
+
+### Other names you will hear
+- Semi-supervised learning: a few labelled examples plus many unlabelled ones.
+- Self-supervised learning: the data creates its own labels, for example hiding a word in a sentence and predicting it. Large language models are trained this way.
+- Online learning: the model updates as new data arrives, one batch at a time.
+
+### Common mistakes
+- Calling a problem regression just because the labels are numbers. Labels 0, 1, 2 for three species are categories, so it is classification.
+- Expecting clustering to give named groups. It gives ids only.
+- Using accuracy for a regression task. Accuracy is for classes; regression uses errors like mean absolute error.
+
+### Where this is used in real AI work
+Banks use classification for loan approval and fraud. E-commerce uses regression for demand forecasting and clustering for customer segments. Recommendation and ad systems often mix all three. Chatbots are fine-tuned with a form of reinforcement learning from human feedback.
+
+### Practice
+1. Classify each task as classification, regression or clustering: predicting a student's percentage; detecting a fake currency note from a photo; grouping news articles by topic with no labels. Solution: regression, classification, clustering.
+2. Run the KMeans code with `n_clusters=4`. What changes? Hint: one true blob gets split into two.
+3. Is predicting a PIN code from an address regression? Solution: no; PIN codes are labels, not quantities you can average.
+4. Give one real example of reinforcement learning in India. Hint: traffic signal control, game bots, warehouse robots.
+
+Q What does supervised learning need for each training example? | A correct label | A reward signal | Nothing extra | A cluster id | Supervised learning learns from inputs paired with their correct answers. | E
+Q Predicting the price of a flat in Pune is which task? | Regression | Classification | Clustering | Reinforcement learning | Price is a continuous number, so it is regression. | E
+Q What does KMeans return for each point? | A cluster number | A human-readable group name | A probability of spam | A reward | Clustering gives group ids; people interpret what each group means. | M
+Q Species labels 0, 1 and 2 make the task what? | Classification | Regression | Clustering | Reinforcement | The numbers stand for categories, so the task is classification. | M
+Q Hiding a word and predicting it from the rest of the sentence is an example of what? | Self-supervised learning | Reinforcement learning | Clustering | Regression on prices | The data supplies its own labels, which is self-supervised learning. | H
+
+## Features, labels and the shape of data
+
+### The table view of data
+Almost all classic ML data is a table. Each row is one example, also called a sample, record or observation. Each column describing the example is a feature, also called an input variable or attribute. The column we want to predict is the label or target.
+
+By convention:
+- X (capital) is the feature table, shape (n_samples, n_features).
+- y (small) is the label vector, shape (n_samples,).
+
+```diagram A small loan dataset. X holds the features, y is the label.
+size 190
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 55 32 age
+text 171 32 income_lakh
+text 302 32 city
+text 421 32 has_loan
+text 554 32 defaulted (y)
+line 10 10 627 10
+text 55 66 25
+text 171 66 4.5
+text 302 66 Delhi
+text 421 66 0
+text 554 66 0
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 55 100 41
+text 171 100 12.0
+text 302 100 Mumbai
+text 421 100 1
+text 554 100 0
+line 10 78 627 78
+text 55 134 33
+text 171 134 3.2
+text 302 134 Patna
+text 421 134 1
+text 554 134 1
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 55 168 29
+text 171 168 7.8
+text 302 168 Chennai
+text 421 168 0
+text 554 168 0
+line 10 146 627 146
+line 10 180 627 180
+line 10 10 10 180
+line 99 10 99 180
+line 243 10 243 180
+line 361 10 361 180
+line 481 10 481 180
+line 627 10 627 180
+```
+
+### Looking at a real dataset
+```
+from sklearn.datasets import load_breast_cancer
+
+data = load_breast_cancer(as_frame=True)
+X = data.data          # pandas DataFrame
+y = data.target        # pandas Series
+print(X.shape)         # (569, 30)
+print(y.shape)         # (569,)
+print(y.value_counts())
+#> target
+#> 1    357
+#> 0    212
+print(list(X.columns[:3]))  # ['mean radius', 'mean texture', 'mean perimeter']
+```
+This dataset has 569 patients and 30 features measured from images of cell nuclei. The label says whether the tumour is benign (1) or malignant (0).
+
+### Types of features
+- Numerical: numbers with meaning, like income or age. Continuous (any value) or discrete (counts).
+- Categorical: a fixed set of names, like city or blood group. Models need these turned into numbers, usually by one-hot encoding (one 0/1 column per category).
+- Ordinal: categories with an order, like small, medium, large.
+- Text, dates and images: need special processing before they become numeric features.
+
+### Turning categories into numbers
+```
+import pandas as pd
+
+df = pd.DataFrame({"city": ["Delhi", "Mumbai", "Patna", "Delhi"],
+                   "income": [4.5, 12.0, 3.2, 7.8]})
+print(pd.get_dummies(df, columns=["city"], dtype=int))
+#>    income  city_Delhi  city_Mumbai  city_Patna
+#> 0     4.5           1            0           0
+#> 1    12.0           0            1           0
+#> 2     3.2           0            0           1
+#> 3     7.8           1            0           0
+```
+Why not just code Delhi as 1, Mumbai as 2, Patna as 3? Because a model would then think Patna is "three times" Delhi and that Mumbai lies between them. One-hot encoding avoids inventing a fake order.
+
+### Feature engineering
+Feature engineering means creating better input columns from raw data, using your understanding of the problem. Examples: from a date, make "day of week" and "is_festival_season"; from income and loan amount, make "loan_to_income ratio". Good features often help more than a fancier model.
+
+### Common mistakes
+- Putting the label inside X. Then the model "cheats" and looks perfect. Always drop the target column from X.
+- Keeping ID columns like customer_id as features. They carry no real pattern and can mislead the model.
+- Forgetting that y should be 1D. Use `df["target"]`, not `df[["target"]]`.
+
+### Where this is used in real AI work
+Choosing and cleaning features takes a large share of an ML engineer's time. In credit scoring, features like payment history matter more than the algorithm. In deep learning, the network learns features from raw pixels or text, but the X and y idea stays.
+
+### Practice
+1. Load `load_wine(as_frame=True)` and print the shape of X and the number of classes. Solution: (178, 13), 3 classes.
+2. A dataset has columns name, age, salary, will_buy. Which is y and which should be dropped? Solution: y is will_buy; drop name.
+3. One-hot encode a column of blood groups A, B, AB, O. How many new columns appear? Solution: 4.
+4. Suggest two engineered features for predicting electricity bills. Hint: number of AC units times summer months, household size.
+
+Q In scikit-learn convention, what is the shape of X? | (n_samples, n_features) | (n_features, n_samples) | (n_samples,) | A single number | Rows are examples and columns are features. | E
+Q What is the target column also called? | The label | A feature | An index | A hyperparameter | The target or label is what the model learns to predict. | E
+Q Why is one-hot encoding preferred over coding cities as 1, 2, 3? | It avoids inventing a false order between categories | It uses fewer columns | It makes training slower | It removes missing values | Integer codes suggest Patna is larger than Delhi; one-hot keeps categories equal. | M
+Q Why should customer_id usually be removed from features? | It is an arbitrary identifier with no real pattern | It is always missing | Models cannot read integers | It is the label | IDs are arbitrary and may let the model memorise rows instead of learning. | M
+Q What happens if the label is left inside X? | The model looks perfect in testing but is useless in real use | Training fails with an error | Accuracy drops to zero | Nothing changes | The model simply copies the answer column, which will not exist for new data. | M
+
+## The machine learning workflow
+
+### The steps, start to finish
+Building a model is not just calling fit. A real project follows a cycle.
+
+```diagram The machine learning workflow
+size 484
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Define the problem
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Collect data
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Explore and clean
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Split the data
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Train models
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Evaluate
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 Tune
+line 320 414 320 436 thick arrow
+curve mint fill M105,437 L535,437 L535,474 L105,474 Z
+curve M105,437 L535,437 L535,474 L105,474 Z
+text 320 461 Deploy and monitor
+```
+
+1. Define the problem. What exactly are you predicting, for whom, and how will success be measured? "Reduce loan defaults" becomes "predict the chance that a borrower misses three payments in a year".
+2. Collect data. Gather past examples with known outcomes.
+3. Explore and clean. Look at distributions, missing values, outliers and errors.
+4. Split. Keep some data aside that the model never sees during training.
+5. Train. Fit one or more models on the training data.
+6. Evaluate. Measure on held-out data with a metric that matches the business goal.
+7. Tune. Adjust settings and features, using validation data, not test data.
+8. Deploy and monitor. Put the model into use and watch whether its performance drops as the world changes.
+
+### A compact workflow in code
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import accuracy_score
+
+#- 2. Collect
+X, y = load_breast_cancer(return_X_y=True)
+
+#- 3. Explore (tiny)
+print(X.shape, y.mean().round(3))   # (569, 30) 0.627
+
+#- 4. Split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y)
+
+#- 5. Train
+model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+model.fit(X_train, y_train)
+
+#- 6. Evaluate
+pred = model.predict(X_test)
+print(round(accuracy_score(y_test, pred), 3))   # about 0.98
+```
+The exact accuracy may differ slightly by library version, but it should be close to 0.97-0.99.
+
+### Exploring before modelling
+```
+import pandas as pd
+from sklearn.datasets import load_breast_cancer
+
+df = load_breast_cancer(as_frame=True).frame
+print(df.isna().sum().sum())          # 0 missing values
+print(df["mean radius"].describe().round(2))
+#> count    569.00
+#> mean      14.13
+#> std        3.52
+#> min        6.98
+#> ...
+```
+Exploring tells you whether you need scaling, whether classes are balanced, and whether some values look wrong (like age 250).
+
+### The workflow is a loop
+You rarely go straight from step 1 to 8. A poor evaluation sends you back to collect more data or engineer better features. Monitoring after deployment may show "data drift", meaning new data looks different from training data, which sends you back to retraining.
+
+### Common mistakes
+- Jumping to complex models before understanding the data.
+- Choosing the wrong metric. For cancer detection, missing a sick patient is worse than a false alarm, so accuracy alone is not enough.
+- Never monitoring after deployment. A model trained before a policy change may silently become wrong.
+
+### Where this is used in real AI work
+This same loop is used for small sklearn models and large neural networks. Teams call the deploy-and-monitor part MLOps. Even LLM applications follow it: define the task, collect examples, evaluate outputs, improve prompts or fine-tune, then monitor.
+
+### Practice
+1. Write the problem definition for "predict which students may drop out of an online course". Include the label and the metric. Hint: label = did not finish within 3 months.
+2. Replace LogisticRegression with `KNeighborsClassifier()` in the code. Compare accuracy.
+3. List three things to check while exploring a new dataset. Solution: missing values, class balance, outliers or impossible values.
+4. What is data drift? Give one example. Hint: shopping patterns before and after a festival sale.
+
+Q Which step should come before training a model? | Splitting the data into training and held-out sets | Deploying the model | Monitoring drift | Tuning on the test set | You must hold data aside before training so evaluation is honest. | E
+Q What is data drift? | New incoming data looking different from the training data | A bug in fit | Extra columns in X | Shuffling the rows | When the world changes, the data the model sees shifts, and accuracy can fall. | M
+Q Why define the problem precisely first? | It decides the label, the data needed and the success metric | It speeds up fit | scikit-learn requires it | It removes missing values | A vague goal leads to the wrong label and the wrong metric. | E
+Q Why is accuracy alone risky for cancer detection? | Missing a sick patient costs far more than a false alarm | Accuracy cannot be computed for two classes | It is always 100 percent | It ignores the features | Different errors have different costs, so other metrics are needed. | M
+Q What does stratify=y do in train_test_split? | Keeps the class proportions the same in both splits | Sorts the rows by label | Removes the labels | Scales the features | Stratifying keeps the class mix similar in train and test. | M
+
+## Train, validation and test splits
+
+### Why we hide data from the model
+Imagine a teacher who gives students the exact exam questions to practise. Everyone scores full marks, but nobody has learned the subject. A model is the same. If we test it on the data it trained on, the score tells us how well it memorised, not how well it will work on new data.
+
+The real goal of ML is generalisation: doing well on data the model has never seen. To measure that, we keep some data hidden.
+
+### The three sets
+- Training set: the model learns from this. Usually 60-80 percent of the data.
+- Validation set: used while building, to compare models and choose settings. The model does not train on it.
+- Test set: used once, at the very end, to report the final score. It is like the board exam: you do not look at it while preparing.
+
+```diagram What each split is for
+size 156
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 61 32 Split
+text 226 32 Used for
+text 420 32 How often you look
+text 564 32 Typical share
+line 10 10 627 10
+text 61 66 Training
+text 226 66 Fitting the model
+text 420 66 Constantly
+text 564 66 60-80 percent
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 61 100 Validation
+text 226 100 Choosing models and settings
+text 420 100 Many times
+text 564 100 10-20 percent
+line 10 78 627 78
+text 61 134 Test
+text 226 134 Final honest score
+text 420 134 Once at the end
+text 564 134 10-20 percent
+line 10 112 627 112
+line 10 146 627 146
+line 10 10 10 146
+line 112 10 112 146
+line 339 10 339 146
+line 500 10 500 146
+line 627 10 627 146
+```
+
+### Splitting with train_test_split
+`train_test_split` shuffles rows and splits them. To get three sets, call it twice.
+```
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+
+X, y = load_iris(return_X_y=True)
+
+#- First cut: 80 percent temp, 20 percent test
+X_temp, X_test, y_temp, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=0, stratify=y)
+
+#- Second cut: 75 percent of temp for train, 25 percent for validation
+X_train, X_val, y_train, y_val = train_test_split(
+    X_temp, y_temp, test_size=0.25, random_state=0, stratify=y_temp)
+
+print(len(X_train), len(X_val), len(X_test))   # 90 30 30
+```
+Final shares: 60 percent train, 20 percent validation, 20 percent test.
+
+### Using the validation set to choose a model
+```
+from sklearn.neighbors import KNeighborsClassifier
+
+for k in [1, 3, 5, 15, 45]:
+    m = KNeighborsClassifier(n_neighbors=k).fit(X_train, y_train)
+    print(k, round(m.score(X_val, y_val), 3))
+#- Scores will be high for small and medium k and fall for very large k.
+```
+We pick the k that does best on validation. Only then do we compute the test score once:
+```
+best = KNeighborsClassifier(n_neighbors=5).fit(X_temp, y_temp)  # refit on train+val
+print(round(best.score(X_test, y_test), 3))
+```
+Refitting on train plus validation after choosing settings uses more data for the final model. This is common and fine, as long as the test set stays untouched.
+
+### random_state and stratify
+- `random_state` fixes the shuffle so you get the same split each run. This makes results reproducible.
+- `stratify=y` keeps class proportions equal in every split. This matters a lot when one class is rare, like fraud at 1 percent. Without it, the test set could end up with almost no fraud cases.
+
+### Time series are different
+If data has a time order, like daily sales, do not shuffle. Train on the past and test on the future. Shuffling would let the model peek at tomorrow while learning about today.
+```
+import numpy as np
+sales = np.arange(100)           # pretend 100 days in order
+train, test = sales[:80], sales[80:]
+print(train[-1], test[0])        # 79 80
+```
+
+### Common mistakes
+- Looking at the test score many times and tuning to it. Then the test set becomes a second validation set and the score is too optimistic.
+- Forgetting stratify on imbalanced data.
+- Shuffling time series.
+- Splitting after duplicating or augmenting rows, so copies of the same example land in both train and test.
+
+### Where this is used in real AI work
+Every published model reports results on a held-out test set. Kaggle competitions keep a private test set hidden. In LLM work, teams keep evaluation sets that are never used for training, so they can tell if a new model truly improved.
+
+### Practice
+1. Split the wine dataset into 70/15/15 train/validation/test. Hint: test_size=0.15 first, then 0.15/0.85 of the rest.
+2. Run `train_test_split` twice without `random_state`. Do the splits match? Solution: no, they differ each run.
+3. Make labels with 95 zeros and 5 ones. Split 80/20 with and without stratify and count ones in the test set. Hint: `np.array([0]*95 + [1]*5)`.
+4. Why is it wrong to pick k by looking at the test score? Solution: the test score then no longer measures performance on unseen data.
+
+Q What is the main purpose of the test set? | To give a final honest score on unseen data | To train the model | To choose hyperparameters many times | To clean the data | The test set is touched once, at the end, to estimate real-world performance. | E
+Q Which set is used to compare models and choose settings? | Validation set | Test set | Training set only | No set is needed | The validation set guides choices so the test set stays unbiased. | E
+Q Why use stratify=y for a fraud dataset with 1 percent fraud? | To keep fraud cases in the same proportion in each split | To remove fraud cases | To make training faster | To sort by date | Without stratifying, a split could contain almost no fraud examples. | M
+Q How should you split daily sales data? | Train on earlier dates and test on later dates | Shuffle randomly | Use only the latest week for training | Put every other day in test | For time series, testing on the future avoids peeking ahead. | M
+Q What goes wrong if you tune repeatedly on the test set? | The test score becomes overly optimistic | The model cannot be trained | The split sizes change | Labels get lost | Each tuning decision leaks test information into the model choice. | H
+
+## Overfitting and underfitting
+
+### Two ways to fail
+A model can fail in two opposite ways.
+
+Underfitting: the model is too simple to capture the pattern. It does badly on training data and on new data. Like a student who learned only one formula for every maths question.
+
+Overfitting: the model is so flexible that it memorises the training data, including its random noise. It does very well on training data but badly on new data. Like a student who memorised last year's answer key word by word.
+
+The goal is a good fit: simple enough to ignore noise, flexible enough to capture the real pattern.
+
+```diagram Spotting underfitting and overfitting from scores
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 132 32 Situation
+text 316 32 Training score
+text 446 32 Validation score
+text 571 32 Diagnosis
+line 10 10 628 10
+text 132 66 Both low
+text 316 66 Low
+text 446 66 Low
+text 571 66 Underfitting
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 132 100 Train high, validation much lower
+text 316 100 High
+text 446 100 Low
+text 571 100 Overfitting
+line 10 78 628 78
+text 132 134 Both high and close
+text 316 134 High
+text 446 134 High
+text 571 134 Good fit
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 254 10 254 146
+line 378 10 378 146
+line 514 10 514 146
+line 628 10 628 146
+```
+
+### Seeing it with polynomial curves
+We make data from a smooth curve plus noise, then fit polynomials of different degrees. The degree controls how wiggly the curve can be.
+```
+import numpy as np
+from sklearn.preprocessing import PolynomialFeatures
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error
+
+rng = np.random.default_rng(0)
+X = np.sort(rng.uniform(0, 1, 40)).reshape(-1, 1)
+y = np.sin(2 * np.pi * X).ravel() + rng.normal(0, 0.2, 40)
+
+X_tr, X_va, y_tr, y_va = train_test_split(X, y, test_size=0.3, random_state=1)
+
+for degree in [1, 4, 15]:
+    m = make_pipeline(PolynomialFeatures(degree), LinearRegression())
+    m.fit(X_tr, y_tr)
+    tr = mean_squared_error(y_tr, m.predict(X_tr))
+    va = mean_squared_error(y_va, m.predict(X_va))
+    print(degree, round(tr, 3), round(va, 3))
+#- degree 1:  train error high, validation error high   -> underfit
+#- degree 4:  both errors low and close                 -> good fit
+#- degree 15: train error very low, validation higher   -> overfit
+```
+Exact numbers depend on the random data, but the pattern is reliable: a straight line cannot follow a sine wave, and a degree-15 curve bends to hit every noisy point.
+
+```diagram Underfit, good fit and overfit on the same noisy points
+size 220
+text 110 25 blue Underfit
+text 320 25 green Good fit
+text 530 25 red Overfit
+circle 40 150 4 fill
+circle 70 100 4 fill
+circle 100 80 4 fill
+circle 130 110 4 fill
+circle 160 160 4 fill
+circle 190 180 4 fill
+line 30 110 200 150 blue thick
+circle 250 150 4 fill
+circle 280 100 4 fill
+circle 310 80 4 fill
+circle 340 110 4 fill
+circle 370 160 4 fill
+circle 400 180 4 fill
+curve green thick M240,160 Q300,40 360,130 Q385,175 410,185
+circle 460 150 4 fill
+circle 490 100 4 fill
+circle 520 80 4 fill
+circle 550 110 4 fill
+circle 580 160 4 fill
+circle 610 180 4 fill
+curve red thick M455,150 L490,100 L505,140 L520,80 L535,130 L550,110 L565,190 L580,160 L595,120 L610,180
+```
+
+### Overfitting in a decision tree
+Decision trees overfit easily because they can keep splitting until every training point is classified perfectly.
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_va, y_tr, y_va = train_test_split(X, y, test_size=0.3, random_state=0, stratify=y)
+
+for depth in [1, 3, None]:
+    t = DecisionTreeClassifier(max_depth=depth, random_state=0).fit(X_tr, y_tr)
+    print(depth, round(t.score(X_tr, y_tr), 3), round(t.score(X_va, y_va), 3))
+#- None (unlimited) gives training accuracy 1.0 but lower validation accuracy.
+```
+Training accuracy of exactly 1.0 is a warning sign, not a success.
+
+### How to fight overfitting
+- Get more training data. Noise averages out with more examples.
+- Use a simpler model or limit its complexity (smaller max_depth, lower polynomial degree).
+- Regularisation: add a penalty for large weights. In sklearn, Ridge and Lasso do this; the `alpha` setting controls the strength. In LogisticRegression, smaller `C` means stronger regularisation.
+- Remove useless features.
+- Use cross-validation to choose settings reliably (later lesson).
+- In deep learning: dropout, early stopping, data augmentation.
+
+### How to fight underfitting
+- Use a more flexible model or add features (for example polynomial features).
+- Reduce regularisation.
+- Train longer (for iterative models).
+
+### Regularisation example
+Here we keep the very flexible degree-15 polynomial but add a Ridge penalty. A bigger alpha forces the weights to stay small, which smooths the curve.
+```
+import numpy as np
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import make_pipeline
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error
+
+rng = np.random.default_rng(0)
+X = np.sort(rng.uniform(0, 1, 40)).reshape(-1, 1)
+y = np.sin(2 * np.pi * X).ravel() + rng.normal(0, 0.2, 40)
+X_tr, X_va, y_tr, y_va = train_test_split(X, y, test_size=0.3, random_state=1)
+
+for alpha in [1e-6, 1e-3, 1.0, 100.0]:
+    m = make_pipeline(PolynomialFeatures(15), StandardScaler(), Ridge(alpha=alpha))
+    m.fit(X_tr, y_tr)
+    print(alpha, round(mean_squared_error(y_va, m.predict(X_va)), 3))
+#- Tiny alpha behaves like no penalty (overfits). A middle alpha does best.
+#- A huge alpha flattens the curve too much (underfits).
+```
+Regularisation gives us a single knob to slide between overfitting and underfitting.
+
+### Common mistakes
+- Celebrating 100 percent training accuracy.
+- Judging a model only by training score.
+- Adding more and more features without checking validation score.
+- Thinking more complex is always better. Often a simple model with good features wins.
+
+### Where this is used in real AI work
+Every model you build, from a loan scorer to a neural network, is checked for overfitting by comparing training and validation curves. Deep learning engineers watch the validation loss each epoch and stop training when it starts rising (early stopping).
+
+### Practice
+1. In the polynomial code, try degrees 2, 6 and 10. Which gives the lowest validation error? Hint: usually a mid degree like 4-6.
+2. For the decision tree, try `min_samples_leaf=10` with no depth limit. Does the gap between train and validation shrink? Solution: yes, larger leaves limit memorisation.
+3. A model has 99 percent training accuracy and 70 percent validation accuracy. Name two fixes. Solution: simplify or regularise, get more data.
+4. A model has 62 percent on both training and validation for a task where humans get 95 percent. What is the problem? Solution: underfitting; use a more flexible model or better features.
+
+Q Training accuracy is 99 percent and validation accuracy is 72 percent. What is this? | Overfitting | Underfitting | A perfect fit | Data drift | A large gap between training and validation scores signals memorisation. | E
+Q Both training and validation errors are high. What is this? | Underfitting | Overfitting | A good fit | Leakage | The model is too simple to capture even the training pattern. | E
+Q In Ridge regression, what does a larger alpha do? | Applies a stronger penalty on large weights, making the model simpler | Adds more features | Removes the intercept | Increases the learning rate | Alpha sets regularisation strength; more alpha means a smoother, simpler model. | M
+Q Why does an unlimited decision tree often overfit? | It keeps splitting until it fits every training point, including noise | It cannot split on numbers | It always predicts one class | It ignores the labels | Unlimited depth lets the tree memorise the training set. | M
+Q Which change is least likely to reduce overfitting? | Raising the polynomial degree from 4 to 20 | Collecting more data | Limiting max_depth | Adding regularisation | A higher degree makes the model more flexible and more likely to overfit. | M
+
+## The bias-variance trade-off
+
+### Two sources of error
+Why do too-simple and too-complex models both fail? The bias-variance idea explains it.
+
+Bias is error from wrong assumptions. A straight line assumes the world is straight. If the true pattern is curved, the line will be wrong in a consistent way, no matter how much data you give it. High bias leads to underfitting.
+
+Variance is error from being too sensitive to the particular training data. If you trained the model on a slightly different sample, would it change a lot? A deep decision tree would; a straight line would not. High variance leads to overfitting.
+
+There is also irreducible error, the noise in the data itself. No model can remove it. If two identical customers behave differently by chance, no model can predict both.
+
+For squared error, the expected error on new data can be written as:
+```
+expected error = bias^2 + variance + irreducible noise
+```
+
+### The dartboard picture
+Think of throwing darts at a target. Bias is how far the centre of your throws is from the bullseye. Variance is how spread out the throws are.
+
+```diagram Bias and variance as darts on a board
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 105 32 Case
+text 328 32 Where darts land
+text 543 32 Model type
+line 10 10 629 10
+text 105 66 Low bias, low variance
+text 328 66 Tight cluster on the bullseye
+text 543 66 The goal
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 105 100 High bias, low variance
+text 328 100 Tight cluster, but off-centre
+text 543 100 Too simple (underfit)
+line 10 78 629 78
+text 105 134 Low bias, high variance
+text 328 134 Spread widely around the bullseye
+text 543 134 Too complex (overfit)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 105 168 High bias, high variance
+text 328 168 Spread widely and off-centre
+text 543 168 Worst case
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 200 10 200 180
+line 456 10 456 180
+line 629 10 629 180
+```
+
+### The trade-off
+As model complexity increases, bias goes down (the model can fit more shapes) but variance goes up (it reacts more to noise). Total error first falls, then rises. The best model sits at the bottom of this U-shaped curve.
+
+```diagram As complexity grows, bias falls and variance rises. Total error is lowest in the middle.
+size 260
+line 60 220 600 220 arrow
+line 60 220 60 30 arrow
+text 330 250 muted Model complexity
+text 40 25 muted Error
+curve blue thick M70,60 Q200,190 590,205
+curve orange thick M70,210 Q450,200 590,50
+curve red thick M70,75 Q330,250 590,65
+text 120 55 blue bias squared
+text 540 40 orange variance
+text 330 165 red total error
+line 330 180 330 220 muted
+text 330 210 green best
+```
+
+### Measuring variance by resampling
+We can see variance directly: train the same model on different random samples and see how much its prediction at one point changes.
+```
+import numpy as np
+from sklearn.tree import DecisionTreeRegressor
+from sklearn.linear_model import LinearRegression
+
+rng = np.random.default_rng(42)
+def sample(n=50):
+    X = rng.uniform(0, 1, (n, 1))
+    y = np.sin(2 * np.pi * X).ravel() + rng.normal(0, 0.3, n)
+    return X, y
+
+x0 = np.array([[0.25]])          # true value sin(pi/2) = 1.0
+for name, make in [("line", LinearRegression),
+                   ("deep tree", lambda: DecisionTreeRegressor(random_state=0))]:
+    preds = []
+    for _ in range(200):
+        X, y = sample()
+        preds.append(make().fit(X, y).predict(x0)[0])
+    preds = np.array(preds)
+    print(name, "mean", preds.mean().round(2), "spread", preds.std().round(2))
+#> line: mean far from 1.0 (high bias), small spread (low variance)
+#> deep tree: mean close to 1.0 (low bias), large spread (high variance)
+```
+This experiment shows the two kinds of error as numbers instead of words.
+
+### Ways to reduce each
+- Reduce bias: more flexible model, more or better features, less regularisation.
+- Reduce variance: more data, simpler model, regularisation, and averaging many models. Random forests average many deep trees, which keeps low bias but cuts variance. You will meet them in the next module.
+
+### Common mistakes
+- Thinking more data fixes everything. More data reduces variance but does not fix high bias. A straight line stays wrong for a curve even with a million points.
+- Confusing this "bias" with social bias or unfairness. They are different ideas, though both matter.
+- Expecting zero error. Irreducible noise sets a floor.
+
+### Where this is used in real AI work
+Engineers use this idea to decide what to do next. If the model underfits, they add features or capacity. If it overfits, they collect data or regularise. Large neural networks are very flexible, so they rely on huge datasets and regularisation to control variance.
+
+### Practice
+1. In the resampling code, replace the deep tree with `DecisionTreeRegressor(max_depth=3)`. What happens to the spread? Solution: it shrinks; bias grows a little.
+2. Change n from 50 to 500 in `sample`. Which model's spread falls more? Hint: the deep tree.
+3. Explain in two sentences why more data does not fix a high-bias model.
+4. Which has higher variance: 1-nearest-neighbour or 50-nearest-neighbours? Solution: 1-nearest-neighbour.
+
+Q High bias usually causes what? | Underfitting | Overfitting | Data leakage | Perfect accuracy | Strong wrong assumptions make the model too simple. | E
+Q High variance means what? | The model changes a lot when trained on different samples | The model always predicts the mean | The data has no noise | The model has few parameters | Variance is sensitivity to the specific training set. | M
+Q What part of error can no model remove? | Irreducible noise | Bias | Variance | Training error | Randomness in the data itself sets a lower limit on error. | M
+Q Which helps a high-bias model most? | Adding better features or a more flexible model | Collecting more of the same data | Stronger regularisation | Using fewer features | More data mainly reduces variance; bias needs more capacity or features. | H
+Q Which model has the lowest variance? | k-nearest-neighbours with k = 50 | k-nearest-neighbours with k = 1 | An unlimited-depth tree | A degree-20 polynomial | Averaging over many neighbours makes predictions stable. | M
+
+## The scikit-learn API: fit, predict and transform
+
+### Why scikit-learn feels the same everywhere
+scikit-learn (imported as `sklearn`) is the most widely used library for classic machine learning in Python. Its biggest strength is a consistent design. Once you learn how one model works, you know how almost all of them work. Install it with `pip install scikit-learn`.
+
+Everything in scikit-learn is an estimator: an object that learns from data. There are three main kinds:
+- Predictors (models), like LinearRegression or DecisionTreeClassifier. They have `fit` and `predict`.
+- Transformers, like StandardScaler or OneHotEncoder. They have `fit` and `transform`, and they change the data.
+- Meta-estimators, like Pipeline or GridSearchCV, which wrap other estimators.
+
+```diagram The core scikit-learn methods
+size 363
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 72 32 Method
+text 222 32 What it does
+text 362 32 Who has it
+text 521 32 Returns
+line 10 10 628 10
+text 72 66 fit(X, y)
+text 222 66 Learns from training data
+text 362 66 All estimators
+text 521 66 The estimator itself
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 72 111 predict(X)
+text 222 100 Gives predictions for new
+text 222 121 rows
+text 362 111 Models
+text 521 111 Array of predictions
+line 10 78 628 78
+text 72 166 predict_proba(X)
+text 222 166 Gives class probabilities
+text 362 155 Many
+text 362 176 classifiers
+text 521 166 2D array, one column per class
+line 10 133 628 133
+curve cream fill M10,188 L628,188 L628,243 L10,243 Z
+text 72 221 score(X, y)
+text 222 221 Quick quality score
+text 362 221 Models
+text 521 210 Accuracy for classifiers, R
+text 521 231 squared for regressors
+line 10 188 628 188
+text 72 276 transform(X)
+text 222 265 Changes data using what
+text 222 286 was learned
+text 362 276 Transformers
+text 521 276 New array
+line 10 243 628 243
+curve cream fill M10,298 L628,298 L628,353 L10,353 Z
+text 72 331 fit_transform(X)
+text 222 320 fit then transform in one
+text 222 341 step
+text 362 331 Transformers
+text 521 331 New array
+line 10 298 628 298
+line 10 353 628 353
+line 10 10 10 353
+line 134 10 134 353
+line 310 10 310 353
+line 413 10 413 353
+line 628 10 628 353
+```
+
+### The three-step pattern
+Every model follows the same steps: create, fit, predict.
+```
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+
+X, y = load_iris(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0, stratify=y)
+
+model = DecisionTreeClassifier(max_depth=3, random_state=0)   # 1. create with settings
+model.fit(X_tr, y_tr)                                         # 2. learn
+pred = model.predict(X_te)                                    # 3. predict
+print(pred[:5])                      # e.g. [0 1 0 2 2]
+print(round(model.score(X_te, y_te), 3))   # about 0.95
+```
+
+### Hyperparameters versus learned parameters
+Two kinds of numbers live inside a model, and beginners often mix them up.
+- Hyperparameters are settings you choose before training, passed to the constructor: `max_depth=3`, `n_neighbors=5`, `alpha=1.0`. The model does not learn them. You choose them using validation data.
+- Learned parameters are found by `fit`. In scikit-learn they end with an underscore: `coef_`, `intercept_`, `classes_`, `feature_importances_`, `mean_`. The underscore means "this exists only after fitting".
+
+```
+from sklearn.linear_model import LinearRegression
+import numpy as np
+
+X = np.array([[1], [2], [3], [4]])
+y = np.array([3, 5, 7, 9])          # y = 2x + 1
+lr = LinearRegression()
+print(lr.get_params())               # {'copy_X': True, 'fit_intercept': True, ...}
+lr.fit(X, y)
+print(lr.coef_, lr.intercept_)       # [2.] 1.0  (approximately)
+```
+If you try `lr.coef_` before `fit`, you get an AttributeError, because nothing has been learned yet. Calling `predict` before `fit` raises `NotFittedError`.
+
+### Probabilities, not only labels
+Many classifiers can tell you how sure they are.
+```
+from sklearn.linear_model import LogisticRegression
+
+clf = LogisticRegression(max_iter=1000).fit(X_tr, y_tr)
+print(clf.classes_)                        # [0 1 2]
+print(clf.predict_proba(X_te[:2]).round(3))
+#> [[0.98  0.02  0.   ]
+#>  [0.    0.2   0.8  ]]   each row sums to 1 (values vary)
+```
+Probabilities are very useful in real work. A bank may approve loans automatically only when the default probability is below 5 percent, and send borderline cases to a human.
+
+### Transformers: learn on train, apply everywhere
+A transformer learns something from the data in `fit` and applies it in `transform`. StandardScaler learns each column's mean and standard deviation, then rescales columns to mean 0 and standard deviation 1.
+```
+from sklearn.preprocessing import StandardScaler
+import numpy as np
+
+X_train = np.array([[10.0, 200], [20.0, 400], [30.0, 600]])
+X_new = np.array([[40.0, 800]])
+
+sc = StandardScaler()
+sc.fit(X_train)                    # learns mean_ and scale_
+print(sc.mean_)                    # [ 20. 400.]
+print(sc.transform(X_train).round(2))
+#> [[-1.22 -1.22]
+#>  [ 0.    0.  ]
+#>  [ 1.22  1.22]]
+print(sc.transform(X_new).round(2))   # [[2.45 2.45]]
+```
+The key rule: call `fit` (or `fit_transform`) only on training data. On validation, test or new data, call only `transform`. That way new data is scaled using statistics from training, exactly as it would be in real use. Calling `fit_transform` on test data is a common bug and a form of data leakage.
+
+### Why scaling matters
+Models that use distances (k-nearest-neighbours, KMeans, SVMs) or gradient steps (logistic regression, neural networks) are affected by feature scale. If income is in rupees (up to lakhs) and age is in years (up to 100), income dominates every distance. Tree models do not care about scale, because they only ask "is this value above a threshold?".
+
+### Pipelines: glue steps together
+A Pipeline chains transformers and a final model into one estimator. Calling `fit` on the pipeline fits each step in order, on training data only. Calling `predict` transforms then predicts.
+```
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+
+pipe = Pipeline([
+    ("scale", StandardScaler()),
+    ("knn", KNeighborsClassifier(n_neighbors=5)),
+])
+pipe.fit(X_tr, y_tr)
+print(round(pipe.score(X_te, y_te), 3))
+print(pipe.named_steps["scale"].mean_.round(2))   # learned from X_tr only
+```
+`make_pipeline(StandardScaler(), KNeighborsClassifier())` does the same and names the steps automatically (in lowercase class names).
+
+### Handling mixed columns with ColumnTransformer
+Real tables mix numbers and categories. ColumnTransformer applies different transformers to different columns.
+```
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.linear_model import LogisticRegression
+
+df = pd.DataFrame({
+    "age": [25, 41, 33, 29, 52, 38],
+    "income": [4.5, 12.0, 3.2, 7.8, 15.0, 6.1],
+    "city": ["Delhi", "Mumbai", "Patna", "Delhi", "Mumbai", "Patna"],
+    "defaulted": [0, 0, 1, 0, 0, 1],
+})
+X = df.drop(columns="defaulted")
+y = df["defaulted"]
+
+prep = ColumnTransformer([
+    ("num", StandardScaler(), ["age", "income"]),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), ["city"]),
+])
+model = make_pipeline(prep, LogisticRegression())
+model.fit(X, y)
+new = pd.DataFrame({"age": [30], "income": [3.5], "city": ["Patna"]})
+print(model.predict(new))       # likely [1]
+```
+`handle_unknown="ignore"` means a city never seen in training (say "Kochi") gets all zeros instead of crashing.
+
+### Common mistakes
+- Calling fit_transform on the test set.
+- Forgetting that `fit` returns the estimator, so `model = model.fit(...)` is fine but `pred = model.fit(...)` is not a prediction.
+- Confusing hyperparameters (constructor arguments) with learned attributes (ending in underscore).
+- Passing a pandas Series with one column as X. Use a DataFrame or a 2D array.
+
+### Where this is used in real AI work
+Production ML code is mostly pipelines. Saving a whole pipeline (with `joblib.dump`) means the same scaling and encoding run at prediction time, which prevents mismatch bugs. Many other libraries, such as XGBoost and LightGBM, copy the sklearn fit/predict style so they work inside sklearn pipelines.
+
+### Practice
+1. Fit a StandardScaler on `[[1], [2], [3]]` and transform `[[4]]`. What is the output? Solution: about 2.45, because mean is 2 and standard deviation is about 0.816.
+2. Build `make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))` on the breast cancer data. Print the step names with `pipe.named_steps.keys()`. Solution: standardscaler, logisticregression.
+3. Which attribute of a fitted DecisionTreeClassifier tells you which features mattered? Solution: `feature_importances_`.
+4. Add a new city "Kochi" in the prediction DataFrame above. Does it crash? Solution: no, because of handle_unknown="ignore".
+5. Explain in one line why trees do not need scaling.
+
+Q Which method do all scikit-learn estimators have? | fit | predict_proba | transform | inverse_transform | Every estimator learns through fit; other methods depend on the type. | E
+Q What does a trailing underscore, as in coef_, signal? | A value learned during fit | A hyperparameter | A private function | A deprecated feature | scikit-learn names learned attributes with a trailing underscore. | E
+Q On the test set, which StandardScaler method should you call? | transform only | fit_transform | fit only | fit then fit_transform | Test data must be scaled with statistics learned from training data. | M
+Q Which model does not need feature scaling? | Decision tree | k-nearest-neighbours | KMeans | Logistic regression with gradient-based solver | Trees split on thresholds, so the scale of a feature does not change the splits. | M
+Q What does handle_unknown="ignore" in OneHotEncoder do? | Encodes unseen categories as all zeros instead of raising an error | Deletes unknown rows | Treats unknowns as the most common category | Stops training | It lets the pipeline handle new categories safely at prediction time. | M
+Q What is the main benefit of a Pipeline? | Preprocessing is fitted only on training data and reused at prediction time | It makes models more complex | It replaces the need for test data | It removes the need for labels | Pipelines bundle steps so the same fitted transforms are applied consistently. | H
+
+## First models: linear models, k-nearest-neighbours and decision trees
+
+### Three models worth knowing first
+We now meet three simple models properly. They are fast, easy to understand, and still used in real systems. Each makes a different assumption about the world, which is exactly what bias means.
+
+```diagram Three first models compared
+size 261
+curve sky fill M10,10 L627,10 L627,65 L10,65 Z
+text 87 43 Model
+text 226 43 Core idea
+text 322 32 Needs
+text 322 53 scaling
+text 416 43 Strength
+text 552 43 Weakness
+line 10 10 627 10
+text 87 87 Linear or logistic
+text 87 108 regression
+text 226 87 Weighted sum of
+text 226 108 features
+text 322 87 Yes,
+text 322 108 usually
+text 416 87 Fast,
+text 416 108 interpretable
+text 552 87 Misses curved
+text 552 108 patterns
+line 10 65 627 65
+curve cream fill M10,120 L627,120 L627,196 L10,196 Z
+text 87 163 k-nearest-neighbours
+text 226 153 Copy the answer
+text 226 174 of similar rows
+text 322 163 Yes
+text 416 153 No training,
+text 416 174 flexible
+text 552 142 Slow on big data,
+text 552 163 hurt by many
+text 552 184 features
+line 10 120 627 120
+text 87 229 Decision tree
+text 226 218 A flowchart of
+text 226 239 yes/no questions
+text 322 229 No
+text 416 218 Handles mixed
+text 416 239 data, readable
+text 552 229 Overfits when deep
+line 10 196 627 196
+line 10 251 627 251
+line 10 10 10 251
+line 163 10 163 251
+line 289 10 289 251
+line 355 10 355 251
+line 477 10 477 251
+line 627 10 627 251
+```
+
+### Linear regression
+Linear regression predicts a number as a weighted sum: prediction = w1*x1 + w2*x2 + ... + b. Fit finds the weights that make the squared errors as small as possible (least squares).
+```
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error
+
+rng = np.random.default_rng(7)
+area = rng.uniform(500, 2000, 200)          # square feet
+rooms = rng.integers(1, 5, 200)
+price = 3000 * area + 200000 * rooms + rng.normal(0, 200000, 200)  # rupees
+X = np.column_stack([area, rooms])
+
+lr = LinearRegression().fit(X, price)
+print(lr.coef_.round(0))      # close to [3000. 200000.]
+print(round(mean_absolute_error(price, lr.predict(X))))  # around 160000
+```
+The coefficients are readable: each extra square foot adds about Rs 3,000 and each room about Rs 2 lakh. This readability is why linear models are popular in finance and policy work.
+
+### Logistic regression for classification
+Despite its name, logistic regression is a classifier. It computes a weighted sum, then squashes it into a probability between 0 and 1 with the sigmoid function: sigmoid(z) = 1 / (1 + e^(-z)). If the probability is above 0.5, it predicts class 1.
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0, stratify=y)
+logit = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=1000))
+logit.fit(X_tr, y_tr)
+print(round(logit.score(X_te, y_te), 3))   # about 0.96-0.98
+```
+`C` is the inverse of regularisation strength. Small C means a strong penalty and a simpler model.
+
+### k-nearest-neighbours (kNN)
+kNN does no real training. It stores the training data. To predict a new point, it finds the k closest training points and takes a vote (classification) or an average (regression).
+```
+from sklearn.neighbors import KNeighborsClassifier
+
+for k in [1, 5, 25]:
+    knn = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))
+    knn.fit(X_tr, y_tr)
+    print(k, round(knn.score(X_tr, y_tr), 3), round(knn.score(X_te, y_te), 3))
+#- k = 1 has training accuracy 1.0 (it finds itself). Larger k smooths predictions.
+```
+kNN shows the bias-variance idea clearly: small k is low bias, high variance; large k is the opposite.
+
+### Decision trees
+A decision tree asks a series of yes/no questions about features, like a flowchart. At each step it chooses the question that best separates the classes, measured by Gini impurity or entropy (both measure how mixed the classes are in a group).
+```
+from sklearn.datasets import load_iris
+from sklearn.tree import DecisionTreeClassifier, export_text
+
+iris = load_iris()
+tree = DecisionTreeClassifier(max_depth=2, random_state=0).fit(iris.data, iris.target)
+print(export_text(tree, feature_names=list(iris.feature_names)))
+#> |--- petal length (cm) <= 2.45
+#> |   |--- class: 0
+#> |--- petal length (cm) >  2.45
+#> |   |--- petal width (cm) <= 1.75
+#> |   |   |--- class: 1
+#> |   |--- petal width (cm) >  1.75
+#> |   |   |--- class: 2
+```
+You can read this tree aloud: "if petal length is at most 2.45 cm, it is setosa". This is why trees are popular when decisions must be explained, such as in loan rejections.
+
+```diagram How a tree classifies one flower
+size 65
+curve pale fill M10,10 L194,10 L194,55 L10,55 Z
+curve M10,10 L194,10 L194,55 L10,55 Z
+text 102 38 Petal length <= 2.45?
+curve cream fill M228,10 L412,10 L412,55 L228,55 Z
+curve M228,10 L412,10 L412,55 L228,55 Z
+text 320 38 If no, petal width <= 1.75?
+line 197 32.5 225 32.5 thick arrow
+curve mint fill M446,10 L630,10 L630,55 L446,55 Z
+curve M446,10 L630,10 L630,55 L446,55 Z
+text 538 38 If yes, class 1 versicolor
+line 415 32.5 443 32.5 thick arrow
+```
+
+### Comparing them on the same data
+```
+from sklearn.model_selection import cross_val_score
+
+models = {
+    "logistic": make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+    "knn": make_pipeline(StandardScaler(), KNeighborsClassifier()),
+    "tree": DecisionTreeClassifier(max_depth=4, random_state=0),
+}
+for name, m in models.items():
+    print(name, round(cross_val_score(m, X, y, cv=5).mean(), 3))
+#- On breast cancer data, logistic regression usually scores highest,
+#- with kNN close behind and the single tree a little lower.
+```
+`cross_val_score` is explained in the cross-validation lesson. For now, read it as "an average of five honest test scores".
+
+### Choosing a first model
+- Need to explain every decision? Start with logistic regression or a shallow tree.
+- Small data, few features, clusters of similar cases? Try kNN.
+- Mixed categorical and numeric columns, non-linear patterns? Try a tree (and later random forests or gradient boosting).
+- Always compare against a baseline (next lesson).
+
+### Common mistakes
+- Using kNN or logistic regression without scaling.
+- Reading logistic regression as a regression model. It classifies.
+- Trusting a deep tree's perfect training accuracy.
+- Interpreting coefficients of unscaled features as importance. A large coefficient may just reflect small units.
+
+### Where this is used in real AI work
+Logistic regression remains a standard for credit scoring and medical risk scores because regulators can inspect it. kNN ideas power similarity search, the core of modern vector databases and retrieval for LLM apps. Decision trees are the building block of random forests and gradient boosting, which win many tabular-data tasks.
+
+### Practice
+1. Fit LinearRegression on the house data using only area. How does the error change? Hint: it rises because rooms carried information.
+2. Print `tree.feature_importances_` for the iris tree. Which feature is most important? Solution: petal length or petal width.
+3. Try `LogisticRegression(C=0.01)` and `C=100` on breast cancer. Compare test scores.
+4. Use `KNeighborsRegressor` to predict house prices and compare its error with linear regression. Hint: scale features first.
+5. Draw by hand the iris tree from export_text as a flowchart.
+
+Q Logistic regression is used for what kind of task? | Classification | Regression of prices | Clustering | Dimensionality reduction | It outputs class probabilities through the sigmoid function. | E
+Q How does kNN classify a new point? | By a vote among the k closest training points | By fitting a straight line | By asking yes/no questions | By random guessing | kNN looks at the nearest stored examples and takes the majority class. | E
+Q In LogisticRegression, a smaller C means what? | Stronger regularisation and a simpler model | Weaker regularisation | More training data | More classes | C is the inverse of regularisation strength. | M
+Q Why does 1-nearest-neighbour get 100 percent training accuracy? | Each training point's nearest neighbour is itself | It uses regularisation | It averages all points | It ignores labels | With k = 1 a training point always matches its own label. | M
+Q What do Gini impurity and entropy measure in a decision tree? | How mixed the classes are in a group | The depth of the tree | The learning rate | The number of features | Trees choose splits that make groups as pure as possible. | M
+Q Why can coefficients of unscaled features mislead about importance? | A coefficient's size depends on the feature's units | Coefficients are always zero | Scaling changes the labels | Linear models have no coefficients | A feature in rupees and one in lakhs would get very different weights for the same effect. | H
+
+## Baseline models: is your model actually good?
+
+### The question every score must answer
+Suppose your fraud model gets 99 percent accuracy. Is that good? If only 1 percent of transactions are fraud, a "model" that always says "not fraud" also gets 99 percent, and catches zero fraud. A score means nothing until you compare it with a simple reference. That reference is a baseline.
+
+A baseline is the simplest reasonable prediction method. Your real model must beat it clearly, or it is not adding value.
+
+### Kinds of baselines
+- Majority class: always predict the most common class (classification).
+- Mean or median: always predict the average target (regression).
+- Random guessing in proportion to class frequencies.
+- Simple rule: a domain rule, like "tomorrow's sales equal today's sales" for forecasting.
+- A simple model: logistic regression is a strong baseline for fancy models.
+
+### DummyClassifier and DummyRegressor
+scikit-learn includes dummy models that follow the same API, so you can treat them like any other model.
+```
+import numpy as np
+from sklearn.dummy import DummyClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+
+rng = np.random.default_rng(0)
+X = rng.normal(size=(2000, 5))
+y = (X[:, 0] + X[:, 1] + rng.normal(0, 1, 2000) > 3.0).astype(int)  # rare positive class
+print(y.mean().round(3))      # about 0.02, only 2 percent positives
+
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0, stratify=y)
+dummy = DummyClassifier(strategy="most_frequent").fit(X_tr, y_tr)
+real = LogisticRegression().fit(X_tr, y_tr)
+print("dummy", round(dummy.score(X_te, y_te), 3))   # about 0.98
+print("real ", round(real.score(X_te, y_te), 3))    # only slightly higher
+```
+Both accuracies look high. Accuracy hides the problem. Let us count how many positives each model actually found.
+```
+from sklearn.metrics import recall_score
+print(recall_score(y_te, dummy.predict(X_te)))   # 0.0  -> finds no positives
+print(round(recall_score(y_te, real.predict(X_te)), 2))   # some positives found
+```
+Recall is the share of real positives that the model catches. The next module covers recall, precision and other metrics in depth. The lesson here: compare with a baseline, and use a metric that matches the goal.
+
+### Regression baseline
+```
+from sklearn.datasets import load_diabetes
+from sklearn.dummy import DummyRegressor
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error
+
+X, y = load_diabetes(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+base = DummyRegressor(strategy="mean").fit(X_tr, y_tr)
+lin = LinearRegression().fit(X_tr, y_tr)
+print("baseline MAE", round(mean_absolute_error(y_te, base.predict(X_te)), 1))  # around 60-65
+print("linear MAE  ", round(mean_absolute_error(y_te, lin.predict(X_te)), 1))   # around 43-47
+```
+The linear model cuts the average error by roughly a quarter or more. That is real value. Note that `score` for a regressor returns R squared, and a DummyRegressor predicting the mean gets an R squared of about 0. R squared measures how much better than the mean you are: 1 is perfect, 0 is no better than the mean, and negative is worse than the mean.
+
+```diagram Baselines to try first
+size 266
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 93 32 Task
+text 255 32 Baseline
+text 482 32 sklearn tool
+line 10 10 629 10
+text 93 66 Classification
+text 255 66 Most frequent class
+text 482 66 DummyClassifier(strategy="most_frequent")
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 93 100 Classification
+text 255 100 Random by class share
+text 482 100 DummyClassifier(strategy="stratified")
+line 10 78 629 78
+text 93 145 Regression
+text 255 134 Mean of training
+text 255 155 target
+text 482 145 DummyRegressor(strategy="mean")
+line 10 112 629 112
+curve cream fill M10,167 L629,167 L629,222 L10,222 Z
+text 93 189 Regression with
+text 93 210 outliers
+text 255 200 Median
+text 482 200 DummyRegressor(strategy="median")
+line 10 167 629 167
+text 93 244 Time series
+text 255 244 Last known value
+text 482 244 Shift the series by one step
+line 10 222 629 222
+line 10 256 629 256
+line 10 10 10 256
+line 175 10 175 256
+line 334 10 334 256
+line 629 10 629 256
+```
+
+### A time series baseline by hand
+```
+import numpy as np
+sales = np.array([120, 130, 125, 140, 150, 145, 160])
+naive_pred = sales[:-1]         # predict tomorrow = today
+actual = sales[1:]
+print(np.abs(actual - naive_pred).mean())   # 10.0
+```
+Any forecasting model must beat an average error of 10 to be worth using.
+
+### Human-level and business baselines
+Sometimes the best baseline is the current process. If loan officers today correctly flag 60 percent of defaulters, your model must beat that. Also ask what improvement is worth the cost of building, deploying and maintaining a model.
+
+### Common mistakes
+- Reporting accuracy without a baseline on imbalanced data.
+- Comparing to a weak strawman baseline only. Also compare with a simple real model like logistic regression.
+- Forgetting that R squared near 0 means "no better than predicting the mean".
+
+### Where this is used in real AI work
+Research papers always report baselines. In industry, every new model is A/B tested against the current one, which acts as the baseline. In LLM projects, a simple prompt or keyword search is often the baseline that a fine-tuned model must beat.
+
+### Practice
+1. Run DummyClassifier with strategy="stratified" on the rare-class data. What accuracy do you get and why? Hint: it guesses positives 2 percent of the time at random.
+2. On `load_iris`, what accuracy does the most_frequent baseline get? Solution: about 0.33, since the three classes are balanced.
+3. Compute the R squared of DummyRegressor on the diabetes test set with `.score`. Solution: close to 0, slightly negative is possible.
+4. For predicting daily temperature in Delhi, suggest a strong baseline. Solution: yesterday's temperature, or the average for that date in past years.
+
+Q What is a baseline model? | The simplest reasonable predictor used as a reference | The final deployed model | The most complex model available | A model trained on test data | A baseline sets the minimum score a real model must beat. | E
+Q With 1 percent fraud, what accuracy does "always not fraud" get? | About 99 percent | About 1 percent | About 50 percent | 0 percent | It is right on every normal transaction, which is 99 percent of them. | E
+Q An R squared of 0 on test data means what? | The model is no better than predicting the mean | The model is perfect | The model has no features | All predictions are zero | R squared compares the model with the mean baseline. | M
+Q Which baseline suits a daily sales forecast? | Predict tomorrow equals today | Always predict the largest sale ever | Random numbers | Predict zero | The naive last-value forecast is a standard time series baseline. | M
+Q Why did recall reveal what accuracy hid in the rare-class example? | Recall counts how many real positives were caught, and the dummy caught none | Recall is always higher than accuracy | Recall ignores positives | Recall uses the training set | On imbalanced data, accuracy is dominated by the majority class. | H
+
+## Data leakage: the silent killer
+
+### What is leakage?
+Data leakage happens when information that would not be available at prediction time sneaks into training. The model then looks excellent during evaluation and fails in real use. It is one of the most common and costly mistakes in ML, because nothing crashes. The scores simply lie.
+
+There are two broad kinds:
+- Target leakage: a feature contains the answer, directly or indirectly.
+- Train-test contamination: information from validation or test data influences training, for example through preprocessing.
+
+### Target leakage examples
+- Predicting whether a patient has diabetes, using a feature "takes insulin". Insulin is prescribed after diagnosis, so it is a consequence of the label, not a cause.
+- Predicting loan default with a feature "number of recovery calls made". Recovery calls happen after the default.
+- Predicting customer churn with "account closed date".
+
+The test to apply: "At the moment I need to make this prediction, would I know this value?" If not, drop the feature.
+
+```diagram Spotting leaky features
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 133 32 Prediction task
+text 344 32 Leaky feature
+text 530 32 Why it leaks
+line 10 10 628 10
+text 133 66 Will the patient have diabetes?
+text 344 66 Takes insulin
+text 530 66 Given after diagnosis
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 133 100 Will the loan default?
+text 344 100 Recovery calls made
+text 530 100 Happens after default
+line 10 78 628 78
+text 133 134 Will the student pass?
+text 344 134 Final exam marks
+text 530 134 Is the outcome itself
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 133 168 Will the flight be late?
+text 344 168 Actual arrival time
+text 530 168 Known only afterwards
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 255 10 255 180
+line 432 10 432 180
+line 628 10 628 180
+```
+
+### Leakage through preprocessing
+This kind is subtle. If you scale, impute or select features using the whole dataset before splitting, the training process has seen statistics of the test rows.
+```
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+
+X = np.random.default_rng(0).normal(50, 10, (100, 3))
+y = (X[:, 0] > 50).astype(int)
+
+#- WRONG: scaler sees the test rows
+X_scaled = StandardScaler().fit_transform(X)
+X_tr, X_te, y_tr, y_te = train_test_split(X_scaled, y, random_state=0)
+
+#- RIGHT: split first, fit scaler on training rows only
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+sc = StandardScaler().fit(X_tr)
+X_tr_s, X_te_s = sc.transform(X_tr), sc.transform(X_te)
+```
+With simple scaling the damage is usually small. With feature selection it can be huge.
+
+### A dramatic leakage demo
+Here the features are pure random noise with no link to the labels. Any honest method should score about 50 percent. Watch what happens if we select the "best" features on all the data before cross-validation.
+```
+import numpy as np
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import make_pipeline
+
+rng = np.random.default_rng(1)
+X = rng.normal(size=(100, 5000))      # 5000 noise features
+y = rng.integers(0, 2, 100)           # random labels
+
+#- WRONG: select features using all rows, then cross-validate
+X_sel = SelectKBest(f_classif, k=20).fit_transform(X, y)
+print(round(cross_val_score(LogisticRegression(), X_sel, y, cv=5).mean(), 2))
+#- far above 0.5, often 0.8 or more -> looks great, but it is fake
+
+#- RIGHT: selection inside a pipeline, refit on each training fold
+pipe = make_pipeline(SelectKBest(f_classif, k=20), LogisticRegression())
+print(round(cross_val_score(pipe, X, y, cv=5).mean(), 2))
+#- about 0.5 -> the truth: there is no signal
+```
+Out of 5000 random columns, some will match the labels by chance. Picking them using all rows lets the test folds influence the choice. Inside a pipeline, selection is redone on each training fold only, and the fake signal disappears.
+
+### Other forms of leakage
+- Duplicates: the same customer appears in both train and test, so the model just recognises them. Use GroupKFold or split by customer id.
+- Time leakage: using future data to predict the past, like a 7-day average that includes tomorrow.
+- Image leakage: multiple photos of the same patient in train and test.
+- Tuning on the test set, covered earlier.
+
+### Splitting by group
+```
+import numpy as np
+from sklearn.model_selection import GroupShuffleSplit
+
+customer = np.array([1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
+X = np.arange(10).reshape(-1, 1)
+gss = GroupShuffleSplit(n_splits=1, test_size=0.4, random_state=0)
+tr, te = next(gss.split(X, groups=customer))
+print(set(customer[tr]) & set(customer[te]))   # set()  -> no customer in both
+```
+
+### Warning signs of leakage
+- Results that are too good to be true, like 99.9 percent on a hard problem.
+- One feature with huge importance that does not make sense causally.
+- Big drop in performance after deployment.
+
+### Common mistakes
+- Preprocessing the full dataset in pandas before splitting.
+- Filling missing values with the overall mean before splitting.
+- Keeping columns created after the event you predict.
+
+### Where this is used in real AI work
+Leakage has caused real failures in healthcare models, competition results and business forecasts. Careful teams use pipelines, time-based splits and reviews of every feature's timing. In LLM evaluation, a related problem is benchmark contamination, where test questions appeared in training text.
+
+### Practice
+1. For predicting whether an online order will be returned, which is leaky: product price, return pickup date, customer city? Solution: return pickup date.
+2. Rewrite the wrong scaling code using a Pipeline. Hint: `make_pipeline(StandardScaler(), LogisticRegression())`.
+3. In the noise demo, change k from 20 to 200. Does the wrong method still look good? Hint: try it and compare with the right method.
+4. Why should all photos of one patient go to the same split? Solution: otherwise the model can recognise the patient instead of the disease.
+
+Q What is data leakage? | Information unavailable at prediction time entering training | A memory leak in Python | Missing values in data | Using too few features | Leakage makes evaluation scores look better than real-world performance. | E
+Q Which feature leaks when predicting loan default? | Number of recovery calls made | Applicant's age at application | Declared monthly income | Loan amount requested | Recovery calls happen after the default, so they reveal the label. | E
+Q Why is fitting a scaler on all data before splitting a problem? | Test-set statistics influence training | The scaler cannot handle large data | It deletes the labels | It changes the number of rows | The test rows must stay unseen, including by preprocessing. | M
+Q In the noise demo, why did the wrong method score high? | Features were chosen using all rows, so test folds influenced the choice | The data had real signal | LogisticRegression is always accurate | Five folds is too many | Selecting features before cross-validation leaks test information. | H
+Q How do you stop the same customer appearing in both train and test? | Split by group, such as with GroupShuffleSplit or GroupKFold | Use stratify=y | Increase random_state | Scale the data | Group-based splitting keeps all rows of a customer together. | M
+
+## Cross-validation
+
+### The problem with one split
+A single train/validation split is a bit like judging a cricketer by one match. With small data, the score depends heavily on which rows happened to land in validation. Split again with another random_state and the score may jump by several percent. We need a more stable estimate.
+
+### k-fold cross-validation
+In k-fold cross-validation (CV), we cut the training data into k equal parts called folds. We train k times. Each time, one fold is the validation set and the other k-1 folds are used for training. Every row is used for validation exactly once. We then average the k scores. A common choice is k = 5 or k = 10.
+
+```diagram 5-fold cross-validation. Each row is one round; the orange fold is used for validation.
+size 250
+text 40 40 muted R1
+text 40 80 muted R2
+text 40 120 muted R3
+text 40 160 muted R4
+text 40 200 muted R5
+curve orange fill M70,25 L170,25 L170,55 L70,55 Z
+curve pale fill M175,25 L570,25 L570,55 L175,55 Z
+curve pale fill M70,65 L170,65 L170,95 L70,95 Z
+curve orange fill M175,65 L275,65 L275,95 L175,95 Z
+curve pale fill M280,65 L570,65 L570,95 L280,95 Z
+curve pale fill M70,105 L275,105 L275,135 L70,135 Z
+curve orange fill M280,105 L380,105 L380,135 L280,135 Z
+curve pale fill M385,105 L570,105 L570,135 L385,135 Z
+curve pale fill M70,145 L380,145 L380,175 L70,175 Z
+curve orange fill M385,145 L470,145 L470,175 L385,175 Z
+curve pale fill M475,145 L570,145 L570,175 L475,175 Z
+curve pale fill M70,185 L470,185 L470,215 L70,215 Z
+curve orange fill M475,185 L570,185 L570,215 L475,215 Z
+text 320 240 muted Average the 5 validation scores
+```
+
+### cross_val_score
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+X, y = load_breast_cancer(return_X_y=True)
+model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+scores = cross_val_score(model, X, y, cv=5)
+print(scores.round(3))         # five scores, for example around 0.96-0.99
+print(round(scores.mean(), 3), round(scores.std(), 3))
+```
+Report the mean and the standard deviation. The standard deviation tells you how much the score moves between folds. If model A scores 0.951 and model B 0.954, but the spread is 0.02, the difference is probably just noise.
+
+For classifiers, passing `cv=5` uses StratifiedKFold automatically, which keeps the class mix equal in each fold. For regressors it uses plain KFold.
+
+### Choosing the CV splitter
+```diagram Common cross-validation splitters
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 109 32 Splitter
+text 419 32 When to use
+line 10 10 629 10
+text 109 66 KFold
+text 419 66 Regression, or rows that are independent
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 109 100 StratifiedKFold
+text 419 100 Classification, especially with imbalanced classes
+line 10 78 629 78
+text 109 134 GroupKFold
+text 419 134 Several rows per person, patient or customer
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 109 168 TimeSeriesSplit
+text 419 168 Data in time order: always train on the past
+line 10 146 629 146
+text 109 202 LeaveOneOut
+text 419 202 Very small datasets; one row is held out each round
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 208 10 208 214
+line 629 10 629 214
+```
+
+```
+from sklearn.model_selection import KFold, StratifiedKFold, TimeSeriesSplit
+import numpy as np
+
+X = np.arange(10).reshape(-1, 1)
+for tr, va in TimeSeriesSplit(n_splits=3).split(X):
+    print("train", tr, "validate", va)
+#> train [0 1 2 3] validate [4 5]
+#> train [0 1 2 3 4 5] validate [6 7]
+#> train [0 1 2 3 4 5 6 7] validate [8 9]
+
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+print(round(cross_val_score(model, *load_breast_cancer(return_X_y=True), cv=cv).mean(), 3))
+```
+Notice TimeSeriesSplit never puts future rows into training.
+
+### Other scoring metrics and cross_validate
+By default `cross_val_score` uses the model's `score` method. You can ask for others with `scoring`.
+```
+from sklearn.model_selection import cross_validate
+
+res = cross_validate(model, X, y, cv=5,
+                     scoring=["accuracy", "recall", "roc_auc"],
+                     return_train_score=True)
+print(res["test_recall"].mean().round(3))
+print(res["train_accuracy"].mean().round(3), res["test_accuracy"].mean().round(3))
+```
+Comparing train and test scores across folds is a robust way to detect overfitting. For regression, scikit-learn uses names like "neg_mean_absolute_error". They are negative because sklearn always treats larger as better, so you flip the sign to read them.
+
+### Tuning hyperparameters with cross-validation
+GridSearchCV tries every combination of settings in a grid and scores each with cross-validation. It then refits the best one on all the training data.
+```
+from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+pipe = make_pipeline(StandardScaler(), KNeighborsClassifier())
+grid = {"kneighborsclassifier__n_neighbors": [1, 3, 5, 9, 15, 25],
+        "kneighborsclassifier__weights": ["uniform", "distance"]}
+search = GridSearchCV(pipe, grid, cv=5)
+search.fit(X_tr, y_tr)
+print(search.best_params_)
+print(round(search.best_score_, 3))           # mean CV score of the best setting
+print(round(search.score(X_te, y_te), 3))     # final test score, computed once
+```
+Parameter names inside a pipeline use the step name, two underscores, then the parameter. Cross-validation replaces the separate validation set here: we only need a train part and a test part. When the grid is large, RandomizedSearchCV samples a fixed number of combinations instead, which is much faster.
+
+```diagram Honest model selection with cross-validation
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Split off a test set
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Cross-validate options on the training part
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Pick the best settings
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Refit on all training data
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Score once on the test set
+```
+
+### Nested cross-validation, briefly
+`best_score_` is slightly optimistic, because we picked the best of many tries using those same folds. When data is too small for a test set, nested CV puts the whole search inside an outer CV loop: `cross_val_score(GridSearchCV(...), X, y, cv=5)`. It is slow but honest.
+
+### Costs and trade-offs
+CV trains the model k times, so it costs k times more compute. For small and medium tabular data this is cheap and worth it. For large deep learning models, teams usually use a single fixed validation set because training even once is expensive.
+
+### Common mistakes
+- Preprocessing outside the pipeline before CV (leakage, as shown in the previous lesson).
+- Using shuffled KFold on time series.
+- Reporting `best_score_` as the final result instead of a separate test score.
+- Forgetting to set `shuffle=True` with KFold when rows are sorted, for example by class.
+
+### Where this is used in real AI work
+Cross-validation is the default way to compare models on tabular data in industry and in Kaggle-style competitions. Grid and random search with CV tune most classic models. The same idea, repeated honest evaluation, carries into deep learning as validation sets and early stopping.
+
+### Practice
+1. Run `cross_val_score` for a DecisionTreeClassifier on breast cancer with cv=5 and cv=10. Compare mean and spread.
+2. Use GridSearchCV to tune `max_depth` in [2, 3, 4, 6, None] for a tree. Which depth wins? Hint: usually a small or medium depth.
+3. Print the folds of `KFold(n_splits=3)` on 6 rows with and without shuffle. Solution: without shuffle the folds are [0,1], [2,3], [4,5] in order.
+4. Why does sklearn report "neg_mean_absolute_error"? Solution: so that larger is always better for its search tools.
+5. Tune `C` in [0.01, 0.1, 1, 10] for logistic regression with a pipeline. Write the correct parameter name. Solution: "logisticregression__C".
+
+Q In 5-fold cross-validation, how many times is the model trained? | 5 | 1 | 10 | Once per row | One model is fitted for each fold that is held out. | E
+Q Which splitter should you use for data in time order? | TimeSeriesSplit | Shuffled KFold | LeaveOneOut | StratifiedKFold with shuffle | TimeSeriesSplit always trains on earlier rows and validates on later ones. | E
+Q For a classifier, what does cv=5 use by default? | StratifiedKFold | KFold without stratification | TimeSeriesSplit | GroupKFold | scikit-learn stratifies folds for classifiers automatically. | M
+Q How do you name a parameter of the knn step inside a pipeline? | kneighborsclassifier__n_neighbors | n_neighbors | knn.n_neighbors | pipeline_n_neighbors | Step name, two underscores, then the parameter name. | M
+Q Why is best_score_ from GridSearchCV slightly optimistic? | The best of many settings was chosen using the same folds | It uses the test set | It ignores half the data | It is computed on training rows only | Picking the maximum of many noisy scores favours lucky settings. | H
+Q Why report the standard deviation of CV scores? | It shows whether a difference between models is larger than fold-to-fold noise | It is required by sklearn | It measures bias | It replaces the mean | A small gap between models may vanish within the normal spread. | M
+
+## Mini project: predicting diabetes progression end to end
+
+### The goal
+We now bring the whole module together. We will act as an ML engineer for a hospital analytics team. The task: predict a measure of diabetes disease progression one year after a baseline check, from ten measurements taken at the start (age, sex, body mass index, blood pressure and six blood serum values). We use scikit-learn's built-in diabetes dataset of 442 patients. In this dataset the features are already centred and scaled.
+
+We follow the workflow: define, explore, split, baseline, models, cross-validation, tuning, final test, and interpretation.
+
+### Step 1: define the problem
+- Task: regression, since the target is a number.
+- Label: disease progression score one year later.
+- Metric: mean absolute error (MAE), because doctors find "on average we are off by X points" easy to understand. We also report R squared.
+- Leakage check: all ten features are taken at the baseline visit, before the outcome. Good.
+
+### Step 2: load and explore
+```
+from sklearn.datasets import load_diabetes
+
+data = load_diabetes(as_frame=True)
+df = data.frame
+print(df.shape)                      # (442, 11)
+print(df.isna().sum().sum())         # 0
+print(df["target"].describe().round(1))
+#> mean about 152, min 25, max 346
+print(df.corr()["target"].sort_values(ascending=False).round(2).head(4))
+#> bmi and s5 are among the most correlated with the target
+```
+Exploration tells us there are no missing values, the target ranges from 25 to 346, and body mass index looks important.
+
+### Step 3: split off a test set
+```
+from sklearn.model_selection import train_test_split
+
+X = df.drop(columns="target")
+y = df["target"]
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42)
+print(X_tr.shape, X_te.shape)        # (353, 10) (89, 10)
+```
+We will not touch X_te until the very end.
+
+### Step 4: baseline
+```
+from sklearn.dummy import DummyRegressor
+from sklearn.model_selection import cross_val_score
+
+def cv_mae(model):
+    s = cross_val_score(model, X_tr, y_tr, cv=5, scoring="neg_mean_absolute_error")
+    return round(-s.mean(), 1), round(s.std(), 1)
+
+print("baseline", cv_mae(DummyRegressor()))   # MAE around 64-66
+```
+
+### Step 5: try several models with cross-validation
+```
+from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.tree import DecisionTreeRegressor
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+candidates = {
+    "linear": LinearRegression(),
+    "ridge": Ridge(alpha=1.0),
+    "knn": make_pipeline(StandardScaler(), KNeighborsRegressor(n_neighbors=10)),
+    "tree": DecisionTreeRegressor(max_depth=3, random_state=0),
+    "deep tree": DecisionTreeRegressor(random_state=0),
+}
+for name, m in candidates.items():
+    print(name, cv_mae(m))
+#- Typical pattern: linear and ridge near 44-46, knn a little worse,
+#- the shallow tree worse still, and the unlimited tree worst (it overfits).
+```
+Every real model beats the baseline. The linear models do best, which tells us the relationship is close to linear and the data is small, so simple models win. The deep tree shows overfitting in action.
+
+### Step 6: check for overfitting
+```
+from sklearn.model_selection import cross_validate
+
+for name in ["linear", "deep tree"]:
+    r = cross_validate(candidates[name], X_tr, y_tr, cv=5,
+                       scoring="neg_mean_absolute_error", return_train_score=True)
+    print(name, round(-r["train_score"].mean(), 1), round(-r["test_score"].mean(), 1))
+#> linear: train and validation MAE are close
+#> deep tree: train MAE is 0.0, validation MAE is much higher
+```
+
+### Step 7: tune the best family
+```
+from sklearn.model_selection import GridSearchCV
+import numpy as np
+
+search = GridSearchCV(Ridge(), {"alpha": np.logspace(-3, 2, 11)},
+                      cv=5, scoring="neg_mean_absolute_error")
+search.fit(X_tr, y_tr)
+print(search.best_params_)
+print(round(-search.best_score_, 1))
+```
+np.logspace(-3, 2, 11) gives 11 values from 0.001 to 100, spaced evenly on a log scale. This is the usual way to search regularisation strength, because its effect works in multiples.
+
+### Step 8: final test, once
+```
+from sklearn.metrics import mean_absolute_error, r2_score
+
+final = search.best_estimator_            # already refit on all of X_tr
+pred = final.predict(X_te)
+print("test MAE", round(mean_absolute_error(y_te, pred), 1))   # around 42-45
+print("test R2 ", round(r2_score(y_te, pred), 2))              # around 0.45
+base_pred = DummyRegressor().fit(X_tr, y_tr).predict(X_te)
+print("baseline test MAE", round(mean_absolute_error(y_te, base_pred), 1))
+```
+An R squared around 0.45 means the model explains a bit under half the variation in progression. That is honest and typical for this dataset: much of disease progression depends on things not measured here.
+
+### Step 9: interpret and report
+```
+import pandas as pd
+coefs = pd.Series(final.coef_, index=X.columns).sort_values()
+print(coefs.round(1))
+#> bmi and s5 have large positive weights; some serum values are negative
+```
+Because these features share a common scale, the coefficient sizes are roughly comparable. A short report to the team might read:
+
+"Using ten baseline measurements, a ridge regression model predicts one-year diabetes progression with an average error of about 43 points on unseen patients, compared with about 64 points for always predicting the average. Body mass index and serum measure s5 are the strongest signals. The model explains under half of the variation, so it should support, not replace, clinical judgement."
+
+### Step 10: save the model
+```
+import joblib
+joblib.dump(final, "diabetes_ridge.joblib")
+loaded = joblib.load("diabetes_ridge.joblib")
+print((loaded.predict(X_te[:3]) == final.predict(X_te[:3])).all())   # True
+```
+Saving the fitted estimator lets an application load it later and predict without retraining. Only load joblib or pickle files from sources you trust, because loading them can run code.
+
+### What you practised
+- Turning a vague goal into a label and a metric.
+- Exploring data before modelling.
+- Holding out a test set and using it once.
+- Comparing against a baseline.
+- Using cross-validation to compare models and spot overfitting.
+- Tuning a hyperparameter with GridSearchCV.
+- Interpreting and communicating results honestly.
+
+### Practice
+1. Repeat the project with `random_state=0` for the split. How much does the test MAE change? What does that teach you about small datasets? Hint: it can move by a few points.
+2. Add `KNeighborsRegressor` to a GridSearchCV over n_neighbors in [5, 10, 20, 40] inside a pipeline. Does it beat ridge? Hint: usually not on this data.
+3. Turn the task into classification: label patients with target above 200 as "high". Build a logistic regression, compare with DummyClassifier, and report accuracy and recall.
+4. Remove the bmi column and rerun. How much worse does the model get? Solution: MAE rises noticeably, confirming bmi carries much of the signal.
+5. Write a three-line report of your results for a non-technical manager.
+
+Q Why is MAE a good metric for reporting to doctors here? | It reads as the average number of points the prediction is off | It is always between 0 and 1 | It ignores large errors | It is required for ridge regression | MAE is in the same units as the target and easy to explain. | E
+Q Why did the unlimited decision tree have 0 training MAE but high validation MAE? | It memorised the training rows and overfit | It underfit | It used the test set | It had no features | Perfect training error with poor validation error is classic overfitting. | M
+Q Why search ridge alpha with np.logspace? | Regularisation effects scale in multiples, so log spacing covers the range well | logspace is required by GridSearchCV | It gives integer values only | It avoids cross-validation | Trying 0.001, 0.01, 0.1 and so on explores many orders of magnitude. | M
+Q When should the test set be used in this project? | Once, after all choices are made | At every step | Only for exploration | Never | Using it once keeps the final estimate unbiased. | E
+Q What is a safety concern when loading joblib or pickle files? | Loading a file from an untrusted source can run harmful code | They cannot store models | They always lose precision | They only work on Windows | Pickle-based formats can execute code when loaded, so trust the source. | H
+Q The test R squared is about 0.45. What is the most honest reading? | The model explains under half the variation and should support, not replace, judgement | The model is useless | The model is nearly perfect | The model has leaked data | A moderate R squared shows real but limited predictive power. | M

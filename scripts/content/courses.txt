@@ -13,6 +13,7 @@ Java Programming | full-course | Intermediate | 599 | 0 | java oop dsa1 | Core J
 C and C++ Programming | full-course | Intermediate | 499 | 0 | cpp oop dsa1 | Memory, pointers and the standard library.
 + Coding Interviews | brain-circuit | Data structures, algorithms and core subjects.
 Data Structures and Algorithms | full-course | Advanced | 899 | 0 | dsa1 dsa2 | The patterns behind most coding interviews.
+Data Structures and Algorithms: Beginner to Advanced | full-course | Beginner | 999 | 0 | dsa01 dsa02 dsa03 dsa04 dsa05 dsa06 dsa07 dsa08 dsa09 dsa10 dsa11 dsa12 dsa13 dsa14 dsa15 dsa16 dsa17 dsa18 dsa19 dsa20 | From Big-O to dynamic programming and graphs, with Python code and 30 solved interview problems.
 Core CS Subjects for Placement | crash-course | Advanced | 699 | 0 | os network sql sqladv oop jobs | Operating systems, networks, databases and OOP in short notes.
 + Mobile App Development | smartphone | Android and cross-platform apps.
 Android Development with Kotlin | job-ready | Intermediate | 799 | 0 | android oop git ux | Compose screens, app structure and good permission habits.
@@ -47,6 +48,7 @@ Python for Data Analysis | certificate | Intermediate | 599 | 0 | python pandas 
 + Machine Learning and AI | bot | Machine learning, deep learning and generative AI.
 *Machine Learning Foundations | full-course | Intermediate | 899 | 0 | python pandas stats ml1 | Train, test and judge models the right way.
 Deep Learning and Generative AI | full-course | Advanced | 999 | 0 | ml1 dl python | Neural networks, transformers and grounded answers.
+AI with Python: Beginner to Advanced | full-course | Beginner | 999 | 0 | aipy01 aipy02 aipy03 aipy04 aipy05 aipy06 aipy07 aipy08 aipy09 aipy10 aipy11 aipy12 aipy13 aipy14 aipy15 aipy16 aipy17 aipy18 aipy19 aipy20 aipy21 aipy22 aipy23 | From your first line of Python to deployed machine learning, deep learning and generative AI apps.
 AI Tools for Everyday Work | crash-course | Beginner | 299 | 0 | dl comm | Write better prompts, check facts and protect private data.
 + Office and Excel | table-2 | Spreadsheets and computer basics.
 Advanced Excel | certificate | Intermediate | 399 | 0 | excel1 excel2 bi | Lookups, pivots and monthly reports in minutes.

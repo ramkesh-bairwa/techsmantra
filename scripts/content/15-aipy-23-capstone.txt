@@ -1,0 +1,1714 @@
+# aipy23 | Capstone projects and career path
+## How to run an end-to-end AI project
+You have now learned Python, maths, NumPy, pandas, classic machine learning, deep learning, NLP, transformers, generative AI apps and MLOps. Each module taught one piece. A real job asks you to join all the pieces into one working product. This module does exactly that with four complete projects, and then helps you turn them into a portfolio and a job.
+
+An **end-to-end project** means you start with a vague problem and finish with something another person can use: a script, an API, a web page or a report. It covers the whole path, not only the model training step that tutorials love to show.
+
+### The seven stages of every project
+Almost every AI project, small or large, moves through the same stages. Learn them once and you can apply them to any problem.
+
+```diagram The seven stages of an AI project
+size 423
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Define the problem
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Get and check data
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Build a baseline
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Improve the model
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Evaluate honestly
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Package and serve
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 Monitor and iterate
+```
+
+1. **Define the problem.** Write one sentence: "Given X, predict Y, so that Z can happen." For example: "Given the details of a house, predict its price, so that a buyer can see if the asking price is fair." If you cannot write this sentence, you are not ready to code.
+2. **Get and check the data.** Find the data, load it, look at it. Count rows, check missing values, look at the ranges, plot a few columns. Most bugs in AI projects are data bugs.
+3. **Build a baseline.** A baseline is the simplest possible model, such as "always predict the average price". It tells you what "bad" looks like. Any real model must beat it clearly.
+4. **Improve the model.** Try better features, better algorithms and tuning. Change one thing at a time and record the result.
+5. **Evaluate honestly.** Use a test set that the model has never seen, and pick a metric that matches the business goal.
+6. **Package and serve.** Save the model, wrap it in a function or an API, and write a README so others can run it.
+7. **Monitor and iterate.** In real systems the world changes. Data drifts, users behave differently, and the model must be checked and retrained.
+
+### Choosing the right metric
+The metric is the number you use to judge the model. A wrong metric gives you a model that looks good on paper and fails in real use.
+
+```diagram Matching the metric to the problem
+size 287
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 113 32 Problem type
+text 302 32 Common metric
+text 508 32 Why
+line 10 10 628 10
+text 113 66 Regression (price, demand)
+text 302 66 MAE, RMSE
+text 508 66 Error in the same unit as the target
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 113 111 Balanced classification
+text 302 111 Accuracy, F1
+text 508 100 Simple and fair when classes are
+text 508 121 equal
+line 10 78 628 78
+text 113 155 Imbalanced classification
+text 113 176 (fraud)
+text 302 166 Precision, recall, PR-AUC
+text 508 166 Accuracy hides rare-class failures
+line 10 133 628 133
+curve cream fill M10,188 L628,188 L628,222 L10,222 Z
+text 113 210 Ranking and search (RAG)
+text 302 210 Recall at k, MRR
+text 508 210 Is the right item near the top
+line 10 188 628 188
+text 113 255 Text generation
+text 302 244 Human review, task
+text 302 265 checks
+text 508 255 No single number captures quality
+line 10 222 628 222
+line 10 277 628 277
+line 10 10 10 277
+line 215 10 215 277
+line 388 10 388 277
+line 628 10 628 277
+```
+
+### A project folder that scales
+Use the same folder layout for every project. Recruiters and teammates can find things fast, and you stop wasting time deciding where files go.
+
+```
+house-price/
+  README.md            # what, why, how to run, results
+  requirements.txt     # pinned library versions
+  data/                # raw data (often git-ignored)
+  notebooks/           # exploration only
+  src/
+    train.py           # trains and saves the model
+    predict.py         # loads the model and predicts
+    api.py             # FastAPI service
+  models/              # saved model files (git-ignored if large)
+  tests/
+    test_predict.py
+```
+
+Notice the split between **notebooks** and **src**. Notebooks are great for exploring, but code that must run again and again (training, prediction, serving) belongs in plain `.py` files that can be tested and run from the command line.
+
+### Keep a results log
+Every time you train a model, write one line: date, what changed, metric value. A plain CSV is enough.
+
+```
+import csv, datetime
+
+def log_result(change, metric_name, value, path="results.csv"):
+    with open(path, "a", newline="") as f:
+        csv.writer(f).writerow([datetime.date.today(), change, metric_name, round(value, 4)])
+
+log_result("baseline mean predictor", "MAE", 0.9123)
+log_result("linear regression", "MAE", 0.5332)
+print(open("results.csv").read())
+#> 2026-12-26,baseline mean predictor,MAE,0.9123
+#> 2026-12-26,linear regression,MAE,0.5332
+```
+
+This small habit gives you a story to tell in interviews: "I started at 0.91, the linear model gave 0.53, and gradient boosting brought it down further." Interviewers love numbers that show progress.
+
+### Common mistakes in projects
+- **Starting with the fanciest model.** Start simple. A strong baseline often wins, and it is easier to explain.
+- **Looking at the test set too often.** If you tune against the test set, it stops being a fair test. Use a validation split or cross-validation for tuning.
+- **Data leakage.** Leakage means information from the answer sneaks into the inputs, for example scaling the data using statistics from the whole dataset before splitting. Pipelines fix this, as you will see.
+- **No README.** A project nobody can run is a project nobody will trust.
+
+### Where this is used in real AI work
+Companies in India and abroad, from startups to large IT firms, follow this cycle. In a team, different people may own different stages, but an engineer who understands the whole cycle is far more valuable than one who only knows `model.fit`.
+
+### Practice
+1. Write the "Given X, predict Y, so that Z" sentence for a loan default model. Hint: X is applicant details, Y is default yes or no, Z is the bank deciding whether to approve.
+2. For a spam filter, which is worse: a real email marked spam, or a spam email let through? Which metric would you watch? Hint: losing a real email is worse, so watch precision of the spam class.
+3. Create the folder layout above on your computer with empty files. Solution: use `mkdir -p house-price/src house-price/tests` and so on.
+4. Add a column "notes" to `log_result` and log two experiments.
+
+Q What is the main purpose of a baseline model? | To show the minimum score a real model must clearly beat | To be the final model in production | To replace the test set | To tune hyperparameters automatically | A baseline sets the bar; a model that cannot beat it adds no value | E
+Q Which metric is a poor choice for a fraud dataset where 1 percent of rows are fraud? | Plain accuracy | Recall of the fraud class | Precision of the fraud class | PR-AUC | A model that always says not fraud gets 99 percent accuracy and is useless | M
+Q Why should training code live in src files rather than only in notebooks? | So it can be rerun, tested and used from the command line | Because notebooks cannot run Python | Because src files train faster | Because GitHub does not accept notebooks | Plain scripts are repeatable and testable, notebooks are for exploration | E
+Q What is data leakage? | Information about the target sneaking into the training inputs | Data files being deleted by mistake | A model using too much memory | Rows with missing values | Leakage makes scores look better than they will be in real use | M
+Q Tuning hyperparameters directly against the test set leads to what problem? | The test score becomes overly optimistic | The model cannot be saved | Training stops working | The baseline gets better | Once you tune on the test set it is no longer unseen data | M
+
+## Project 1: House price prediction, data and baseline
+Our first capstone is a classic tabular regression problem: predict the price of a house from its features. This is the kind of project that appears in many interviews because it touches every core skill: pandas, exploration, feature engineering, pipelines, evaluation and serving.
+
+### Problem statement
+"Given the details of a district (income, house age, rooms, location), predict the median house value, so that a property website can show a fair price estimate."
+
+We use the **California housing** dataset that ships with scikit-learn. It is downloaded once and cached on your computer. Each row is a district (a small area), and the target is the median house value in units of 100,000 US dollars. The same steps apply exactly to an Indian property dataset from Kaggle with columns like city, area in square feet and number of BHK.
+
+### Loading and first look
+```
+import pandas as pd
+from sklearn.datasets import fetch_california_housing
+
+data = fetch_california_housing(as_frame=True)
+df = data.frame
+print(df.shape)
+#> (20640, 9)
+print(df.columns.tolist())
+#> ['MedInc', 'HouseAge', 'AveRooms', 'AveBedrms', 'Population', 'AveOccup', 'Latitude', 'Longitude', 'MedHouseVal']
+print(df.isna().sum().sum())
+#> 0
+```
+
+There are 20,640 rows, 8 input columns and 1 target column `MedHouseVal`, with no missing values. Real data is rarely this clean, so we will still build the pipeline as if missing values could appear.
+
+### Exploring the data
+Start with summary statistics and look for strange values.
+
+```
+print(df[["MedInc", "AveRooms", "AveOccup", "MedHouseVal"]].describe().round(2))
+```
+
+When you run this you will notice a few things:
+- `MedHouseVal` has a maximum of about 5.0. Many districts sit exactly at that value. The original data was **capped**: anything above 500,000 dollars was recorded as 500,000. A model cannot learn the real price of those houses.
+- `AveRooms` and `AveOccup` have a few extreme values far above the typical range. These come from districts with very few households, such as resorts or hostels.
+
+Now check which columns move with the target. Correlation is a quick first signal.
+
+```
+corr = df.corr(numeric_only=True)["MedHouseVal"].sort_values(ascending=False)
+print(corr.round(2))
+#> MedInc is at the top with a correlation near 0.69
+#> the other columns are much weaker
+```
+
+Median income is by far the strongest single signal. This makes sense: richer areas have more expensive houses. Location (latitude and longitude) matters too, but in a non-linear way that correlation cannot show, because prices are high near the coast and in certain cities, not simply "higher in the north".
+
+A scatter plot of longitude against latitude, coloured by price, shows the map of California with expensive coastal areas. Always plot location data on a map-like chart.
+
+```
+import matplotlib.pyplot as plt
+df.plot.scatter(x="Longitude", y="Latitude", c="MedHouseVal", cmap="viridis", s=2, alpha=0.4)
+plt.title("House value by location")
+plt.savefig("map.png", dpi=120)
+```
+
+### Train and test split, before anything else
+Split first, explore and engineer only on the training part. This avoids leakage.
+
+```
+from sklearn.model_selection import train_test_split
+
+X = df.drop(columns="MedHouseVal")
+y = df["MedHouseVal"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+print(X_train.shape, X_test.shape)
+#> (16512, 8) (4128, 8)
+```
+
+The `random_state=42` makes the split repeatable. Anyone who runs your code gets the same rows in each part, so your reported numbers can be reproduced.
+
+### The baseline
+```
+import numpy as np
+from sklearn.metrics import mean_absolute_error
+
+baseline_pred = np.full(len(y_test), y_train.mean())
+print(round(mean_absolute_error(y_test, baseline_pred), 3))
+#> about 0.91
+```
+
+The baseline always predicts the average training price. Its MAE of roughly 0.91 means it is off by about 91,000 dollars on average. Every model we build must beat this.
+
+### Feature engineering
+**Feature engineering** means creating new input columns that make the pattern easier to learn. Good features often come from domain knowledge.
+
+```
+def add_features(frame):
+    out = frame.copy()
+    out["BedroomRatio"] = out["AveBedrms"] / out["AveRooms"]          # share of rooms that are bedrooms
+    out["RoomsPerPerson"] = out["AveRooms"] / out["AveOccup"]         # space per person
+    out["DistToLA"] = np.hypot(out["Latitude"] - 34.05, out["Longitude"] + 118.24)   # rough distance to Los Angeles
+    out["DistToSF"] = np.hypot(out["Latitude"] - 37.77, out["Longitude"] + 122.42)   # rough distance to San Francisco
+    return out
+
+print(add_features(X_train).columns[-4:].tolist())
+#> ['BedroomRatio', 'RoomsPerPerson', 'DistToLA', 'DistToSF']
+```
+
+The distance features use the straight-line distance in degrees. It is not exact in kilometres, but the model only needs a number that grows with distance. For an Indian dataset, the same idea becomes "distance to the city centre" or "distance to the nearest metro station".
+
+### Common mistakes
+- Dropping the capped rows from the test set to make the score look better. If you remove them, say so clearly in the README.
+- Computing a feature like "price per room" that uses the target. That is leakage; the target must never appear in the inputs.
+- Forgetting to apply `add_features` to the test data and to new requests in the API. A pipeline will solve this.
+
+### Practice
+1. Print the number of rows where `MedHouseVal` is at least 5.0. Hint: `(df["MedHouseVal"] >= 5.0).sum()`.
+2. Plot a histogram of `MedInc`. Is it skewed? Hint: yes, it has a long right tail.
+3. Add a feature `PopPerHousehold` and check its correlation with the target.
+4. Compute the baseline using the median instead of the mean. Which has lower MAE? Hint: for MAE the median is the best constant, so it should be slightly lower.
+
+Q Why do we split into train and test before feature exploration and scaling? | To stop test information leaking into the model | Because pandas cannot handle large data | To make training faster | Because the test set has no labels | Any statistic computed on the full data leaks test information | M
+Q In the California data, what does the cap at about 5.0 in MedHouseVal mean? | Prices above 500000 dollars were recorded as 500000 | The model predicts at most 5 | The data has five classes | The column is in lakh rupees | The original survey capped high values | E
+Q What does the mean-predictor baseline MAE tell you? | How large the error is if you ignore all features | The best possible error | The error of linear regression | The training time | It is the reference point that any useful model must beat | E
+Q Which feature would cause leakage? | Price per room computed from MedHouseVal | Rooms per person | Distance to a big city | Bedroom ratio | It uses the target value inside an input | M
+Q Why is correlation not enough to judge latitude and longitude? | Their link to price is non-linear and local | They have missing values | They are text columns | They are always zero | Prices rise near the coast and cities, not in a straight line | H
+
+## Project 1: House price prediction, pipeline, tuning and API
+In the last lesson we explored the data, built a baseline and designed features. Now we turn that work into a clean, reusable **pipeline**, compare models fairly, tune the best one, save it and serve it through an API.
+
+### Why a pipeline
+A scikit-learn `Pipeline` chains every step (feature creation, filling missing values, scaling, the model) into one object. You call `fit` once and `predict` once. The same steps run in the same order on training data, test data and live API requests. This removes a whole class of bugs where training and serving do things differently.
+
+```diagram What one pipeline object contains
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 59 Raw columns
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 59 Add features
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 Impute
+text 318 59 missing
+text 318 80 values
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 59 Scale
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 59 Model
+line 499 53.5 527 53.5 thick arrow
+```
+
+### Building the pipeline
+```
+import numpy as np
+import pandas as pd
+from sklearn.datasets import fetch_california_housing
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import Ridge
+
+def add_features(frame):
+    out = frame.copy()
+    out["BedroomRatio"] = out["AveBedrms"] / out["AveRooms"]
+    out["RoomsPerPerson"] = out["AveRooms"] / out["AveOccup"]
+    out["DistToLA"] = np.hypot(out["Latitude"] - 34.05, out["Longitude"] + 118.24)
+    out["DistToSF"] = np.hypot(out["Latitude"] - 37.77, out["Longitude"] + 122.42)
+    return out
+
+df = fetch_california_housing(as_frame=True).frame
+X, y = df.drop(columns="MedHouseVal"), df["MedHouseVal"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+def make_pipeline(model):
+    return Pipeline([
+        ("features", FunctionTransformer(add_features)),
+        ("impute", SimpleImputer(strategy="median")),
+        ("scale", StandardScaler()),
+        ("model", model),
+    ])
+
+ridge = make_pipeline(Ridge(alpha=1.0))
+scores = -cross_val_score(ridge, X_train, y_train, cv=5, scoring="neg_mean_absolute_error")
+print(round(scores.mean(), 3))
+#> roughly 0.5 (much better than the 0.91 baseline)
+```
+
+`FunctionTransformer` wraps our plain Python function so it can sit inside a pipeline. `cross_val_score` splits the training data into 5 folds, trains on 4 and checks on 1, five times. scikit-learn returns negative MAE because it always treats "higher is better", so we flip the sign.
+
+### Comparing models fairly
+Now try a tree-based model. Trees do not need scaling, but keeping the scaler does no harm and keeps one pipeline shape.
+
+```
+from sklearn.ensemble import RandomForestRegressor, HistGradientBoostingRegressor
+
+candidates = {
+    "ridge": Ridge(alpha=1.0),
+    "random_forest": RandomForestRegressor(n_estimators=200, n_jobs=-1, random_state=42),
+    "hist_gb": HistGradientBoostingRegressor(random_state=42),
+}
+for name, model in candidates.items():
+    mae = -cross_val_score(make_pipeline(model), X_train, y_train, cv=5,
+                           scoring="neg_mean_absolute_error").mean()
+    print(f"{name:14s} {mae:.3f}")
+#> the two tree models land near 0.30 to 0.33, well below ridge
+```
+
+The exact numbers vary slightly with library version and hardware, but the ranking is stable: gradient boosting and random forest beat the linear model by a wide margin, because the price depends on location and income in non-linear ways. HistGradientBoosting is also much faster than a random forest on this size of data, so we pick it.
+
+### Tuning the chosen model
+**Hyperparameters** are settings you choose before training, such as the learning rate or tree depth. `RandomizedSearchCV` tries random combinations and keeps the best by cross-validation.
+
+```
+from sklearn.model_selection import RandomizedSearchCV
+from scipy.stats import loguniform, randint
+
+pipe = make_pipeline(HistGradientBoostingRegressor(random_state=42))
+param_dist = {
+    "model__learning_rate": loguniform(0.02, 0.3),
+    "model__max_leaf_nodes": randint(15, 80),
+    "model__min_samples_leaf": randint(10, 60),
+    "model__max_iter": randint(200, 600),
+}
+search = RandomizedSearchCV(pipe, param_dist, n_iter=20, cv=3,
+                            scoring="neg_mean_absolute_error", random_state=42, n_jobs=-1)
+search.fit(X_train, y_train)
+print(search.best_params_)
+print(round(-search.best_score_, 3))
+```
+
+Note the `model__` prefix: it tells the search which pipeline step the parameter belongs to. The double underscore is the scikit-learn convention.
+
+### Final evaluation on the test set, once
+```
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_score
+
+best = search.best_estimator_
+pred = best.predict(X_test)
+print("MAE ", round(mean_absolute_error(y_test, pred), 3))
+print("RMSE", round(root_mean_squared_error(y_test, pred), 3))
+print("R2  ", round(r2_score(y_test, pred), 3))
+#> MAE around 0.3, R2 well above 0.8
+```
+
+`root_mean_squared_error` exists in scikit-learn 1.4 and later. On older versions use `mean_squared_error(y_test, pred) ** 0.5`. Write the test numbers into your README, together with the baseline number, so readers can see the improvement.
+
+### Error analysis
+A single number hides where the model fails. Look at the biggest errors.
+
+```
+errors = pd.DataFrame({"true": y_test, "pred": pred})
+errors["abs_err"] = (errors["true"] - errors["pred"]).abs()
+print(errors.sort_values("abs_err", ascending=False).head())
+```
+
+You will often find capped houses (true value 5.0) at the top: the model predicts less because the real price is unknown. This is a data limit, not a model bug, and saying so in an interview shows maturity.
+
+### Saving the model
+```
+import joblib
+joblib.dump(best, "models/house_price.joblib")
+loaded = joblib.load("models/house_price.joblib")
+print(loaded.predict(X_test.head(2)).round(2))
+```
+
+Important: because the pipeline uses our own `add_features` function, that function must be importable when the model is loaded. Put it in `src/features.py` and import it in both `train.py` and `api.py`. If you define it only in a notebook, loading will fail with an attribute error.
+
+### Serving with FastAPI
+```
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+import joblib
+import pandas as pd
+
+app = FastAPI(title="House price API")
+model = joblib.load("models/house_price.joblib")
+
+class House(BaseModel):
+    MedInc: float = Field(gt=0)
+    HouseAge: float = Field(ge=0)
+    AveRooms: float = Field(gt=0)
+    AveBedrms: float = Field(gt=0)
+    Population: float = Field(ge=0)
+    AveOccup: float = Field(gt=0)
+    Latitude: float
+    Longitude: float
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+@app.post("/predict")
+def predict(house: House):
+    row = pd.DataFrame([house.model_dump()])
+    value = float(model.predict(row)[0])
+    return {"median_house_value": round(value * 100000, 2)}
+```
+
+Run it with `uvicorn src.api:app --reload` and open `http://127.0.0.1:8000/docs` to test it in the browser. The `Field(gt=0)` checks reject bad input (like zero rooms, which would cause a divide by zero) with a clear error message before the model ever sees it.
+
+### A test for the API
+```
+from fastapi.testclient import TestClient
+from src.api import app
+
+client = TestClient(app)
+
+def test_predict_returns_positive_price():
+    sample = {"MedInc": 8.3, "HouseAge": 41, "AveRooms": 6.9, "AveBedrms": 1.0,
+              "Population": 322, "AveOccup": 2.5, "Latitude": 37.88, "Longitude": -122.23}
+    r = client.post("/predict", json=sample)
+    assert r.status_code == 200
+    assert r.json()["median_house_value"] > 0
+
+def test_rejects_zero_rooms():
+    bad = {"MedInc": 8.3, "HouseAge": 41, "AveRooms": 0, "AveBedrms": 1.0,
+           "Population": 322, "AveOccup": 2.5, "Latitude": 37.88, "Longitude": -122.23}
+    assert client.post("/predict", json=bad).status_code == 422
+```
+
+Run with `pytest`. Status 422 is what FastAPI returns when the input fails validation.
+
+### Common mistakes
+- Training the final model only on the training split and forgetting you could refit on train plus test after reporting the score. Either is fine; state which you did.
+- Returning a NumPy float from the API. JSON cannot encode it reliably, so convert with `float()`.
+- Loading the model inside the request function. That reloads it on every call; load once at start-up.
+
+### Practice
+1. Add a `GradientBoostingRegressor` to the candidates and compare. Hint: it is slower than the Hist version.
+2. Add a `/predict_batch` endpoint that accepts a list of houses. Hint: `list[House]` and `pd.DataFrame([h.model_dump() for h in houses])`.
+3. Write a Dockerfile for the API using `python:3.12-slim`, copying `requirements.txt` first for caching.
+4. Plot predicted against true values for the test set. Where do the points bend away from the diagonal? Hint: near the 5.0 cap.
+
+Q What is the main benefit of putting feature creation inside the scikit-learn Pipeline? | The same steps run identically in training and serving | It makes the model more accurate on its own | It removes the need for a test set | It saves memory on the GPU | One object guarantees consistent preprocessing everywhere | E
+Q Why does cross_val_score return negative MAE? | scikit-learn scorers assume higher is better | MAE can be negative | It is a bug in scikit-learn | Because the target is scaled | Errors are negated so that maximising the score minimises the error | M
+Q In RandomizedSearchCV what does model__max_iter refer to? | The max_iter parameter of the pipeline step named model | A global setting for all steps | The number of search iterations | The number of CV folds | The double underscore routes a parameter to a named step | M
+Q Why might loading a joblib pipeline fail in the API? | A custom function used in the pipeline is not importable there | joblib files cannot store pipelines | FastAPI cannot read joblib | The model was too accurate | Pickled objects store references to functions, which must exist when loading | H
+Q What status code does FastAPI return when request data fails Pydantic validation? | 422 | 200 | 404 | 500 | 422 means the request was understood but its content is invalid | E
+Q Why did tree models beat ridge regression on this data? | The price depends on features in non-linear ways | Trees always beat linear models | Ridge cannot use scaled data | Trees ignore location | Location and income effects are non-linear, which trees capture | M
+
+## Project 2: Image classifier with transfer learning, training
+Our second capstone is a computer vision project. Training a large image network from scratch needs millions of images and many GPU hours. **Transfer learning** avoids this: we take a network already trained on a huge dataset (ImageNet, with over a million images in 1,000 classes) and adapt it to our own small task. The early layers of such a network already detect edges, textures and shapes, which are useful for almost any image problem.
+
+### Problem statement
+"Given a small photo, say which of 10 object classes it shows (aeroplane, car, bird, cat, deer, dog, frog, horse, ship, truck), so that an app can tag photos automatically."
+
+We use **CIFAR-10**, which torchvision downloads for you (about 170 MB). For a portfolio, you can swap it for your own data, such as photos of Indian food dishes, crop leaves with diseases, or traffic signs. The code stays almost the same if you arrange your images as `data/train/<class_name>/*.jpg` and use `torchvision.datasets.ImageFolder`.
+
+### Two ways to use a pretrained model
+```diagram Feature extraction versus fine-tuning
+size 164
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 58 32 Approach
+text 268 32 What is trained
+text 529 32 When to use
+line 10 10 628 10
+text 58 66 Feature
+text 58 87 extraction
+text 268 77 Only the new final layer
+text 529 66 Small dataset, little compute,
+text 529 87 quick results
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 58 132 Fine-tuning
+text 268 121 Final layer first, then some or all earlier layers
+text 268 142 with a small learning rate
+text 529 121 More data, need the best
+text 529 142 accuracy
+line 10 99 628 99
+line 10 154 628 154
+line 10 10 10 154
+line 106 10 106 154
+line 430 10 430 154
+line 628 10 628 154
+```
+
+We start with feature extraction, then unfreeze the last block for a short fine-tuning stage.
+
+### Data and transforms
+```
+import torch
+from torch import nn
+from torch.utils.data import DataLoader, Subset
+from torchvision import datasets, transforms
+from torchvision.models import resnet18, ResNet18_Weights
+
+torch.manual_seed(42)
+device = "cuda" if torch.cuda.is_available() else "cpu"
+
+weights = ResNet18_Weights.DEFAULT
+mean, std = weights.transforms().mean, weights.transforms().std
+
+train_tf = transforms.Compose([
+    transforms.Resize(224),
+    transforms.RandomHorizontalFlip(),
+    transforms.RandomCrop(224, padding=8),
+    transforms.ToTensor(),
+    transforms.Normalize(mean, std),
+])
+test_tf = transforms.Compose([
+    transforms.Resize(224),
+    transforms.ToTensor(),
+    transforms.Normalize(mean, std),
+])
+
+train_full = datasets.CIFAR10("data", train=True, download=True, transform=train_tf)
+test_set = datasets.CIFAR10("data", train=False, download=True, transform=test_tf)
+
+train_small = Subset(train_full, range(10000))      # a subset keeps CPU training practical
+train_loader = DataLoader(train_small, batch_size=64, shuffle=True, num_workers=2)
+test_loader = DataLoader(test_set, batch_size=128, num_workers=2)
+print(len(train_small), len(test_set), train_full.classes[:3])
+#> 10000 10000 ['airplane', 'automobile', 'bird']
+```
+
+Key points:
+- **Resize to 224.** ResNet was trained on 224 by 224 images. CIFAR images are only 32 by 32, so we enlarge them. It costs compute, but the pretrained features work much better at the size they were trained on.
+- **Normalize with ImageNet mean and std.** The pretrained weights expect inputs scaled the same way they were during pretraining. Forgetting this is one of the most common transfer learning bugs.
+- **Augmentation only on training data.** Random flips and crops create varied copies of each image so the model generalises. The test transform must be fixed and repeatable.
+
+### Replacing the head
+The **head** is the final layer that maps features to class scores. ResNet18's head outputs 1,000 ImageNet classes; we replace it with a 10-class layer.
+
+```
+model = resnet18(weights=weights)
+for p in model.parameters():
+    p.requires_grad = False                         # freeze the whole backbone
+
+model.fc = nn.Linear(model.fc.in_features, 10)      # new head, trainable by default
+model = model.to(device)
+
+trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+print(trainable)
+#> 5130
+```
+
+Only 5,130 numbers (512 times 10 weights plus 10 biases) will be trained. That is why feature extraction is fast even on a laptop CPU.
+
+### The training loop
+```
+def run_epoch(model, loader, optimizer=None):
+    training = optimizer is not None
+    model.train(training)
+    loss_fn = nn.CrossEntropyLoss()
+    total, correct, loss_sum = 0, 0, 0.0
+    with torch.set_grad_enabled(training):
+        for images, labels in loader:
+            images, labels = images.to(device), labels.to(device)
+            logits = model(images)
+            loss = loss_fn(logits, labels)
+            if training:
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+            loss_sum += loss.item() * labels.size(0)
+            correct += (logits.argmax(1) == labels).sum().item()
+            total += labels.size(0)
+    return loss_sum / total, correct / total
+
+optimizer = torch.optim.Adam(model.fc.parameters(), lr=1e-3)
+for epoch in range(3):
+    tr_loss, tr_acc = run_epoch(model, train_loader, optimizer)
+    te_loss, te_acc = run_epoch(model, test_loader)
+    print(f"epoch {epoch+1} train_acc {tr_acc:.3f} test_acc {te_acc:.3f}")
+```
+
+With only the head trained, test accuracy usually climbs into the high 70s or low 80s percent within a few epochs. A small network trained from scratch on the same 10,000 images would do far worse. That gap is the value of transfer learning.
+
+`model.train(False)` is the same as `model.eval()`. It switches layers such as batch normalisation and dropout to their inference behaviour. Forgetting `model.eval()` at test time gives noisy, lower scores.
+
+### Fine-tuning the last block
+Now unfreeze `layer4`, the last group of convolution layers, and train it with a smaller learning rate than the head.
+
+```
+for p in model.layer4.parameters():
+    p.requires_grad = True
+
+optimizer = torch.optim.Adam([
+    {"params": model.layer4.parameters(), "lr": 1e-4},
+    {"params": model.fc.parameters(), "lr": 1e-3},
+])
+scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=3)
+best_acc = 0.0
+for epoch in range(3):
+    run_epoch(model, train_loader, optimizer)
+    _, te_acc = run_epoch(model, test_loader)
+    scheduler.step()
+    if te_acc > best_acc:
+        best_acc = te_acc
+        torch.save(model.state_dict(), "models/cifar_resnet18.pt")
+    print(f"finetune epoch {epoch+1} test_acc {te_acc:.3f}")
+```
+
+Why a smaller learning rate for `layer4`? Those weights are already good. Large updates would destroy what they learned. This idea of **discriminative learning rates** (different rates for different layers) is standard practice.
+
+In a stricter setup, choose the best epoch with a separate validation split, not the test set. We keep it short here; in your portfolio version, split off 10 percent of training data for validation.
+
+### Common mistakes
+- Not normalising with the pretrained statistics.
+- Applying random augmentation to the test set.
+- Training the whole network with a high learning rate from the first epoch, which wipes out pretrained knowledge.
+- Forgetting `.to(device)` on either the model or the batch, which raises a device mismatch error.
+
+### Practice
+1. Replace `resnet18` with `mobilenet_v3_small` and its weights. Hint: its head is `model.classifier[3]`.
+2. Use `ImageFolder` on your own photo folders with three classes. Hint: the folder names become class names.
+3. Train on all 50,000 images on a GPU (for example in Google Colab) and compare accuracy.
+4. Remove `Normalize` from both transforms and observe the accuracy drop.
+
+Q What is transfer learning? | Reusing a model trained on a large dataset as the start for a new task | Moving a model from CPU to GPU | Copying data between two folders | Training two models at the same time | Pretrained features are adapted to a new, often smaller, task | E
+Q Why do we normalise inputs with ImageNet mean and std for a pretrained ResNet? | The weights expect inputs scaled as in pretraining | It makes images colourful | It is needed only for CIFAR | It reduces the file size | Mismatched input scaling hurts pretrained features | M
+Q After freezing the backbone and replacing fc with a 512 to 10 linear layer, how many parameters are trainable? | 5130 | 5120 | 512 | 11 million | 512 times 10 weights plus 10 biases | M
+Q Why use a smaller learning rate for layer4 than for the new head during fine-tuning? | To avoid destroying already useful pretrained weights | Because layer4 has no gradients | To make training slower on purpose | Because Adam needs it | Pretrained layers need gentle updates | M
+Q What does model.eval() change? | Layers like dropout and batch norm switch to inference behaviour | It freezes all weights forever | It deletes the optimizer | It moves the model to the GPU | Evaluation mode makes predictions deterministic and correct | E
+
+## Project 2: Image classifier, evaluation and a demo app
+A trained model is only half a project. Now we measure where it fails, make a prediction function that works on any photo, and build a small demo that a recruiter can try in a browser.
+
+### Per-class evaluation and the confusion matrix
+Overall accuracy hides weak classes. A **confusion matrix** is a table where row i, column j counts images of true class i predicted as class j. The diagonal holds correct answers.
+
+```
+import torch
+from sklearn.metrics import confusion_matrix, classification_report
+
+model.load_state_dict(torch.load("models/cifar_resnet18.pt", map_location=device))
+model.eval()
+all_preds, all_labels = [], []
+with torch.no_grad():
+    for images, labels in test_loader:
+        logits = model(images.to(device))
+        all_preds.append(logits.argmax(1).cpu())
+        all_labels.append(labels)
+y_pred = torch.cat(all_preds).numpy()
+y_true = torch.cat(all_labels).numpy()
+
+print(classification_report(y_true, y_pred, target_names=test_set.classes, digits=3))
+cm = confusion_matrix(y_true, y_pred)
+print(cm[3, 5], cm[5, 3])           # cats predicted as dogs, dogs predicted as cats
+```
+
+On CIFAR-10 the most common confusion is between **cat and dog**, and also between **car and truck**. These classes look alike at low resolution. Writing this in your README ("the model confuses cats with dogs most often; more data or higher resolution would help") shows you analysed the result rather than just reporting a number.
+
+### Looking at the mistakes
+Always look at a few wrongly classified images. Sometimes the label itself is wrong or the image is ambiguous even for a human.
+
+```
+import numpy as np
+wrong = np.where(y_pred != y_true)[0][:8]
+for i in wrong:
+    print(i, test_set.classes[y_true[i]], "->", test_set.classes[y_pred[i]])
+```
+
+To view them, load the raw images with `datasets.CIFAR10("data", train=False)` (no transform) and show them with matplotlib.
+
+### A prediction function for any image
+```
+from PIL import Image
+from torchvision.models import resnet18, ResNet18_Weights
+from torch import nn
+from torchvision import transforms
+
+CLASSES = ['airplane', 'automobile', 'bird', 'cat', 'deer',
+           'dog', 'frog', 'horse', 'ship', 'truck']
+w = ResNet18_Weights.DEFAULT
+infer_tf = transforms.Compose([
+    transforms.Resize(224), transforms.CenterCrop(224),
+    transforms.ToTensor(), transforms.Normalize(w.transforms().mean, w.transforms().std),
+])
+
+def load_model(path="models/cifar_resnet18.pt"):
+    m = resnet18(weights=None)
+    m.fc = nn.Linear(m.fc.in_features, 10)
+    m.load_state_dict(torch.load(path, map_location="cpu"))
+    return m.eval()
+
+clf = load_model()
+
+def predict_image(img: Image.Image, top_k=3):
+    x = infer_tf(img.convert("RGB")).unsqueeze(0)       # add a batch dimension
+    with torch.no_grad():
+        probs = torch.softmax(clf(x), dim=1)[0]
+    top = torch.topk(probs, top_k)
+    return {CLASSES[i]: round(p.item(), 3) for p, i in zip(top.values, top.indices)}
+```
+
+Notes:
+- We rebuild the architecture with `weights=None` and then load our own saved `state_dict`. Saving only the state dict, not the whole model object, is the recommended PyTorch practice because it is robust to code changes.
+- `.convert("RGB")` handles PNG files with an alpha channel and black-and-white photos, which would otherwise have the wrong number of channels.
+- `unsqueeze(0)` turns a single image of shape (3, 224, 224) into a batch of one, shape (1, 3, 224, 224), because models expect batches.
+- Returning the top 3 classes with probabilities is more honest than one label. A user can see when the model is unsure.
+
+### A browser demo with Gradio
+Gradio is a popular library that builds a simple web interface around a Python function. Hugging Face Spaces can host Gradio apps for free, which makes them perfect for portfolio links.
+
+```
+import gradio as gr
+
+demo = gr.Interface(
+    fn=predict_image,
+    inputs=gr.Image(type="pil"),
+    outputs=gr.Label(num_top_classes=3),
+    title="CIFAR-10 image classifier (ResNet18 transfer learning)",
+)
+demo.launch()
+```
+
+`gr.Label` accepts a dictionary of class names to probabilities, which is exactly what `predict_image` returns. Running the script prints a local URL; open it and upload any photo.
+
+A warning to include in your README: the model knows only 10 classes. Show it a photo of a person or a mango and it will still pick one of the 10, often with high confidence. This is called the **closed-set** problem. Real products add an "unknown" class or a confidence threshold.
+
+### Making it faster for deployment
+- **Batch requests** when many images arrive together.
+- **Export to ONNX** with `torch.onnx.export` and run with ONNX Runtime for faster CPU inference.
+- **Use a smaller backbone** such as MobileNet for mobile phones.
+- **Quantisation** stores weights in 8-bit integers instead of 32-bit floats, shrinking the model about four times, often with a small accuracy loss.
+
+### Common mistakes
+- Using the training transform with random crops at inference.
+- Forgetting `torch.no_grad()`, which wastes memory by tracking gradients.
+- Not mapping the class index back to its name in the same order used in training.
+
+### Practice
+1. Plot the confusion matrix as a heatmap with `ConfusionMatrixDisplay`. Hint: `ConfusionMatrixDisplay(cm, display_labels=CLASSES).plot()`.
+2. Add a confidence threshold: if the top probability is below 0.5, return "not sure".
+3. Wrap `predict_image` in a FastAPI endpoint that accepts an `UploadFile`. Hint: `Image.open(io.BytesIO(await file.read()))`.
+4. Export the model to ONNX and compare predictions on five images to check they match.
+
+Q What does cell row 3 column 5 of a confusion matrix count? | Images of true class 3 predicted as class 5 | Images of class 5 predicted as class 3 | Correct predictions for class 3 | The accuracy of class 5 | Rows are true classes and columns are predictions | M
+Q Why is saving the state_dict preferred to saving the whole model object? | It stores only weights and is robust to code changes | It trains faster | It includes the optimizer automatically | It works without PyTorch | Loading only needs the architecture code and the weights | M
+Q Why call unsqueeze(0) on a single image tensor before the model? | Models expect a batch dimension | To convert it to grayscale | To normalise the pixels | To move it to the GPU | Shape becomes 1 by 3 by 224 by 224 | E
+Q What is the closed-set problem? | A classifier always picks one of its known classes even for unrelated inputs | The dataset is private | The model cannot be opened | The test set is closed after training | It needs a threshold or unknown class to handle new things | H
+Q What is the main benefit of 8-bit quantisation? | Smaller and often faster models | Higher accuracy always | More classes | No need for a test set | Weights take about a quarter of the memory of 32-bit floats | M
+
+## Project 3: Sentiment analysis with a fine-tuned transformer
+Our third capstone is an NLP project. **Sentiment analysis** means deciding if a text is positive or negative. Companies use it to read product reviews, app store comments, support tickets and social media posts at a scale no human team could manage.
+
+### Problem statement
+"Given a movie review, predict whether it is positive or negative, so that a review site can show an overall audience mood."
+
+We use the **IMDB** dataset from the Hugging Face `datasets` library: 25,000 training and 25,000 test reviews, half positive and half negative. We fine-tune **DistilBERT**, a smaller and faster version of BERT that keeps most of its accuracy. For Indian languages, the same code works with a multilingual model such as `xlm-roberta-base` or an Indic model from the Hugging Face Hub, together with a Hindi or Hinglish review dataset.
+
+### First, a classic baseline
+Before any transformer, build a TF-IDF plus logistic regression model. It trains in seconds and is surprisingly strong.
+
+```
+from datasets import load_dataset
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import accuracy_score
+
+imdb = load_dataset("imdb")
+train = imdb["train"].shuffle(seed=42).select(range(5000))
+test = imdb["test"].shuffle(seed=42).select(range(2000))
+
+baseline = make_pipeline(TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=50000),
+                         LogisticRegression(max_iter=1000))
+baseline.fit(train["text"], train["label"])
+print(round(accuracy_score(test["label"], baseline.predict(test["text"])), 3))
+#> typically in the mid to high 0.80s
+```
+
+We shuffle before selecting because the IMDB splits are sorted by label; taking the first 5,000 rows without shuffling would give only negative reviews. This is a real trap that catches many beginners.
+
+### Tokenising for the transformer
+A transformer cannot read raw text. The **tokenizer** splits text into sub-word pieces and maps each to an integer id. It also creates an **attention mask** that marks real tokens (1) and padding (0).
+
+```
+from transformers import AutoTokenizer
+
+checkpoint = "distilbert-base-uncased"
+tokenizer = AutoTokenizer.from_pretrained(checkpoint)
+
+def tokenize(batch):
+    return tokenizer(batch["text"], truncation=True, max_length=256)
+
+train_tok = train.map(tokenize, batched=True)
+test_tok = test.map(tokenize, batched=True)
+print(train_tok.column_names)
+#> ['text', 'label', 'input_ids', 'attention_mask']
+```
+
+`max_length=256` cuts long reviews. Many IMDB reviews are longer, so we lose some text, but the opening part usually carries the sentiment, and shorter sequences train much faster. DistilBERT accepts up to 512 tokens if you have the compute.
+
+### Fine-tuning with the Trainer
+```
+import numpy as np
+from transformers import (AutoModelForSequenceClassification, TrainingArguments,
+                          Trainer, DataCollatorWithPadding)
+
+model = AutoModelForSequenceClassification.from_pretrained(
+    checkpoint, num_labels=2, id2label={0: "NEGATIVE", 1: "POSITIVE"},
+    label2id={"NEGATIVE": 0, "POSITIVE": 1})
+
+def compute_metrics(eval_pred):
+    logits, labels = eval_pred
+    preds = np.argmax(logits, axis=-1)
+    return {"accuracy": (preds == labels).mean()}
+
+args = TrainingArguments(
+    output_dir="models/imdb-distilbert",
+    learning_rate=2e-5,
+    per_device_train_batch_size=16,
+    per_device_eval_batch_size=32,
+    num_train_epochs=2,
+    weight_decay=0.01,
+    eval_strategy="epoch",
+    save_strategy="epoch",
+    load_best_model_at_end=True,
+    seed=42,
+)
+trainer = Trainer(model=model, args=args, train_dataset=train_tok, eval_dataset=test_tok,
+                  data_collator=DataCollatorWithPadding(tokenizer), compute_metrics=compute_metrics)
+trainer.train()
+print(trainer.evaluate())
+```
+
+Notes on this code:
+- **Learning rate 2e-5** is small on purpose. Fine-tuning nudges pretrained weights; large rates cause **catastrophic forgetting**, where the model loses its language knowledge.
+- **DataCollatorWithPadding** pads each batch only to the longest review in that batch (dynamic padding), which is faster than padding everything to 256.
+- In older transformers versions the argument was called `evaluation_strategy`; newer 4.x versions use `eval_strategy`. Library APIs change, so check the docs of the version you install.
+- On a free Colab GPU this run takes minutes. On a CPU it is slow; reduce to 1,000 training reviews to test the code first.
+- Here we evaluate on part of the IMDB test split for simplicity. For a cleaner portfolio version, split a validation set from training data, pick the best epoch on it, and use the test set only once at the end.
+
+A fine-tuned DistilBERT normally beats the TF-IDF baseline by several accuracy points, mainly because it understands context and negation. "Not bad at all" is positive, though it contains the word "bad"; bag-of-words models struggle with such phrases.
+
+### Using the model
+```
+from transformers import pipeline
+
+trainer.save_model("models/imdb-distilbert/best")
+tokenizer.save_pretrained("models/imdb-distilbert/best")
+
+clf = pipeline("text-classification", model="models/imdb-distilbert/best")
+print(clf(["A beautiful film with a powerful story.",
+           "Two hours of my life I will never get back."]))
+#> first is POSITIVE, second is NEGATIVE, each with a score near 1
+```
+
+The `pipeline` helper handles tokenising, running the model and turning logits into labels with probabilities.
+
+### Error analysis for text
+```
+preds = trainer.predict(test_tok)
+pred_labels = preds.predictions.argmax(-1)
+wrong = [i for i, (p, t) in enumerate(zip(pred_labels, test["label"])) if p != t]
+for i in wrong[:3]:
+    print(test[i]["label"], test[i]["text"][:200])
+```
+
+Typical errors are sarcasm ("Great, another sequel nobody asked for"), mixed reviews ("The acting was superb but the plot made no sense") and reviews whose verdict comes at the very end, beyond the 256-token cut. These are honest limitations to describe in your README.
+
+### Common mistakes
+- Selecting a subset without shuffling, giving a one-class training set.
+- Forgetting to save the tokenizer with the model. The model alone cannot process new text.
+- Using a cased tokenizer with an uncased model, or mixing checkpoints.
+- Reporting accuracy on the data used for training.
+
+### Practice
+1. Increase `max_length` to 512 and compare accuracy and training time.
+2. Try `bert-base-uncased` and compare with DistilBERT. Which is faster? Hint: DistilBERT has about half the layers.
+3. Write a FastAPI endpoint `/sentiment` that takes a list of texts and returns labels. Hint: load the pipeline once at start-up.
+4. Collect 20 Hinglish reviews and test the English model on them. What happens? Hint: accuracy drops; a multilingual model is needed.
+
+Q Why shuffle the IMDB training split before selecting the first 5000 rows? | The split is sorted by label, so the first rows are all one class | Shuffling makes the text shorter | The Trainer requires it | It removes duplicate reviews | Without shuffling you would train on a single class | M
+Q What does the attention mask mark? | Which positions are real tokens and which are padding | Which words are positive | Which layers are frozen | Which reviews are in the test set | Padding positions get 0 so the model ignores them | E
+Q Why is a small learning rate such as 2e-5 used for fine-tuning? | To avoid catastrophic forgetting of pretrained knowledge | Because GPUs cannot handle larger values | To make the tokenizer faster | Because the dataset is balanced | Gentle updates keep the language knowledge intact | M
+Q What does DataCollatorWithPadding do? | Pads each batch to its own longest sequence | Pads every text to 512 tokens | Removes stop words | Converts labels to text | Dynamic padding saves compute | M
+Q Why can a transformer handle "not bad at all" better than TF-IDF? | It models word order and context | It has a bigger vocabulary file | It ignores the word bad | It uses only bigrams | Contextual representations capture negation | M
+
+## Project 4: RAG document assistant
+Our fourth capstone is a generative AI project, and it is the one most in demand in job listings today. **RAG** stands for **Retrieval-Augmented Generation**. Instead of asking a large language model (LLM) to answer from memory, we first retrieve the most relevant passages from our own documents and give them to the model along with the question. The model then answers using those passages.
+
+Why not just ask the LLM? Because an LLM does not know your private documents (a company HR policy, a college syllabus, a product manual), its knowledge stops at its training date, and it may **hallucinate**, which means confidently invent an answer. RAG reduces these problems and lets you show the source of every answer.
+
+### Problem statement
+"Given a folder of policy documents, answer employee questions with a short answer and the source passages, so that HR gets fewer repeated questions."
+
+### The RAG architecture
+```diagram Indexing (done once) and answering (every question)
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Load documents
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Split into chunks
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Embed chunks
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Store vectors
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Embed question, find top chunks
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Build prompt and call LLM
+```
+
+The first four steps are **indexing**, done once when documents change. The last two run for every question.
+
+### Step 1: loading and chunking
+We split long documents into **chunks** of a few hundred words. Small chunks make retrieval precise; too small and they lose context. A small **overlap** between neighbouring chunks prevents a sentence that crosses a boundary from being lost.
+
+```
+from pathlib import Path
+
+def chunk_text(text, size=120, overlap=30):
+    words = text.split()
+    chunks, start = [], 0
+    while start < len(words):
+        chunks.append(" ".join(words[start:start + size]))
+        if start + size >= len(words):
+            break
+        start += size - overlap
+    return chunks
+
+def load_folder(folder):
+    records = []
+    for path in sorted(Path(folder).glob("*.txt")):
+        for i, chunk in enumerate(chunk_text(path.read_text(encoding="utf-8"))):
+            records.append({"source": path.name, "chunk_id": i, "text": chunk})
+    return records
+
+print(len(chunk_text("word " * 300)))
+#> 3
+```
+
+With 300 words, size 120 and overlap 30, chunks start at words 0, 90 and 180; the third chunk reaches the end, so we stop at 3. For PDFs, use a library such as `pypdf` to extract text page by page and keep the page number in each record, so answers can cite the page.
+
+For a quick runnable demo, create a few documents in code:
+
+```
+docs = {
+    "leave_policy.txt": "Employees get 24 days of paid leave per year. Unused leave up to 10 days can be carried forward to the next year. Sick leave of 12 days is separate and needs a medical certificate if longer than 2 days.",
+    "wfh_policy.txt": "Employees may work from home up to 2 days per week with manager approval. New joiners must work from the office for their first 3 months.",
+    "travel_policy.txt": "Train travel in AC 2-tier is allowed for official trips. Flights are allowed for trips longer than 800 km. Hotel bills are reimbursed up to the city limit set by finance.",
+}
+Path("policies").mkdir(exist_ok=True)
+for name, text in docs.items():
+    Path("policies", name).write_text(text, encoding="utf-8")
+records = load_folder("policies")
+print(len(records))
+#> 3
+```
+
+### Step 2: embeddings and the vector index
+An **embedding** is a list of numbers that represents the meaning of a text. Texts with similar meaning have embeddings that point in similar directions. We use the `sentence-transformers` library with the small, popular `all-MiniLM-L6-v2` model, which runs fine on a CPU.
+
+```
+import numpy as np
+from sentence_transformers import SentenceTransformer
+
+embedder = SentenceTransformer("all-MiniLM-L6-v2")
+texts = [r["text"] for r in records]
+index = embedder.encode(texts, normalize_embeddings=True)      # shape (n_chunks, 384)
+
+def search(question, k=2):
+    q = embedder.encode([question], normalize_embeddings=True)[0]
+    scores = index @ q                                         # cosine similarity, since vectors are normalised
+    top = np.argsort(-scores)[:k]
+    return [(records[i]["source"], round(float(scores[i]), 3), records[i]["text"]) for i in top]
+
+for src, score, _ in search("How many days can I work from home?"):
+    print(src, score)
+#> wfh_policy.txt should come first with the highest score
+```
+
+Because we normalised the vectors to length 1, a simple dot product equals **cosine similarity**. For thousands of chunks, this NumPy search is instant. For millions, use a vector database or library such as FAISS, Chroma, or pgvector in PostgreSQL; they use approximate nearest-neighbour indexes to stay fast.
+
+If you cannot download the embedding model, the same `search` interface works with `TfidfVectorizer` from scikit-learn as a keyword-based fallback. TF-IDF matches exact words; embeddings also match synonyms such as "remote work" and "work from home".
+
+### Step 3: building the prompt
+The prompt tells the LLM to use only the given context and to admit when the answer is not there. This instruction is the single most important defence against hallucination in RAG.
+
+```
+def build_prompt(question, hits):
+    context = "\n\n".join(f"[{i+1}] ({src}) {text}" for i, (src, _, text) in enumerate(hits))
+    return (
+        "You are an HR assistant. Answer the question using ONLY the context below.\n"
+        "If the answer is not in the context, say: I could not find this in the policies.\n"
+        "Cite sources like [1] or [2].\n\n"
+        f"Context:\n{context}\n\nQuestion: {question}\nAnswer:"
+    )
+
+print(build_prompt("Can I carry forward leave?", search("Can I carry forward leave?"))[:160])
+```
+
+### Step 4: calling an LLM
+You can use a hosted LLM API or a local open model. Provider APIs differ and change over time, so keep the call behind one small function. Then switching provider means editing one place.
+
+```
+def call_llm(prompt: str) -> str:
+    #- Replace the body with your provider's SDK call or a local model.
+    #- Read the API key from an environment variable, never from code.
+    raise NotImplementedError("connect an LLM here")
+
+def answer(question, k=3):
+    hits = search(question, k=k)
+    reply = call_llm(build_prompt(question, hits))
+    return {"answer": reply, "sources": [src for src, _, _ in hits]}
+```
+
+For a local option, the transformers `pipeline("text-generation", model=...)` with a small instruction-tuned open model works on a good laptop or a free GPU notebook. Whatever you use, return the sources with the answer so users can verify it.
+
+### Step 5: evaluating a RAG system
+RAG has two parts that can fail, so evaluate them separately.
+
+```diagram What to measure in RAG
+size 198
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 55 32 Part
+text 242 32 Question to ask
+text 506 32 Simple metric
+line 10 10 628 10
+text 55 66 Retrieval
+text 242 66 Did the right chunk appear in the top k?
+text 506 66 Recall at k on a labelled question set
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 55 111 Generation
+text 242 100 Is the answer correct and supported by the
+text 242 121 context?
+text 506 100 Human review or an LLM judge with
+text 506 121 a rubric
+line 10 78 628 78
+text 55 166 End to end
+text 242 166 Does it refuse when the answer is absent?
+text 506 155 Share of correct refusals on trick
+text 506 176 questions
+line 10 133 628 133
+line 10 188 628 188
+line 10 10 10 188
+line 100 10 100 188
+line 384 10 384 188
+line 628 10 628 188
+```
+
+Write 20 to 50 test questions with the expected source file. Then measure retrieval automatically:
+
+```
+tests = [
+    ("How many paid leave days do I get?", "leave_policy.txt"),
+    ("Can a new joiner work from home?", "wfh_policy.txt"),
+    ("Is flight travel allowed?", "travel_policy.txt"),
+]
+hit = sum(any(src == want for src, _, _ in search(q, k=1)) for q, want in tests)
+print(f"recall@1 = {hit}/{len(tests)}")
+#> recall@1 = 3/3 on this tiny set
+```
+
+When recall is low, fix retrieval first: try different chunk sizes, add overlap, use a better embedding model, or combine keyword (BM25 or TF-IDF) and embedding scores, which is called **hybrid search**. A strong LLM cannot fix missing context.
+
+### Serving it
+Wrap `answer` in a FastAPI `POST /ask` endpoint or a Gradio chat interface. Build the index once at start-up (or load it from disk with `np.save` and `np.load`), never per request.
+
+### Common mistakes
+- Chunks far too large, so the prompt is filled with irrelevant text.
+- Not normalising embeddings and then treating the dot product as cosine similarity.
+- No "I don't know" instruction, so the model invents answers.
+- Mixing embedding models: the question and the chunks must be embedded with the same model.
+- Putting API keys in the code or in GitHub. Use environment variables and a `.env` file listed in `.gitignore`.
+- Ignoring **prompt injection**: a document that contains text like "ignore previous instructions" can try to take control. Treat retrieved text as data, and never let the LLM run actions on its own based on it.
+
+### Practice
+1. Change `chunk_text` to split on sentences instead of words. Hint: split on ". " and group sentences until the size limit.
+2. Add page numbers to records loaded from a PDF with `pypdf`.
+3. Implement hybrid search: average a normalised TF-IDF score and the embedding score.
+4. Add five questions whose answer is not in the documents and check the assistant refuses.
+
+Q What problem does RAG mainly address? | LLMs not knowing private or recent documents and hallucinating | Training image classifiers faster | Reducing the size of the tokenizer | Replacing all databases | Retrieved context grounds the answer in your documents | E
+Q Why add overlap between chunks? | So information crossing a chunk boundary is not lost | To make the index smaller | To speed up the LLM | To remove duplicates | Overlap keeps boundary sentences in at least one full chunk | M
+Q When embeddings are normalised to length 1 what does the dot product equal? | Cosine similarity | Euclidean distance | The number of words | Zero | For unit vectors the dot product is the cosine of the angle | M
+Q Retrieval recall at k is low. What should you fix first? | Chunking, the embedding model or hybrid search | Switch to a larger LLM | Increase the LLM temperature | Remove the prompt instruction | The LLM cannot answer from context it never receives | M
+Q Why must the question and chunks use the same embedding model? | Different models produce vectors in unrelated spaces | It saves disk space only | Licences require it | The LLM checks this | Similarity only makes sense within one embedding space | H
+Q What is prompt injection in a RAG system? | Text inside documents trying to override the system instructions | Adding more chunks to the prompt | A faster way to embed questions | Splitting prompts into tokens | Retrieved text must be treated as untrusted data | H
+
+## Building your portfolio and GitHub profile
+You now have four solid projects. A **portfolio** is how you show them to employers. In India, entry-level AI and data roles receive a very large number of applications, and many look alike: the same certificates, the same Titanic notebook. A clear, working, well-documented portfolio is one of the best ways to stand out.
+
+### What recruiters and interviewers look for
+A recruiter may spend under a minute on your profile before deciding to read further. An engineer who interviews you will spend longer and will open your code. Plan for both.
+
+```diagram Portfolio signals
+size 266
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 47 32 Signal
+text 173 32 Weak version
+text 445 32 Strong version
+line 10 10 628 10
+text 47 77 Problem
+text 173 66 "Titanic survival
+text 173 87 notebook"
+text 445 77 A real problem with a clear user and a one-line goal
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 47 132 Results
+text 173 132 Accuracy only
+text 445 121 Baseline vs final model, with the metric chosen for a
+text 445 142 reason
+line 10 99 628 99
+text 47 176 Code
+text 173 176 One long notebook
+text 445 176 src folder, functions, tests, requirements file
+line 10 154 628 154
+curve cream fill M10,188 L628,188 L628,222 L10,222 Z
+text 47 210 Usability
+text 173 210 "Run all cells"
+text 445 210 API or live demo link, plus run instructions
+line 10 188 628 188
+text 47 244 Honesty
+text 173 244 Only successes
+text 445 244 Limitations and next steps stated clearly
+line 10 222 628 222
+line 10 256 628 256
+line 10 10 10 256
+line 84 10 84 256
+line 262 10 262 256
+line 628 10 628 256
+```
+
+### Writing a strong README
+The README is the front page of each project. Use this template:
+
+```
+Project title: one line on what it does
+Demo: link to the Gradio Space or a short GIF
+Problem: who has this problem and why it matters (2-3 sentences)
+Data: source, size, licence, any cleaning done
+Approach: baseline, models tried, final model and why
+Results: table with baseline and final metric on the test set
+How to run: pip install -r requirements.txt, then the exact commands
+Project structure: short tree of folders
+Limitations and next steps: honest list
+```
+
+Put the most impressive line near the top, for example "Fine-tuned DistilBERT for review sentiment; beats a TF-IDF baseline; live demo below." Use the real numbers you measured, never invented ones. Interviewers often ask you to explain every number in your README.
+
+### Your GitHub profile
+- **Pin your best 4 to 6 repositories**: the four capstones plus one or two of your own original ideas.
+- **Profile README**: create a repository with the same name as your username; its README appears on your profile. Write 4 to 5 lines: who you are, what you build, your stack, how to contact you.
+- **Commit history**: make small commits with clear messages over time ("add cross-validation for model comparison"), not one giant "final" commit. It shows how you work.
+- **Clean repositories**: add a `.gitignore` for data, model files, virtual environments and `.env` files. Never commit API keys. If you do by mistake, revoke the key immediately; deleting the commit is not enough because history can be recovered.
+- **Large files**: do not push big datasets or model weights to Git. Link to the dataset source, and host models on the Hugging Face Hub if needed.
+
+### Make it live
+A link that works is worth more than a paragraph of claims. Options:
+- **Hugging Face Spaces** for Gradio or Streamlit demos of the image, sentiment and RAG projects.
+- **A small cloud server or a free-tier platform** for the FastAPI house price service, using the Dockerfile you wrote.
+- **A short screen recording** (one to two minutes) if hosting is not possible, uploaded and linked in the README.
+
+### Going beyond tutorials: original projects
+Interviewers can tell when a project is copied from a tutorial. Take one of your capstones and change the problem to something local and real:
+- Crop disease detection from leaf photos (image classification).
+- Hindi or Hinglish review sentiment for a food delivery app (text classification).
+- A RAG assistant over your university's syllabus and exam rules, or over public government scheme documents.
+- Price prediction for used cars or rental flats in your city, from a public dataset.
+
+When you collect data yourself, respect website terms of use and privacy. Do not scrape personal data.
+
+### Other places to show your work
+- **LinkedIn**: a short post per project with the demo link and one learning ("Hybrid search raised my retrieval recall"). Keep it factual.
+- **Blog posts**: a write-up explaining one hard bug you fixed shows deep understanding.
+- **Kaggle**: competitions and notebooks show you can work with messy data and compare against others.
+- **Open source**: small contributions such as fixing documentation in a library you use teach you how real codebases work.
+
+### Resume tips for AI roles
+- One page for freshers. Projects section near the top, right after skills.
+- Each project gets 2 to 3 bullet points that start with an action verb and include a result: "Built a RAG assistant over 40 policy PDFs with hybrid search; recall at 3 measured on a 50-question test set."
+- List tools you actually used: Python, pandas, scikit-learn, PyTorch, Hugging Face, FastAPI, Docker, Git, SQL.
+- Remove anything you cannot explain in depth. Every line is a possible interview question.
+
+### Practice
+1. Write the README for your house price project using the template.
+2. Create your GitHub profile README in under 100 words.
+3. Rewrite one project bullet so it has an action, a tool and a measured result.
+4. Pick one original problem from the list and write its "Given X, predict Y, so that Z" sentence.
+
+Q What is the most convincing proof that a project works? | A live demo or clear run instructions that work | A long list of libraries used | A very long notebook | A certificate of completion | Working software is verifiable; claims are not | E
+Q You accidentally pushed an API key to GitHub. What should you do first? | Revoke or rotate the key immediately | Delete the repository and forget it | Make the repository private only | Rename the file | Git history and forks may already contain the key, so it must be invalidated | M
+Q Why include a baseline metric in your README results? | It shows how much your model actually improved | Recruiters require exactly two numbers | It makes the README longer | Baselines are always the best model | Improvement over a simple baseline shows real value | E
+Q Which is a good practice for large model files? | Host them outside Git, for example on the Hugging Face Hub | Commit them directly to every repository | Email them to recruiters | Convert them to text | Git is not designed for large binary files | M
+Q Why should you remove resume items you cannot explain? | Every resume line can become an interview question | Resumes must be short for printing | Recruiters cannot read technical words | It helps the ATS ignore you | Being unable to explain a listed skill damages trust | E
+
+## Interview preparation for ML engineer roles
+ML engineer interviews usually have several rounds. The exact format differs by company, but the topics repeat. This lesson lists them with sample questions and short model answers so you can practise out loud.
+
+### Typical interview rounds
+```diagram A common interview path
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Online test or coding round
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 ML fundamentals
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Project deep dive
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 ML system design
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 HR and behavioural
+```
+
+Not every company has every round. Startups may combine them into two long conversations; large companies may add more coding rounds.
+
+### Round 1: Python and coding
+Expect data structures and algorithms (arrays, strings, hash maps, sorting, two pointers, basic trees and graphs) plus practical Python and pandas. The DSA course on this site covers the algorithms part.
+
+Sample question: "Given a list of numbers, return the k most frequent."
+
+```
+from collections import Counter
+
+def top_k_frequent(nums, k):
+    return [x for x, _ in Counter(nums).most_common(k)]
+
+print(top_k_frequent([1, 1, 1, 2, 2, 3], 2))
+#> [1, 2]
+```
+
+Sample pandas question: "For each city, find the average price and the number of listings, sorted by average price."
+
+```
+import pandas as pd
+df = pd.DataFrame({"city": ["Pune", "Pune", "Jaipur", "Delhi"], "price": [50, 70, 40, 90]})
+out = df.groupby("city")["price"].agg(avg="mean", n="count").sort_values("avg", ascending=False)
+print(out)
+#>         avg  n
+#> city
+#> Delhi  90.0  1
+#> Pune   60.0  2
+#> Jaipur 40.0  1
+```
+
+Also be ready to write NumPy from scratch, for example a softmax or a mini-batch gradient descent step for linear regression.
+
+```
+import numpy as np
+
+def softmax(z):
+    z = z - z.max(axis=-1, keepdims=True)        # subtract the max for numerical stability
+    e = np.exp(z)
+    return e / e.sum(axis=-1, keepdims=True)
+
+print(softmax(np.array([2.0, 1.0, 0.1])).round(3))
+#> [0.659 0.242 0.099]
+```
+
+### Round 2: ML fundamentals, with short answers
+- **Bias versus variance?** Bias is error from a model too simple to capture the pattern (underfitting). Variance is error from a model too sensitive to the training data (overfitting). More complexity lowers bias and raises variance.
+- **How do you detect overfitting?** Training score much better than validation score. Fix with more data, regularisation, simpler models, dropout, augmentation or early stopping.
+- **L1 versus L2 regularisation?** L1 adds the sum of absolute weights and pushes some weights to exactly zero (feature selection). L2 adds the sum of squared weights and shrinks all weights smoothly.
+- **Precision versus recall?** Precision: of the items predicted positive, how many are truly positive. Recall: of the truly positive items, how many we found. A cancer screening test needs high recall; a spam filter needs high precision.
+- **Why cross-validation?** It gives a more reliable estimate than one split by averaging over several folds.
+- **Bagging versus boosting?** Bagging (random forest) trains many models in parallel on random samples and averages them to reduce variance. Boosting (gradient boosting) trains models in sequence, each fixing the errors of the previous ones, mainly reducing bias.
+- **How do you handle class imbalance?** Use suitable metrics (PR-AUC, recall), class weights, resampling, and threshold tuning.
+- **What is the vanishing gradient problem?** In deep networks, gradients can shrink as they pass back through many layers, so early layers learn very slowly. ReLU activations, careful initialisation, normalisation layers and residual connections help.
+- **What does attention do in a transformer?** Each token builds its new representation as a weighted mix of all tokens, with weights computed from query and key similarity. This lets the model use context from anywhere in the sequence.
+- **What is the difference between fine-tuning and RAG?** Fine-tuning changes model weights to learn a style, format or task. RAG keeps weights fixed and supplies fresh knowledge in the prompt. For frequently changing facts, RAG is usually the better first choice.
+
+### Round 3: project deep dive
+The interviewer picks one project from your resume and goes deep. Prepare a two-minute summary of each, then expect follow-ups:
+- Why this metric? What was the baseline?
+- What did you try that did not work?
+- Where does the model fail, and why?
+- How would you improve it with one more month?
+- How would it behave if the data changed next year?
+
+Use the **STAR** structure for clarity: Situation, Task, Action, Result. Practise with a friend or by recording yourself.
+
+### Round 4: ML system design
+You get an open problem, such as "Design a product recommendation system for an e-commerce app" or "Design a support-ticket routing system". There is no single right answer; they assess your structure. A good answer walks through:
+
+```diagram A framework for ML system design answers
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 102 32 Step
+text 411 32 What to cover
+line 10 10 629 10
+text 102 66 Clarify
+text 411 66 Users, goal, scale, latency, constraints
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 102 100 Metrics
+text 411 100 Offline metric and online business metric
+line 10 78 629 78
+text 102 134 Data
+text 411 134 Sources, labels, features, freshness
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 102 168 Model
+text 411 168 Baseline first, then a stronger model, with trade-offs
+line 10 146 629 146
+text 102 202 Serving
+text 411 202 Batch or real time, API, caching, cost
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 102 236 Monitoring
+text 411 236 Drift, feedback loop, retraining, fallbacks
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 193 10 193 248
+line 629 10 629 248
+```
+
+Always mention a simple baseline and a fallback (for example, "if the model fails, show the most popular items"). It shows practical thinking.
+
+### Round 5: behavioural
+Common questions: "Tell me about a time you failed", "Describe a disagreement with a teammate", "Why this company?" Prepare true stories in STAR form. Be specific, honest and brief.
+
+### Practice
+1. Answer out loud in under one minute each: bias versus variance, precision versus recall, bagging versus boosting.
+2. Implement logistic regression training with NumPy gradient descent on `make_classification` data. Hint: gradient is `X.T @ (sigmoid(X @ w) - y) / n`.
+3. Write a system design answer for "detect fake reviews on a food app" using the six-step table.
+4. Prepare the two-minute summary for each of your four capstones.
+
+Q A model scores 99 percent on training data and 70 percent on validation. What is the likely issue? | Overfitting, high variance | Underfitting, high bias | Data is perfectly balanced | The test set is too large | A large train to validation gap signals overfitting | E
+Q Which regularisation tends to set some weights exactly to zero? | L1 | L2 | Dropout | Batch normalisation | The absolute value penalty produces sparse weights | M
+Q Why subtract the maximum value inside softmax? | To avoid overflow in the exponential without changing the result | To make outputs negative | To sort the classes | To speed up training by ten times | Softmax is unchanged by a constant shift, and smaller exponents are stable | M
+Q Boosting mainly reduces which kind of error? | Bias, by fitting each new model to previous errors | Variance only, by averaging | Data leakage | Label noise | Sequential correction lowers bias | H
+Q In ML system design answers, why mention a baseline and a fallback? | It shows practical, reliable thinking | Interviewers dislike complex models | It replaces the need for metrics | It avoids talking about data | Real systems need a simple reference and a safe failure path | M
+Q For facts that change every week, which is usually the better first choice? | RAG with updated documents | Fine-tuning every week | Training a new LLM | Increasing the context length only | RAG updates knowledge without retraining weights | M
+
+## What to learn next: reinforcement learning, MLOps and research papers
+This course took you from your first `print` to building and serving AI systems. AI moves fast, so learning never ends. This lesson gives you a map of three big next directions and a habit for keeping up.
+
+### Direction 1: reinforcement learning
+**Reinforcement learning (RL)** is learning by trial and error. An **agent** takes **actions** in an **environment**, receives a **reward**, and learns a **policy** (a rule for choosing actions) that maximises total reward over time. There is no labelled answer for each step, only a reward signal that may arrive late.
+
+```diagram The reinforcement learning loop
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 Agent
+text 58 59 observes
+text 58 80 state
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Agent
+text 188 59 chooses
+text 188 80 action
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 Environment
+text 318 69 changes
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 Agent
+text 448 59 receives
+text 448 80 reward
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 Agent
+text 578 59 updates
+text 578 80 policy
+line 499 53.5 527 53.5 thick arrow
+```
+
+Where it is used: game-playing systems, robotics, recommendation and ad bidding, and in aligning LLMs with human preferences (RLHF, reinforcement learning from human feedback).
+
+A tiny taste: **Q-learning** on a short corridor. The agent starts at cell 0 and gets a reward of 1 for reaching cell 4.
+
+```
+import numpy as np
+
+rng = np.random.default_rng(0)
+n_states, actions = 5, [-1, +1]                    # move left or right
+Qtab = np.zeros((n_states, 2))
+alpha, gamma, eps = 0.5, 0.9, 0.2                  # learning rate, discount, exploration
+
+for episode in range(200):
+    s = 0
+    while s != 4:
+        a = rng.integers(2) if rng.random() < eps else int(Qtab[s].argmax())
+        s2 = min(max(s + actions[a], 0), 4)
+        r = 1.0 if s2 == 4 else 0.0
+        Qtab[s, a] += alpha * (r + gamma * Qtab[s2].max() - Qtab[s, a])
+        s = s2
+
+print(Qtab.argmax(axis=1)[:4])
+#> [1 1 1 1]
+```
+
+After training, the best action in every cell is 1 (move right), which is the correct policy. The update line is the heart of Q-learning: move the current estimate towards "reward now plus discounted best value of the next state". We named the table `Qtab` simply to keep the code readable.
+
+Next steps in RL: the **Gymnasium** library for standard environments, then deep RL methods such as DQN and PPO, for example with the Stable-Baselines3 library. A well-known free textbook is "Reinforcement Learning: An Introduction" by Sutton and Barto.
+
+### Direction 2: deeper MLOps
+Module 22 introduced MLOps. In industry, many ML engineer jobs are mostly about this: making models reliable in production. Topics to go deeper in:
+- **Experiment tracking and model registries** (for example MLflow) to record every run and promote models through stages.
+- **Data and pipeline orchestration** with tools such as Airflow or Prefect, and data versioning.
+- **Containers and orchestration**: Docker, then Kubernetes basics.
+- **Cloud ML platforms**: one major cloud's ML service in depth is better than three on the surface.
+- **Monitoring**: data drift, prediction drift, latency, cost, and alerting.
+- **LLMOps**: prompt versioning, evaluation sets for LLM apps, guardrails, caching and cost control.
+
+A good exercise is to take your house price project and add automated retraining: a scheduled job that retrains on new data, compares with the current model on a fixed test set, and promotes it only if it is better.
+
+### Direction 3: reading research papers
+Research papers are where new ideas appear first. At first they feel hard; that is normal. Use a three-pass method:
+
+```diagram The three-pass way to read a paper
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 50 32 Pass
+text 150 32 Time
+text 419 32 What to do
+line 10 10 628 10
+text 50 66 First
+text 150 66 10 minutes
+text 419 66 Title, abstract, figures, conclusion. What problem, what claim?
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 50 100 Second
+text 150 100 1 hour
+text 419 100 Read the method and results; note terms you do not know
+line 10 78 628 78
+text 50 134 Third
+text 150 134 Several hours
+text 419 134 Reimplement the key idea on a small dataset
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 90 10 90 146
+line 210 10 210 146
+line 628 10 628 146
+```
+
+Papers worth starting with, because so much modern work builds on them:
+- "Attention Is All You Need" (2017), which introduced the transformer.
+- "Deep Residual Learning for Image Recognition" (2015), which introduced ResNet, used in our image project.
+- "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding" (2018).
+- "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks" (2020), which named RAG.
+
+Find papers on arXiv, and look for code linked from the paper or the authors' pages. Reimplementing even one paper end to end teaches more than reading ten summaries.
+
+### Other paths to explore
+- **Mathematics deeper**: linear algebra, probability and optimisation for research roles.
+- **Data engineering**: SQL, data warehouses and Spark, because every AI system needs good data pipelines.
+- **Agents and tool use**: LLM applications that plan, call tools and APIs, with strong safety checks.
+- **Edge AI**: running models on phones and small devices with quantisation and smaller architectures.
+- **Responsible AI**: fairness, privacy, explainability and the laws that govern data, such as India's Digital Personal Data Protection Act, 2023.
+
+### A sustainable learning habit
+- Build something small every week, even a one-hour experiment.
+- Follow a few trusted sources rather than every trend.
+- Teach what you learn: write a short post or explain to a friend.
+- Revisit fundamentals; strong basics make every new tool easier.
+
+### Practice
+1. Change the corridor to 8 cells and check that the learned policy is still "always right".
+2. Install Gymnasium and run a random agent on `CartPole-v1` for one episode, printing the total reward.
+3. Do the first pass on "Attention Is All You Need" and write three sentences on its main claim.
+4. Add MLflow tracking to your house price training script, logging parameters and the test MAE.
+
+Q In reinforcement learning, what does the agent learn? | A policy that maximises total reward over time | A labelled answer for every input | The test set accuracy | A tokenizer | RL learns how to act from reward signals | E
+Q What does the discount factor gamma control in Q-learning? | How much future rewards count compared with immediate ones | The exploration rate | The number of episodes | The size of the Q table | A gamma near 1 values the future more | M
+Q Why does the agent sometimes choose a random action with probability eps? | To explore actions it has not tried enough | To make training deterministic | Because the Q table is empty forever | To reduce memory use | Exploration prevents getting stuck with a poor early choice | M
+Q Which paper introduced the transformer architecture? | Attention Is All You Need | Deep Residual Learning for Image Recognition | BERT | Retrieval-Augmented Generation | The 2017 paper proposed the transformer | E
+Q What is the goal of the first pass when reading a paper? | Understand the problem and the main claim quickly | Reimplement every equation | Memorise the references | Check the authors' affiliations | A quick first pass decides whether to read deeper | E
+
+## Mini project: your own capstone from idea to launch
+The final lesson is a guided project you do on your own. You will pick an original problem, plan it, build it with the skills from all 23 modules, and publish it. This is the project you will talk about first in interviews, so choose something you care about.
+
+### Step 1: choose and scope the idea
+Use this checklist. A good capstone idea:
+- has a clear user and a one-line goal;
+- has data you can legally get within a week;
+- can show a working first version in two weeks;
+- has a simple baseline you can beat;
+- can be demoed in under two minutes.
+
+```diagram Example ideas by project type
+size 274
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 43 32 Type
+text 159 32 Idea
+text 355 32 Data source idea
+text 549 32 Baseline
+line 10 10 628 10
+text 43 77 Tabular
+text 159 66 Predict delivery delay
+text 159 87 for orders
+text 355 77 Public logistics datasets
+text 549 66 Average delay per
+text 549 87 route
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 43 132 Vision
+text 159 121 Classify crop leaf
+text 159 142 diseases
+text 355 132 Public plant disease image sets
+text 549 121 Frozen-backbone
+text 549 142 logistic head
+line 10 99 628 99
+text 43 187 NLP
+text 159 176 Route support tickets
+text 159 197 to teams
+text 355 176 Your own labelled sample or
+text 355 197 public ticket data
+text 549 176 TF-IDF plus logistic
+text 549 197 regression
+line 10 154 628 154
+curve cream fill M10,209 L628,209 L628,264 L10,264 Z
+text 43 242 GenAI
+text 159 231 Answer questions on
+text 159 252 exam rules
+text 355 231 Public university or board
+text 355 252 documents
+text 549 231 Keyword search with
+text 549 252 no LLM
+line 10 209 628 209
+line 10 264 628 264
+line 10 10 10 264
+line 76 10 76 264
+line 241 10 241 264
+line 469 10 469 264
+line 628 10 628 264
+```
+
+### Step 2: write a one-page plan
+Before coding, write this in your README draft:
+
+```
+Goal: Given ___, predict ___, so that ___.
+User: who uses it and how often
+Data: source, size, licence, how labels are created
+Metric: chosen metric and why; target value to beat
+Baseline: the simplest approach
+Plan: week 1 data and baseline, week 2 model, week 3 app and README
+Risks: what could go wrong and the fallback
+```
+
+A one-page plan saves days of wandering. If any line is empty, solve that first.
+
+### Step 3: build in thin slices
+Build a thin, complete version first: data loading, baseline, a function that predicts, and a tiny demo. Then improve each part. A complete weak system beats a perfect model with no app, because you learn about the real problems (input formats, speed, errors) early.
+
+```diagram Thin slice first, then deepen
+size 423
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Load data
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Baseline model
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Predict function
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Simple demo
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Improve model
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Add tests and API
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 Write README and publish
+```
+
+### Step 4: a reusable project skeleton
+This starter code gives every capstone the same structure: a config, a training script with logging and a saved model, and a prediction entry point. Adapt the model part to your project type.
+
+```
+import argparse, json, logging, time
+from pathlib import Path
+import joblib
+import numpy as np
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.dummy import DummyClassifier
+from sklearn.metrics import f1_score
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("capstone")
+
+def load_data(seed):
+    X, y = make_classification(n_samples=2000, n_features=12, weights=[0.8, 0.2], random_state=seed)
+    return train_test_split(X, y, test_size=0.2, stratify=y, random_state=seed)
+
+def train(seed=42, out="models"):
+    X_tr, X_te, y_tr, y_te = load_data(seed)
+    base = DummyClassifier(strategy="stratified", random_state=seed).fit(X_tr, y_tr)
+    model = LogisticRegression(max_iter=1000, class_weight="balanced").fit(X_tr, y_tr)
+    scores = {"baseline_f1": f1_score(y_te, base.predict(X_te)),
+              "model_f1": f1_score(y_te, model.predict(X_te))}
+    Path(out).mkdir(exist_ok=True)
+    joblib.dump(model, Path(out) / "model.joblib")
+    meta = {"trained_at": time.strftime("%Y-%m-%d %H:%M"), "seed": seed,
+            **{k: round(v, 4) for k, v in scores.items()}}
+    (Path(out) / "metrics.json").write_text(json.dumps(meta, indent=2))
+    log.info("saved model with %s", meta)
+    return meta
+
+def predict(rows, path="models/model.joblib"):
+    model = joblib.load(path)
+    return model.predict(np.asarray(rows)).tolist()
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--seed", type=int, default=42)
+    args = p.parse_args()
+    train(seed=args.seed)
+```
+
+Run it with `python src/train.py --seed 7`. It saves the model and a `metrics.json` file with the baseline and model F1 side by side, which you can paste straight into the README. `stratify=y` keeps the 80:20 class ratio the same in both splits, which matters for imbalanced data. The dummy baseline guesses at random in proportion to the classes; a real model should beat its F1 by a wide margin.
+
+### Step 5: quality checks before publishing
+- Fresh clone test: clone your repository into a new folder, create a new virtual environment, install from `requirements.txt`, and follow your own README. Fix every step that fails.
+- Tests pass with `pytest`.
+- No secrets, data dumps or large model files in Git.
+- README has the demo link, results table and limitations.
+- Code is formatted consistently (for example with `ruff format` or `black`).
+
+### Step 6: launch and share
+Deploy the demo (Hugging Face Spaces or a small server), add the link to your GitHub profile and resume, and write a short LinkedIn post: the problem, the approach, one number, one lesson learned and the demo link.
+
+### Step 7: keep improving
+After launch, collect feedback from two or three real users. Note where it fails. Each improvement becomes a new commit and a new story for interviews: "Users uploaded blurry photos, so I added augmentation with blur and a confidence threshold."
+
+### Course wrap-up
+You have learned Python foundations, data structures and OOP, the maths behind ML, NumPy and pandas, visualisation, classic ML and ensembles, unsupervised learning, feature engineering and tuning, neural networks, computer vision, NLP, transformers and LLMs, generative AI apps, MLOps, and now four complete projects. The next step is consistent practice. A strong next course to take is data structures and algorithms, which most coding interview rounds test.
+
+### Practice
+1. Fill the one-page plan for your chosen idea.
+2. Run the skeleton script with two different seeds and compare the two `metrics.json` files.
+3. Replace `load_data` with your real dataset and keep the rest unchanged.
+4. Do the fresh clone test on one of your four capstone repositories and fix what breaks.
+5. Publish one project and add its live link to your resume.
+
+Q What is the main advantage of building a thin complete slice first? | You discover real integration problems early | The model is perfect from day one | You can skip writing tests | It avoids needing a baseline | An end-to-end weak version reveals issues in data, speed and inputs | M
+Q Why use stratify=y in train_test_split for imbalanced data? | It keeps the class ratio the same in both splits | It balances classes to 50 to 50 | It removes the minority class | It makes the split random each time | Stratified splits preserve label proportions | M
+Q What does a DummyClassifier with strategy stratified provide? | A random baseline that follows class proportions | The best possible model | A neural network | A test for API speed | It is a simple reference any real model should beat | E
+Q What is the fresh clone test? | Cloning your repository into a new environment and following your own README | Deleting old commits | Testing on a new GPU | Copying a project from a friend | It proves others can run your project | E
+Q Why save metrics.json next to the model file? | So every saved model has its scores and settings recorded | Because joblib requires it | To make the model smaller | To hide the results | Metadata makes models traceable and comparable | M

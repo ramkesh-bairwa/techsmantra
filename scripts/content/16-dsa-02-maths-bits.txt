@@ -1,0 +1,2250 @@
+# dsa02 | Maths and bit manipulation for DSA
+## Number basics and digit problems
+### Why a DSA course needs maths
+Many coding problems look like array or string problems, but the fastest solution hides a small piece of maths. A question may ask for the number of ways to climb stairs, the last digit of a huge power, or whether a number is prime. If you know the maths, you write ten lines that run in a blink. If you do not, you write a loop that runs for hours.
+
+This module gives you the maths toolkit that interviewers and competitive programming problems expect. We stay practical. Every idea comes with runnable Python code, a dry run, its complexity and the mistakes people make.
+
+A few words we will use again and again:
+- **Integer**: a whole number such as -3, 0 or 42.
+- **Divisor** (or factor): `d` is a divisor of `n` if `n % d == 0`. For example 3 is a divisor of 12.
+- **Multiple**: `n` is a multiple of `d` if `d` divides `n`. 12 is a multiple of 3.
+- **Complexity in terms of digits**: a number `n` has about `log10(n) + 1` decimal digits, so a loop over digits runs `O(log n)` times.
+
+### Integer division and remainder in Python
+Python has two operators that you will use in nearly every maths problem: `//` (floor division) and `%` (remainder, also called modulo).
+
+```
+print(17 // 5, 17 % 5)  # quotient and remainder
+#> 3 2
+print(-17 // 5, -17 % 5)  # Python floors towards minus infinity
+#> -4 3
+print(divmod(17, 5))  # both at once
+#> (3, 2)
+```
+
+The rule is always `a == (a // b) * b + a % b`. In Python the remainder takes the sign of the divisor, so `-17 % 5` is 3, not -2.
+
+**C++ and Java note.** In C++ and Java, integer division truncates towards zero. So `-17 / 5` is -3 and `-17 % 5` is -2. When you need a non-negative remainder in those languages, write `((a % m) + m) % m`. This difference causes many wrong answers when people port Python code to C++.
+
+### Extracting digits
+The last digit of `n` is `n % 10`. Removing the last digit is `n // 10`. Repeating these two steps visits every digit from right to left.
+
+```
+def digits(n):
+    n = abs(n)
+    if n == 0:
+        return [0]
+    out = []
+    while n > 0:
+        out.append(n % 10)  # take last digit
+        n //= 10            # drop last digit
+    return out[::-1]        # left to right
+
+print(digits(9045))
+#> [9, 0, 4, 5]
+```
+
+Dry run for `n = 9045`:
+
+```diagram Dry run of digit extraction for 9045
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 81 32 step
+text 234 32 n before
+text 395 32 n % 10
+text 550 32 n after
+line 10 10 628 10
+text 81 66 1
+text 234 66 9045
+text 395 66 5
+text 550 66 904
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 81 100 2
+text 234 100 904
+text 395 100 4
+text 550 100 90
+line 10 78 628 78
+text 81 134 3
+text 234 134 90
+text 395 134 0
+text 550 134 9
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 81 168 4
+text 234 168 9
+text 395 168 9
+text 550 168 0
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 151 10 151 180
+line 317 10 317 180
+line 472 10 472 180
+line 628 10 628 180
+```
+
+Time is `O(d)` where `d` is the number of digits, which is `O(log n)`. Space is `O(d)` for the list. The loop count is `O(log n)` because each step divides `n` by 10.
+
+A quick alternative is `[int(c) for c in str(n)]`. It is fine in Python and easy to read, but interviewers often want the arithmetic version, because it also works in languages where converting to a string is clumsy, and it shows that you understand place value.
+
+### Common mistakes
+- Forgetting `n == 0`. The while loop never runs, so you return an empty list.
+- Negative numbers. `-123 % 10` is 7 in Python, not 3. Take `abs(n)` first.
+- Using `/` instead of `//`. In Python 3, `/` gives a float, and floats lose precision for big numbers.
+
+### Classic problem 1: reverse an integer
+**Problem.** Given an integer, return the number with its digits in reverse order, keeping the sign. In the well-known interview version, the answer must fit in a signed 32-bit integer; if it does not, return 0.
+
+**Approach.** Pop digits from the end and push them onto a new number: `rev = rev * 10 + digit`. Check the 32-bit range at the end. Python integers never overflow, so we check explicitly.
+
+```
+def reverse_int(x):
+    sign = -1 if x < 0 else 1
+    x = abs(x)
+    rev = 0
+    while x:
+        rev = rev * 10 + x % 10
+        x //= 10
+    rev *= sign
+    if rev < -2**31 or rev > 2**31 - 1:
+        return 0
+    return rev
+
+print(reverse_int(-1230), reverse_int(1534236469))
+#> -321 0
+```
+
+Time `O(log |x|)`, space `O(1)`. In C++ or Java you must check for overflow **before** the multiply: if `rev > INT_MAX / 10`, the next step overflows.
+
+### Classic problem 2: palindrome number
+**Problem.** Tell whether an integer reads the same forwards and backwards, without converting it to a string.
+
+**Approach.** Negative numbers are never palindromes (the minus sign is only on the left). Reverse only the second half of the digits and compare it with the first half. This avoids overflow in other languages.
+
+```
+def is_pal(x):
+    if x < 0 or (x % 10 == 0 and x != 0):
+        return False
+    half = 0
+    while x > half:
+        half = half * 10 + x % 10
+        x //= 10
+    return x == half or x == half // 10  # odd length drops middle digit
+
+print(is_pal(1221), is_pal(12321), is_pal(10), is_pal(-7))
+#> True True False False
+```
+
+Time `O(log x)`, space `O(1)`.
+
+### Classic problem 3: digital root
+**Problem.** Keep adding the digits of a non-negative number until one digit remains. For 38: 3 + 8 = 11, then 1 + 1 = 2.
+
+**Approach.** A loop works, but there is a neat fact: a number and the sum of its digits leave the same remainder when divided by 9 (because 10 leaves remainder 1 when divided by 9). So the answer is `1 + (n - 1) % 9` for `n > 0`, and 0 for `n = 0`.
+
+```
+def digital_root(n):
+    return 0 if n == 0 else 1 + (n - 1) % 9
+
+print(digital_root(38), digital_root(9), digital_root(0))
+#> 2 9 0
+```
+
+Time `O(1)`. The same "remainder of digit sum" fact gives the school rules: a number is divisible by 9 (or 3) exactly when its digit sum is.
+
+### Classic problem 4: count digits and Armstrong numbers
+An **Armstrong number** with `k` digits equals the sum of its digits, each raised to the power `k`. 153 = 1 + 125 + 27 is one.
+
+```
+def is_armstrong(n):
+    ds = digits(n)
+    k = len(ds)
+    return sum(d ** k for d in ds) == n
+
+print([n for n in range(1, 1000) if is_armstrong(n)])
+#> [1, 2, 3, 4, 5, 6, 7, 8, 9, 153, 370, 371, 407]
+```
+
+### Where this is used in real work
+Digit tricks appear in check digits (the last digit of an ISBN or a card number is computed from the others, so a typing mistake is caught), in hashing strings to numbers, and in feature engineering for AI models where an ID or a timestamp is split into parts.
+
+### Practice
+1. Write `sum_digits(n)` without strings. Hint: add `n % 10` while dropping digits.
+2. Count how many digits of `n` divide `n` exactly (skip zeros). For 1012 the answer is 3.
+3. Find the product of the non-zero digits of a number. Hint: start with `p = 1`.
+4. Check whether a number is a "happy number": replacing it by the sum of squares of its digits eventually reaches 1. Hint: use a set to detect a cycle.
+5. Write the C++ version of `reverse_int` that checks overflow before multiplying. Hint: compare with `INT_MAX / 10` and `INT_MIN / 10`.
+
+Q What does -17 % 5 give in Python? | 3 | -2 | 2 | -3 | Python's remainder takes the sign of the divisor, so -17 = -4 * 5 + 3. | E
+Q How many times does the digit-extraction loop run for a number n? | About log10(n) + 1 times | About n times | About sqrt(n) times | Always 10 times | Each step divides n by 10, so the count equals the number of digits. | E
+Q Why does the digital root formula use 9? | 10 leaves remainder 1 when divided by 9, so a number and its digit sum agree modulo 9 | 9 is the largest digit | 9 is a prime number | Because there are 9 non-zero digits | Since 10 is 1 mod 9, every power of 10 is also 1 mod 9, so place values do not change the remainder. | M
+Q In the palindrome check, why reverse only half the digits? | It avoids overflow in fixed-size integer languages and does half the work | It is required for negative numbers | Python cannot reverse a full number | It changes the time complexity from O(n) to O(1) | Reversing the full number may overflow in C++ or Java; half the number is always safe. | M
+Q In C++, what is the value of -17 % 5? | -2 | 3 | 2 | -3 | C++ truncates towards zero, so -17 / 5 is -3 and the remainder is -2. | M
+## Prime numbers and the Sieve of Eratosthenes
+### What is a prime
+A **prime** is an integer greater than 1 whose only positive divisors are 1 and itself. The first primes are 2, 3, 5, 7, 11, 13. A number greater than 1 that is not prime is **composite**. The number 1 is neither prime nor composite. 2 is the only even prime.
+
+### Trial division in O(sqrt n)
+The slow idea is to try every `d` from 2 to `n - 1`. The key observation: divisors come in pairs `d` and `n / d`. If `d` is at most `sqrt(n)`, its partner is at least `sqrt(n)`. So if `n` has any divisor other than 1 and itself, it has one that is at most `sqrt(n)`. We only need to test up to `sqrt(n)`.
+
+```
+def is_prime(n):
+    if n < 2:
+        return False
+    if n < 4:
+        return True         # 2 and 3
+    if n % 2 == 0:
+        return False
+    d = 3
+    while d * d <= n:       # same as d <= sqrt(n), no floats
+        if n % d == 0:
+            return False
+        d += 2              # skip even numbers
+    return True
+
+print([x for x in range(30) if is_prime(x)])
+#> [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+print(is_prime(1_000_000_007))
+#> True
+```
+
+Time `O(sqrt n)`, space `O(1)`. For `n` near 10^9 that is about 31,623 checks, which is fast. Writing `d * d <= n` avoids floating point errors that `math.sqrt` can cause for big numbers. If you want the root, use `math.isqrt(n)`, which returns the exact integer square root.
+
+Common mistakes: treating 1 as prime, forgetting 2, and looping `d < sqrt(n)` instead of `d * d <= n`, which wrongly calls 25 or 49 prime.
+
+### The Sieve of Eratosthenes
+When you need all primes up to `n` (or you will answer many "is x prime?" questions with `x <= n`), testing each number separately costs `O(n sqrt n)`. The **sieve** does it much faster.
+
+Idea: write all numbers from 2 to `n`. The smallest unmarked number is prime. Cross out all its multiples. Move to the next unmarked number and repeat. Whatever is left unmarked is prime.
+
+Two improvements make it fast:
+1. For a prime `p`, start crossing out at `p * p`. Smaller multiples `k * p` with `k < p` were already crossed out by the smaller prime factor of `k`.
+2. Stop the outer loop when `p * p > n`.
+
+```diagram Sieve steps for n = 30
+size 423
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 List 2 to 30
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 2 is prime: cross 4, 6, 8 ... 30
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 3 is prime: cross 9, 15, 21, 27
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 5 is prime: cross 25
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 7 * 7 = 49
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 30, stop
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 Unmarked numbers are the primes
+```
+
+```
+def sieve(n):
+    if n < 2:
+        return []
+    is_p = [True] * (n + 1)
+    is_p[0] = is_p[1] = False
+    p = 2
+    while p * p <= n:
+        if is_p[p]:
+            for m in range(p * p, n + 1, p):
+                is_p[m] = False
+        p += 1
+    return [i for i in range(n + 1) if is_p[i]]
+
+print(sieve(30))
+#> [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+print(len(sieve(1_000_000)))
+#> 78498
+```
+
+A faster Python trick replaces the inner loop with slice assignment, which runs in C:
+
+```
+def sieve_fast(n):
+    is_p = bytearray([1]) * (n + 1)
+    is_p[0:2] = b"\x00\x00"
+    for p in range(2, int(n ** 0.5) + 1):
+        if is_p[p]:
+            is_p[p*p::p] = bytes(len(range(p*p, n + 1, p)))
+    return [i for i, v in enumerate(is_p) if v]
+
+print(sieve_fast(50)[-3:])
+#> [41, 43, 47]
+```
+
+`int(n ** 0.5)` is safe here because `n` is small enough for floats to be exact near its square root; `math.isqrt` is safer for huge `n`.
+
+### Why the sieve is O(n log log n)
+The inner loop for prime `p` runs about `n / p` times. The total is `n * (1/2 + 1/3 + 1/5 + 1/7 + ...)`, summed over primes up to `n`. A known result in number theory says this sum of prime reciprocals grows like `log log n`. So the time is `O(n log log n)`, which is almost linear. Space is `O(n)` for the boolean array.
+
+```diagram Trial division versus sieve
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 100 32 task
+text 298 32 trial division
+text 518 32 sieve
+line 10 10 629 10
+text 100 66 one number up to 10^12
+text 298 66 about 10^6 steps, fine
+text 518 66 needs 10^12 array, impossible
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 100 100 all primes up to 10^6
+text 298 100 about 10^9 steps in total, slow
+text 518 100 about 3 * 10^6 steps, fast
+line 10 78 629 78
+text 100 134 memory
+text 298 134 O(1)
+text 518 134 O(n)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 100 168 best use
+text 298 168 few large numbers
+text 518 168 many queries with small bound
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 189 10 189 180
+line 406 10 406 180
+line 629 10 629 180
+```
+
+### Segmented sieve (idea)
+To list primes in a range `[L, R]` where `R` is large (say 10^12) but `R - L` is small (say 10^6), first sieve primes up to `sqrt(R)`. Then for each such prime, cross out its multiples inside `[L, R]` using an array of size `R - L + 1`. The first multiple of `p` that is at least `L` is `max(p * p, ((L + p - 1) // p) * p)`.
+
+```
+def primes_in_range(L, R):
+    base = sieve(int(R ** 0.5) + 1)
+    mark = [True] * (R - L + 1)
+    for p in base:
+        start = max(p * p, ((L + p - 1) // p) * p)
+        for m in range(start, R + 1, p):
+            mark[m - L] = False
+    return [L + i for i, ok in enumerate(mark) if ok and L + i >= 2]
+
+print(primes_in_range(100, 130))
+#> [101, 103, 107, 109, 113, 127]
+```
+
+### Classic problem: count primes below n
+**Problem.** Given `n`, count primes strictly less than `n`.
+**Approach.** Run the sieve up to `n - 1` and count. Time `O(n log log n)`.
+
+```
+def count_primes(n):
+    return len(sieve(n - 1)) if n > 2 else 0
+
+print(count_primes(10), count_primes(0), count_primes(100))
+#> 4 0 25
+```
+
+### Classic problem: Goldbach split
+**Problem.** Every even number greater than 2 that has been checked can be written as the sum of two primes (this is Goldbach's conjecture; it is unproven in general but verified far beyond any interview input). Given an even `n`, return a pair of primes adding up to `n`, with the smaller prime as small as possible.
+
+```
+def goldbach(n):
+    ps = sieve(n)
+    is_p = set(ps)
+    for p in ps:
+        if n - p in is_p:
+            return p, n - p
+
+print(goldbach(28), goldbach(100))
+#> (5, 23) (3, 97)
+```
+
+### Where primes are used in real work
+RSA encryption relies on the fact that multiplying two large primes is easy but splitting the product back is very hard. Hash tables often use a prime size or a prime multiplier to spread keys evenly. The constant 1,000,000,007 used in contests is a prime chosen so that modular inverses exist.
+
+**C++ and Java note.** Use `vector<bool>` or `bitset` in C++ and `boolean[]` in Java for the sieve. Write the loop condition as `(long long)p * p <= n` in C++ to avoid overflow when `n` is near the 32-bit limit.
+
+### Practice
+1. Print all twin primes (pairs differing by 2) below 100. Hint: sieve, then check `p` and `p + 2`.
+2. Find the 10,001st prime. Hint: sieve up to 200,000 and index into the list.
+3. For many queries `(L, R)` with `R <= 10^6`, count primes in each range in `O(1)`. Hint: prefix sums over the sieve array.
+4. Explain why the inner loop can start at `p * p`. Hint: smaller multiples have a smaller prime factor.
+5. Find the largest prime below 10^9 using trial division going down from 10^9. Hint: primes are dense enough that you stop quickly.
+
+Q Why does trial division only need to test divisors up to sqrt(n)? | Divisors come in pairs d and n / d, and one of each pair is at most sqrt(n) | All primes are less than sqrt(n) | Numbers above sqrt(n) cannot divide n | It is only an approximation that sometimes fails | If n = a * b with both factors above sqrt(n), then a * b would exceed n. | E
+Q Where does the sieve start crossing out multiples of a prime p? | At p * p | At 2 * p | At p + 1 | At 2 | Multiples k * p with k less than p already have a smaller prime factor and were crossed out earlier. | M
+Q What is the time complexity of the Sieve of Eratosthenes up to n? | O(n log log n) | O(n sqrt n) | O(n^2) | O(log n) | The work is n times the sum of reciprocals of primes, which grows like log log n. | M
+Q Which loop condition wrongly reports 25 as prime? | d < sqrt(n) | d * d <= n | d <= isqrt(n) | d * d < n + 1 | With d < 5 the divisor 5 is never tested, so 25 looks prime. | M
+Q When is a segmented sieve the right tool? | When R is huge but the range R - L is small | When n is less than 100 | When only one number must be tested | When the numbers are negative | It sieves only the window, using base primes up to sqrt(R). | H
+## Prime factorisation and divisors
+### The fundamental theorem of arithmetic
+Every integer greater than 1 can be written as a product of primes in exactly one way, if we ignore the order. For example `360 = 2^3 * 3^2 * 5`. This list of primes with their powers is the **prime factorisation**. Many questions about divisors become easy once you have it.
+
+### Factorising by trial division
+Divide out 2 as many times as possible, then 3, then 5, and so on, while `d * d <= n`. If something greater than 1 is left at the end, it is itself a prime (it had no divisor up to its square root).
+
+```
+def factorise(n):
+    f = {}
+    d = 2
+    while d * d <= n:
+        while n % d == 0:
+            f[d] = f.get(d, 0) + 1
+            n //= d
+        d += 1
+    if n > 1:
+        f[n] = f.get(n, 0) + 1  # leftover prime
+    return f
+
+print(factorise(360))
+#> {2: 3, 3: 2, 5: 1}
+print(factorise(97), factorise(2_000_000_014))
+#> {97: 1} {2: 1, 1000000007: 1}
+```
+
+Dry run for 360:
+
+```diagram Dry run of factorise(360)
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 64 32 d
+text 185 32 n before
+text 378 32 times divided
+text 566 32 n after
+line 10 10 628 10
+text 64 66 2
+text 185 66 360
+text 378 66 3
+text 566 66 45
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 64 100 3
+text 185 100 45
+text 378 100 2
+text 566 100 5
+line 10 78 628 78
+text 64 134 4
+text 185 134 5
+text 378 134 0, loop stops since 4 * 4 > 5
+text 566 134 5
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 64 168 end
+text 185 168 5
+text 378 168 leftover prime
+text 566 168 1
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 117 10 117 180
+line 253 10 253 180
+line 503 10 503 180
+line 628 10 628 180
+```
+
+Time `O(sqrt n)` in the worst case (when `n` is prime). Notice the inner divisions make `n` shrink, so the loop often ends early. Why do we never get a composite `d` in the answer? By the time we reach, say, `d = 6`, all factors 2 and 3 were already removed, so 6 cannot divide what is left.
+
+### Smallest prime factor sieve: many factorisations fast
+If you must factorise many numbers up to `N` (say 10^6), precompute `spf[x]`, the smallest prime factor of each `x`. Then factorising `x` takes `O(log x)` steps: repeatedly divide by `spf[x]`.
+
+```
+def spf_sieve(N):
+    spf = list(range(N + 1))      # spf[x] = x at first
+    for p in range(2, int(N ** 0.5) + 1):
+        if spf[p] == p:           # p is prime
+            for m in range(p * p, N + 1, p):
+                if spf[m] == m:
+                    spf[m] = p
+    return spf
+
+SPF = spf_sieve(100)
+
+def fast_factor(x):
+    f = {}
+    while x > 1:
+        p = SPF[x]
+        f[p] = f.get(p, 0) + 1
+        x //= p
+    return f
+
+print(fast_factor(84), fast_factor(97))
+#> {2: 2, 3: 1, 7: 1} {97: 1}
+```
+
+Why `O(log x)`? Each division at least halves `x`, because the smallest prime is 2.
+
+### Number of divisors and sum of divisors
+If `n = p1^a1 * p2^a2 * ... * pk^ak`, a divisor picks each prime with a power from 0 to `ai`. So:
+- Number of divisors `d(n) = (a1 + 1)(a2 + 1)...(ak + 1)`.
+- Sum of divisors `s(n) = product of (1 + pi + pi^2 + ... + pi^ai)`.
+
+For 360: `d = 4 * 3 * 2 = 24`, and `s = (1+2+4+8)(1+3+9)(1+5) = 15 * 13 * 6 = 1170`.
+
+```
+def num_and_sum_divisors(n):
+    cnt, total = 1, 1
+    for p, a in factorise(n).items():
+        cnt *= a + 1
+        total *= (p ** (a + 1) - 1) // (p - 1)  # geometric series
+    return cnt, total
+
+print(num_and_sum_divisors(360))
+#> (24, 1170)
+```
+
+### Listing all divisors in O(sqrt n)
+Use the pairing idea again: for each `i` up to `sqrt(n)` that divides `n`, both `i` and `n // i` are divisors. Take care not to add the square root twice.
+
+```
+def divisors(n):
+    small, large = [], []
+    i = 1
+    while i * i <= n:
+        if n % i == 0:
+            small.append(i)
+            if i != n // i:
+                large.append(n // i)
+        i += 1
+    return small + large[::-1]
+
+print(divisors(36))
+#> [1, 2, 3, 4, 6, 9, 12, 18, 36]
+```
+
+### Euler's totient phi(n)
+`phi(n)` counts integers from 1 to `n` that share no common factor with `n` (they are **coprime** to `n`). Formula: `phi(n) = n * product of (1 - 1/p)` over distinct primes `p` dividing `n`. It is needed for modular arithmetic later in this module.
+
+```
+def phi(n):
+    result = n
+    for p in factorise(n):
+        result -= result // p   # multiply by (1 - 1/p) using integers
+    return result
+
+print(phi(9), phi(10), phi(13))
+#> 6 4 12
+```
+
+For a prime `p`, `phi(p) = p - 1`.
+
+### Classic problem: perfect number check
+A **perfect number** equals the sum of its divisors other than itself, like 28 = 1 + 2 + 4 + 7 + 14. Using `s(n) - n == n` gives an `O(sqrt n)` check.
+
+```
+def is_perfect(n):
+    return n > 1 and num_and_sum_divisors(n)[1] - n == n
+
+print([n for n in range(2, 10000) if is_perfect(n)])
+#> [6, 28, 496, 8128]
+```
+
+### Classic problem: smallest number divisible by 1 to n
+Take each prime `p <= n` with the highest power of `p` that is still at most `n`. Multiply them. For `n = 10`: `8 * 9 * 5 * 7 = 2520`. (You can also fold LCM over 1..n, which we meet in the next lesson.)
+
+```
+def smallest_multiple(n):
+    ans = 1
+    for p in sieve(n):
+        pk = p
+        while pk * p <= n:
+            pk *= p
+        ans *= pk
+    return ans
+
+print(smallest_multiple(10), smallest_multiple(20))
+#> 2520 232792560
+```
+
+### Classic problem: count trailing zeros of n!
+**Problem.** How many zeros are at the end of `n!`?
+**Approach.** Each trailing zero comes from a factor 10 = 2 * 5. There are always more 2s than 5s, so count the 5s. Multiples of 5 give one 5, multiples of 25 give one more, and so on. This is called **Legendre's formula**.
+
+```
+def trailing_zeros(n):
+    count, p = 0, 5
+    while p <= n:
+        count += n // p
+        p *= 5
+    return count
+
+print(trailing_zeros(10), trailing_zeros(100), trailing_zeros(1000))
+#> 2 24 249
+```
+
+Time `O(log n)`.
+
+### Where it is used
+Factorisation underlies cryptography (its hardness for huge numbers keeps RSA safe). Divisor counts appear in scheduling problems (which batch sizes evenly split a dataset of 360 rows?). In AI work you often choose a batch size that divides the dataset size or a grid size that divides an image size; listing divisors is exactly that.
+
+### Practice
+1. Find the number with the most divisors below 1000. Hint: use the SPF sieve to factorise each number quickly.
+2. Write `is_square_free(n)`: true if no prime appears twice in the factorisation.
+3. Find how many times the prime 3 divides `100!`. Hint: Legendre's formula with `p = 3`. Answer: 48.
+4. Compute `phi` for all numbers up to `N` with a sieve. Hint: start `phi[i] = i`; for each prime `p`, for multiples `m`, do `phi[m] -= phi[m] // p`.
+5. Find the largest prime factor of 600851475143. Hint: trial division; the answer is 6857.
+
+Q How many divisors does 360 = 2^3 * 3^2 * 5 have? | 24 | 6 | 12 | 30 | Each prime power can be chosen in (a + 1) ways: 4 * 3 * 2 = 24. | E
+Q After trial division ends, the leftover n is greater than 1. What is it? | A prime factor | A composite factor | Always 1 | The square root of the original number | It has no divisor up to its own square root, so it must be prime. | M
+Q What is the time to factorise x using a precomputed smallest prime factor array? | O(log x) | O(sqrt x) | O(x) | O(1) | Each step divides x by at least 2. | M
+Q Why does counting trailing zeros of n! count only factors of 5? | There are always more factors of 2 than of 5, so 5s decide the number of 10s | Because 5 is the only odd prime | Because 2 does not divide factorials | Because 10 is prime | Each zero needs a 2 and a 5; 5s are the rarer ones. | M
+Q What is phi(p) for a prime p? | p - 1 | p | 1 | p + 1 | Every number from 1 to p - 1 is coprime to a prime p. | E
+## GCD and LCM with Euclid's algorithm
+### Definitions
+The **greatest common divisor** `gcd(a, b)` is the largest integer that divides both `a` and `b`. The **least common multiple** `lcm(a, b)` is the smallest positive integer that both divide. For 12 and 18: gcd is 6, lcm is 36. Two numbers with gcd 1 are called **coprime**.
+
+The link between them: `gcd(a, b) * lcm(a, b) = a * b` for positive `a`, `b`. So `lcm(a, b) = a // gcd(a, b) * b`. Divide first, then multiply, so the intermediate value stays small (this matters in C++ and Java).
+
+### Euclid's algorithm and why it works
+Key fact: `gcd(a, b) = gcd(b, a % b)`. Any number dividing both `a` and `b` also divides `a - q*b = a % b`, and the other way round. So the set of common divisors does not change, and so the greatest one does not change. Since the second number keeps getting smaller, we eventually reach `gcd(g, 0) = g`.
+
+```
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+def lcm(a, b):
+    return a // gcd(a, b) * b if a and b else 0
+
+print(gcd(252, 105), lcm(12, 18))
+#> 21 36
+```
+
+```diagram Dry run of gcd(252, 105)
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 80 32 step
+text 218 32 a
+text 353 32 b
+text 524 32 a % b
+line 10 10 628 10
+text 80 66 1
+text 218 66 252
+text 353 66 105
+text 524 66 42
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 80 100 2
+text 218 100 105
+text 353 100 42
+text 524 100 21
+line 10 78 628 78
+text 80 134 3
+text 218 134 42
+text 353 134 21
+text 524 134 0
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 80 168 4
+text 218 168 21
+text 353 168 0
+text 524 168 stop, answer 21
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 150 10 150 180
+line 285 10 285 180
+line 420 10 420 180
+line 628 10 628 180
+```
+
+**Complexity.** `O(log min(a, b))`. Reason: after two steps, the larger number at least halves. (If `b <= a/2`, then `a % b < b <= a/2`; otherwise `a % b = a - b < a/2`.) The worst case is two consecutive Fibonacci numbers, a fact known as Lamé's theorem.
+
+Python has `math.gcd` and `math.lcm`, and both accept any number of arguments in Python 3.9 and later. Use them in real code; write your own in interviews if asked.
+
+```
+import math
+from functools import reduce
+print(math.gcd(24, 36, 60), math.lcm(4, 6, 10))
+#> 12 60
+print(reduce(math.gcd, [48, 180, 600]))
+#> 12
+```
+
+### Common mistakes
+- `gcd(0, 0)` is defined as 0 in Python. `gcd(a, 0)` is `abs(a)`.
+- Computing `a * b // gcd(a, b)` in C++ or Java: `a * b` may overflow even though the lcm fits. Write `a / gcd(a, b) * b` with `long long` or `long`.
+- Using the slow subtraction version `gcd(a - b, b)`: correct but `O(max(a, b))` when one number is tiny.
+
+### Extended Euclid: solving a*x + b*y = gcd(a, b)
+**Bezout's identity** says there are integers `x` and `y` with `a*x + b*y = gcd(a, b)`. The extended algorithm finds them. It is the standard way to compute a modular inverse when the modulus is not prime.
+
+Idea: if we already have `x1`, `y1` for the pair `(b, a % b)`, that is `b*x1 + (a % b)*y1 = g`, then substituting `a % b = a - (a // b)*b` gives `x = y1`, `y = x1 - (a // b) * y1`.
+
+```
+def ext_gcd(a, b):
+    if b == 0:
+        return a, 1, 0
+    g, x1, y1 = ext_gcd(b, a % b)
+    return g, y1, x1 - (a // b) * y1
+
+g, x, y = ext_gcd(240, 46)
+print(g, x, y, 240 * x + 46 * y)
+#> 2 -9 47 2
+```
+
+### Linear Diophantine equations
+An equation `a*x + b*y = c` has integer solutions only if `gcd(a, b)` divides `c`. If it does, scale the Bezout pair by `c // g`. For example, can you pay exactly 7 rupees using 4-rupee and 6-rupee coins (with change allowed, so negatives are okay)? `gcd(4, 6) = 2` does not divide 7, so no.
+
+```
+def solve_linear(a, b, c):
+    g, x, y = ext_gcd(a, b)
+    if c % g:
+        return None
+    k = c // g
+    return x * k, y * k
+
+print(solve_linear(4, 6, 7), solve_linear(4, 6, 10))
+#> None (-5, 5)
+```
+
+Check: `4 * -5 + 6 * 5 = 10`. Correct.
+
+### Classic problem: GCD of an array, and the water jug puzzle
+**Problem 1.** Find the gcd of a whole array. Fold gcd from left to right. Once the running gcd is 1 you can stop early.
+
+**Problem 2.** You have jugs of capacity `a` and `b` litres and unlimited water. Can you measure exactly `c` litres? By Bezout, the amounts you can reach are multiples of `gcd(a, b)`, up to `a + b`.
+
+```
+def can_measure(a, b, c):
+    return c == 0 or (c <= a + b and c % math.gcd(a, b) == 0)
+
+print(can_measure(3, 5, 4), can_measure(2, 6, 5))
+#> True False
+```
+
+### Classic problem: simplify a fraction and rotate an array with gcd
+To reduce `p / q`, divide both by `gcd(p, q)`: `42/56` becomes `3/4`.
+
+A cute use of gcd: rotating an array of length `n` left by `k` positions in place with the **juggling algorithm** moves elements in `gcd(n, k)` independent cycles.
+
+```
+def rotate_left(arr, k):
+    n = len(arr)
+    if n == 0:
+        return arr
+    k %= n
+    for start in range(math.gcd(n, k)):
+        temp = arr[start]
+        i = start
+        while True:
+            j = (i + k) % n
+            if j == start:
+                break
+            arr[i] = arr[j]
+            i = j
+        arr[i] = temp
+    return arr
+
+print(rotate_left([1, 2, 3, 4, 5, 6], 2))
+#> [3, 4, 5, 6, 1, 2]
+```
+
+Time `O(n)`, space `O(1)`.
+
+### Classic problem: LCM in a scheduling question
+Two buses leave a stop together. One returns every 12 minutes, the other every 18 minutes. When do they meet again? After `lcm(12, 18) = 36` minutes. Many "when do events line up" problems are just LCM.
+
+### Where it is used
+Fractions in exact arithmetic (Python's `fractions.Fraction` reduces with gcd), aspect ratios of images (1920x1080 reduces to 16:9 with gcd 120), and choosing compatible strides and tile sizes in neural network layers.
+
+### Practice
+1. Reduce the aspect ratio 1280x720. Answer: 16:9.
+2. Find the gcd of all elements of `[12, 18, 30]` and the lcm. Answers: 6 and 180.
+3. Prove that consecutive integers are always coprime. Hint: any common divisor divides their difference, 1.
+4. Count pairs `(i, j)` with `1 <= i < j <= 100` and `gcd(i, j) = 1`. Hint: sum of `phi(j)` for `j` from 2 to 100.
+5. Using `ext_gcd`, find `x` with `17 * x % 3120 == 1`. Answer: 2753.
+
+Q What is gcd(252, 105)? | 21 | 7 | 42 | 105 | Euclid: 252 % 105 = 42, 105 % 42 = 21, 42 % 21 = 0. | E
+Q Why is lcm computed as a // gcd(a, b) * b and not a * b // gcd(a, b) in C++? | Dividing first keeps the intermediate value small and avoids overflow | The other form gives a wrong answer mathematically | Integer division is faster than multiplication | C++ has no gcd function | Both are equal mathematically, but a * b may overflow a 64-bit integer. | M
+Q What is the time complexity of Euclid's gcd? | O(log min(a, b)) | O(min(a, b)) | O(sqrt(a)) | O(a * b) | The larger number at least halves every two steps. | M
+Q When does a*x + b*y = c have integer solutions? | When gcd(a, b) divides c | Always | Only when a and b are prime | Only when c is even | Every value of a*x + b*y is a multiple of gcd(a, b), and Bezout gives all such multiples. | H
+Q What does ext_gcd(a, b) return? | g = gcd(a, b) and integers x, y with a*x + b*y = g | Only the lcm of a and b | The prime factors of a and b | The quotient and remainder of a / b | It also tracks the Bezout coefficients during Euclid's steps. | M
+## Modular arithmetic, fast power and modular inverse
+### Why answers are asked "modulo 10^9 + 7"
+Counting problems often have astronomically large answers. The number of ways to arrange 1000 items is `1000!`, which has more than 2500 digits. Problems therefore ask for the answer **modulo** a fixed number `M`, usually `10^9 + 7` (a prime). "Modulo M" means the remainder after dividing by `M`.
+
+Python integers never overflow, so you could compute the giant number first. But arithmetic on numbers with thousands of digits is slow, and C++ or Java simply cannot hold them. So we reduce modulo `M` at every step.
+
+### The rules
+For any integers `a`, `b` and a positive modulus `M`:
+- `(a + b) % M == ((a % M) + (b % M)) % M`
+- `(a - b) % M == ((a % M) - (b % M) + M) % M` (the `+ M` matters in C++ and Java)
+- `(a * b) % M == ((a % M) * (b % M)) % M`
+- Division is **not** like this. `(a / b) % M` is not `(a % M) / (b % M)`. We need a modular inverse, explained below.
+
+```
+M = 10**9 + 7
+a, b = 10**18, 10**18 + 5
+print((a * b) % M == (a % M) * (b % M) % M)
+#> True
+print((7 - 10) % 5)  # Python already gives a non-negative result
+#> 2
+```
+
+We say `a` and `b` are **congruent modulo M**, written `a ≡ b (mod M)`, when `a % M == b % M`.
+
+### Classic problem: factorial modulo M
+
+```
+def fact_mod(n, M=10**9 + 7):
+    r = 1
+    for i in range(2, n + 1):
+        r = r * i % M  # reduce every step
+    return r
+
+print(fact_mod(10), fact_mod(100000) < 10**9 + 7)
+#> 3628800 True
+```
+
+### Fast power (binary exponentiation)
+Computing `a^n mod M` with a loop takes `n` multiplications. For `n = 10^18` that is impossible. **Binary exponentiation** takes `O(log n)` multiplications.
+
+Idea: write `n` in binary. `a^13 = a^8 * a^4 * a^1`, because 13 is `1101` in binary. We keep squaring `a` (giving `a, a^2, a^4, a^8, ...`) and multiply into the result when the current bit of `n` is 1.
+
+```
+def power(a, n, M):
+    result = 1
+    a %= M
+    while n > 0:
+        if n & 1:              # lowest bit is 1
+            result = result * a % M
+        a = a * a % M          # square for next bit
+        n >>= 1                # drop lowest bit
+    return result
+
+print(power(3, 13, 1000), pow(3, 13, 1000))
+#> 323 323
+print(power(2, 10**18, 10**9 + 7) == pow(2, 10**18, 10**9 + 7))
+#> True
+```
+
+```diagram Dry run of power(3, 13, 1000)
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 76 32 n (binary)
+text 187 32 bit
+text 337 32 result
+text 536 32 a after squaring
+line 10 10 629 10
+text 76 66 1101
+text 187 66 1
+text 337 66 3
+text 536 66 9
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 76 100 110
+text 187 100 0
+text 337 100 3
+text 536 100 81
+line 10 78 629 78
+text 76 134 11
+text 187 134 1
+text 337 134 243
+text 536 134 6561 % 1000 = 561
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 76 168 1
+text 187 168 1
+text 337 168 243 * 561 % 1000 = 323
+text 536 168 stop after this
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 142 10 142 180
+line 231 10 231 180
+line 443 10 443 180
+line 629 10 629 180
+```
+
+Time `O(log n)`, space `O(1)`. Python's built-in `pow(a, n, M)` does exactly this and is the one to use in practice.
+
+The same idea gives a recursive form: `a^n = (a^(n/2))^2` if `n` is even, and `a * a^(n-1)` if odd. It also works for anything you can multiply associatively, such as matrices. **Matrix power** computes the n-th Fibonacci number in `O(log n)`:
+
+```
+def mat_mult(X, Y, M):
+    return [[(X[0][0]*Y[0][0] + X[0][1]*Y[1][0]) % M, (X[0][0]*Y[0][1] + X[0][1]*Y[1][1]) % M],
+            [(X[1][0]*Y[0][0] + X[1][1]*Y[1][0]) % M, (X[1][0]*Y[0][1] + X[1][1]*Y[1][1]) % M]]
+
+def fib(n, M=10**9 + 7):
+    R = [[1, 0], [0, 1]]       # identity
+    B = [[1, 1], [1, 0]]
+    while n:
+        if n & 1:
+            R = mat_mult(R, B, M)
+        B = mat_mult(B, B, M)
+        n >>= 1
+    return R[0][1]
+
+print([fib(i) for i in range(10)])
+#> [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+```
+
+### Modular inverse
+The **modular inverse** of `b` modulo `M` is a number `x` with `b * x % M == 1`. It plays the role of `1 / b`. Then `(a / b) mod M` is computed as `a * x % M`. The inverse exists only when `gcd(b, M) = 1`.
+
+**Method 1: Fermat's little theorem.** If `M` is prime and `b` is not a multiple of `M`, then `b^(M-1) ≡ 1 (mod M)`. Divide both sides by `b`: `b^(M-2)` is the inverse. That is one fast power call.
+
+**Method 2: extended Euclid.** Works for any `M` coprime to `b`: solve `b*x + M*y = 1`; then `x` is the inverse.
+
+**Method 3: Python 3.8 and later** supports `pow(b, -1, M)` directly.
+
+```
+M = 10**9 + 7
+inv3 = pow(3, M - 2, M)
+print(inv3, 3 * inv3 % M)
+#> 333333336 1
+print(pow(3, -1, M) == inv3)
+#> True
+print(6 * inv3 % M)  # 6 / 3 under the modulus
+#> 2
+```
+
+### Common mistakes
+- Dividing normally and then taking `%`. With big numbers reduced earlier, the division is wrong.
+- Using Fermat with a non-prime modulus, such as `10^9`. It gives garbage. Use extended Euclid.
+- Forgetting that the inverse of a multiple of `M` does not exist.
+- In C++, `a * b % M` with `int` overflows. Use `long long`, and both `a` and `b` must already be less than `M` (about 10^9), so the product fits in about 10^18.
+
+### Classic problem: sum of a geometric series mod M
+Find `(1 + r + r^2 + ... + r^(n-1)) mod M`. Formula: `(r^n - 1) / (r - 1)`, so multiply by the inverse of `r - 1` (if `r % M != 1`).
+
+```
+def geo_sum(r, n, M=10**9 + 7):
+    if r % M == 1:
+        return n % M
+    return (pow(r, n, M) - 1) * pow(r - 1, M - 2, M) % M
+
+print(geo_sum(2, 10), geo_sum(1, 5))
+#> 1023 5
+```
+
+### Classic problem: last digits of a huge power
+"What are the last two digits of `7^2026`?" Last two digits means modulo 100: `pow(7, 2026, 100)`. Since `7^4 = 2401 ≡ 1 (mod 100)`, and 2026 = 4 * 506 + 2, the answer is `7^2 = 49`.
+
+```
+print(pow(7, 2026, 100))
+#> 49
+```
+
+### Where it is used
+Modular exponentiation is the core step of RSA and Diffie-Hellman key exchange, which secure the HTTPS connections your AI APIs use. Hash functions for strings (like the rolling hash in Rabin-Karp, a later module) compute polynomials modulo a prime.
+
+### Practice
+1. Compute `(123456789 * 987654321) % (10^9 + 7)` by hand-reasoning in Python using `%` at every step.
+2. Write recursive fast power and check it against `pow`.
+3. Find the inverse of 10 modulo 17 using `ext_gcd`. Answer: 12, since 120 = 7 * 17 + 1.
+4. Compute the 10^18-th Fibonacci number mod 10^9 + 7 with `fib`.
+5. Explain why `pow(4, -1, 8)` raises an error. Hint: gcd(4, 8) is not 1.
+
+Q How many multiplications does binary exponentiation need for a^n? | O(log n) | O(n) | O(sqrt n) | O(1) | Each step handles one bit of n, and n has about log2(n) bits. | E
+Q By Fermat's little theorem, what is the inverse of b modulo a prime p (b not a multiple of p)? | b^(p - 2) mod p | b^(p - 1) mod p | p - b | b^2 mod p | Since b^(p-1) is 1 mod p, b * b^(p-2) is 1 mod p. | M
+Q Which statement about modular arithmetic is false? | (a / b) mod M equals (a mod M) / (b mod M) | (a + b) mod M equals ((a mod M) + (b mod M)) mod M | (a * b) mod M equals ((a mod M) * (b mod M)) mod M | a mod M is between 0 and M - 1 in Python | Division needs a modular inverse; plain division of remainders is wrong. | M
+Q When does the inverse of b modulo M exist? | When gcd(b, M) = 1 | Always | Only when b is prime | Only when M is even | b*x + M*y = 1 has a solution exactly when gcd(b, M) = 1. | M
+Q What is pow(7, 2026, 100)? | 49 | 1 | 7 | 43 | 7^4 is 1 mod 100 and 2026 leaves remainder 2 when divided by 4, so the answer is 7^2 = 49. | H
+## Combinatorics: counting, nCr and Pascal's triangle
+### Counting basics
+**Combinatorics** is the maths of counting. Two rules start everything:
+- **Rule of product**: if one choice has `a` options and an independent second choice has `b`, together there are `a * b`. A 4-digit PIN has `10^4` options.
+- **Rule of sum**: if you pick from one group *or* from a separate group, add the counts.
+
+**Permutations** count ordered arrangements. Arranging `n` distinct items in a row: `n!` ways. Choosing an ordered row of `r` out of `n`: `nPr = n! / (n - r)!`.
+
+**Combinations** count unordered selections. Choosing `r` out of `n` when order does not matter: `nCr = n! / (r! (n - r)!)`. Picking a team of 2 from {A, B, C} gives AB, AC, BC: `3C2 = 3`.
+
+```
+import math
+print(math.factorial(5), math.perm(5, 2), math.comb(5, 2))
+#> 120 20 10
+```
+
+`math.comb` and `math.perm` exist from Python 3.8 and use exact big integers.
+
+### Useful identities
+- `nCr = nC(n - r)`. Choosing who is in is the same as choosing who is out.
+- **Pascal's rule**: `nCr = (n-1)C(r-1) + (n-1)Cr`. Either the last item is chosen (then choose `r - 1` from the rest) or it is not (choose `r` from the rest).
+- Sum of a row: `nC0 + nC1 + ... + nCn = 2^n`, the number of subsets.
+
+### Pascal's triangle
+Using Pascal's rule, each entry is the sum of the two above it.
+
+```
+def pascal(rows):
+    tri = [[1]]
+    for n in range(1, rows):
+        prev = tri[-1]
+        row = [1] + [prev[i - 1] + prev[i] for i in range(1, n)] + [1]
+        tri.append(row)
+    return tri
+
+for row in pascal(6):
+    print(row)
+#> [1]
+#> [1, 1]
+#> [1, 2, 1]
+#> [1, 3, 3, 1]
+#> [1, 4, 6, 4, 1]
+#> [1, 5, 10, 10, 5, 1]
+```
+
+Time `O(n^2)`, space `O(n^2)` (or `O(n)` if you keep only one row). This is the safest way to get `nCr` modulo any `M`, even a non-prime one, because it uses only addition. It works for `n` up to a few thousand.
+
+```diagram Pascal's triangle: each number is the sum of the two above
+size 230
+text 320 30 1
+text 290 65 1
+text 350 65 1
+text 260 100 1
+text 320 100 blue 2
+text 380 100 1
+text 230 135 1
+text 290 135 3
+text 350 135 3
+text 410 135 1
+text 200 170 1
+text 260 170 4
+text 320 170 red 6
+text 380 170 4
+text 440 170 1
+line 296 142 316 160 red arrow
+line 344 142 324 160 red arrow
+text 320 210 muted 6 = 3 + 3, Pascal's rule
+```
+
+### nCr modulo a prime for large n
+When `n` goes up to 10^6 and many queries come, precompute factorials and inverse factorials modulo a prime `M`. Then each query is `O(1)`:
+`nCr = fact[n] * inv_fact[r] * inv_fact[n - r] mod M`.
+
+Compute `inv_fact[N]` with one Fermat inverse, then go down using `inv_fact[i - 1] = inv_fact[i] * i`. This avoids `N` separate fast-power calls.
+
+```
+M = 10**9 + 7
+N = 10**6
+fact = [1] * (N + 1)
+for i in range(1, N + 1):
+    fact[i] = fact[i - 1] * i % M
+inv_fact = [1] * (N + 1)
+inv_fact[N] = pow(fact[N], M - 2, M)
+for i in range(N, 0, -1):
+    inv_fact[i - 1] = inv_fact[i] * i % M
+
+def nCr(n, r):
+    if r < 0 or r > n:
+        return 0
+    return fact[n] * inv_fact[r] % M * inv_fact[n - r] % M
+
+print(nCr(5, 2), nCr(1000, 500) == math.comb(1000, 500) % M)
+#> 10 True
+```
+
+Precompute time `O(N)`, query `O(1)`, space `O(N)`.
+
+```diagram Which nCr method to use
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 124 32 situation
+text 345 32 method
+text 541 32 cost
+line 10 10 629 10
+text 124 66 small n, exact answer
+text 345 66 math.comb
+text 541 66 big integer arithmetic
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 124 100 n up to about 5000, any modulus
+text 345 100 Pascal's triangle
+text 541 100 O(n^2) once
+line 10 78 629 78
+text 124 134 n up to 10^6, prime modulus
+text 345 134 factorials and inverse factorials
+text 541 134 O(N) once, O(1) per query
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 124 168 one query, r small
+text 345 168 multiply r terms and divide
+text 541 168 O(r)
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 237 10 237 180
+line 452 10 452 180
+line 629 10 629 180
+```
+
+### Stars and bars
+How many ways can you put `n` identical sweets into `k` different boxes (boxes may be empty)? Line up `n` stars and `k - 1` bars that split them into groups. The answer is `(n + k - 1)C(k - 1)`. For 5 sweets and 3 boxes: `7C2 = 21`.
+
+### Classic problem: grid paths
+**Problem.** A robot starts at the top-left of an `m x n` grid and can move only right or down. How many paths reach the bottom-right?
+**Approach.** Any path is a sequence of `m - 1` downs and `n - 1` rights. Choose positions of the downs: `(m + n - 2)C(m - 1)`.
+
+```
+def grid_paths(m, n):
+    return math.comb(m + n - 2, m - 1)
+
+print(grid_paths(3, 7), grid_paths(3, 2))
+#> 28 3
+```
+
+`O(m + n)` arithmetic. A dynamic programming solution in a later module gives the same numbers, and is the way to go when some cells are blocked.
+
+### Classic problem: Catalan numbers
+The n-th **Catalan number** `C(n) = (2n)C(n) / (n + 1)` counts many things: valid strings of `n` pairs of brackets, binary search trees with `n` nodes, and ways to triangulate a polygon.
+
+```
+def catalan(n):
+    return math.comb(2 * n, n) // (n + 1)
+
+print([catalan(i) for i in range(8)])
+#> [1, 1, 2, 5, 14, 42, 132, 429]
+```
+
+### Classic problem: k-th row of Pascal in O(k)
+Use `kC(r) = kC(r-1) * (k - r + 1) / r`. The division is exact at each step because the result is an integer.
+
+```
+def pascal_row(k):
+    row = [1]
+    for r in range(1, k + 1):
+        row.append(row[-1] * (k - r + 1) // r)
+    return row
+
+print(pascal_row(5))
+#> [1, 5, 10, 10, 5, 1]
+```
+
+### Common mistakes
+- Computing `factorial(n) // (factorial(r) * factorial(n - r))` in C++: overflows for `n > 20`.
+- Dividing factorials modulo `M` instead of multiplying by inverses.
+- Forgetting the `r > n` case, which should be 0.
+
+### Where it is used
+In AI work, combinations count how many feature subsets or hyperparameter grids exist (a grid search over 4 values of 3 parameters tries `4^3 = 64` models). Probability in machine learning (binomial distribution, dropout masks) uses `nCr`. Catalan numbers appear in parsing, which is part of how compilers and some NLP parsers work.
+
+### Practice
+1. How many 3-letter strings can you make from 26 letters if letters can repeat? If they cannot? Answers: 17576 and 15600.
+2. Count ways to give 10 identical coins to 4 children so each gets at least one. Hint: give one each first, then stars and bars on 6 coins: `9C3 = 84`.
+3. Compute `nCr(10^6, 3 * 10^5) mod 10^9 + 7` using the precomputed tables.
+4. How many diagonals does a polygon with `n` sides have? Hint: `nC2 - n`.
+5. Print the first 10 rows of Pascal's triangle modulo 2 and look at the pattern. Hint: it draws the Sierpinski triangle.
+
+Q How many ways are there to choose 2 items from 5 when order does not matter? | 10 | 20 | 25 | 5 | 5C2 = 5 * 4 / 2 = 10. | E
+Q What is Pascal's rule? | nCr = (n-1)C(r-1) + (n-1)Cr | nCr = n * (n-1)Cr | nCr = nC(r+1) + 1 | nCr = (n+1)Cr - nCr minus 1 | The last item is either chosen or not, giving the two terms. | M
+Q Why is Pascal's triangle preferred for nCr modulo a non-prime number? | It uses only addition, so no modular inverse is needed | It is faster than factorials for large n | It avoids recursion | Fermat's theorem needs Pascal's triangle | Inverses may not exist for a non-prime modulus; addition always works. | M
+Q How many paths move only right or down from the top-left to the bottom-right of a 3 x 7 grid? | 28 | 21 | 10 | 36 | Choose 2 downs among 8 moves: 8C2 = 28. | M
+Q In how many ways can 5 identical sweets go into 3 distinct boxes (empty allowed)? | 21 | 15 | 10 | 35 | Stars and bars gives (5 + 3 - 1)C(3 - 1) = 7C2 = 21. | H
+## Binary numbers and how computers store integers
+### Place value in base 2
+We write numbers in **base 10**: `345 = 3*100 + 4*10 + 5*1`. Computers use **base 2** (binary), where each place is a power of 2 and each digit, called a **bit**, is 0 or 1. So `1101` in binary is `1*8 + 1*4 + 0*2 + 1*1 = 13`.
+
+Bits are numbered from the right starting at 0. Bit `i` has value `2^i`. The rightmost bit is the **least significant bit** (LSB); the leftmost is the **most significant bit** (MSB).
+
+```diagram Value of each bit in 1101 (13)
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 100 32 bit position
+text 245 32 3
+text 354 32 2
+text 463 32 1
+text 573 32 0
+line 10 10 628 10
+text 100 66 bit
+text 245 66 1
+text 354 66 1
+text 463 66 0
+text 573 66 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 100 100 place value
+text 245 100 8
+text 354 100 4
+text 463 100 2
+text 573 100 1
+line 10 78 628 78
+text 100 134 contribution
+text 245 134 8
+text 354 134 4
+text 463 134 0
+text 573 134 1
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 190 10 190 146
+line 299 10 299 146
+line 408 10 408 146
+line 518 10 518 146
+line 628 10 628 146
+```
+
+### Converting decimal to binary
+Divide by 2 repeatedly and write the remainders from bottom to top. This is the digit-extraction loop from lesson 1 with 2 instead of 10.
+
+```
+def to_binary(n):
+    if n == 0:
+        return "0"
+    bits = []
+    while n > 0:
+        bits.append(str(n % 2))
+        n //= 2
+    return "".join(reversed(bits))
+
+print(to_binary(13), bin(13), format(13, "08b"))
+#> 1101 0b1101 00001101
+print(int("1101", 2), 0b1101, int("ff", 16), hex(255))
+#> 13 13 255 0xff
+```
+
+A number `n` has `floor(log2 n) + 1` bits. In Python, `n.bit_length()` gives this directly: `(13).bit_length()` is 4. Because the bit count is logarithmic, a loop over the bits of a number up to 10^18 runs at most 60 times.
+
+**Hexadecimal** (base 16) groups 4 bits into one digit 0-9, a-f. It is a compact way to write binary, as in colour codes like `#ff8800`.
+
+### Fixed-width integers and two's complement
+Python integers grow as needed. C++, Java and the hardware use a fixed number of bits: 8, 16, 32 or 64. With `k` bits, an **unsigned** integer holds `0` to `2^k - 1`.
+
+For negative numbers, nearly all machines use **two's complement**. With `k` bits, the top bit has weight `-2^(k-1)` instead of `+2^(k-1)`. For 8 bits:
+- `00000101` is 5.
+- `11111011` is `-128 + 64 + 32 + 16 + 8 + 2 + 1 = -5`.
+
+To negate a number in two's complement: flip all bits and add 1. `5 = 00000101`, flip to `11111010`, add 1 to get `11111011 = -5`. This is why `-x == ~x + 1` holds, a fact we use for bit tricks.
+
+```diagram Ranges of common integer types
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 102 32 type
+text 263 32 bits
+text 407 32 minimum
+text 555 32 maximum
+line 10 10 628 10
+text 102 66 C++ int, Java int
+text 263 66 32
+text 407 66 -2,147,483,648
+text 555 66 2,147,483,647
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 102 100 C++ long long, Java long
+text 263 100 64
+text 407 100 about -9.22 * 10^18
+text 555 100 about 9.22 * 10^18
+line 10 78 628 78
+text 102 134 C++ unsigned int
+text 263 134 32
+text 407 134 0
+text 555 134 4,294,967,295
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 102 168 Python int
+text 263 168 grows as needed
+text 407 168 no limit
+text 555 168 no limit
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 193 10 193 180
+line 332 10 332 180
+line 482 10 482 180
+line 628 10 628 180
+```
+
+In Python you can see a 32-bit two's complement pattern by masking:
+
+```
+print(format(-5 & 0xFF, "08b"))  # low 8 bits of -5
+#> 11111011
+print(format(-5 & 0xFFFFFFFF, "032b")[-8:])
+#> 11111011
+```
+
+Python behaves as if negative numbers had infinitely many 1 bits on the left. That is why `bin(-5)` prints `-0b101` (a sign and the size), not a pattern. When an interview problem says "treat the input as a 32-bit integer", mask with `0xFFFFFFFF` and convert back if needed:
+
+```
+def to_signed32(x):
+    x &= 0xFFFFFFFF
+    return x - (1 << 32) if x >= 1 << 31 else x
+
+print(to_signed32(0xFFFFFFFB), to_signed32(7))
+#> -5 7
+```
+
+### Floating point is not exact
+Floats store numbers in binary with a limited number of bits (53 bits of precision for Python's float). Most decimals like 0.1 have no exact binary form.
+
+```
+print(0.1 + 0.2 == 0.3, abs(0.1 + 0.2 - 0.3) < 1e-9)
+#> False True
+print(int(10**17 + 1.0) == 10**17 + 1)
+#> False
+```
+
+So: never compare floats with `==`; never use floats for exact integer maths such as `n ** 0.5` on huge `n` (use `math.isqrt`).
+
+### Where it is used
+Model weights in AI are stored as 32-bit or 16-bit floats, and "quantisation" squeezes them into 8-bit or 4-bit integers to save memory. Understanding bits and ranges explains why a quantised model is smaller and sometimes less accurate.
+
+### Practice
+1. Convert 2026 to binary by hand, then check with `bin`. Answer: `11111101010`.
+2. What is the 8-bit two's complement form of -1? Answer: `11111111`.
+3. Write `from_binary(s)` without `int(s, 2)`. Hint: `value = value * 2 + bit` for each character.
+4. How many bits are needed for 10^9? Answer: 30, since `2^30` is about 1.07 * 10^9.
+5. Explain why the largest 32-bit signed value is `2^31 - 1` and not `2^32 - 1`.
+
+Q What is the decimal value of binary 1101? | 13 | 11 | 9 | 15 | 8 + 4 + 0 + 1 = 13. | E
+Q In 8-bit two's complement, what does 11111011 represent? | -5 | 251 only | -4 | -123 | The top bit has weight -128: -128 + 123 = -5. | M
+Q How many bits does a positive integer n have? | floor(log2 n) + 1 | n | sqrt(n) | log10(n) | Each extra bit doubles the range, so the count is logarithmic. | E
+Q What is the largest value of a signed 32-bit integer? | 2^31 - 1 | 2^32 - 1 | 2^31 | 10^9 | One bit is used by the sign weight, leaving 31 bits for the positive range. | E
+Q Why should you use math.isqrt instead of int(n ** 0.5) for huge n? | Floats have only 53 bits of precision and can round wrongly | isqrt is the only way to find roots | n ** 0.5 raises an error for big n | They always give the same answer | For very large integers the float result may be off by one. | M
+## Bitwise operators
+### The six operators
+Bitwise operators work on each bit position separately. Python has six:
+
+```diagram Bitwise operators in Python
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 68 32 operator
+text 177 32 name
+text 346 32 rule for each bit
+text 546 32 12 op 10 (1100, 1010)
+line 10 10 628 10
+text 68 66 &
+text 177 66 AND
+text 346 66 1 only if both bits are 1
+text 546 66 8 (1000)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 68 100 the bar sign
+text 177 100 OR
+text 346 100 1 if at least one bit is 1
+text 546 100 14 (1110)
+line 10 78 628 78
+text 68 134 ^
+text 177 134 XOR
+text 346 134 1 if the bits differ
+text 546 134 6 (0110)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 68 168 ~
+text 177 168 NOT
+text 346 168 flips every bit, gives -x - 1
+text 546 168 ~12 = -13
+line 10 146 628 146
+text 68 202 <<
+text 177 202 left shift
+text 346 202 moves bits left, fills 0
+text 546 202 12 << 1 = 24
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 68 236 >>
+text 177 236 right shift
+text 346 236 moves bits right, drops low bits
+text 546 236 12 >> 2 = 3
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 125 10 125 248
+line 228 10 228 248
+line 464 10 464 248
+line 628 10 628 248
+```
+
+(The OR operator is the vertical bar character, which we write in code below.)
+
+```
+a, b = 12, 10
+print(a & b, a | b, a ^ b, ~a)
+#> 8 14 6 -13
+print(a << 1, a >> 2, 1 << 10)
+#> 24 3 1024
+print(format(a & b, "04b"), format(a | b, "04b"), format(a ^ b, "04b"))
+#> 1000 1110 0110
+```
+
+### Shifts are multiplication and division by powers of 2
+`x << k` equals `x * 2^k`. `x >> k` equals `x // 2^k` (floor division, also for negatives in Python). `1 << k` is the number with only bit `k` set, which we call a **mask** for bit `k`.
+
+In C++ and Java, `1 << 31` with a 32-bit `int` overflows into the sign bit, and `1 << 32` is undefined in C++. Use `1LL << k` in C++ or `1L << k` in Java for big shifts. Java also has `>>>`, an unsigned right shift that fills with 0 instead of the sign bit.
+
+### Properties of XOR
+XOR is the star of many tricks. Its laws:
+- `x ^ 0 == x` (0 changes nothing)
+- `x ^ x == 0` (a number cancels itself)
+- Order does not matter: `a ^ b ^ c == c ^ a ^ b` (commutative and associative)
+- So `a ^ b ^ a == b`. XOR is its own undo.
+
+### Precedence trap
+In C++ and Java, the operators `&`, `^` and OR bind more loosely than `==`. So `x & 1 == 0` there means `x & (1 == 0)`, a classic bug. In Python, bitwise operators bind tighter than comparisons, so the same line happens to work, but `+` and `-` bind tighter than shifts and `&`: `1 + 2 << 1` is `(1 + 2) << 1 = 6`. Always add brackets: `(x & 1) == 0`.
+
+```
+x = 6
+print((x & 1) == 0, 1 + 2 << 1)
+#> True 6
+```
+
+### The five basic single-bit operations
+For bit position `i`:
+
+```
+def get_bit(x, i):    return (x >> i) & 1
+def set_bit(x, i):    return x | (1 << i)
+def clear_bit(x, i):  return x & ~(1 << i)
+def toggle_bit(x, i): return x ^ (1 << i)
+def lowest_bits(x, i): return x & ((1 << i) - 1)  # keep bits 0..i-1
+
+x = 0b1010  # 10
+print(get_bit(x, 1), get_bit(x, 2))
+#> 1 0
+print(bin(set_bit(x, 0)), bin(clear_bit(x, 3)), bin(toggle_bit(x, 2)))
+#> 0b1011 0b10 0b1110
+print(bin(lowest_bits(0b110111, 3)))
+#> 0b111
+```
+
+`(1 << i) - 1` is a run of `i` ones: `1 << 3` is `1000`, minus 1 is `0111`. Remember this; masks like this appear everywhere.
+
+### Classic problem: swap without a temporary variable
+`a ^= b; b ^= a; a ^= b` swaps two integers. After step 1, `a` holds `a^b`. Step 2: `b = b ^ (a^b) = a`. Step 3: `a = (a^b) ^ a = b`. It is an interview favourite, but in real code `a, b = b, a` is clearer. Also it breaks if both names refer to the same memory location in C (the value becomes 0).
+
+```
+a, b = 5, 9
+a ^= b; b ^= a; a ^= b
+print(a, b)
+#> 9 5
+```
+
+### Classic problem: odd or even, and sign check
+`x & 1` is 1 for odd numbers and 0 for even ones, also for negative numbers in Python. Two integers have opposite signs exactly when `(a ^ b) < 0`, because XOR of the sign bits is 1.
+
+```
+print([x & 1 for x in (4, 7, -3)], (5 ^ -2) < 0, (5 ^ 2) < 0)
+#> [0, 1, 1] True False
+```
+
+### Classic problem: add two numbers without + (32-bit)
+XOR adds bits without carry; AND followed by a left shift gives the carries. Repeat until there is no carry. In Python we mask to 32 bits so negative numbers terminate.
+
+```
+def add(a, b):
+    MASK = 0xFFFFFFFF
+    while b & MASK:
+        carry = (a & b) << 1
+        a = a ^ b
+        b = carry
+    a &= MASK
+    return a if a <= 0x7FFFFFFF else ~(a ^ MASK)
+
+print(add(15, 27), add(-8, 3), add(-5, -7))
+#> 42 -5 -12
+```
+
+The last line converts a 32-bit pattern back to a Python negative number: `~(a ^ MASK)` flips the low 32 bits back and then takes the complement, giving the negative value.
+
+### Where it is used
+Bitwise operations appear in network code (IP address masks like 255.255.255.0 are AND masks), image processing (packing red, green and blue into one integer), permission flags (Unix file modes such as 755 are bits for read, write, execute), and in hashing functions used by Python dictionaries.
+
+### Practice
+1. Pack colour `(r, g, b) = (255, 136, 0)` into one integer `(r << 16) | (g << 8) | b`, then unpack with shifts and `& 0xFF`.
+2. Write `is_bit_set(x, i)` and test it on all bits of 37.
+3. Without `*`, multiply `x` by 10 using shifts: `(x << 3) + (x << 1)`.
+4. Given a list of flags (READ = 1, WRITE = 2, EXEC = 4), write code to grant and revoke WRITE.
+5. Predict `~0`, `~-1` and `-1 >> 5` in Python. Answers: -1, 0, -1.
+
+Q What is 12 ^ 10? | 6 | 8 | 14 | 2 | 1100 XOR 1010 = 0110, which is 6. | E
+Q What does ~x equal for a Python integer x? | -x - 1 | -x | x - 1 | 0 | Flipping all bits in two's complement gives -x - 1. | M
+Q Which expression clears bit i of x? | x & ~(1 << i) | x or (1 << i) | x ^ (1 << i) always | x >> i | AND with a mask that has 0 only at position i forces that bit to 0. | M
+Q What is (1 << 4) - 1 in binary? | 1111 | 10000 | 1110 | 0111 | 1 << 4 is 10000; subtracting 1 gives four ones. | E
+Q In C++, what is the danger of writing 1 << 40 with int? | The shift exceeds the 32-bit width and is undefined | It always gives 0 safely | It is the same as 1LL << 40 | It gives a compile error in every compiler | Use 1LL << 40 so the shift happens on a 64-bit value. | M
+## Bit tricks: powers of two, set bits and XOR puzzles
+### The magic of x & (x - 1)
+Subtracting 1 from `x` flips the lowest set bit to 0 and all the zeros below it to 1. For `x = 10110000`, `x - 1 = 10101111`. ANDing them clears exactly the lowest set bit: `x & (x - 1) = 10100000`.
+
+```diagram How x and x - 1 differ (x = 176)
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 133 32 value
+text 443 32 binary
+line 10 10 629 10
+text 133 66 x
+text 443 66 10110000
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 133 100 x - 1
+text 443 100 10101111
+line 10 78 629 78
+text 133 134 x & (x - 1)
+text 443 134 10100000, lowest 1 removed
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 133 168 x & -x
+text 443 168 00010000, only lowest 1 kept
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 256 10 256 180
+line 629 10 629 180
+```
+
+The partner trick `x & -x` keeps **only** the lowest set bit. Why: `-x = ~x + 1`. Flipping `x` turns its trailing zeros into ones and its lowest 1 into 0; adding 1 carries through those ones and lands exactly on that position. Every higher bit of `-x` is the opposite of `x`, so the AND leaves only that one bit. This value is called the **lowbit** and it powers the Fenwick tree in a later module.
+
+### Check whether a number is a power of two
+A power of two has exactly one set bit (`1, 10, 100, ...`). Removing the lowest set bit leaves 0 only for such numbers.
+
+```
+def is_power_of_two(x):
+    return x > 0 and (x & (x - 1)) == 0
+
+print([x for x in range(-2, 70) if is_power_of_two(x)])
+#> [1, 2, 4, 8, 16, 32, 64]
+```
+
+Time `O(1)`. The `x > 0` part matters: `0 & -1` is 0, which would wrongly report 0 as a power of two.
+
+Related checks: a power of 4 is a power of two whose single bit is at an even position, so `x & 0x55555555 != 0` (the mask has ones at bits 0, 2, 4, ...). The next power of two at or above `x` is `1 << (x - 1).bit_length()` for `x >= 1`.
+
+```
+def is_power_of_four(x):
+    return is_power_of_two(x) and (x & 0x55555555) != 0
+
+print(is_power_of_four(16), is_power_of_four(8), 1 << (37 - 1).bit_length())
+#> True False 64
+```
+
+### Counting set bits
+The number of 1 bits is called the **popcount** or Hamming weight.
+
+Method 1: check each bit, `O(number of bits)`.
+Method 2: **Brian Kernighan's trick**: repeatedly clear the lowest set bit. The loop runs once per set bit, so `O(popcount)`.
+Method 3: built-ins. `bin(x).count("1")` works everywhere; `x.bit_count()` exists from Python 3.10. In C++ use `__builtin_popcount` (GCC and Clang) or `std::popcount` (C++20); in Java use `Integer.bitCount`.
+
+```
+def popcount(x):
+    count = 0
+    while x:
+        x &= x - 1   # drop lowest set bit
+        count += 1
+    return count
+
+print(popcount(176), bin(176).count("1"), (176).bit_count())
+#> 3 3 3
+```
+
+Dry run for 176 (`10110000`): `10110000 > 10100000 > 10000000 > 0`, three steps, so the answer is 3.
+
+### Classic problem: counting bits for 0 to n
+**Problem.** Return a list `ans` where `ans[i]` is the popcount of `i`, for all `i` from 0 to `n`, in `O(n)`.
+**Approach.** `i >> 1` has the same bits as `i` except the last one. So `ans[i] = ans[i >> 1] + (i & 1)`. This is a tiny dynamic programming (each answer built from a smaller one).
+
+```
+def count_bits(n):
+    ans = [0] * (n + 1)
+    for i in range(1, n + 1):
+        ans[i] = ans[i >> 1] + (i & 1)
+    return ans
+
+print(count_bits(8))
+#> [0, 1, 1, 2, 1, 2, 2, 3, 1]
+```
+
+### Classic problem: Hamming distance
+The number of positions where two integers differ is `popcount(a ^ b)`, since XOR marks differing bits with 1.
+
+```
+print(popcount(1 ^ 4), popcount(0b1011 ^ 0b1101))
+#> 2 2
+```
+
+### Classic problem: the single number
+**Problem.** Every value in an array appears twice except one. Find it in `O(n)` time and `O(1)` extra space.
+**Approach.** XOR everything. Pairs cancel to 0 (`x ^ x = 0`) and the order does not matter, so only the lonely value survives.
+
+```
+from functools import reduce
+from operator import xor
+
+def single_number(nums):
+    return reduce(xor, nums, 0)
+
+print(single_number([4, 1, 2, 1, 2]))
+#> 4
+```
+
+A hash set also solves it in `O(n)` time, but needs `O(n)` space. The XOR answer is what the interviewer wants.
+
+### Classic problem: the missing number
+**Problem.** An array holds `n` distinct numbers from the range 0 to `n`, so exactly one is missing. Find it.
+**Approach.** XOR all indices 0..n and all values. Every present number appears twice and cancels; the missing one remains. (The sum formula `n(n+1)/2 - sum` also works, but in C++ the sum can overflow; XOR cannot.)
+
+```
+def missing_number(nums):
+    x = len(nums)
+    for i, v in enumerate(nums):
+        x ^= i ^ v
+    return x
+
+print(missing_number([3, 0, 1]), missing_number([0, 1, 2, 4, 5, 6, 7, 8, 9]))
+#> 2 3
+```
+
+### Classic problem: two numbers appear once
+**Problem.** Every value appears twice except two different values `a` and `b`. Find both in `O(n)` time and `O(1)` space.
+**Approach.**
+1. XOR everything to get `t = a ^ b`. It is not 0 since `a != b`.
+2. Take `low = t & -t`, a bit where `a` and `b` differ.
+3. Split the numbers into two groups by that bit. Each group contains exactly one of `a`, `b`, plus complete pairs. XOR each group.
+
+```
+def two_singles(nums):
+    t = 0
+    for v in nums:
+        t ^= v
+    low = t & -t
+    a = 0
+    for v in nums:
+        if v & low:
+            a ^= v
+    return sorted((a, t ^ a))
+
+print(two_singles([1, 2, 1, 3, 2, 5]))
+#> [3, 5]
+```
+
+### Classic problem: one number appears once, others three times
+Count, for each of 32 bit positions, how many numbers have that bit set. Values seen three times add a multiple of 3 to each count, so `count % 3` gives the bits of the single number. Handle negatives with a 32-bit sign fix.
+
+```
+def single_among_triples(nums):
+    result = 0
+    for bit in range(32):
+        s = sum((v >> bit) & 1 for v in nums)
+        if s % 3:
+            result |= 1 << bit
+    return result - (1 << 32) if result >= 1 << 31 else result
+
+print(single_among_triples([2, 2, 3, 2]), single_among_triples([0, 1, 0, 1, 0, 1, -99]))
+#> 3 -99
+```
+
+Time `O(32 n)`, space `O(1)`.
+
+### More quick tricks
+
+```diagram Handy one-line bit tricks
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 137 32 goal
+text 366 32 expression
+text 549 32 example
+line 10 10 629 10
+text 137 66 lowest set bit only
+text 366 66 x & -x
+text 549 66 12 gives 4
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 137 100 clear lowest set bit
+text 366 100 x & (x - 1)
+text 549 100 12 gives 8
+line 10 78 629 78
+text 137 134 set all bits below the lowest 1
+text 366 134 x or (x - 1)
+text 549 134 12 gives 15
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 137 168 index of lowest set bit
+text 366 168 (x & -x).bit_length() - 1
+text 549 168 12 gives 2
+line 10 146 629 146
+text 137 202 index of highest set bit
+text 366 202 x.bit_length() - 1
+text 549 202 12 gives 3
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 137 236 flip all bits in the low k
+text 366 236 x ^ ((1 << k) - 1)
+text 549 236 5, k = 3, gives 2
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 263 10 263 248
+line 468 10 468 248
+line 629 10 629 248
+```
+
+In C++, `__builtin_ctz(x)` gives the count of trailing zeros and `__builtin_clz(x)` the count of leading zeros (both undefined for 0). Java has `Integer.numberOfTrailingZeros` and `Long.numberOfLeadingZeros`.
+
+### Where it is used
+Popcount is used for Hamming distance between binary hash codes in image search and near-duplicate detection, where each image is turned into a 64-bit fingerprint and similar images differ in few bits. XOR is used in checksums, simple ciphers and RAID storage parity, where a lost disk is rebuilt as the XOR of the others.
+
+### Practice
+1. Reverse the 32 bits of an unsigned integer. Hint: loop 32 times, `res = (res << 1) | (x & 1)`, `x >>= 1`.
+2. Check whether a number has alternating bits like `10101`. Hint: `y = x ^ (x >> 1)` should be all ones, so `y & (y + 1) == 0`.
+3. Find the position of the only set bit in a power of two. Hint: `bit_length() - 1`.
+4. Given `n`, count the total number of set bits in all numbers from 1 to `n`. Hint: use `count_bits` or count per bit position with a pattern of blocks.
+5. Find the XOR of all numbers from 1 to `n` in `O(1)`. Hint: the answer depends on `n % 4`: it is `n, 1, n + 1, 0` for remainders `0, 1, 2, 3`.
+
+Q What does x & (x - 1) do? | Clears the lowest set bit of x | Keeps only the lowest set bit | Sets all bits | Doubles x | x - 1 flips the lowest 1 and the zeros below it, so AND removes that 1. | E
+Q Why does the power-of-two check need x > 0? | Because 0 & (0 - 1) is 0, which would wrongly pass | Because negative numbers cause an error | Because x & (x - 1) is slow for 0 | It does not; the check works without it | Without the guard, 0 would be reported as a power of two. | M
+Q How many loop steps does Brian Kernighan's popcount take? | One per set bit | One per bit of the number | Always 32 | log of the number of set bits | Each step clears exactly one set bit. | M
+Q An array has every value twice except one. What does XOR of all elements give? | The value that appears once | 0 always | The largest value | The sum of the array | Pairs cancel because x ^ x is 0 and XOR order does not matter. | E
+Q In the two-singles problem, why split by the bit t & -t? | It is a bit where the two singles differ, so they fall into different groups | It is the highest bit of the array | It makes all pairs vanish | It sorts the array | t = a ^ b has a 1 exactly where a and b differ; any such bit separates them. | H
+Q What is the XOR of all numbers from 1 to n when n % 4 == 3? | 0 | n | 1 | n + 1 | The pattern of prefix XORs repeats with period 4: n, 1, n + 1, 0. | H
+## Bitmasks: sets, subsets and the Gray code
+### A set stored in one integer
+If you have at most about 20 to 60 items, you can store a set of them as one integer, called a **bitmask**: bit `i` is 1 when item `i` is in the set. With items `{0: "tea", 1: "coffee", 2: "juice"}`, the mask `101` (5) means {tea, juice}.
+
+Set operations become single instructions:
+
+```diagram Set operations as bit operations
+size 360
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 160 32 set operation
+text 469 32 bit operation
+line 10 10 629 10
+text 160 66 union of A and B
+text 469 66 A or B (the bar operator)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 160 100 intersection
+text 469 100 A & B
+line 10 78 629 78
+text 160 134 difference A minus B
+text 469 134 A & ~B
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 160 168 symmetric difference
+text 469 168 A ^ B
+line 10 146 629 146
+text 160 202 add item i
+text 469 202 A or (1 << i)
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 160 236 remove item i
+text 469 236 A & ~(1 << i)
+line 10 214 629 214
+text 160 270 is i in A
+text 469 270 (A >> i) & 1
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 160 304 size of A
+text 469 304 popcount(A)
+line 10 282 629 282
+text 160 338 A is a subset of B
+text 469 338 (A & B) == A
+line 10 316 629 316
+line 10 350 629 350
+line 10 10 10 350
+line 309 10 309 350
+line 629 10 629 350
+```
+
+```
+A, B = 0b1011, 0b0110   # A = {0, 1, 3}, B = {1, 2}
+def members(m):
+    return [i for i in range(m.bit_length()) if (m >> i) & 1]
+
+print(members(A | B), members(A & B), members(A & ~B), members(A ^ B))
+#> [0, 1, 2, 3] [1] [0, 3] [0, 2, 3]
+```
+
+### Enumerating all subsets
+A set of `n` items has `2^n` subsets. The numbers `0` to `2^n - 1` are exactly all `n`-bit masks, so a simple loop visits every subset.
+
+```
+def all_subsets(items):
+    n = len(items)
+    out = []
+    for mask in range(1 << n):
+        out.append([items[i] for i in range(n) if mask & (1 << i)])
+    return out
+
+print(all_subsets(["a", "b", "c"]))
+#> [[], ['a'], ['b'], ['a', 'b'], ['c'], ['a', 'c'], ['b', 'c'], ['a', 'b', 'c']]
+```
+
+Time `O(n * 2^n)`, space `O(n * 2^n)` for the output. Feasible for `n` up to about 20 (about a million subsets). Above that, `2^n` explodes, and you need smarter methods (dynamic programming or meet in the middle).
+
+```diagram Masks for subsets of {a, b, c}: bit 0 is a, bit 1 is b, bit 2 is c
+size 150
+text 80 30 muted mask
+text 160 30 000
+text 220 30 001
+text 280 30 010
+text 340 30 011
+text 400 30 100
+text 460 30 101
+text 520 30 110
+text 580 30 111
+text 80 70 muted subset
+text 160 70 { }
+text 220 70 blue a
+text 280 70 blue b
+text 340 70 blue ab
+text 400 70 blue c
+text 460 70 blue ac
+text 520 70 blue bc
+text 580 70 blue abc
+line 130 90 610 90 grey
+text 370 120 muted 2^3 = 8 masks, one for every subset
+```
+
+### Classic problem: subset sum by brute force
+**Problem.** Given up to 20 numbers and a target, is there a subset whose sum equals the target? Return one such subset.
+
+```
+def subset_with_sum(nums, target):
+    n = len(nums)
+    for mask in range(1 << n):
+        s = 0
+        for i in range(n):
+            if mask >> i & 1:
+                s += nums[i]
+        if s == target:
+            return [nums[i] for i in range(n) if mask >> i & 1]
+    return None
+
+print(subset_with_sum([3, 34, 4, 12, 5, 2], 9), subset_with_sum([1, 2], 7))
+#> [4, 5] None
+```
+
+Note `mask >> i & 1` parses as `(mask >> i) & 1` in Python because shifts bind tighter than `&`. Brackets are still kinder to readers.
+
+### Enumerating submasks of a mask
+Sometimes you need every subset of a given set `S`, not of all items. The trick `sub = (sub - 1) & S` walks through all submasks in decreasing order.
+
+```
+def submasks(S):
+    out = []
+    sub = S
+    while True:
+        out.append(sub)
+        if sub == 0:
+            break
+        sub = (sub - 1) & S
+    return out
+
+print([format(x, "03b") for x in submasks(0b101)])
+#> ['101', '100', '001', '000']
+```
+
+Why it works: `sub - 1` turns the lowest 1 of `sub` into 0 and the bits below into 1; ANDing with `S` keeps only the allowed positions, giving the next smaller submask. Looping over all submasks of all masks of `n` bits costs `O(3^n)` in total, since each item is either outside `S`, in `S` but not in `sub`, or in `sub`.
+
+### Gray code
+A **Gray code** lists all `n`-bit numbers so that neighbours differ in exactly one bit. The i-th Gray code is `i ^ (i >> 1)`. It is used in rotary encoders and to visit all subsets by adding or removing one item at a time.
+
+```
+def gray(n):
+    return [i ^ (i >> 1) for i in range(1 << n)]
+
+print([format(g, "03b") for g in gray(3)])
+#> ['000', '001', '011', '010', '110', '111', '101', '100']
+```
+
+### Classic problem: maximum XOR of two numbers (idea)
+**Problem.** Given an array, find the largest `a ^ b` over all pairs. Brute force is `O(n^2)`.
+**Approach in O(32 n).** Build the answer bit by bit from the top. At bit `k`, guess that the answer can have this bit set. Collect all prefixes (the top bits of each number). The guess is possible if two prefixes XOR to the guessed value; since `p ^ q = g` means `q = p ^ g`, a set lookup checks it.
+
+```
+def max_xor(nums):
+    ans = 0
+    for k in range(31, -1, -1):
+        prefixes = {v >> k for v in nums}
+        guess = (ans << 1) | 1
+        if any((p ^ guess) in prefixes for p in prefixes):
+            ans = guess
+        else:
+            ans <<= 1
+    return ans
+
+print(max_xor([3, 10, 5, 25, 2, 8]))
+#> 28
+```
+
+Check: `5 ^ 25 = 00101 ^ 11001 = 11100 = 28`. A binary trie, covered in the trees module, solves it the same way.
+
+### Where it is used
+Bitmasks store feature flags in software and visited-sets in search algorithms. Bitmask dynamic programming (a later module) solves the travelling salesman problem for about 20 cities. In machine learning, an exhaustive feature-subset search over a few features is exactly the subset loop above.
+
+### Practice
+1. List all subsets of size exactly 2 of `{0, 1, 2, 3}` using masks with popcount 2.
+2. Given `S = 0b1101`, print all its submasks. Answer: 1101, 1100, 1001, 1000, 0101, 0100, 0001, 0000.
+3. Convert a Gray code back to binary. Hint: `b = g; while g: g >>= 1; b ^= g`.
+4. Count subsets of `[1, 2, 3, 4, 5]` whose sum is odd. Answer: 16.
+5. Represent the letters of a word as a 26-bit mask and decide if two words share no letter in `O(1)`. Hint: `(m1 & m2) == 0`.
+
+Q How many subsets does a set of n items have? | 2^n | n^2 | n! | 2n | Each item is either in or out, so there are 2 choices per item. | E
+Q How do you test whether set A is a subset of set B with bitmasks? | (A & B) == A | (A ^ B) == 0 always | A > B | (A or B) == A | A is inside B when intersecting with B changes nothing. | M
+Q What is the total cost of enumerating all submasks of all n-bit masks? | O(3^n) | O(2^n) | O(4^n) | O(n * 2^n) | Each item has three states: outside S, in S only, or in the submask. | H
+Q What is the i-th Gray code? | i ^ (i >> 1) | i & (i - 1) | i << 1 | i ^ (i << 1) | Neighbouring values of i ^ (i >> 1) differ in exactly one bit. | M
+Q Up to about how many items is a plain loop over all subsets practical? | About 20 | About 1000 | About 100 | About 5 | 2^20 is about a million subsets, which runs quickly; each extra item doubles the work. | E
+## Overflow and language notes for C++ and Java
+### Why Python learners get caught
+Python hides overflow completely: `2**100` just works. In C++ and Java, integers have fixed sizes, and when a result goes beyond the range, it **overflows**. In Java the value wraps around silently (`Integer.MAX_VALUE + 1` becomes `Integer.MIN_VALUE`). In C++, signed overflow is **undefined behaviour**: the compiler may assume it never happens, and the program can do anything. Unsigned arithmetic in C++ wraps modulo `2^k`.
+
+Many interview platforms judge solutions in all languages with the same limits, so you must reason about ranges even when you code in Python.
+
+You can simulate Java's 32-bit wraparound in Python:
+
+```
+def java_int(x):
+    x &= 0xFFFFFFFF
+    return x - (1 << 32) if x & 0x80000000 else x
+
+print(java_int(2**31 - 1 + 1), java_int(50000 * 50000))
+#> -2147483648 -1794967296
+```
+
+The second line shows the classic trap: `50000 * 50000 = 2.5 * 10^9` does not fit in a 32-bit int.
+
+### Rules of thumb
+- A 32-bit signed int holds up to about `2.1 * 10^9`. A 64-bit holds up to about `9.2 * 10^18`.
+- If values reach `10^9` and you multiply two of them, you need 64 bits.
+- Under `M = 10^9 + 7`, after reducing both factors below `M`, their product is below about `1.0 * 10^18`, which fits in a signed 64-bit integer. So `a * b % M` is safe with `long long`, but not with `int`.
+- Multiplying two 64-bit numbers modulo a number near `10^18` needs `__int128` in C++ (GCC) or `Math.multiplyHigh` / `BigInteger` in Java.
+- The middle of a binary search: `mid = lo + (hi - lo) / 2`, not `(lo + hi) / 2`, because `lo + hi` can overflow. In Python both are fine, but write the safe form by habit.
+- `abs(INT_MIN)` overflows, because `-(-2^31)` does not fit. This breaks problems like "reverse an integer" and "divide two integers".
+
+```diagram Python features and their C++ and Java equivalents
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 71 32 Python
+text 252 32 C++
+text 501 32 Java
+line 10 10 629 10
+text 71 66 math.gcd(a, b)
+text 252 66 std::gcd (C++17)
+text 501 66 BigInteger.gcd or your own
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 71 100 pow(a, n, M)
+text 252 100 write fast power
+text 501 100 BigInteger.modPow or your own
+line 10 78 629 78
+text 71 134 x.bit_count()
+text 252 134 __builtin_popcount or std::popcount
+text 501 134 Integer.bitCount
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 71 168 x.bit_length()
+text 252 168 32 - __builtin_clz(x) for x > 0
+text 501 168 32 - Integer.numberOfLeadingZeros(x)
+line 10 146 629 146
+text 71 202 math.comb(n, r)
+text 252 202 precompute factorials
+text 501 202 precompute factorials
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 71 236 unbounded int
+text 252 236 long long or __int128
+text 501 236 long or BigInteger
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 131 10 131 248
+line 373 10 373 248
+line 629 10 629 248
+```
+
+### C++ snippet: modular power with long long
+
+```
+long long power(long long a, long long n, long long M) {
+    long long r = 1;
+    a %= M;
+    while (n > 0) {
+        if (n & 1) r = r * a % M;  // product below 10^18, fits
+        a = a * a % M;
+        n >>= 1;
+    }
+    return r;
+}
+```
+
+### Java snippet: safe lcm and popcount
+
+```
+static long gcd(long a, long b) { return b == 0 ? a : gcd(b, a % b); }
+static long lcm(long a, long b) { return a / gcd(a, b) * b; }  // divide first
+int ones = Integer.bitCount(176);   // 3
+long big = 1L << 40;                // note the L
+```
+
+### Checking for overflow before it happens
+To test whether `a * b` would exceed a limit `LIM` without computing it, check `a > LIM / b` (for positive `a`, `b`). For addition, check `a > LIM - b`. In Java, `Math.multiplyExact` and `Math.addExact` throw an exception on overflow, and C++ compilers GCC and Clang provide `__builtin_mul_overflow`.
+
+### Classic problem: divide two integers without / (32-bit rules)
+**Problem.** Divide two 32-bit signed integers without using multiplication, division or mod, truncating towards zero. If the result overflows (only `-2^31 / -1`), return `2^31 - 1`.
+**Approach.** Work with absolute values. Subtract the largest shifted copy of the divisor `d << k` that fits, add `1 << k` to the quotient, and repeat. Each round removes one bit of the quotient, so it takes `O(log^2)` or, with a single pass from the top bit, `O(32)` steps.
+
+```
+def divide(a, b):
+    INT_MAX, INT_MIN = 2**31 - 1, -2**31
+    if a == INT_MIN and b == -1:
+        return INT_MAX
+    neg = (a < 0) != (b < 0)
+    a, b = abs(a), abs(b)
+    q = 0
+    for k in range(31, -1, -1):
+        if (a >> k) >= b:      # b << k fits into a
+            a -= b << k
+            q |= 1 << k
+    return -q if neg else q
+
+print(divide(10, 3), divide(7, -3), divide(-2**31, -1))
+#> 3 -2 2147483647
+```
+
+Comparing `(a >> k) >= b` instead of `a >= (b << k)` avoids overflow of `b << k` in a fixed-width language.
+
+### Practice
+1. Will `int x = 46341 * 46341;` overflow in Java? Hint: `46341^2 = 2147488281`, which exceeds `2^31 - 1`.
+2. Write a C++ function `sum_mod(vector<long long>& v, long long M)` that never overflows.
+3. Explain why `(lo + hi) / 2` can be negative in Java for large `lo` and `hi`.
+4. Simulate in Python what Java prints for `Integer.MIN_VALUE - 1`. Answer: 2147483647.
+5. When values reach `10^18` and you need `a * b % M` with `M` near `10^18`, what can you use in C++? Hint: `__int128` or a "multiply by doubling" loop like fast power but with addition.
+
+Q What happens on signed integer overflow in C++? | It is undefined behaviour | It always wraps around | It throws an exception | The value becomes 0 | The C++ standard does not define signed overflow, so compilers may assume it never happens. | M
+Q Why write mid = lo + (hi - lo) / 2 in C++ or Java binary search? | lo + hi can overflow when both are large | It is faster | It rounds up instead of down | It is required for negative arrays | hi - lo stays within range, while lo + hi may exceed the integer limit. | E
+Q Is a * b % M safe in a 64-bit long when a and b are already below M = 10^9 + 7? | Yes, the product is about 10^18, below the 64-bit limit | No, it always overflows | Only in Java | Only if M is even | The largest product is about 1.0 * 10^18, while long holds up to about 9.2 * 10^18. | M
+Q What does Java give for Integer.MAX_VALUE + 1? | Integer.MIN_VALUE | An exception | Integer.MAX_VALUE | 0 | Java int arithmetic wraps around modulo 2^32. | E
+Q Which Java methods throw an exception on overflow instead of wrapping? | Math.addExact and Math.multiplyExact | Math.abs and Math.max | Integer.parseInt | Integer.bitCount | The Exact methods check the range and throw ArithmeticException. | H
+## Mini project: a number theory toolkit with inclusion-exclusion
+### Goal
+In this project you build one small Python module, `numtools.py`, that collects the best functions from this module, test it with `assert` statements, and then use it to solve a problem that needs both maths and bitmasks: **inclusion-exclusion counting**.
+
+### Step 1: the toolkit
+Save this as `numtools.py`. Every function was explained in an earlier lesson; here they are cleaned up and put together.
+
+```
+import math
+
+MOD = 10**9 + 7
+
+def sieve(n):
+    if n < 2:
+        return []
+    is_p = bytearray([1]) * (n + 1)
+    is_p[0] = is_p[1] = 0
+    for p in range(2, math.isqrt(n) + 1):
+        if is_p[p]:
+            is_p[p*p::p] = bytes(len(range(p*p, n + 1, p)))
+    return [i for i, v in enumerate(is_p) if v]
+
+def factorise(n):
+    f, d = {}, 2
+    while d * d <= n:
+        while n % d == 0:
+            f[d] = f.get(d, 0) + 1
+            n //= d
+        d += 1 if d == 2 else 2   # 2, 3, 5, 7, 9 ...
+    if n > 1:
+        f[n] = f.get(n, 0) + 1
+    return f
+
+class Binomial:
+    def __init__(self, n, mod=MOD):
+        self.mod = mod
+        self.fact = [1] * (n + 1)
+        for i in range(1, n + 1):
+            self.fact[i] = self.fact[i - 1] * i % mod
+        self.inv = [1] * (n + 1)
+        self.inv[n] = pow(self.fact[n], mod - 2, mod)
+        for i in range(n, 0, -1):
+            self.inv[i - 1] = self.inv[i] * i % mod
+
+    def C(self, n, r):
+        if r < 0 or r > n:
+            return 0
+        return self.fact[n] * self.inv[r] % self.mod * self.inv[n - r] % self.mod
+
+def popcount(x):
+    return bin(x).count("1")
+```
+
+Note the small speed-up in `factorise`: after 2, only odd divisors are tried, which halves the work.
+
+### Step 2: tests
+Tests catch mistakes the moment you change something. Run them every time.
+
+```
+from numtools import sieve, factorise, Binomial, popcount
+import math
+
+assert sieve(30) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+assert len(sieve(10**6)) == 78498
+assert factorise(360) == {2: 3, 3: 2, 5: 1}
+assert factorise(2 * 3 * 1_000_003) == {2: 1, 3: 1, 1_000_003: 1}
+B = Binomial(2000)
+for n in range(0, 60, 7):
+    for r in range(n + 1):
+        assert B.C(n, r) == math.comb(n, r) % (10**9 + 7)
+assert B.C(5, 7) == 0
+assert all(popcount(x) == x.bit_count() for x in range(1000))
+print("all tests passed")
+#> all tests passed
+```
+
+### Step 3: the inclusion-exclusion principle
+To count elements in a union of sets, add the sizes of the single sets, subtract the sizes of all pairwise intersections, add back the triple intersections, and so on. For two sets: `|A or B| = |A| + |B| - |A and B|`. The overlap was counted twice, so we take it away once.
+
+```diagram Inclusion-exclusion for three sets
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 38 add singles: A + B
+text 75 59 + C
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 subtract pairs: AB
+text 238 59 + AC + BC
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 48 add triple: ABC
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 result: size of the
+text 564 59 union
+line 468 43 496 43 thick arrow
+```
+
+**Problem.** Given `N` and a list of up to 15 distinct primes, count the numbers from 1 to `N` divisible by at least one of the primes.
+
+**Approach.** Numbers divisible by all primes in a chosen group are multiples of their product, and there are `N // product` of them. Every non-empty subset of the primes is a bitmask. A subset of odd size is added, one of even size is subtracted. If the product exceeds `N`, the count is 0, so we skip it (this also keeps numbers small in C++).
+
+```
+def count_divisible(N, primes):
+    k = len(primes)
+    total = 0
+    for mask in range(1, 1 << k):
+        prod = 1
+        for i in range(k):
+            if mask >> i & 1:
+                prod *= primes[i]
+                if prod > N:
+                    break
+        if prod > N:
+            continue
+        if popcount(mask) % 2 == 1:
+            total += N // prod
+        else:
+            total -= N // prod
+    return total
+
+print(count_divisible(100, [2, 3, 5]))
+#> 74
+print(sum(1 for x in range(1, 101) if x % 2 == 0 or x % 3 == 0 or x % 5 == 0))
+#> 74
+```
+
+Dry run for `N = 100`, primes `[2, 3, 5]`:
+
+```diagram Inclusion-exclusion terms for N = 100 and primes 2, 3, 5
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 66 32 mask
+text 182 32 primes
+text 306 32 product
+text 447 32 N // product
+text 576 32 sign
+line 10 10 628 10
+text 66 66 001
+text 182 66 2
+text 306 66 2
+text 447 66 50
+text 576 66 +
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 66 100 010
+text 182 100 3
+text 306 100 3
+text 447 100 33
+text 576 100 +
+line 10 78 628 78
+text 66 134 100
+text 182 134 5
+text 306 134 5
+text 447 134 20
+text 576 134 +
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 66 168 011
+text 182 168 2, 3
+text 306 168 6
+text 447 168 16
+text 576 168 -
+line 10 146 628 146
+text 66 202 101
+text 182 202 2, 5
+text 306 202 10
+text 447 202 10
+text 576 202 -
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 66 236 110
+text 182 236 3, 5
+text 306 236 15
+text 447 236 6
+text 576 236 -
+line 10 214 628 214
+text 66 270 111
+text 182 270 2, 3, 5
+text 306 270 30
+text 447 270 3
+text 576 270 +
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 121 10 121 282
+line 242 10 242 282
+line 369 10 369 282
+line 524 10 524 282
+line 628 10 628 282
+```
+
+`50 + 33 + 20 - 16 - 10 - 6 + 3 = 74`. The brute-force check agrees.
+
+Time `O(k * 2^k)`, independent of `N`. So `N = 10^18` with 15 primes is instant, while brute force would never finish.
+
+### Step 4: using it for Euler's phi and coprime counting
+Numbers from 1 to `N` coprime to `m` are those divisible by **none** of the primes of `m`. So the count is `N - count_divisible(N, primes of m)`. For `N = m`, this is exactly `phi(m)`, which checks our earlier formula.
+
+```
+def count_coprime(N, m):
+    return N - count_divisible(N, list(factorise(m)))
+
+print(count_coprime(36, 36), count_coprime(100, 12))
+#> 12 33
+```
+
+### Step 5: extend it yourself
+1. Add `is_prime(n)` using trial division by the primes from `sieve(math.isqrt(n))`. For many queries below 10^12, this is much faster than testing every odd number.
+2. Add `nCr_small_mod(n, r, p)` for a small prime `p` using **Lucas's theorem**: write `n` and `r` in base `p` and multiply the `nCr` of the digit pairs. Test against `math.comb(n, r) % p`.
+3. Add a function that returns all divisors from the factorisation (combine prime powers) and compare its output with `divisors(n)` from lesson 3.
+4. Count numbers in `[L, R]` divisible by at least one of the primes: `count_divisible(R, ps) - count_divisible(L - 1, ps)`.
+
+### What you practised
+- Sieve, factorisation and modular binomials in one reusable module.
+- Writing tests that compare a fast method with a slow but obviously correct one. This habit, called **stress testing**, finds bugs in contest code and in data pipelines for AI alike.
+- Bitmasks as a way to loop over all subsets, combined with counting maths.
+
+### Practice
+1. Count numbers from 1 to 1000 divisible by 3, 5 or 7. Answer: 543.
+2. Count numbers from 1 to 10^18 not divisible by any of 2, 3, 5, 7. Hint: `N - count_divisible(...)`.
+3. Using `Binomial`, compute the number of grid paths in a `1000 x 1000` grid modulo `10^9 + 7`.
+4. Write a stress test that compares `count_coprime(n, n)` with `phi(n)` for all `n` up to 2000.
+5. Count how many numbers up to 10^6 have an odd number of set bits. Hint: loop, or reason that exactly half of every block of `2^k` numbers do.
+
+Q By inclusion-exclusion, how many numbers from 1 to 100 are divisible by 2 or 3? | 67 | 83 | 50 | 16 | 50 + 33 - 16 = 67. | M
+Q In the bitmask inclusion-exclusion, which subsets are subtracted? | Those with an even number of primes | Those with an odd number of primes | Only the full set | Those whose product is prime | Odd-sized intersections are added and even-sized ones are subtracted. | M
+Q What is the time complexity of count_divisible with k primes? | O(k * 2^k), independent of N | O(N) | O(N * k) | O(log N) | It loops over all 2^k masks and does k work per mask. | M
+Q What is stress testing? | Comparing a fast solution with a slow but surely correct one on many inputs | Running code on the largest input only | Measuring memory usage | Testing only with random strings | Disagreements reveal bugs that hand-picked tests miss. | E
+Q Why skip a subset as soon as its product exceeds N? | Its count N // product is 0, and stopping avoids huge numbers | It would make the answer negative | Products above N are never prime | Python cannot multiply big numbers | No number up to N is a multiple of a product larger than N. | E

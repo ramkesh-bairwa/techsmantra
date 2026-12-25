@@ -1,0 +1,3056 @@
+# dsa09 | Stacks and queues
+
+## Stacks: the last-in, first-out structure
+
+### The idea
+A stack is a collection where you can only add and remove items at one end, called the top. The last item you put in is the first item you take out. This rule is called LIFO, short for "last in, first out".
+
+Think of a pile of plates in a hostel mess. You place a washed plate on top of the pile. When someone needs a plate, they take the top one. Nobody pulls a plate from the middle, because the pile would fall. A stack is exactly this pile, written as code.
+
+A stack has a small set of operations:
+- push(x): put x on the top.
+- pop(): remove the top item and return it.
+- peek() (also called top()): look at the top item without removing it.
+- is_empty(): tell whether the stack has no items.
+- size(): the number of items.
+
+Why would we want a structure that can do less than a list? Because the restriction is the point. When a problem has a "most recent first" shape, a stack makes the solution simple and hard to get wrong. Function calls, undo buttons, bracket matching and back buttons in browsers all have this shape.
+
+```diagram Push and pop happen at the same end
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 push 10
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 push 20
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 push 30
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 pop gives 30
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 pop gives 20
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 top is now 10
+```
+
+### A stack using a Python list
+A Python list already gives us a fast stack. The end of the list is the top. append adds to the end and pop removes from the end. Both run in amortised O(1) time. "Amortised" means that most calls are constant time, and the rare call that has to grow the underlying array is paid for by the many cheap calls before it, so the average stays constant.
+
+```
+stack = []
+stack.append(10)
+stack.append(20)
+stack.append(30)
+print(stack)        #> [10, 20, 30]
+print(stack[-1])    #> 30   (peek)
+print(stack.pop())  #> 30
+print(stack.pop())  #> 20
+print(stack)        #> [10]
+print(len(stack) == 0)  #> False
+```
+
+### A small Stack class
+Wrapping the list in a class gives clear names and safe errors. It also hides the list, so other code cannot insert into the middle by mistake.
+
+```
+class Stack:
+    def __init__(self):
+        self._items = []
+
+    def push(self, x):
+        self._items.append(x)
+
+    def pop(self):
+        if not self._items:
+            raise IndexError("pop from empty stack")
+        return self._items.pop()
+
+    def peek(self):
+        if not self._items:
+            raise IndexError("peek from empty stack")
+        return self._items[-1]
+
+    def is_empty(self):
+        return not self._items
+
+    def __len__(self):
+        return len(self._items)
+
+    def __repr__(self):
+        return f"Stack({self._items})"
+
+
+s = Stack()
+for x in [5, 7, 9]:
+    s.push(x)
+print(s)          #> Stack([5, 7, 9])
+print(s.pop())    #> 9
+print(s.peek())   #> 7
+print(len(s))     #> 2
+```
+
+### Why not use the front of the list?
+You could push with insert(0, x) and pop with pop(0). This works but each operation moves every other element by one place, so it costs O(n). With n pushes that becomes O(n squared). Always use the end of the list as the top.
+
+```diagram Cost of stack operations on a Python list
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 125 32 Operation
+text 335 32 Code
+text 529 32 Time
+line 10 10 628 10
+text 125 66 push
+text 335 66 lst.append(x)
+text 529 66 O(1) amortised
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 125 100 pop
+text 335 100 lst.pop()
+text 529 100 O(1)
+line 10 78 628 78
+text 125 134 peek
+text 335 134 lst[-1]
+text 529 134 O(1)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 125 168 is empty
+text 335 168 not lst
+text 529 168 O(1)
+line 10 146 628 146
+text 125 202 wrong push at front
+text 335 202 lst.insert(0, x)
+text 529 202 O(n)
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 125 236 wrong pop at front
+text 335 236 lst.pop(0)
+text 529 236 O(n)
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 240 10 240 248
+line 430 10 430 248
+line 628 10 628 248
+```
+
+### A stack with a linked list
+You can also build a stack from linked nodes, which you met in the linked list module. The head of the list is the top. Push creates a new head; pop removes the head. Every operation is O(1) in the worst case, not just on average, because nothing ever needs to be resized.
+
+```
+class Node:
+    def __init__(self, val, nxt=None):
+        self.val = val
+        self.next = nxt
+
+class LinkedStack:
+    def __init__(self):
+        self.head = None
+        self.n = 0
+
+    def push(self, x):
+        self.head = Node(x, self.head)
+        self.n += 1
+
+    def pop(self):
+        if self.head is None:
+            raise IndexError("pop from empty stack")
+        val = self.head.val
+        self.head = self.head.next
+        self.n -= 1
+        return val
+
+ls = LinkedStack()
+ls.push("a"); ls.push("b")
+print(ls.pop(), ls.pop())   #> b a
+```
+
+In practice the list version is faster in Python, because each Node is a separate object. The linked version is useful when you study the idea, or in languages without a growable array.
+
+### The call stack
+Your program itself uses a stack. When function f calls g, Python saves where it was in f on the call stack, runs g, and when g returns, it pops that saved place and continues f. Recursion (module on recursion) is just many frames pushed on this stack. A RecursionError in Python means the call stack grew past its limit, which is 1000 frames by default. Any recursive algorithm can be rewritten with your own explicit stack, which avoids that limit.
+
+```
+def depth_sum(nested):           #- sum all numbers in a nested list without recursion
+    total = 0
+    stack = [nested]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, list):
+            stack.extend(item)
+        else:
+            total += item
+    return total
+
+print(depth_sum([1, [2, [3, 4]], 5]))   #> 15
+```
+
+### C++ and Java note
+In C++ use std::stack<int> (push, pop, top, empty). Note that pop() returns void there, so read top() first. In Java prefer ArrayDeque<Integer> with push, pop and peek; the old java.util.Stack class is synchronised and slower, and its use is discouraged in modern code.
+
+### Common mistakes
+- Calling pop on an empty stack. Always check first, or catch IndexError.
+- Using the front of a list as the top, which makes each operation O(n).
+- Forgetting that peek does not remove the item.
+
+### Where stacks appear in real work
+Parsers in compilers and in JSON libraries use stacks to track open brackets. Depth-first search on graphs uses a stack. Text editors keep undo history on a stack. In AI tooling, tokenizers and template engines track nested blocks with a stack, and tree-walking code (for example over a parsed syntax tree) is often written with an explicit stack to avoid deep recursion.
+
+### Practice
+1. Reverse a string using a stack. Hint: push every character, then pop them all into a new list and join.
+2. Write is_palindrome(s) using a stack for the first half. Hint: push the first len(s)//2 characters, skip the middle one if the length is odd, then compare pops with the rest.
+3. Add a method clear() and a method to_list() to the Stack class. Solution: self._items = [] and return list(self._items).
+4. Convert a recursive factorial into a loop that uses an explicit stack. Hint: push n, n-1, ..., 1 and multiply while popping.
+
+Q What does LIFO mean for a stack? | The last item added is the first removed | The first item added is the first removed | Items are removed in sorted order | Items are removed at random | A stack always removes the most recently pushed item first. | E
+Q Which pair of list methods gives an O(1) stack in Python? | append and pop() | insert(0, x) and pop(0) | append and pop(0) | insert(0, x) and pop() | Working at the end of the list avoids shifting elements. | E
+Q What is the cost of n pushes using lst.insert(0, x)? | O(n squared) in total | O(n) in total | O(log n) in total | O(1) in total | Each insert at the front shifts all current elements, so the sum is 1+2+...+n. | M
+Q In C++, what does std::stack::pop() return? | Nothing, it returns void | The top element | A pointer to the top | A boolean | You must call top() before pop() to read the value. | M
+Q Why can an explicit stack help with a deep recursive algorithm in Python? | It avoids the interpreter's recursion depth limit | It makes the algorithm O(1) | It removes the need for a loop | It sorts the data automatically | The explicit stack lives on the heap as a list and can grow far larger than the call stack limit. | M
+
+## Stack applications: balanced brackets and undo
+
+### Balanced brackets: the problem
+A well-known interview problem: you get a string made of the characters ( ) [ ] { }. Decide whether every opening bracket is closed by the matching kind, in the right order. "([]{})" is balanced. "([)]" is not, because the square bracket is closed after the round one that was opened later. "((" is not, because two brackets are never closed.
+
+### Intuition
+When you read a closing bracket, it must match the most recent opening bracket that is still open. "Most recent still open" is exactly what the top of a stack holds. So push every opening bracket, and on every closing bracket pop and compare.
+
+Three ways the string can fail:
+1. A closing bracket arrives when the stack is empty (nothing to close).
+2. A closing bracket does not match the kind on top.
+3. The string ends and the stack is not empty (something never closed).
+
+### Dry run on "{[()]}"
+
+```diagram Dry run of the bracket checker on {[()]}
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 67 32 Step
+text 180 32 Char
+text 356 32 Action
+text 552 32 Stack after
+line 10 10 628 10
+text 67 66 1
+text 180 66 {
+text 356 66 push
+text 552 66 {
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 67 100 2
+text 180 100 [
+text 356 100 push
+text 552 100 { [
+line 10 78 628 78
+text 67 134 3
+text 180 134 (
+text 356 134 push
+text 552 134 { [ (
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 67 168 4
+text 180 168 )
+text 356 168 pop ( and it matches
+text 552 168 { [
+line 10 146 628 146
+text 67 202 5
+text 180 202 ]
+text 356 202 pop [ and it matches
+text 552 202 {
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 67 236 6
+text 180 236 }
+text 356 236 pop { and it matches
+text 552 236 empty
+line 10 214 628 214
+text 67 270 end
+text 180 270 -
+text 356 270 stack empty so balanced
+text 552 270 empty
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 123 10 123 282
+line 237 10 237 282
+line 475 10 475 282
+line 628 10 628 282
+```
+
+### Code
+
+```
+def is_balanced(s):
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for ch in s:
+        if ch in "([{":
+            stack.append(ch)
+        elif ch in pairs:
+            if not stack or stack.pop() != pairs[ch]:
+                return False
+        #- any other character is ignored
+    return not stack
+
+print(is_balanced("{[()]}"))   #> True
+print(is_balanced("([)]"))     #> False
+print(is_balanced("(("))       #> False
+print(is_balanced("))"))       #> False
+print(is_balanced(""))         #> True
+print(is_balanced("a*(b+c)"))  #> True
+```
+
+Time is O(n), because each character is pushed and popped at most once. Space is O(n) in the worst case, for a string of only opening brackets.
+
+Edge cases: the empty string is balanced; a string of one bracket is not; characters that are not brackets are skipped. If the input contains only one kind of bracket, you do not even need a stack, only a counter that must never go below zero and must end at zero.
+
+### Interview problem: minimum additions to make brackets valid
+Problem: given a string of only ( and ), find the fewest brackets you must insert to make it balanced.
+
+Approach: keep a counter open of unmatched "(". On "(" add one. On ")" either use an open one, or, if open is zero, this ")" needs a new "(" inserted, so add one to the answer. At the end every remaining open needs a ")".
+
+```
+def min_add(s):
+    open_, need = 0, 0
+    for ch in s:
+        if ch == "(":
+            open_ += 1
+        elif open_ > 0:
+            open_ -= 1
+        else:
+            need += 1
+    return need + open_
+
+print(min_add("())"))    #> 1
+print(min_add("((("))    #> 3
+print(min_add("()))(("))  #> 4
+```
+
+O(n) time, O(1) space. The counter is a stack that only stores how many items it has, which is enough when all items are the same.
+
+### Interview problem: longest valid bracket substring
+Problem: in a string of ( and ), find the length of the longest substring that is balanced. For ")()())" the answer is 4, from "()()".
+
+Approach: push indices, not characters. Keep a "base" index on the bottom of the stack: the position just before the current valid run. Start with -1. On "(" push its index. On ")" pop; if the stack becomes empty, this ")" breaks every run, so push its index as the new base; otherwise the current valid run is i minus the new top.
+
+```
+def longest_valid(s):
+    stack = [-1]
+    best = 0
+    for i, ch in enumerate(s):
+        if ch == "(":
+            stack.append(i)
+        else:
+            stack.pop()
+            if not stack:
+                stack.append(i)
+            else:
+                best = max(best, i - stack[-1])
+    return best
+
+print(longest_valid(")()())"))  #> 4
+print(longest_valid("(()"))     #> 2
+print(longest_valid(""))        #> 0
+```
+
+O(n) time and O(n) space. Storing indices in the stack is a very common trick: the index tells you both the value and the distance.
+
+### Interview problem: simplify a Unix path
+Problem: given an absolute path like "/home//user/./docs/../music/", return its simplest form "/home/user/music".
+
+Approach: split on "/". Skip empty parts and ".". On ".." pop one folder if there is one. Otherwise push the folder name. Join the stack.
+
+```
+def simplify(path):
+    stack = []
+    for part in path.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if stack:
+                stack.pop()
+        else:
+            stack.append(part)
+    return "/" + "/".join(stack)
+
+print(simplify("/home//user/./docs/../music/"))  #> /home/user/music
+print(simplify("/../"))                          #> /
+```
+
+O(n) time and space for a path of length n.
+
+### Undo and redo
+Every editor's undo button is two stacks. When you make a change, push it on the undo stack and clear the redo stack. Undo pops from undo and pushes onto redo. Redo pops from redo and pushes back onto undo.
+
+```diagram Undo and redo with two stacks
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 48 type a
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 48 type b
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 undo moves
+text 318 59 b to redo
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 38 redo moves
+text 448 59 b back
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 new edit
+text 578 59 clears redo
+line 499 43 527 43 thick arrow
+```
+
+```
+class Editor:
+    def __init__(self):
+        self.text = ""
+        self.undo_stack = []
+        self.redo_stack = []
+
+    def type(self, s):
+        self.undo_stack.append(self.text)   #- save the old state
+        self.text += s
+        self.redo_stack.clear()
+
+    def undo(self):
+        if self.undo_stack:
+            self.redo_stack.append(self.text)
+            self.text = self.undo_stack.pop()
+
+    def redo(self):
+        if self.redo_stack:
+            self.undo_stack.append(self.text)
+            self.text = self.redo_stack.pop()
+
+e = Editor()
+e.type("Hello")
+e.type(" World")
+e.undo()
+print(e.text)   #> Hello
+e.redo()
+print(e.text)   #> Hello World
+e.undo(); e.type("!")
+print(e.text)   #> Hello!
+e.redo()
+print(e.text)   #> Hello!   (redo history was cleared)
+```
+
+Saving the whole text each time is simple but uses memory proportional to the text for every step. Real editors save small "commands" (insert these characters at this position) and know how to reverse each command. This is the Command design pattern.
+
+### Common mistakes
+- Forgetting the final check that the stack is empty in the bracket problem. "(((" would wrongly pass.
+- Popping from an empty stack on a stray closing bracket and crashing with IndexError.
+- Not clearing the redo stack after a new edit, which lets redo bring back a change that no longer makes sense.
+
+### Where it is used in AI work
+When a language model is asked to output JSON, a checker with a bracket stack can tell whether the output so far is still valid, and which closing brackets are needed to finish it. Constrained decoding libraries use the same idea to only allow tokens that keep the brackets balanced. Notebook and IDE undo features are built on the two-stack design.
+
+### Practice
+1. Extend is_balanced to also report the index of the first error. Hint: return the index where the mismatch or stray closer happens, or len(s) if the stack is non-empty at the end.
+2. Remove the minimum number of brackets to make a string of letters and brackets valid. Hint: use a stack of indices for "(" and a set of indices to delete for unmatched ")"; add leftover stack indices to the set.
+3. Score of brackets: "()" scores 1, "AB" scores A+B, "(A)" scores 2*A. Hint: push 0 on "(", and on ")" pop v and add max(2*v, 1) to the new top.
+4. Add a limit to Editor so the undo history keeps only the last 50 states. Hint: a deque with maxlen=50.
+
+Q Which string is NOT balanced? | ([)] | ([]) | {}[]() | empty string | In ([)] the ] arrives while ( is on top, a mismatch. | E
+Q After reading the whole input, the bracket stack still holds "((". What is the verdict? | Not balanced, two brackets were never closed | Balanced | Balanced only if the string had letters | Cannot be decided | A non-empty stack at the end means unclosed openings. | E
+Q Why does the longest-valid-substring solution push indices instead of characters? | The index lets us compute the length of the current valid run | Indices use less memory than characters | Characters cannot be stored in a list | It makes the algorithm O(log n) | i minus the index on top gives the length of the run that just ended. | M
+Q In the undo/redo design, what must happen when the user makes a new edit? | The redo stack is cleared | The undo stack is cleared | Both stacks are cleared | Nothing changes | Old redo states no longer follow from the current text. | M
+Q For brackets of only one kind, what can replace the stack? | A counter that must never go negative and must end at zero | A queue | A sorted list | A hash set | All items are the same, so only the count matters. | M
+
+## Infix, postfix and prefix expressions
+
+### Three ways to write the same expression
+We normally write 3 + 4 * 2 with the operator between its operands. This is infix notation. It needs precedence rules (multiply before add) and brackets to override them.
+
+Postfix notation, also called Reverse Polish Notation (RPN), puts the operator after its operands: 3 4 2 * +. Prefix notation (Polish notation) puts it before: + 3 * 4 2. Postfix and prefix never need brackets and never need precedence rules, because the order of the tokens already says what to do. That is why calculators, stack-based virtual machines and compilers like them.
+
+```diagram The same expressions in three notations
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 119 32 Infix
+text 328 32 Postfix
+text 529 32 Prefix
+line 10 10 629 10
+text 119 66 a + b
+text 328 66 a b +
+text 529 66 + a b
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 119 100 a + b * c
+text 328 100 a b c * +
+text 529 100 + a * b c
+line 10 78 629 78
+text 119 134 (a + b) * c
+text 328 134 a b + c *
+text 529 134 * + a b c
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 119 168 a * b + c * d
+text 328 168 a b * c d * +
+text 529 168 + * a b * c d
+line 10 146 629 146
+text 119 202 (a - b) / (c + d)
+text 328 202 a b - c d + /
+text 529 202 / - a b + c d
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 227 10 227 214
+line 428 10 428 214
+line 629 10 629 214
+```
+
+### Evaluating postfix with a stack
+Read tokens left to right. A number goes on the stack. An operator pops two numbers, applies itself, and pushes the result. At the end exactly one number remains: the answer.
+
+The order of the two pops matters. The first pop is the right operand, the second pop is the left operand. For "8 2 -" you pop 2 then 8, and compute 8 - 2 = 6.
+
+```diagram Dry run of evaluating 5 1 2 + 4 * + 3 -
+size 360
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 93 32 Token
+text 304 32 Action
+text 531 32 Stack after
+line 10 10 629 10
+text 93 66 5
+text 304 66 push
+text 531 66 5
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 93 100 1
+text 304 100 push
+text 531 100 5 1
+line 10 78 629 78
+text 93 134 2
+text 304 134 push
+text 531 134 5 1 2
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 93 168 +
+text 304 168 pop 2 and 1, push 3
+text 531 168 5 3
+line 10 146 629 146
+text 93 202 4
+text 304 202 push
+text 531 202 5 3 4
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 93 236 *
+text 304 236 pop 4 and 3, push 12
+text 531 236 5 12
+line 10 214 629 214
+text 93 270 +
+text 304 270 pop 12 and 5, push 17
+text 531 270 17
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 93 304 3
+text 304 304 push
+text 531 304 17 3
+line 10 282 629 282
+text 93 338 -
+text 304 338 pop 3 and 17, push 14
+text 531 338 14
+line 10 316 629 316
+line 10 350 629 350
+line 10 10 10 350
+line 175 10 175 350
+line 433 10 433 350
+line 629 10 629 350
+```
+
+```
+import operator
+
+OPS = {"+": operator.add, "-": operator.sub,
+       "*": operator.mul, "/": operator.truediv}
+
+def eval_postfix(tokens):
+    stack = []
+    for t in tokens:
+        if t in OPS:
+            if len(stack) < 2:
+                raise ValueError("not enough operands")
+            right = stack.pop()
+            left = stack.pop()
+            stack.append(OPS[t](left, right))
+        else:
+            stack.append(float(t))
+    if len(stack) != 1:
+        raise ValueError("malformed expression")
+    return stack[0]
+
+print(eval_postfix("5 1 2 + 4 * + 3 -".split()))  #> 14.0
+print(eval_postfix("8 2 /".split()))              #> 4.0
+```
+
+O(n) time and O(n) space for n tokens.
+
+A note on division: interview versions often ask for integer division that truncates toward zero. Python's // floors toward minus infinity, so -7 // 2 is -4, not -3. Use int(left / right) for truncation toward zero (safe for moderate integers). In C++ and Java, integer / already truncates toward zero, and you should watch for overflow when operands are near the 32-bit limit; use long long or long.
+
+### Converting infix to postfix: the shunting-yard algorithm
+Edsger Dijkstra described this algorithm. The idea is that operators wait on a stack until we know nothing with higher priority still needs to go first.
+
+Rules, reading tokens left to right:
+1. An operand goes straight to the output.
+2. "(" is pushed on the operator stack.
+3. ")" pops operators to the output until the matching "(", which is popped and thrown away.
+4. An operator o: while the top of the stack is an operator with higher precedence, or with equal precedence and o is left-associative, pop it to the output. Then push o.
+5. At the end, pop all remaining operators to the output.
+
+Associativity decides how equal operators group. Minus is left-associative: 8 - 3 - 2 means (8 - 3) - 2. Power is right-associative: 2 ^ 3 ^ 2 means 2 ^ (3 ^ 2).
+
+```diagram Dry run of shunting-yard on a + b * ( c - d )
+size 394
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 71 32 Token
+text 241 32 Action
+text 427 32 Output
+text 566 32 Stack
+line 10 10 628 10
+text 71 66 a
+text 241 66 output
+text 427 66 a
+text 566 66 empty
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 71 100 +
+text 241 100 push
+text 427 100 a
+text 566 100 +
+line 10 78 628 78
+text 71 134 b
+text 241 134 output
+text 427 134 a b
+text 566 134 +
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 71 168 *
+text 241 168 higher than + so push
+text 427 168 a b
+text 566 168 + *
+line 10 146 628 146
+text 71 202 (
+text 241 202 push
+text 427 202 a b
+text 566 202 + * (
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 71 236 c
+text 241 236 output
+text 427 236 a b c
+text 566 236 + * (
+line 10 214 628 214
+text 71 270 -
+text 241 270 top is ( so push
+text 427 270 a b c
+text 566 270 + * ( -
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 71 304 d
+text 241 304 output
+text 427 304 a b c d
+text 566 304 + * ( -
+line 10 282 628 282
+text 71 338 )
+text 241 338 pop until (
+text 427 338 a b c d -
+text 566 338 + *
+line 10 316 628 316
+curve cream fill M10,350 L628,350 L628,384 L10,384 Z
+text 71 372 end
+text 241 372 pop all
+text 427 372 a b c d - * +
+text 566 372 empty
+line 10 350 628 350
+line 10 384 628 384
+line 10 10 10 384
+line 131 10 131 384
+line 351 10 351 384
+line 503 10 503 384
+line 628 10 628 384
+```
+
+```
+PREC = {"+": 1, "-": 1, "*": 2, "/": 2, "^": 3}
+RIGHT_ASSOC = {"^"}
+
+def to_postfix(tokens):
+    out, ops = [], []
+    for t in tokens:
+        if t == "(":
+            ops.append(t)
+        elif t == ")":
+            while ops and ops[-1] != "(":
+                out.append(ops.pop())
+            if not ops:
+                raise ValueError("mismatched brackets")
+            ops.pop()                      #- discard the "("
+        elif t in PREC:
+            while (ops and ops[-1] != "(" and
+                   (PREC[ops[-1]] > PREC[t] or
+                    (PREC[ops[-1]] == PREC[t] and t not in RIGHT_ASSOC))):
+                out.append(ops.pop())
+            ops.append(t)
+        else:
+            out.append(t)
+    while ops:
+        if ops[-1] == "(":
+            raise ValueError("mismatched brackets")
+        out.append(ops.pop())
+    return out
+
+print(" ".join(to_postfix("a + b * ( c - d )".split())))  #> a b c d - * +
+print(" ".join(to_postfix("8 - 3 - 2".split())))          #> 8 3 - 2 -
+print(" ".join(to_postfix("2 ^ 3 ^ 2".split())))          #> 2 3 2 ^ ^
+```
+
+Each token is pushed and popped at most once, so the algorithm is O(n).
+
+### Tokenizing a raw string
+Real input looks like "12+3*(4-1)" with no spaces and multi-digit numbers. A small tokenizer collects digits into numbers.
+
+```
+def tokenize(expr):
+    tokens, num = [], ""
+    for ch in expr:
+        if ch.isdigit() or ch == ".":
+            num += ch
+        else:
+            if num:
+                tokens.append(num)
+                num = ""
+            if ch in "+-*/^()":
+                tokens.append(ch)
+            elif not ch.isspace():
+                raise ValueError(f"bad character {ch!r}")
+    if num:
+        tokens.append(num)
+    return tokens
+
+expr = "12+3*(4-1)"
+print(tokenize(expr))                           #> ['12', '+', '3', '*', '(', '4', '-', '1', ')']
+print(eval_postfix(to_postfix(tokenize(expr))))  #> 21.0
+```
+
+This tokenizer does not handle unary minus such as "-3+2". One simple fix: when "-" appears at the start or right after "(" or another operator, push a "0" token before it, so "-3" becomes "0 - 3".
+
+### Interview problem: basic calculator with + - and brackets
+Problem: evaluate a string with non-negative integers, +, -, brackets and spaces, without using eval.
+
+Approach: keep a running result and a sign. When you meet "(", push the current result and sign on a stack and start fresh. When you meet ")", finish the inner result, then combine: result = saved_result + saved_sign * inner.
+
+```
+def calculate(s):
+    stack = []
+    result, num, sign = 0, 0, 1
+    for ch in s:
+        if ch.isdigit():
+            num = num * 10 + int(ch)
+        elif ch in "+-":
+            result += sign * num
+            num = 0
+            sign = 1 if ch == "+" else -1
+        elif ch == "(":
+            stack.append(result)
+            stack.append(sign)
+            result, sign = 0, 1
+        elif ch == ")":
+            result += sign * num
+            num = 0
+            saved_sign = stack.pop()
+            saved_result = stack.pop()
+            result = saved_result + saved_sign * result
+    return result + sign * num
+
+print(calculate("1 + (2 - (3 + 4)) - 5"))  #> -9
+print(calculate("10-(2+3)"))               #> 5
+```
+
+O(n) time, O(depth of brackets) space.
+
+### Evaluating prefix
+Prefix is postfix read backwards: scan from right to left, push numbers, and on an operator pop two values, where now the first pop is the left operand.
+
+```
+def eval_prefix(tokens):
+    stack = []
+    for t in reversed(tokens):
+        if t in OPS:
+            left = stack.pop()
+            right = stack.pop()
+            stack.append(OPS[t](left, right))
+        else:
+            stack.append(float(t))
+    return stack[0]
+
+print(eval_prefix("- * 2 5 3".split()))  #> 7.0
+```
+
+### Common mistakes
+- Swapping the operands of - and /. In postfix the first pop is the right operand.
+- Treating ^ as left-associative, which gives (2^3)^2 = 64 instead of 2^(3^2) = 512.
+- Forgetting multi-digit numbers when scanning character by character.
+- Using Python's // when the task wants truncation toward zero.
+
+### Where it is used in AI work
+Deep learning frameworks build a computation graph from expressions; walking that graph in order produces a sequence very like postfix. Spreadsheet formula engines, rule engines and the simple calculators that AI agents call as tools all parse with shunting-yard or a close relative. Python's own bytecode is stack based: the interpreter pushes operands and runs operators on them, just like eval_postfix.
+
+### Practice
+1. Convert "(a+b)*(c-d)/e" to postfix by hand. Answer: a b + c d - * e /.
+2. Add the unary minus fix to tokenize and test "-3+(-2*4)". Expected value -11.
+3. Write postfix_to_infix that returns a fully bracketed string. Hint: push strings, and for an operator push "(" + left + op + right + ")".
+4. Extend calculate to handle * and / with no brackets. Hint: keep a stack of signed terms; for * and / pop the last term and combine it with the new number; the answer is sum(stack).
+
+Q What is the postfix form of (a + b) * c? | a b + c * | a b c + * | + a b * c | a + b c * | The bracketed sum is computed first, then multiplied by c. | E
+Q When evaluating "9 3 -" in postfix, which value is the right operand? | 3, the first value popped | 9, the first value popped | 9, the last value pushed | It does not matter | The first pop returns the most recent push, which is the right operand: 9 - 3. | M
+Q Why is power usually treated as right-associative in shunting-yard? | Because 2 ^ 3 ^ 2 is defined as 2 ^ (3 ^ 2) | Because power has the lowest precedence | Because power needs brackets | Because power is commutative | For right-associative operators an equal-precedence top is not popped. | H
+Q What is the time complexity of shunting-yard on n tokens? | O(n) | O(n log n) | O(n squared) | O(log n) | Each token is pushed and popped at most once. | M
+Q In Python, what is -7 // 2? | -4 | -3 | -3.5 | 3 | Floor division rounds toward minus infinity. | M
+Q Why do postfix expressions need no brackets? | The token order alone fixes the order of operations | Postfix only supports addition | Brackets are moved to the end | Postfix uses precedence numbers | Each operator applies to the two most recent results, so grouping is implicit. | E
+
+## Monotonic stack: next greater element
+
+### The problem
+For each element of an array, find the first element to its right that is strictly greater. If there is none, use -1. For [4, 5, 2, 10, 8] the answer is [5, 10, 10, -1, -1].
+
+The brute force way checks every later element for every position. That is two nested loops and O(n squared) time. For n = 100000 that is about 10 to the power 10 steps, far too slow.
+
+### What a monotonic stack is
+A monotonic stack is a stack whose values are always kept in sorted order from bottom to top, either always decreasing or always increasing. Before pushing a new value, you pop every value that would break the order. The popping step is where the useful work happens: each popped element has just met the value that "beats" it.
+
+For the next greater element we keep a decreasing stack (each item is smaller than the one below it). When a new value x arrives, every item on top that is smaller than x has found its next greater element, which is x. Pop them and record x as their answer. Then push x.
+
+### Intuition in one picture
+Imagine people standing in a line, looking right. A short person's view is blocked by the first taller person. If a tall person arrives, every shorter person still waiting is "answered" by the new arrival. People still on the stack are those who have not seen anyone taller yet.
+
+### Dry run on [4, 5, 2, 10, 8]
+We store indices on the stack so we can write the answer at the right place.
+
+```diagram Dry run of next greater element with a decreasing stack (values shown)
+size 258
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 65 32 i
+text 169 32 x
+text 346 32 Pops and answers
+text 551 32 Stack after
+line 10 10 627 10
+text 65 66 0
+text 169 66 4
+text 346 66 none
+text 551 66 4
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 65 100 1
+text 169 100 5
+text 346 100 pop 4, answer of 4 is 5
+text 551 100 5
+line 10 78 627 78
+text 65 134 2
+text 169 134 2
+text 346 134 none
+text 551 134 5 2
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 65 168 3
+text 169 168 10
+text 346 168 pop 2 gets 10, pop 5 gets 10
+text 551 168 10
+line 10 146 627 146
+text 65 202 4
+text 169 202 8
+text 346 202 none
+text 551 202 10 8
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 65 236 end
+text 169 236 -
+text 346 236 10 and 8 keep -1
+text 551 236 10 8
+line 10 214 627 214
+line 10 248 627 248
+line 10 10 10 248
+line 119 10 119 248
+line 218 10 218 248
+line 474 10 474 248
+line 627 10 627 248
+```
+
+### Code
+
+```
+def next_greater(nums):
+    n = len(nums)
+    ans = [-1] * n
+    stack = []                       #- indices, values decreasing from bottom to top
+    for i, x in enumerate(nums):
+        while stack and nums[stack[-1]] < x:
+            ans[stack.pop()] = x
+        stack.append(i)
+    return ans
+
+print(next_greater([4, 5, 2, 10, 8]))   #> [5, 10, 10, -1, -1]
+print(next_greater([3, 2, 1]))          #> [-1, -1, -1]
+print(next_greater([1, 2, 3]))          #> [2, 3, -1]
+print(next_greater([]))                 #> []
+```
+
+### Why it is O(n)
+There is a while loop inside a for loop, so it looks like O(n squared). But count the work differently: each index is pushed exactly once and popped at most once. Total pushes plus pops is at most 2n. So the whole function is O(n) time. This is called amortised analysis: we count the total work over the whole run instead of the worst case of one step. Space is O(n) for the stack and the answer.
+
+### The four variants
+By changing the comparison and the direction you get four classic questions.
+
+```diagram Choosing the stack order
+size 295
+curve sky fill M10,10 L629,10 L629,65 L10,65 Z
+text 85 43 Question
+text 205 32 Scan
+text 205 53 direction
+text 395 43 Pop while top is
+text 585 43 Stack order
+line 10 10 629 10
+text 85 87 next greater to the
+text 85 108 right
+text 205 98 left to right
+text 395 98 smaller than x
+text 585 98 decreasing
+line 10 65 629 65
+curve cream fill M10,120 L629,120 L629,175 L10,175 Z
+text 85 142 next smaller to the
+text 85 163 right
+text 205 153 left to right
+text 395 153 greater than x
+text 585 153 increasing
+line 10 120 629 120
+text 85 197 previous greater to
+text 85 218 the left
+text 205 208 left to right
+text 395 197 smaller or equal to x, answer is the top left
+text 395 218 after popping
+text 585 208 decreasing
+line 10 175 629 175
+curve cream fill M10,230 L629,230 L629,285 L10,285 Z
+text 85 252 previous smaller to
+text 85 273 the left
+text 205 263 left to right
+text 395 252 greater or equal to x, answer is the top left
+text 395 273 after popping
+text 585 263 increasing
+line 10 230 629 230
+line 10 285 629 285
+line 10 10 10 285
+line 160 10 160 285
+line 249 10 249 285
+line 541 10 541 285
+line 629 10 629 285
+```
+
+The "previous" versions read the answer from the top of the stack after popping, instead of writing answers for popped items.
+
+```
+def previous_smaller(nums):
+    ans, stack = [], []
+    for x in nums:
+        while stack and stack[-1] >= x:
+            stack.pop()
+        ans.append(stack[-1] if stack else -1)
+        stack.append(x)
+    return ans
+
+print(previous_smaller([4, 5, 2, 10, 8]))   #> [-1, 4, -1, 2, 2]
+```
+
+Strict versus non-strict comparison (< versus <=) matters when values repeat. Decide what "greater" means in the question, and test with an input like [2, 2, 2].
+
+### Interview problem: next greater element in a circular array
+Problem: same question, but the array wraps around: after the last element you continue from the first. For [1, 2, 1] the answer is [2, -1, 2].
+
+Approach: loop over the indices twice (i from 0 to 2n-1) and use i % n. Only push during the first pass, so each index enters once.
+
+```
+def next_greater_circular(nums):
+    n = len(nums)
+    ans = [-1] * n
+    stack = []
+    for i in range(2 * n):
+        x = nums[i % n]
+        while stack and nums[stack[-1]] < x:
+            ans[stack.pop()] = x
+        if i < n:
+            stack.append(i)
+    return ans
+
+print(next_greater_circular([1, 2, 1]))      #> [2, -1, 2]
+print(next_greater_circular([5, 4, 3, 6]))   #> [6, 6, 6, -1]
+```
+
+O(n) time and space.
+
+### Interview problem: days until a warmer day
+Problem: given daily temperatures, for each day say how many days you must wait for a warmer one, or 0 if never. This is next greater element, but the answer is a distance, so we need indices.
+
+```
+def days_to_warmer(temps):
+    ans = [0] * len(temps)
+    stack = []
+    for i, t in enumerate(temps):
+        while stack and temps[stack[-1]] < t:
+            j = stack.pop()
+            ans[j] = i - j
+        stack.append(i)
+    return ans
+
+print(days_to_warmer([30, 31, 29, 28, 33, 30]))  #> [1, 3, 2, 1, 0, 0]
+```
+
+### Interview problem: remove k digits for the smallest number
+Problem: given a number as a string and k, remove k digits so that the remaining number is as small as possible.
+
+Approach: a smaller digit should come as early as possible. Keep an increasing stack: while the top is bigger than the new digit and we still may delete, pop it. If deletions remain at the end, cut them from the end. Strip leading zeros.
+
+```
+def remove_k_digits(num, k):
+    stack = []
+    for d in num:
+        while k and stack and stack[-1] > d:
+            stack.pop()
+            k -= 1
+        stack.append(d)
+    if k:
+        stack = stack[:-k]
+    result = "".join(stack).lstrip("0")
+    return result or "0"
+
+print(remove_k_digits("1432219", 3))  #> 1219
+print(remove_k_digits("10200", 1))    #> 200
+print(remove_k_digits("10", 2))       #> 0
+```
+
+O(n) time. The greedy choice is safe because a bigger digit in a higher place always makes the number bigger than any change in lower places.
+
+### C++ and Java note
+In C++ a std::vector<int> used as a stack (push_back, back, pop_back) is common in contest code because it is fast and lets you look at any element. In Java use ArrayDeque<Integer>, or a plain int array with a top pointer to avoid boxing every int into an Integer object.
+
+### Common mistakes
+- Storing values when you need distances or positions. Store indices; you can always look up the value.
+- Using the wrong strictness and getting wrong answers on equal values.
+- Thinking the nested while makes it O(n squared).
+
+### Where it is used in AI work
+Monotonic stacks show up in time-series feature engineering: "how many steps since the last higher reading" is a previous-greater query, computed for millions of sensor or price rows in one linear pass. They also appear in skyline and visibility computations in computer vision and graphics.
+
+### Practice
+1. Write next_smaller(nums). Hint: flip the comparison to nums[stack[-1]] > x.
+2. Given two arrays where the first is a subset of the second, answer next greater for each element of the first using the second. Hint: run next_greater on the second, store results in a dict, look them up.
+3. Find, for each element, the distance to the previous greater element. Hint: store indices and answer i - stack[-1] after popping.
+4. Remove duplicate letters so the result is the smallest in dictionary order and contains every letter once. Hint: increasing stack plus a last-occurrence map and a seen set; pop a bigger top only if it appears again later.
+
+Q What is the next greater element array of [2, 7, 3, 5, 4, 6, 8]? | [7, 8, 5, 6, 6, 8, -1] | [7, 8, 5, 6, 6, 8, 8] | [7, -1, 5, 6, 6, 8, -1] | [3, 8, 5, 6, 6, 8, -1] | Scan right for the first strictly bigger value at each position. | M
+Q Why is the monotonic stack solution O(n) even with a nested while loop? | Each index is pushed once and popped at most once | The while loop runs at most once per step | The stack never holds more than two items | Python optimises nested loops | Total pushes plus pops is at most 2n. | M
+Q For next greater to the right, what order does the stack keep from bottom to top? | Decreasing | Increasing | Random | Sorted by index only | Smaller items are popped when a bigger one arrives, so what remains decreases. | M
+Q In the circular version, why do we only push indices during the first pass? | So each index enters the stack once and answers are not overwritten | Because the second pass has no values | To make the stack increasing | Because pushing is not allowed twice in Python | The second pass only resolves waiting indices. | H
+Q What does remove_k_digits("10200", 1) return? | 200 | 0200 | 1020 | 100 | Removing 1 gives 0200, and leading zeros are stripped. | E
+
+## Stock span and previous-greater problems
+
+### The problem
+The span of a stock's price on a given day is the number of consecutive days, ending today and going backwards, on which the price was less than or equal to today's price. Today always counts. For prices [100, 80, 60, 70, 60, 75, 85] the spans are [1, 1, 1, 2, 1, 4, 6].
+
+Check day 5 (price 75): going back we see 60, 70, 60 which are all at most 75, then 80 which is bigger, so we stop. The span is 4 (days 2, 3, 4, 5).
+
+### Intuition
+The span stops at the previous greater element. So span = today's index minus the index of the previous strictly greater price. If there is no greater price before, span = index + 1.
+
+A price that is smaller than or equal to today's price can never be the stopping point for any future day: today's price is at least as high and is closer. So we can pop it for good. What remains on the stack is a decreasing sequence of "walls".
+
+### Dry run on [100, 80, 60, 70, 60, 75, 85]
+
+```diagram Dry run of stock span (stack holds indices, values shown in brackets)
+size 292
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 38 32 i
+text 106 32 price
+text 207 32 Pops
+text 349 32 Top after popping
+text 467 32 Span
+text 567 32 Stack after
+line 10 10 627 10
+text 38 66 0
+text 106 66 100
+text 207 66 none
+text 349 66 none
+text 467 66 1
+text 567 66 0(100)
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 38 100 1
+text 106 100 80
+text 207 100 none
+text 349 100 0
+text 467 100 1
+text 567 100 0(100) 1(80)
+line 10 78 627 78
+text 38 134 2
+text 106 134 60
+text 207 134 none
+text 349 134 1
+text 467 134 1
+text 567 134 0 1 2(60)
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 38 168 3
+text 106 168 70
+text 207 168 pop 2
+text 349 168 1
+text 467 168 2
+text 567 168 0 1 3(70)
+line 10 146 627 146
+text 38 202 4
+text 106 202 60
+text 207 202 none
+text 349 202 3
+text 467 202 1
+text 567 202 0 1 3 4(60)
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 38 236 5
+text 106 236 75
+text 207 236 pop 4, pop 3
+text 349 236 1
+text 467 236 4
+text 567 236 0 1 5(75)
+line 10 214 627 214
+text 38 270 6
+text 106 270 85
+text 207 270 pop 5, pop 1
+text 349 270 0
+text 467 270 6
+text 567 270 0 6(85)
+line 10 248 627 248
+line 10 282 627 282
+line 10 10 10 282
+line 66 10 66 282
+line 145 10 145 282
+line 269 10 269 282
+line 428 10 428 282
+line 506 10 506 282
+line 627 10 627 282
+```
+
+### Code: offline version
+
+```
+def stock_span(prices):
+    spans, stack = [], []
+    for i, p in enumerate(prices):
+        while stack and prices[stack[-1]] <= p:
+            stack.pop()
+        spans.append(i - stack[-1] if stack else i + 1)
+        stack.append(i)
+    return spans
+
+print(stock_span([100, 80, 60, 70, 60, 75, 85]))  #> [1, 1, 1, 2, 1, 4, 6]
+print(stock_span([10, 20, 30]))                   #> [1, 2, 3]
+print(stock_span([30, 20, 10]))                   #> [1, 1, 1]
+```
+
+### Code: online version
+A common interview form asks for a class whose next(price) method receives one price per call and returns its span right away. Prices arrive one at a time, so we cannot keep indices into a full list. Instead the stack stores pairs (price, span). When we pop a pair, we add its span to ours, because all the days it covered are also covered by us.
+
+```
+class StockSpanner:
+    def __init__(self):
+        self.stack = []            #- pairs (price, span)
+
+    def next(self, price):
+        span = 1
+        while self.stack and self.stack[-1][0] <= price:
+            span += self.stack.pop()[1]
+        self.stack.append((price, span))
+        return span
+
+sp = StockSpanner()
+print([sp.next(p) for p in [100, 80, 60, 70, 60, 75, 85]])  #> [1, 1, 1, 2, 1, 4, 6]
+```
+
+Each price is pushed once and popped at most once, so n calls take O(n) total, which is O(1) amortised per call. Space is O(n) in the worst case (strictly falling prices).
+
+### Edge cases
+- Equal prices: the definition says "less than or equal", so equal prices are popped and counted. If a question says "strictly less", change <= to <.
+- A single day has span 1.
+- Strictly rising prices give spans 1, 2, 3, ...; strictly falling prices give all 1s and the stack keeps every element.
+
+### Interview problem: sum of subarray minimums
+Problem: for every contiguous subarray take its minimum, and return the sum of all those minimums. For [3, 1, 2, 4] the subarrays have minimums 3,1,1,1, 1,1,1, 2,2, 4 which add up to 17.
+
+Approach: count, for each element, in how many subarrays it is the minimum. Let left be the distance to the previous smaller element and right be the distance to the next smaller-or-equal element. Then arr[i] is the minimum of left * right subarrays. Using strict on one side and non-strict on the other makes sure that when values repeat, each subarray is counted for exactly one of them.
+
+```
+def sum_subarray_mins(arr):
+    n = len(arr)
+    left, right = [0] * n, [0] * n
+    stack = []
+    for i in range(n):                       #- previous strictly smaller
+        while stack and arr[stack[-1]] >= arr[i]:
+            stack.pop()
+        left[i] = i - stack[-1] if stack else i + 1
+        stack.append(i)
+    stack = []
+    for i in range(n - 1, -1, -1):           #- next smaller or equal
+        while stack and arr[stack[-1]] > arr[i]:
+            stack.pop()
+        right[i] = stack[-1] - i if stack else n - i
+        stack.append(i)
+    return sum(arr[i] * left[i] * right[i] for i in range(n))
+
+print(sum_subarray_mins([3, 1, 2, 4]))   #> 17
+print(sum_subarray_mins([2, 2]))         #> 6
+```
+
+O(n) time and O(n) space. In contest versions the answer is asked modulo 10^9 + 7. Python integers never overflow, but in C++ or Java you must use 64-bit types (long long or long) for the product and apply the modulo after each addition.
+
+### Interview problem: number of visible people
+Problem: people stand in a row with given heights, all different. Person i can see person j to the right if everyone between them is shorter than both. Count, for each person, how many people they can see.
+
+Approach: scan from right to left with a decreasing stack. Every shorter person on top is visible and then blocked forever by the current person, so pop and count them. If the stack is still non-empty, the taller person on top is also visible.
+
+```
+def visible_counts(heights):
+    n = len(heights)
+    ans = [0] * n
+    stack = []
+    for i in range(n - 1, -1, -1):
+        h = heights[i]
+        while stack and stack[-1] < h:
+            stack.pop()
+            ans[i] += 1
+        if stack:
+            ans[i] += 1
+        stack.append(h)
+    return ans
+
+print(visible_counts([10, 6, 8, 5, 11, 9]))   #> [3, 1, 2, 1, 1, 0]
+```
+
+### Common mistakes
+- Using < instead of <=, which breaks the span on equal prices.
+- In the online version, forgetting to add the popped span and returning only 1 plus the pop count.
+- In sum of minimums, using strict comparison on both sides, which counts subarrays with repeated minimums twice.
+
+### Where it is used in AI work
+Span-style features ("how many periods has this metric been at or below its current level") are standard inputs for forecasting models in finance and operations. The online StockSpanner pattern is how you compute such features in a streaming pipeline, one event at a time, with constant amortised cost.
+
+### Practice
+1. Compute, for each day, how many consecutive previous days had a strictly lower price. Hint: change <= to < and subtract 1 from the span.
+2. Write sum_subarray_maxs. Hint: flip both comparisons.
+3. Using the two, find the sum over all subarrays of (max minus min). Hint: answer = sum of maxs minus sum of mins.
+4. Make StockSpanner also report the price that ended the span. Hint: after popping, the top of the stack, if any, is that price.
+
+Q What is the stock span of the last day in [50, 40, 45, 60]? | 4 | 3 | 1 | 2 | 60 is at least every earlier price, so all four days count. | E
+Q The span of day i equals i minus the index of which element? | The previous strictly greater price | The next greater price | The previous smaller price | The minimum price so far | The span stops at the first earlier price that is bigger. | M
+Q In the online StockSpanner, what does each stack entry store? | A price and the span it covered | Only an index | Only a price | The day number and the date | Popped spans are added to the current span. | M
+Q What is the amortised cost of one call to StockSpanner.next? | O(1) | O(log n) | O(n) | O(n squared) | Each price is pushed once and popped at most once over all calls. | M
+Q In sum of subarray minimums, why is one side strict and the other non-strict? | So subarrays with equal minimums are counted exactly once | To make the code faster | Because Python requires it | To handle negative numbers | Tie breaking assigns each subarray to a single minimum position. | H
+
+## Largest rectangle in a histogram
+
+### The problem
+A histogram is a row of bars of width 1 with given heights. Find the area of the largest rectangle that fits fully inside the bars. For heights [2, 1, 5, 6, 2, 3] the answer is 10: the rectangle of height 5 that spans the bars of heights 5 and 6.
+
+This is one of the most famous stack problems. It is hard at first sight, but it becomes simple once you ask the right question.
+
+### The right question
+Every best rectangle has a height equal to some bar's height (otherwise you could make it taller). So for each bar i ask: "if the rectangle has exactly the height of bar i, how wide can it be?" It can stretch left until a bar shorter than heights[i], and right until a bar shorter than heights[i]. So:
+
+width(i) = next_smaller_index(i) - previous_smaller_index(i) - 1
+area(i) = heights[i] * width(i)
+
+The answer is the largest area(i). We already know how to find previous and next smaller elements with monotonic stacks. That gives an O(n) solution.
+
+### Two-pass solution
+
+```
+def largest_rectangle_two_pass(h):
+    n = len(h)
+    left, right = [-1] * n, [n] * n
+    stack = []
+    for i in range(n):
+        while stack and h[stack[-1]] >= h[i]:
+            stack.pop()
+        left[i] = stack[-1] if stack else -1
+        stack.append(i)
+    stack = []
+    for i in range(n - 1, -1, -1):
+        while stack and h[stack[-1]] >= h[i]:
+            stack.pop()
+        right[i] = stack[-1] if stack else n
+        stack.append(i)
+    return max((h[i] * (right[i] - left[i] - 1) for i in range(n)), default=0)
+
+print(largest_rectangle_two_pass([2, 1, 5, 6, 2, 3]))   #> 10
+```
+
+With repeated heights, using >= on both sides can make a bar stop early at an equal bar, but some other bar of the same height then reaches the full width, so the maximum is still correct.
+
+### One-pass solution
+We can do it in one pass with an increasing stack of indices. When bar i is shorter than the top, the top bar has just found its next smaller element (i). Its previous smaller element is the index right below it on the stack. So we can compute its area at the moment we pop it. A sentinel bar of height 0 at the end forces every remaining bar to be popped.
+
+```
+def largest_rectangle(h):
+    stack = []                    #- indices with increasing heights
+    best = 0
+    for i, cur in enumerate(h + [0]):        #- sentinel 0 at the end
+        while stack and h[stack[-1]] > cur:
+            height = h[stack.pop()]
+            left = stack[-1] if stack else -1
+            width = i - left - 1
+            best = max(best, height * width)
+        stack.append(i)
+    return best
+
+print(largest_rectangle([2, 1, 5, 6, 2, 3]))  #> 10
+print(largest_rectangle([2, 4]))              #> 4
+print(largest_rectangle([5]))                 #> 5
+print(largest_rectangle([]))                  #> 0
+print(largest_rectangle([3, 3, 3]))           #> 9
+```
+
+Note that h + [0] makes a new list for the loop, while h[...] inside the loop still reads the original list. The sentinel's index is len(h). It is pushed last and the loop ends right after, so it is never popped and h[len(h)] is never read.
+
+### Dry run on [2, 1, 5, 6, 2, 3]
+
+```diagram Dry run of the one-pass histogram algorithm
+size 394
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 29 32 i
+text 73 32 cur
+text 176 32 Popped bar (height)
+text 299 32 Left index
+text 379 32 Width
+text 443 32 Area
+text 501 32 Best
+text 578 32 Stack after
+line 10 10 627 10
+text 29 66 0
+text 73 66 2
+text 176 66 none
+text 299 66 -
+text 379 66 -
+text 443 66 -
+text 501 66 0
+text 578 66 0
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 29 100 1
+text 73 100 1
+text 176 100 0 (2)
+text 299 100 -1
+text 379 100 1
+text 443 100 2
+text 501 100 2
+text 578 100 1
+line 10 78 627 78
+text 29 134 2
+text 73 134 5
+text 176 134 none
+text 299 134 -
+text 379 134 -
+text 443 134 -
+text 501 134 2
+text 578 134 1 2
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 29 168 3
+text 73 168 6
+text 176 168 none
+text 299 168 -
+text 379 168 -
+text 443 168 -
+text 501 168 2
+text 578 168 1 2 3
+line 10 146 627 146
+text 29 202 4
+text 73 202 2
+text 176 202 3 (6)
+text 299 202 2
+text 379 202 1
+text 443 202 6
+text 501 202 6
+text 578 202 1 2
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 29 236 4
+text 73 236 2
+text 176 236 2 (5)
+text 299 236 1
+text 379 236 2
+text 443 236 10
+text 501 236 10
+text 578 236 1 4
+line 10 214 627 214
+text 29 270 5
+text 73 270 3
+text 176 270 none
+text 299 270 -
+text 379 270 -
+text 443 270 -
+text 501 270 10
+text 578 270 1 4 5
+line 10 248 627 248
+curve cream fill M10,282 L627,282 L627,316 L10,316 Z
+text 29 304 6
+text 73 304 0
+text 176 304 5 (3)
+text 299 304 4
+text 379 304 1
+text 443 304 3
+text 501 304 10
+text 578 304 1 4
+line 10 282 627 282
+text 29 338 6
+text 73 338 0
+text 176 338 4 (2)
+text 299 338 1
+text 379 338 4
+text 443 338 8
+text 501 338 10
+text 578 338 1
+line 10 316 627 316
+curve cream fill M10,350 L627,350 L627,384 L10,384 Z
+text 29 372 6
+text 73 372 0
+text 176 372 1 (1)
+text 299 372 -1
+text 379 372 6
+text 443 372 6
+text 501 372 10
+text 578 372 6
+line 10 350 627 350
+line 10 384 627 384
+line 10 10 10 384
+line 48 10 48 384
+line 98 10 98 384
+line 253 10 253 384
+line 345 10 345 384
+line 413 10 413 384
+line 472 10 472 384
+line 529 10 529 384
+line 627 10 627 384
+```
+
+Time O(n): each index is pushed and popped once. Space O(n) for the stack.
+
+### Why the stack must be increasing
+While heights keep going up, no bar can be closed yet: each could still extend right. The moment a shorter bar appears, every taller bar on the stack is blocked on the right. And for each popped bar, the bar under it in the stack is the nearest one to the left that is shorter (all bars between them were popped earlier because they were taller). So both ends are known at pop time.
+
+### Interview problem: maximal rectangle of 1s in a binary matrix
+Problem: given a grid of 0s and 1s, find the largest rectangle containing only 1s.
+
+Approach: process row by row. Keep heights[j] = number of consecutive 1s ending at this row in column j (reset to 0 on a 0). Each row turns into a histogram. Run largest_rectangle on it and keep the best.
+
+```
+def maximal_rectangle(grid):
+    if not grid:
+        return 0
+    heights = [0] * len(grid[0])
+    best = 0
+    for row in grid:
+        for j, cell in enumerate(row):
+            heights[j] = heights[j] + 1 if cell == 1 else 0
+        best = max(best, largest_rectangle(heights))
+    return best
+
+grid = [
+    [1, 0, 1, 0, 0],
+    [1, 0, 1, 1, 1],
+    [1, 1, 1, 1, 1],
+    [1, 0, 0, 1, 0],
+]
+print(maximal_rectangle(grid))   #> 6
+```
+
+Time O(rows * cols), space O(cols).
+
+### Interview problem: trapping rain water with a stack
+Problem: bars of given heights; after rain, how much water is trapped between them? For [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1] the answer is 6.
+
+Approach with a decreasing stack: when a taller bar arrives, the popped bar is a "floor", the new top is the left wall, and the current bar is the right wall. Water above that floor fills a layer of width (i - left - 1) and height min(left wall, right wall) minus floor.
+
+```
+def trap(h):
+    stack, water = [], 0
+    for i, cur in enumerate(h):
+        while stack and h[stack[-1]] < cur:
+            floor = h[stack.pop()]
+            if not stack:
+                break
+            left = stack[-1]
+            width = i - left - 1
+            depth = min(h[left], cur) - floor
+            water += width * depth
+        stack.append(i)
+    return water
+
+print(trap([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]))  #> 6
+print(trap([4, 2, 0, 3, 2, 5]))                    #> 9
+```
+
+O(n) time and O(n) space. There is also a two-pointer O(1) space solution, covered in the two-pointer module.
+
+### C++ and Java note
+Heights up to 10^4 and n up to 10^5 give areas up to 10^9, which still fits a 32-bit int, but if heights can be 10^5 or more, the product overflows. Use long long in C++ or long in Java for the area.
+
+### Common mistakes
+- Forgetting the sentinel and missing bars that are never followed by a shorter one, for example [1, 2, 3] which should give 4.
+- Using width = i - popped_index instead of i - left - 1. The rectangle extends left past the popped index, over all bars that were popped earlier.
+- Comparing values that are not in the stack, such as h[i - 1], instead of the top of the stack.
+
+### Where it is used in AI work
+The maximal-rectangle trick is used in image processing to find the largest empty or uniform region in a mask, for example to place a label or crop a free area after a segmentation model has marked busy pixels. Layout engines use the same idea to find free space.
+
+### Practice
+1. Run largest_rectangle by hand on [6, 2, 5, 4, 5, 1, 6]. Answer: 12, from the bars 5, 4, 5, which give height 4 times width 3.
+2. Return the start and end index of the best rectangle as well. Hint: when you update best, save left + 1 and i - 1.
+3. Find the largest square of 1s in a binary matrix. Hint: the dynamic programming method from a later module is easiest, but you can also use the histogram per row with side = min(height, width).
+4. Count the number of submatrices with all 1s. Hint: per row histogram plus a monotonic stack that accumulates counts; try small grids first.
+
+Q What is the largest rectangle area for heights [2, 1, 5, 6, 2, 3]? | 10 | 12 | 6 | 8 | Height 5 across the bars 5 and 6 gives 10. | E
+Q In the one-pass algorithm, when a bar is popped, which index gives its left boundary? | The index now on top of the stack | The index just before it in the array | Always index 0 | The current index i | All bars between them were taller and were popped earlier. | M
+Q Why is a 0 appended at the end of the heights? | To force every bar left on the stack to be popped and measured | To avoid an empty list | To make the stack decreasing | To handle negative heights | No bar is shorter than 0, so every bar meets its right boundary. | M
+Q How is maximal rectangle in a 0/1 matrix reduced to the histogram problem? | Each row becomes a histogram of consecutive 1s above it | Each column is sorted | The matrix is transposed and summed | Rows are concatenated into one list | heights[j] counts 1s ending in the current row. | M
+Q What is the time complexity of largest rectangle with a monotonic stack? | O(n) | O(n log n) | O(n squared) | O(1) | Every index is pushed and popped once. | E
+
+## Queues: first-in, first-out with deque
+
+### The idea
+A queue is a collection where items join at one end, called the rear (or back), and leave from the other end, called the front. The first item that joins is the first that leaves. This rule is FIFO, "first in, first out". It is the line at a railway ticket counter: new people join at the back, the person at the front is served first.
+
+Operations:
+- enqueue(x): add x at the rear.
+- dequeue(): remove and return the front item.
+- front() or peek(): look at the front item.
+- is_empty() and size().
+
+```diagram Items flow through a queue
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 enqueue A
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 enqueue B
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 enqueue C
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 dequeue gives A
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 dequeue gives B
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 front is C
+```
+
+### Why a plain list is a bad queue
+With a list you could enqueue with append and dequeue with pop(0). But pop(0) shifts every remaining element left by one, so it costs O(n). A queue that serves n people this way does O(n squared) work.
+
+### collections.deque
+The standard library has collections.deque (pronounced "deck", short for double-ended queue). It supports adding and removing at both ends in O(1). It is implemented as a doubly linked list of fixed-size blocks, so it never shifts elements.
+
+```
+from collections import deque
+
+q = deque()
+q.append("A")          #- enqueue at the right
+q.append("B")
+q.append("C")
+print(q)               #> deque(['A', 'B', 'C'])
+print(q[0])            #> A   (front)
+print(q.popleft())     #> A   (dequeue)
+print(q.popleft())     #> B
+print(len(q))          #> 1
+q.appendleft("Z")      #- a deque can also add at the front
+print(q)               #> deque(['Z', 'C'])
+print(q.pop())         #> C   (remove from the right)
+```
+
+```diagram Queue operations and their cost
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 108 32 Operation
+text 315 32 list
+text 527 32 deque
+line 10 10 629 10
+text 108 66 add at right
+text 315 66 append, O(1) amortised
+text 527 66 append, O(1)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 108 100 remove at right
+text 315 100 pop(), O(1)
+text 527 100 pop(), O(1)
+line 10 78 629 78
+text 108 134 add at left
+text 315 134 insert(0, x), O(n)
+text 527 134 appendleft, O(1)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 108 168 remove at left
+text 315 168 pop(0), O(n)
+text 527 168 popleft, O(1)
+line 10 146 629 146
+text 108 202 index in the middle
+text 315 202 O(1)
+text 527 202 O(n) near the middle
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 205 10 205 214
+line 425 10 425 214
+line 629 10 629 214
+```
+
+A deque is not a replacement for a list in every case: reading q[i] for i in the middle is slow, because deque has to walk the blocks. Use a list for random access and a deque for work at the ends.
+
+### Bounded deque: keep only the last k items
+deque(maxlen=k) drops items from the opposite end when it is full. This gives a "last k events" buffer in one line.
+
+```
+from collections import deque
+
+recent = deque(maxlen=3)
+for x in [1, 2, 3, 4, 5]:
+    recent.append(x)
+print(recent)                     #> deque([3, 4, 5], maxlen=3)
+print(sum(recent) / len(recent))  #> 4.0   (moving average of the last 3)
+```
+
+### A Queue class
+
+```
+from collections import deque
+
+class Queue:
+    def __init__(self):
+        self._d = deque()
+
+    def enqueue(self, x):
+        self._d.append(x)
+
+    def dequeue(self):
+        if not self._d:
+            raise IndexError("dequeue from empty queue")
+        return self._d.popleft()
+
+    def front(self):
+        if not self._d:
+            raise IndexError("front of empty queue")
+        return self._d[0]
+
+    def __len__(self):
+        return len(self._d)
+
+q = Queue()
+for job in ["print", "email", "backup"]:
+    q.enqueue(job)
+while len(q):
+    print("running", q.dequeue())
+#> running print
+#> running email
+#> running backup
+```
+
+Note: the standard library also has queue.Queue. That class is meant for passing work between threads safely, and it adds locking. For a normal algorithm, use deque.
+
+### Breadth-first search uses a queue
+Breadth-first search (BFS) explores a graph level by level: first the start node, then all its neighbours, then their neighbours. The queue holds nodes discovered but not yet explored. Because a queue serves in arrival order, nodes closer to the start are always explored before farther ones. That is why BFS finds shortest paths in unweighted graphs. Graphs get their own modules later; here is the pattern on a grid.
+
+Interview problem: in a grid of "." (open) and "#" (wall), find the fewest steps from the top-left to the bottom-right moving up, down, left or right, or -1 if impossible.
+
+```
+from collections import deque
+
+def shortest_steps(grid):
+    rows, cols = len(grid), len(grid[0])
+    if grid[0][0] == "#" or grid[rows - 1][cols - 1] == "#":
+        return -1
+    dist = {(0, 0): 0}
+    q = deque([(0, 0)])
+    while q:
+        r, c = q.popleft()
+        if (r, c) == (rows - 1, cols - 1):
+            return dist[(r, c)]
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == "." and (nr, nc) not in dist:
+                dist[(nr, nc)] = dist[(r, c)] + 1
+                q.append((nr, nc))
+    return -1
+
+maze = ["..#.",
+        ".##.",
+        "....",
+        "#.#."]
+print(shortest_steps(maze))   #> 6
+```
+
+Each cell enters the queue at most once, so time and space are O(rows * cols). Mark a cell as visited when you enqueue it, not when you dequeue it; otherwise the same cell can be added many times.
+
+### Interview problem: recent call counter
+Problem: design a counter whose ping(t) records a request at time t (times only increase) and returns how many requests happened in the last 3000 milliseconds, including t.
+
+Approach: keep the times in a queue. On each ping, append t, then pop from the front every time older than t - 3000.
+
+```
+from collections import deque
+
+class RecentCounter:
+    def __init__(self):
+        self.q = deque()
+
+    def ping(self, t):
+        self.q.append(t)
+        while self.q[0] < t - 3000:
+            self.q.popleft()
+        return len(self.q)
+
+rc = RecentCounter()
+print([rc.ping(t) for t in [1, 100, 3001, 3002]])  #> [1, 2, 3, 3]
+```
+
+Each time is added and removed once, so the cost is O(1) amortised per ping. This sliding window over a time-ordered queue is the core of real rate limiters.
+
+### Interview problem: first unique character in a stream
+Problem: characters arrive one by one; after each one, report the first character so far that has appeared exactly once, or "#" if none.
+
+```
+from collections import deque, Counter
+
+def first_unique_stream(stream):
+    count = Counter()
+    q = deque()
+    out = []
+    for ch in stream:
+        count[ch] += 1
+        q.append(ch)
+        while q and count[q[0]] > 1:
+            q.popleft()
+        out.append(q[0] if q else "#")
+    return "".join(out)
+
+print(first_unique_stream("aabcbc"))   #> a#bbc#
+```
+
+Trace it step by step: a gives a; a again gives #; b gives b; c gives b; b again removes b, front is c; c again removes c, empty gives #. So the output is "a#bbc#".
+
+### C++ and Java note
+C++ has std::queue (push, pop, front) and std::deque. Java has the Queue interface; use ArrayDeque with offer, poll and peek. LinkedList also implements Queue but is usually slower than ArrayDeque.
+
+### Common mistakes
+- Using list.pop(0) in a loop, turning an O(n) BFS into O(n squared).
+- Marking BFS nodes visited only when dequeued, which can add duplicates.
+- Calling popleft on an empty deque, which raises IndexError.
+
+### Where it is used in AI work
+Data loaders keep batches in a queue so the GPU always has the next batch ready while the CPU prepares more. Model-serving systems put incoming requests in a queue and group them into batches. Reinforcement learning keeps recent experiences in a bounded buffer, which is often a deque(maxlen=...). Web crawlers that collect training text use a BFS queue of URLs.
+
+### Practice
+1. Reverse the first k elements of a queue, leaving the rest in order. Hint: pop k items onto a stack, push them back, then move the remaining len - k items from front to back.
+2. Generate the binary numbers from 1 to n using a queue. Hint: start with "1"; each time dequeue s, output it, enqueue s + "0" and s + "1".
+3. Simulate a ticket line where each person needs some tickets and buys one per turn, then goes to the back. Find when person k finishes. Hint: a queue of (index, remaining) pairs.
+4. Rotate a deque by k steps using one method call. Answer: d.rotate(k).
+
+Q What does FIFO mean? | The first item added is the first removed | The last item added is the first removed | The smallest item is removed first | Items are removed at random | A queue serves items in arrival order. | E
+Q Why is list.pop(0) a poor dequeue operation? | It shifts all remaining elements, costing O(n) | It removes the last element | It raises an error on lists | It is O(log n) | Lists are arrays, so removing at the front moves everything left. | E
+Q What does deque(maxlen=3) do when a fourth item is appended? | It drops the item at the opposite end | It raises an error | It grows to size 4 | It ignores the new item | A bounded deque discards from the other end when full. | M
+Q In BFS, when should a node be marked as visited? | When it is added to the queue | When it is removed from the queue | Only at the end of BFS | Never | Marking at enqueue time stops the same node being queued twice. | M
+Q Which standard library class is meant for passing work safely between threads? | queue.Queue | collections.deque only | list | heapq | queue.Queue adds locks; deque is the choice for plain algorithms. | M
+
+## Circular queue with a fixed array
+
+### Why build one
+deque solves queues in Python, so why learn a circular queue? Three reasons. First, interviewers ask you to design one, to see whether you can handle index arithmetic. Second, in C, embedded code, operating system kernels and audio or network drivers there is no deque: you get a fixed block of memory and must reuse it. Third, a fixed-size ring never allocates memory after start-up, which makes its timing predictable.
+
+### The idea
+Use an array of capacity k and two pieces of information: head, the index of the front item, and size, how many items are stored. The rear position is (head + size) % k. When an index reaches the end of the array, % k wraps it back to 0, so the array behaves like a ring. This structure is also called a ring buffer or circular buffer.
+
+```diagram A ring of capacity 5 wraps around
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 index 0
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 index 1
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 index 2
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 index 3
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 index 4
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 back to index 0
+```
+
+Why not simply move head forward in a normal array? Because after many enqueues and dequeues the used part slides to the right and the left part is wasted, even though the queue may be nearly empty. Wrapping reuses that space.
+
+### Dry run with capacity 3
+
+```diagram Circular queue of capacity 3
+size 394
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 74 32 Operation
+text 185 32 Array
+text 278 32 head
+text 366 32 size
+text 518 32 Result
+line 10 10 627 10
+text 74 66 start
+text 185 66 _ _ _
+text 278 66 0
+text 366 66 0
+text 518 66 -
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 74 100 enqueue 1
+text 185 100 1 _ _
+text 278 100 0
+text 366 100 1
+text 518 100 ok
+line 10 78 627 78
+text 74 134 enqueue 2
+text 185 134 1 2 _
+text 278 134 0
+text 366 134 2
+text 518 134 ok
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 74 168 enqueue 3
+text 185 168 1 2 3
+text 278 168 0
+text 366 168 3
+text 518 168 ok
+line 10 146 627 146
+text 74 202 enqueue 4
+text 185 202 1 2 3
+text 278 202 0
+text 366 202 3
+text 518 202 full, rejected
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 74 236 dequeue
+text 185 236 _ 2 3
+text 278 236 1
+text 366 236 2
+text 518 236 1
+line 10 214 627 214
+text 74 270 enqueue 4
+text 185 270 4 2 3
+text 278 270 1
+text 366 270 3
+text 518 270 ok, written at (1+2)%3 = 0
+line 10 248 627 248
+curve cream fill M10,282 L627,282 L627,316 L10,316 Z
+text 74 304 dequeue
+text 185 304 4 _ 3
+text 278 304 2
+text 366 304 2
+text 518 304 2
+line 10 282 627 282
+text 74 338 front
+text 185 338 4 _ 3
+text 278 338 2
+text 366 338 2
+text 518 338 3
+line 10 316 627 316
+curve cream fill M10,350 L627,350 L627,384 L10,384 Z
+text 74 372 rear
+text 185 372 4 _ 3
+text 278 372 2
+text 366 372 2
+text 518 372 4
+line 10 350 627 350
+line 10 384 627 384
+line 10 10 10 384
+line 137 10 137 384
+line 232 10 232 384
+line 324 10 324 384
+line 408 10 408 384
+line 627 10 627 384
+```
+
+### Code
+
+```
+class CircularQueue:
+    def __init__(self, k):
+        if k <= 0:
+            raise ValueError("capacity must be positive")
+        self.data = [None] * k
+        self.k = k
+        self.head = 0
+        self.size = 0
+
+    def is_empty(self):
+        return self.size == 0
+
+    def is_full(self):
+        return self.size == self.k
+
+    def enqueue(self, x):
+        if self.is_full():
+            return False
+        self.data[(self.head + self.size) % self.k] = x
+        self.size += 1
+        return True
+
+    def dequeue(self):
+        if self.is_empty():
+            raise IndexError("dequeue from empty queue")
+        x = self.data[self.head]
+        self.data[self.head] = None          #- drop the reference so it can be freed
+        self.head = (self.head + 1) % self.k
+        self.size -= 1
+        return x
+
+    def front(self):
+        if self.is_empty():
+            raise IndexError("empty queue")
+        return self.data[self.head]
+
+    def rear(self):
+        if self.is_empty():
+            raise IndexError("empty queue")
+        return self.data[(self.head + self.size - 1) % self.k]
+
+cq = CircularQueue(3)
+print([cq.enqueue(x) for x in [1, 2, 3, 4]])  #> [True, True, True, False]
+print(cq.dequeue())                           #> 1
+print(cq.enqueue(4))                          #> True
+print(cq.data)                                #> [4, 2, 3]
+print(cq.front(), cq.rear())                  #> 2 4
+```
+
+Every operation is O(1). Space is O(k).
+
+### Full versus empty
+If you store head and tail (one past the last item) instead of head and size, then head == tail is true both when empty and when full. There are two standard fixes: keep a size counter (as above), or leave one slot always unused, so full means (tail + 1) % k == head. Both are correct; the counter version is easier to read.
+
+### Overwriting ring buffer
+Some buffers, such as a log of the last k sensor readings, should overwrite the oldest value when full instead of rejecting the new one. Change enqueue: when full, write at head and move head forward one step.
+
+```
+class OverwritingRing(CircularQueue):
+    def enqueue(self, x):
+        if self.is_full():
+            self.data[self.head] = x
+            self.head = (self.head + 1) % self.k
+        else:
+            super().enqueue(x)
+        return True
+
+r = OverwritingRing(3)
+for x in range(1, 6):
+    r.enqueue(x)
+print([r.dequeue() for _ in range(3)])   #> [3, 4, 5]
+```
+
+This is the same behaviour as deque(maxlen=k).
+
+### Circular deque
+A circular deque adds front insertion and rear removal. Insert at front: head = (head - 1) % k, then write there. In Python, (-1) % 3 is 2, so this wraps correctly. In C++ and Java, -1 % 3 is -1, so you must write (head - 1 + k) % k. This is one of the most common bugs when porting ring-buffer code.
+
+```
+print((-1) % 3)   #> 2
+```
+
+### Interview problem: moving average of a data stream
+Problem: build a class that receives numbers one by one and returns the average of the last w numbers.
+
+Approach: a ring of size w plus a running sum. When the ring is full, subtract the value being overwritten.
+
+```
+class MovingAverage:
+    def __init__(self, w):
+        self.buf = [0] * w
+        self.w = w
+        self.count = 0
+        self.i = 0
+        self.total = 0
+
+    def next(self, x):
+        if self.count == self.w:
+            self.total -= self.buf[self.i]
+        else:
+            self.count += 1
+        self.buf[self.i] = x
+        self.total += x
+        self.i = (self.i + 1) % self.w
+        return self.total / self.count
+
+m = MovingAverage(3)
+print([m.next(x) for x in [1, 10, 3, 5]])   #> [1.0, 5.5, 4.666666666666667, 6.0]
+```
+
+O(1) per call, O(w) space. Summing the window every time would be O(w) per call.
+
+### Interview problem: Josephus elimination with a queue
+Problem: n people stand in a circle, numbered 1 to n. Counting starts at person 1; every k-th person is removed, and counting continues from the next person. Who is left?
+
+Approach: simulate with a deque. Rotate k - 1 people from the front to the back, then remove the front.
+
+```
+from collections import deque
+
+def josephus(n, k):
+    q = deque(range(1, n + 1))
+    while len(q) > 1:
+        q.rotate(-(k - 1))     #- move k-1 people from front to back
+        q.popleft()
+    return q[0]
+
+print(josephus(5, 2))   #> 3
+print(josephus(7, 3))   #> 4
+```
+
+This is O(n * k). A mathematical recurrence, J(n) = (J(n - 1) + k) % n with 0-based positions, gives O(n), and you will meet it again in the recursion and dynamic programming modules.
+
+### Common mistakes
+- Computing rear as (head + size) % k instead of (head + size - 1) % k.
+- Confusing empty and full when you store only head and tail.
+- Porting Python's negative modulo to C++ or Java without adding k.
+
+### Where it is used in AI work
+Audio models that process microphone input use ring buffers to hold the last few hundred milliseconds of samples. Robotics and self-driving stacks keep sensor histories in fixed rings for constant memory. Training loops keep a ring of recent loss values for smoothed progress bars.
+
+### Practice
+1. Add __len__ and __iter__ (front to rear) to CircularQueue. Hint: yield self.data[(self.head + i) % self.k] for i in range(self.size).
+2. Implement the "one empty slot" version with head and tail only. Hint: empty when head == tail, full when (tail + 1) % k == head, capacity is k - 1.
+3. Write a circular deque with insert_front, insert_last, delete_front, delete_last. Hint: move head backwards for insert_front.
+4. Use MovingAverage to smooth [3, 9, 6, 12, 0] with w = 2. Answer: [3.0, 6.0, 7.5, 9.0, 6.0].
+
+Q In a circular queue with head h, size s and capacity k, where is the next item written? | (h + s) % k | (h + s - 1) % k | h + 1 | s % h | The rear free slot is size steps after head, wrapped by % k. | M
+Q Why does a circular queue wrap its indices? | To reuse free slots at the start of the array | To sort the items | To make dequeue O(log n) | To store duplicates | Without wrapping, dequeued space at the front is wasted. | E
+Q In C++, what is -1 % 3? | -1 | 2 | 1 | 0 | C++ and Java keep the sign of the left operand; add k before % to wrap safely. | M
+Q With only head and tail pointers, what does head == tail mean if no extra slot is kept free? | It is ambiguous, the queue may be empty or full | Always empty | Always full | The queue is broken | That is why a size counter or a spare slot is used. | H
+Q What is the cost of each operation in an array-based circular queue? | O(1) | O(n) | O(log n) | O(k squared) | Only index arithmetic and one array write or read. | E
+
+## Priority queues: an introduction with heapq
+
+### The idea
+In a hospital emergency room, patients are not served in arrival order. The most serious case goes first. A priority queue is a queue where every item has a priority, and dequeue always removes the item with the best priority (the smallest number, in a min-priority queue). Arrival order matters only to break ties, if at all.
+
+You could keep a sorted list, but inserting into the middle is O(n). You could keep an unsorted list and search for the minimum on every dequeue, which is also O(n). A binary heap does both in O(log n). Heaps get a full module later; here we learn to use them through Python's heapq module.
+
+### What heapq gives you
+heapq works on a normal Python list and keeps it in heap order: lst[0] is always the smallest item. The main functions:
+- heapq.heappush(h, x): add x, O(log n).
+- heapq.heappop(h): remove and return the smallest, O(log n).
+- h[0]: peek at the smallest, O(1).
+- heapq.heapify(lst): turn a list into a heap in place, O(n).
+- heapq.nsmallest(k, it) and heapq.nlargest(k, it): the k smallest or largest items.
+
+```
+import heapq
+
+h = []
+for x in [5, 1, 8, 3, 2]:
+    heapq.heappush(h, x)
+print(h[0])                                  #> 1
+print([heapq.heappop(h) for _ in range(5)])  #> [1, 2, 3, 5, 8]
+
+nums = [9, 4, 7, 1]
+heapq.heapify(nums)
+print(nums[0])                               #> 1
+print(heapq.nlargest(2, [9, 4, 7, 1]))       #> [9, 7]
+```
+
+The list is not fully sorted. Only lst[0] is guaranteed to be the minimum. Printing a heap shows an order that may look random; that is normal.
+
+```diagram Choosing a priority queue implementation
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 116 32 Approach
+text 278 32 Insert
+text 421 32 Remove min
+text 568 32 Peek min
+line 10 10 628 10
+text 116 66 unsorted list
+text 278 66 O(1)
+text 421 66 O(n)
+text 568 66 O(n)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 116 100 sorted list
+text 278 100 O(n)
+text 421 100 O(1) from the end
+text 568 100 O(1)
+line 10 78 628 78
+text 116 134 binary heap with heapq
+text 278 134 O(log n)
+text 421 134 O(log n)
+text 568 134 O(1)
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 221 10 221 146
+line 334 10 334 146
+line 507 10 507 146
+line 628 10 628 146
+```
+
+### Items with priorities
+Push tuples (priority, item). Tuples compare by the first element, then the second, and so on. If two priorities are equal and the items cannot be compared (for example two dicts), Python raises TypeError. The standard fix is a counter as the second field, which also keeps arrival order for equal priorities (a "stable" priority queue).
+
+```
+import heapq
+from itertools import count
+
+tasks = []
+order = count()
+heapq.heappush(tasks, (2, next(order), {"name": "write report"}))
+heapq.heappush(tasks, (1, next(order), {"name": "fix outage"}))
+heapq.heappush(tasks, (2, next(order), {"name": "reply to email"}))
+
+while tasks:
+    pri, _, task = heapq.heappop(tasks)
+    print(pri, task["name"])
+#> 1 fix outage
+#> 2 write report
+#> 2 reply to email
+```
+
+### Max-priority queue
+heapq is a min-heap only. For a max-heap, push the negated priority and negate it again when you pop.
+
+```
+import heapq
+
+h = []
+for x in [5, 1, 8, 3]:
+    heapq.heappush(h, -x)
+print(-heapq.heappop(h))   #> 8
+print(-h[0])               #> 5
+```
+
+### Interview problem: k-th largest element
+Problem: find the k-th largest number in an unsorted array.
+
+Approach: keep a min-heap of size k holding the k largest numbers seen so far. Its top is the smallest of those, which is the k-th largest. When a new number is bigger than the top, replace the top.
+
+```
+import heapq
+
+def kth_largest(nums, k):
+    h = nums[:k]
+    heapq.heapify(h)
+    for x in nums[k:]:
+        if x > h[0]:
+            heapq.heapreplace(h, x)   #- pop the smallest and push x in one step
+    return h[0]
+
+print(kth_largest([3, 2, 1, 5, 6, 4], 2))   #> 5
+print(kth_largest([7], 1))                  #> 7
+```
+
+O(n log k) time and O(k) space. Sorting would be O(n log n). When k is small and n is huge (a stream), the heap wins easily.
+
+### Interview problem: merge k sorted lists
+Problem: you get k lists, each sorted. Produce one sorted list.
+
+Approach: put the first element of each list in a heap as (value, list index, position). Pop the smallest, output it, and push the next element from the same list.
+
+```
+import heapq
+
+def merge_k(lists):
+    h = [(lst[0], i, 0) for i, lst in enumerate(lists) if lst]
+    heapq.heapify(h)
+    out = []
+    while h:
+        val, i, j = heapq.heappop(h)
+        out.append(val)
+        if j + 1 < len(lists[i]):
+            heapq.heappush(h, (lists[i][j + 1], i, j + 1))
+    return out
+
+print(merge_k([[1, 4, 7], [2, 5], [0, 9]]))   #> [0, 1, 2, 4, 5, 7, 9]
+```
+
+With N total items, the heap never holds more than k entries, so time is O(N log k). The standard library also offers heapq.merge, which does the same lazily.
+
+### Interview problem: task scheduler simulation
+Problem: jobs arrive at given times with given lengths; one CPU always runs, among the jobs that have arrived, the shortest one next. Return the order in which jobs finish.
+
+```
+import heapq
+
+def shortest_job_first(jobs):          #- jobs: list of (arrival, length, name)
+    jobs = sorted(jobs)
+    ready, order = [], []
+    time, i = 0, 0
+    while i < len(jobs) or ready:
+        if not ready and time < jobs[i][0]:
+            time = jobs[i][0]          #- CPU is idle, jump to the next arrival
+        while i < len(jobs) and jobs[i][0] <= time:
+            arrival, length, name = jobs[i]
+            heapq.heappush(ready, (length, arrival, name))
+            i += 1
+        length, _, name = heapq.heappop(ready)
+        time += length
+        order.append((name, time))
+    return order
+
+print(shortest_job_first([(0, 5, "A"), (1, 2, "B"), (2, 1, "C"), (10, 1, "D")]))
+#> [('A', 5), ('C', 6), ('B', 8), ('D', 11)]
+```
+
+O(n log n) time. This is the idea behind many schedulers, and the same loop shape appears in Dijkstra's shortest path algorithm in the graph modules.
+
+### C++ and Java note
+C++ std::priority_queue<int> is a max-heap by default. For a min-heap write std::priority_queue<int, std::vector<int>, std::greater<int>>. Java's PriorityQueue<Integer> is a min-heap by default; for a max-heap pass Collections.reverseOrder() or a comparator. Be careful with comparators written as (a, b) -> a - b: for large values the subtraction can overflow, so prefer Integer.compare(a, b).
+
+### Common mistakes
+- Expecting the heap list to be sorted. Only index 0 is guaranteed.
+- Pushing (priority, dict) and getting TypeError when priorities tie. Add a counter.
+- Forgetting to negate back when using negation for a max-heap.
+
+### Where it is used in AI work
+Beam search in language model decoding keeps the best k partial outputs, which is a top-k heap. The A star search used in game AI and route planning pops the most promising node from a priority queue. Retrieval systems that find the top k most similar vectors keep a size-k heap while scanning candidates. Inference servers sometimes order queued requests by priority or deadline using a heap.
+
+### Practice
+1. Return the k most frequent words. Hint: count with Counter, then heapq.nlargest(k, counts.items(), key=lambda p: p[1]).
+2. Find the k closest points to the origin. Hint: heapq.nsmallest(k, points, key=lambda p: p[0]**2 + p[1]**2).
+3. Repeatedly combine the two smallest ropes; the cost of a join is the sum of their lengths. Find the minimum total cost. Hint: heapify, then pop two, push their sum, add it to the cost.
+4. Keep the median of a stream using two heaps. Hint: a max-heap (negated) for the lower half and a min-heap for the upper half, balanced in size.
+
+Q What does h[0] hold in a list maintained with heapq? | The smallest item | The largest item | The most recently pushed item | A random item | heapq keeps a min-heap, so the root at index 0 is the minimum. | E
+Q What is the time cost of heapq.heappush on a heap of n items? | O(log n) | O(1) | O(n) | O(n log n) | The new item moves up at most the height of the tree. | E
+Q How do you get max-heap behaviour from heapq? | Push negated values and negate again on pop | Call heapq.reverse | Sort the list in reverse first | It is not possible | heapq is min-only; negation flips the order. | M
+Q Why add a counter as the second tuple field when pushing (priority, item)? | It breaks ties so items never need to be compared and keeps arrival order | It makes the heap faster | It is required by heapq | It removes duplicates | Equal priorities would otherwise compare the items, which may raise TypeError. | M
+Q What is the time complexity of finding the k-th largest of n items with a size-k min-heap? | O(n log k) | O(n squared) | O(k log n) | O(1) | Each of n items may cause one O(log k) heap operation. | M
+Q Which C++ declaration gives a min-heap of ints? | priority_queue<int, vector<int>, greater<int>> | priority_queue<int> | stack<int> | queue<int, greater<int>> | The default priority_queue is a max-heap. | H
+
+## Monotonic deque: sliding window maximum
+
+### The problem
+Given an array and a window size k, slide the window from left to right one step at a time and report the maximum inside each window. For nums = [1, 3, -1, -3, 5, 3, 6, 7] and k = 3 the answers are [3, 3, 5, 5, 6, 7].
+
+Brute force takes max of each window: O(n * k). A heap of window values gives O(n log n), with some care to remove old values. A monotonic deque gives O(n), which is the expected answer in interviews.
+
+### Intuition
+Suppose the window holds 4 and then 7 arrives. As long as 7 is in the window, 4 can never be the maximum, and 4 will leave the window before 7 does (it is older). So 4 is useless and can be thrown away right now.
+
+Keep a deque of indices whose values are decreasing from front to back. Then:
+- The front is always the index of the current maximum.
+- When a new value arrives, pop from the back every index whose value is smaller than or equal to it (they are useless now), then push the new index at the back.
+- Before reading the answer, pop from the front if that index has slid out of the window (index <= i - k).
+
+It is a monotonic stack at the back combined with a queue at the front: old items leave at the front, beaten items leave at the back. That is why we need a deque.
+
+### Dry run on [1, 3, -1, -3, 5, 3, 6, 7], k = 3
+
+```diagram Sliding window maximum, deque holds indices (values in brackets)
+size 326
+curve sky fill M10,10 L626,10 L626,44 L10,44 Z
+text 35 32 i
+text 85 32 x
+text 160 32 Pop back
+text 287 32 Pop front (expired)
+text 427 32 Deque after
+text 557 32 Window max
+line 10 10 626 10
+text 35 66 0
+text 85 66 1
+text 160 66 none
+text 287 66 none
+text 427 66 0(1)
+text 557 66 window not full
+line 10 44 626 44
+curve cream fill M10,78 L626,78 L626,112 L10,112 Z
+text 35 100 1
+text 85 100 3
+text 160 100 0
+text 287 100 none
+text 427 100 1(3)
+text 557 100 window not full
+line 10 78 626 78
+text 35 134 2
+text 85 134 -1
+text 160 134 none
+text 287 134 none
+text 427 134 1(3) 2(-1)
+text 557 134 3
+line 10 112 626 112
+curve cream fill M10,146 L626,146 L626,180 L10,180 Z
+text 35 168 3
+text 85 168 -3
+text 160 168 none
+text 287 168 none
+text 427 168 1(3) 2(-1) 3(-3)
+text 557 168 3
+line 10 146 626 146
+text 35 202 4
+text 85 202 5
+text 160 202 3, 2, 1
+text 287 202 none
+text 427 202 4(5)
+text 557 202 5
+line 10 180 626 180
+curve cream fill M10,214 L626,214 L626,248 L10,248 Z
+text 35 236 5
+text 85 236 3
+text 160 236 none
+text 287 236 none
+text 427 236 4(5) 5(3)
+text 557 236 5
+line 10 214 626 214
+text 35 270 6
+text 85 270 6
+text 160 270 5, 4
+text 287 270 none
+text 427 270 6(6)
+text 557 270 6
+line 10 248 626 248
+curve cream fill M10,282 L626,282 L626,316 L10,316 Z
+text 35 304 7
+text 85 304 7
+text 160 304 6
+text 287 304 none
+text 427 304 7(7)
+text 557 304 7
+line 10 282 626 282
+line 10 316 626 316
+line 10 10 10 316
+line 59 10 59 316
+line 111 10 111 316
+line 208 10 208 316
+line 366 10 366 316
+line 488 10 488 316
+line 626 10 626 316
+```
+
+The expiry check matters in other inputs. For [9, 1, 1, 1] with k = 2, at i = 2 the front index 0 has left the window (0 <= 2 - 2), so it is removed from the front.
+
+### Code
+
+```
+from collections import deque
+
+def sliding_max(nums, k):
+    if k <= 0:
+        raise ValueError("k must be positive")
+    dq = deque()                         #- indices, values decreasing
+    out = []
+    for i, x in enumerate(nums):
+        while dq and nums[dq[-1]] <= x:
+            dq.pop()
+        dq.append(i)
+        if dq[0] <= i - k:
+            dq.popleft()
+        if i >= k - 1:
+            out.append(nums[dq[0]])
+    return out
+
+print(sliding_max([1, 3, -1, -3, 5, 3, 6, 7], 3))  #> [3, 3, 5, 5, 6, 7]
+print(sliding_max([9, 1, 1, 1], 2))                #> [9, 1, 1]
+print(sliding_max([4, 2], 1))                      #> [4, 2]
+print(sliding_max([1, 2], 5))                      #> []
+```
+
+Time O(n): each index is added once and removed at most once, from one end or the other. Space O(k): the deque never holds more than k indices. Only one front pop per step is needed, because the window moves one step at a time and at most one index expires.
+
+If k is bigger than the array, no window is full and the result is empty; some versions want the maximum of the whole array instead, so read the question.
+
+### Sliding window minimum
+Flip the comparison to nums[dq[-1]] >= x and the deque keeps increasing values; the front is the minimum.
+
+```
+from collections import deque
+
+def sliding_min(nums, k):
+    dq, out = deque(), []
+    for i, x in enumerate(nums):
+        while dq and nums[dq[-1]] >= x:
+            dq.pop()
+        dq.append(i)
+        if dq[0] <= i - k:
+            dq.popleft()
+        if i >= k - 1:
+            out.append(nums[dq[0]])
+    return out
+
+print(sliding_min([1, 3, -1, -3, 5, 3, 6, 7], 3))  #> [-1, -3, -3, -3, 3, 3]
+```
+
+### Interview problem: longest subarray with max minus min at most a limit
+Problem: find the length of the longest contiguous subarray in which the difference between the largest and smallest element is at most limit.
+
+Approach: a variable-size window with two monotonic deques, one for the max and one for the min. Extend the right end. While max minus min is too large, move the left end forward and drop expired indices from both fronts.
+
+```
+from collections import deque
+
+def longest_within_limit(nums, limit):
+    maxq, minq = deque(), deque()
+    left = best = 0
+    for right, x in enumerate(nums):
+        while maxq and nums[maxq[-1]] < x:
+            maxq.pop()
+        maxq.append(right)
+        while minq and nums[minq[-1]] > x:
+            minq.pop()
+        minq.append(right)
+        while nums[maxq[0]] - nums[minq[0]] > limit:
+            left += 1
+            if maxq[0] < left:
+                maxq.popleft()
+            if minq[0] < left:
+                minq.popleft()
+        best = max(best, right - left + 1)
+    return best
+
+print(longest_within_limit([8, 2, 4, 7], 4))              #> 2
+print(longest_within_limit([10, 1, 2, 4, 7, 2], 5))       #> 4
+print(longest_within_limit([4, 2, 2, 2, 4, 4, 2, 2], 0))  #> 3
+```
+
+O(n) time, because left and right each move at most n times and each index enters and leaves each deque once.
+
+### Interview problem: shortest subarray with sum at least K (negatives allowed)
+Problem: find the length of the shortest non-empty subarray whose sum is at least K, where the array may contain negative numbers. Return -1 if none.
+
+Why the usual two-pointer window fails: with negative numbers, moving the left end forward can make the sum bigger, so the window logic breaks. Instead use prefix sums P, where the sum of nums[i:j] is P[j] - P[i]. For each j we want the largest i < j with P[i] <= P[j] - K.
+
+Approach: a deque of indices with increasing prefix sums.
+- While P[j] - P[front] >= K, we found an answer j - front; pop the front, because any later j would give a longer subarray with it.
+- While P[back] >= P[j], pop the back: j is a later start with a smaller or equal prefix, so it is always at least as good.
+
+```
+from collections import deque
+
+def shortest_sum_at_least(nums, K):
+    P = [0]
+    for x in nums:
+        P.append(P[-1] + x)
+    dq, best = deque(), float("inf")
+    for j in range(len(P)):
+        while dq and P[j] - P[dq[0]] >= K:
+            best = min(best, j - dq.popleft())
+        while dq and P[dq[-1]] >= P[j]:
+            dq.pop()
+        dq.append(j)
+    return best if best != float("inf") else -1
+
+print(shortest_sum_at_least([2, -1, 2], 3))   #> 3
+print(shortest_sum_at_least([1, 2], 4))       #> -1
+print(shortest_sum_at_least([84, -37, 32, 40, 95], 167))  #> 3
+```
+
+O(n) time and space. This is a hard problem in interviews; the key is spotting that the deque keeps only "useful" starting points.
+
+### C++ and Java note
+Use std::deque<int> (push_back, pop_back, pop_front, front, back) in C++, or ArrayDeque<Integer> in Java (offerLast, pollLast, pollFirst, peekFirst, peekLast). Prefix sums can exceed 32 bits when values are up to 10^9; store them as long long or long.
+
+### Common mistakes
+- Storing values in the deque instead of indices, which makes the expiry check impossible.
+- Forgetting the expiry check, so a maximum from outside the window is reported.
+- Starting to output before the first window is full (i >= k - 1).
+- Using the two-pointer sum window on arrays with negative numbers.
+
+### Where it is used in AI work
+Rolling max and min features (the highest price in the last 20 bars, the peak sensor reading in the last minute) feed many time-series models; computing them for long series with a monotonic deque keeps preprocessing linear. Max pooling in a 1D convolutional network is the same "maximum in each window" operation, though frameworks implement it with vectorised kernels rather than a deque. Monitoring systems use rolling windows to detect spikes in model latency.
+
+### Practice
+1. Return, for each window of size k, the difference between its max and min. Hint: run sliding_max and sliding_min and subtract element by element.
+2. Count subarrays where max minus min is at most limit. Hint: in longest_within_limit add right - left + 1 to a counter each step.
+3. A jump game: from index i you may jump up to k steps forward; your score is the sum of values you land on, starting at index 0 and ending at the last index. Maximise the score. Hint: dp[i] = nums[i] + max of dp over the last k indices, kept with a monotonic deque.
+4. Sliding window maximum for a stream where values arrive one by one. Hint: wrap the loop body in a class with a counter i.
+
+Q For nums = [1, 3, -1, -3, 5, 3, 6, 7] and k = 3, what is the second window maximum? | 3 | 5 | -1 | 1 | The second window is [3, -1, -3]. | E
+Q In the sliding-max deque, what order do the stored values follow from front to back? | Decreasing | Increasing | Random | Sorted by arrival only with no value order | Smaller values are popped from the back when a bigger one arrives. | M
+Q Why does the sliding-max algorithm need a deque rather than a stack? | Expired indices leave at the front while beaten ones leave at the back | Stacks cannot store integers | A deque sorts automatically | A stack would make it O(n squared) | Removal happens at both ends. | M
+Q When is the front index removed as expired? | When it is less than or equal to i - k | When it equals i | When the deque is full | Never | Index i - k is the first one outside the window ending at i. | M
+Q Why does a two-pointer window fail for shortest subarray with sum at least K when negatives exist? | Moving the left end can increase the sum, so the window logic breaks | Negative numbers cannot be summed | Two pointers need sorted input only | It works fine | Sums are no longer monotonic as the window shrinks. | H
+
+## Queue from stacks, stack from queues, and min stack
+
+### Why these design questions are asked
+These problems check whether you truly understand the orders LIFO and FIFO, and whether you can reason about amortised cost. They also have real uses: functional programming languages build queues from two immutable lists in exactly this way.
+
+### Queue using two stacks
+Keep an "in" stack for new items and an "out" stack for items ready to leave. Enqueue always pushes on in. Dequeue pops from out; if out is empty, first move every item from in to out. Moving reverses the order, so the oldest item ends up on top of out.
+
+```diagram Two stacks make a queue
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 38 push 1 2 3 on
+text 58 59 in
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 out is empty
+text 188 59 so move all
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 48 out top is 1
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 48 pop gives 1
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 next pop
+text 578 59 gives 2
+line 499 43 527 43 thick arrow
+```
+
+```diagram Dry run of queue with two stacks
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 89 32 Operation
+text 237 32 in stack
+text 402 32 out stack
+text 563 32 Result
+line 10 10 628 10
+text 89 66 enqueue 1
+text 237 66 1
+text 402 66 empty
+text 563 66 -
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 89 100 enqueue 2
+text 237 100 1 2
+text 402 100 empty
+text 563 100 -
+line 10 78 628 78
+text 89 134 dequeue
+text 237 134 empty
+text 402 134 2 1 after moving
+text 563 134 1
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 89 168 enqueue 3
+text 237 168 3
+text 402 168 2
+text 563 168 -
+line 10 146 628 146
+text 89 202 dequeue
+text 237 202 3
+text 402 202 empty
+text 563 202 2
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 89 236 dequeue
+text 237 236 empty
+text 402 236 3 after moving
+text 563 236 3
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 167 10 167 248
+line 306 10 306 248
+line 498 10 498 248
+line 628 10 628 248
+```
+
+```
+class QueueTwoStacks:
+    def __init__(self):
+        self.inbox, self.outbox = [], []
+
+    def enqueue(self, x):
+        self.inbox.append(x)
+
+    def _shift(self):
+        if not self.outbox:
+            while self.inbox:
+                self.outbox.append(self.inbox.pop())
+
+    def dequeue(self):
+        self._shift()
+        if not self.outbox:
+            raise IndexError("dequeue from empty queue")
+        return self.outbox.pop()
+
+    def peek(self):
+        self._shift()
+        if not self.outbox:
+            raise IndexError("peek at empty queue")
+        return self.outbox[-1]
+
+    def __len__(self):
+        return len(self.inbox) + len(self.outbox)
+
+q = QueueTwoStacks()
+q.enqueue(1); q.enqueue(2)
+print(q.dequeue())       #> 1
+q.enqueue(3)
+print(q.dequeue(), q.dequeue())   #> 2 3
+```
+
+### The amortised argument
+One dequeue can cost O(n) when it moves n items. But each item is moved from in to out only once in its whole life: it is pushed on in once, moved once, and popped from out once. So n operations cost O(n) in total, and the amortised cost per operation is O(1).
+
+The key rule: only move when out is empty. If you move items while out still has items, the order breaks, because new items would sit on top of older ones.
+
+### Stack using queues
+The reverse problem: build a stack with only queue operations (add at back, remove at front, look at front, size).
+
+One-queue method: on push, add the new item at the back, then rotate all the older items from front to back. The new item is now at the front, so pop is just a dequeue.
+
+```
+from collections import deque
+
+class StackOneQueue:
+    def __init__(self):
+        self.q = deque()
+
+    def push(self, x):
+        self.q.append(x)
+        for _ in range(len(self.q) - 1):
+            self.q.append(self.q.popleft())
+
+    def pop(self):
+        if not self.q:
+            raise IndexError("pop from empty stack")
+        return self.q.popleft()
+
+    def top(self):
+        return self.q[0]
+
+s = StackOneQueue()
+for x in [1, 2, 3]:
+    s.push(x)
+print(s.q)                #> deque([3, 2, 1])
+print(s.pop(), s.top())   #> 3 2
+```
+
+Push is O(n) and pop is O(1). The other choice, cheap push and an O(n) pop that moves n - 1 items to a second queue, is also valid. Unlike the queue-from-stacks design, these simple methods do not make both operations cheap on average: in the one-queue method every push rotates the whole queue, and in the two-queue method every pop moves almost every item. Say which trade-off you chose and why: if pushes are rare, make pop cheap; if pops are rare, make push cheap.
+
+We only used append, popleft, len and q[0], which are queue operations, even though deque could do more.
+
+### Min stack: O(1) minimum
+Problem: design a stack that supports push, pop, top and get_min, all in O(1).
+
+Approach: keep a second stack where each entry is the minimum of the main stack up to that level. When you push x, push min(x, current min) on the min stack. When you pop, pop both. The top of the min stack is always the current minimum.
+
+```diagram Min stack dry run
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 89 32 Operation
+text 249 32 main stack
+text 406 32 min stack
+text 556 32 get_min
+line 10 10 628 10
+text 89 66 push 5
+text 249 66 5
+text 406 66 5
+text 556 66 5
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 89 100 push 3
+text 249 100 5 3
+text 406 100 5 3
+text 556 100 3
+line 10 78 628 78
+text 89 134 push 7
+text 249 134 5 3 7
+text 406 134 5 3 3
+text 556 134 3
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 89 168 push 2
+text 249 168 5 3 7 2
+text 406 168 5 3 3 2
+text 556 168 2
+line 10 146 628 146
+text 89 202 pop
+text 249 202 5 3 7
+text 406 202 5 3 3
+text 556 202 3
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 89 236 pop
+text 249 236 5 3
+text 406 236 5 3
+text 556 236 3
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 168 10 168 248
+line 329 10 329 248
+line 483 10 483 248
+line 628 10 628 248
+```
+
+```
+class MinStack:
+    def __init__(self):
+        self.items = []
+        self.mins = []
+
+    def push(self, x):
+        self.items.append(x)
+        self.mins.append(x if not self.mins else min(x, self.mins[-1]))
+
+    def pop(self):
+        self.mins.pop()
+        return self.items.pop()
+
+    def top(self):
+        return self.items[-1]
+
+    def get_min(self):
+        return self.mins[-1]
+
+ms = MinStack()
+for x in [5, 3, 7, 2]:
+    ms.push(x)
+print(ms.get_min())   #> 2
+ms.pop()
+print(ms.get_min())   #> 3
+```
+
+A space-saving version stores (value, current_min) pairs in one stack, or pushes onto the min stack only when x is less than or equal to the current minimum (and pops from it only when the popped value equals that minimum). The "less than or equal" matters for duplicates: with [2, 2] and strict "less than", popping one 2 would wrongly remove the minimum.
+
+### Interview problem: queue with O(1) maximum
+Problem: a queue that also answers "what is the maximum item now" in O(1) amortised.
+
+Approach: the sliding-window idea. Keep the real queue plus a deque of candidates in decreasing order. On enqueue, pop smaller values from the back of the candidates. On dequeue, if the value leaving equals the front candidate, pop the candidate too.
+
+```
+from collections import deque
+
+class MaxQueue:
+    def __init__(self):
+        self.q = deque()
+        self.cand = deque()
+
+    def enqueue(self, x):
+        self.q.append(x)
+        while self.cand and self.cand[-1] < x:
+            self.cand.pop()
+        self.cand.append(x)
+
+    def dequeue(self):
+        x = self.q.popleft()
+        if x == self.cand[0]:
+            self.cand.popleft()
+        return x
+
+    def max(self):
+        return self.cand[0]
+
+mq = MaxQueue()
+for x in [1, 5, 3, 5, 2]:
+    mq.enqueue(x)
+print(mq.max())                      #> 5
+mq.dequeue(); mq.dequeue()
+print(mq.max())                      #> 5   (the second 5 is still there)
+mq.dequeue(); mq.dequeue()
+print(mq.max())                      #> 2
+```
+
+The candidate deque uses "<" (not "<="), so equal values are kept; that is what makes duplicates work.
+
+### C++ and Java note
+In Java, the Deque interface covers both stack and queue: push and pop work on the head (stack style), offer and poll work as a queue. Mixing them on one object is a common source of bugs, so pick one style per variable.
+
+### Common mistakes
+- Moving from in to out when out is not empty, which mixes the order.
+- Claiming queue-from-stacks dequeue is O(1) worst case. It is O(1) amortised, O(n) worst case for a single call.
+- In min stack, popping the main stack but forgetting the min stack.
+
+### Where it is used in AI work
+Two-stack queues appear in functional data pipelines and in some stream processors, where immutable lists are cheap to build at the front. A queue that supports aggregate queries (max, min, or any associative operation) is the basis of sliding-window aggregation in stream analytics systems that monitor model metrics.
+
+### Practice
+1. Make QueueTwoStacks raise a clear error on peek of an empty queue and test it. Hint: already handled; write a test with try and except IndexError.
+2. Implement a stack with two queues where push is O(1). Hint: on pop, move n - 1 items to the second queue, take the last one, then swap the queues.
+3. Design a max stack with push, pop and get_max in O(1). Hint: mirror MinStack with max.
+4. Explain why alternating push and pop on a large stack is slow for the two-queue method with O(1) push. Hint: every pop moves n - 1 items, and nothing is saved for the next pop.
+
+Q In a queue made of two stacks, when are items moved from the in stack to the out stack? | Only when the out stack is empty | On every enqueue | On every dequeue | Never | Moving only when out is empty keeps the oldest item on top of out. | M
+Q What is the amortised cost of dequeue in the two-stack queue? | O(1) | O(n) | O(log n) | O(n squared) | Each item is moved between the stacks only once in its lifetime. | M
+Q In the one-queue stack, after pushing 1, 2, 3, which item is at the front? | 3 | 1 | 2 | None | Each push rotates older items behind the new one. | E
+Q What does the min stack store in its second stack? | The minimum of all items at or below each level | Only the very first item | The maximum so far | The sorted items | Each entry holds the minimum up to that depth. | M
+Q In the space-saving min stack, why push to the min stack when x is equal to the current minimum? | So duplicate minimums are not lost when one is popped | To make push faster | Because Python requires it | To keep the stack sorted | Each copy of the minimum needs its own entry. | H
+
+## Mini project: a calculator and a browser history engine
+
+### What we will build
+Two small programs that use everything in this module:
+1. A safe calculator that tokenizes a string, converts it to postfix with shunting-yard, evaluates it with a stack, and supports unary minus and the operators + - * / ^.
+2. A browser history engine with back, forward and a "recently closed tabs" buffer, built from stacks and a bounded deque.
+
+Both are self-contained and use only the standard library. Read the code, run it, then do the extension tasks at the end.
+
+### Part 1: the calculator
+Design:
+- tokenize turns "2*(3+-4)^2" into tokens and marks unary minus as a separate operator "neg".
+- to_rpn applies shunting-yard. "neg" has higher precedence than * and / but lower than ^, so -2^2 means -(2^2) = -4, which matches the usual maths convention and Python's own rule for -2**2.
+- eval_rpn evaluates, with clear errors for division by zero and malformed input.
+
+```
+import math
+
+PREC = {"+": 1, "-": 1, "*": 2, "/": 2, "neg": 3, "^": 4}
+RIGHT = {"^", "neg"}
+
+def tokenize(expr):
+    tokens, i = [], 0
+    while i < len(expr):
+        ch = expr[i]
+        if ch.isspace():
+            i += 1
+        elif ch.isdigit() or ch == ".":
+            j = i
+            while j < len(expr) and (expr[j].isdigit() or expr[j] == "."):
+                j += 1
+            tokens.append(float(expr[i:j]))
+            i = j
+        elif ch in "+-*/^()":
+            prev = tokens[-1] if tokens else None
+            unary = ch == "-" and (prev is None or (isinstance(prev, str) and prev != ")"))
+            tokens.append("neg" if unary else ch)
+            i += 1
+        else:
+            raise ValueError(f"unexpected character {ch!r} at {i}")
+    return tokens
+
+def to_rpn(tokens):
+    out, ops = [], []
+    for t in tokens:
+        if isinstance(t, float):
+            out.append(t)
+        elif t == "(":
+            ops.append(t)
+        elif t == ")":
+            while ops and ops[-1] != "(":
+                out.append(ops.pop())
+            if not ops:
+                raise ValueError("unmatched )")
+            ops.pop()
+        else:
+            while ops and ops[-1] != "(" and (
+                PREC[ops[-1]] > PREC[t] or (PREC[ops[-1]] == PREC[t] and t not in RIGHT)
+            ):
+                out.append(ops.pop())
+            ops.append(t)
+    while ops:
+        if ops[-1] == "(":
+            raise ValueError("unmatched (")
+        out.append(ops.pop())
+    return out
+
+def eval_rpn(rpn):
+    st = []
+    for t in rpn:
+        if isinstance(t, float):
+            st.append(t)
+        elif t == "neg":
+            if not st:
+                raise ValueError("missing operand for minus")
+            st.append(-st.pop())
+        else:
+            if len(st) < 2:
+                raise ValueError(f"missing operand for {t}")
+            b, a = st.pop(), st.pop()
+            if t == "+": st.append(a + b)
+            elif t == "-": st.append(a - b)
+            elif t == "*": st.append(a * b)
+            elif t == "/":
+                if b == 0:
+                    raise ZeroDivisionError("division by zero")
+                st.append(a / b)
+            else: st.append(math.pow(a, b))
+    if len(st) != 1:
+        raise ValueError("malformed expression")
+    return st[0]
+
+def calc(expr):
+    return eval_rpn(to_rpn(tokenize(expr)))
+
+for e in ["1 + 2 * 3", "(1 + 2) * 3", "2 ^ 3 ^ 2", "-2 ^ 2", "2 * (3 + -4) ^ 2", "10 / 4 - 0.5"]:
+    print(e, "=", calc(e))
+#> 1 + 2 * 3 = 7.0
+#> (1 + 2) * 3 = 9.0
+#> 2 ^ 3 ^ 2 = 512.0
+#> -2 ^ 2 = -4.0
+#> 2 * (3 + -4) ^ 2 = 2.0
+#> 10 / 4 - 0.5 = 2.0
+
+for bad in ["1 +", "(2 + 3", "4 / 0", "2 $ 3"]:
+    try:
+        calc(bad)
+    except (ValueError, ZeroDivisionError) as err:
+        print(bad, "->", err)
+#> 1 + -> missing operand for +
+#> (2 + 3 -> unmatched (
+#> 4 / 0 -> division by zero
+#> 2 $ 3 -> unexpected character '$' at 2
+```
+
+Why is this safer than Python's eval? eval runs any Python code, so an input like a call to os.system would execute. Our calculator only knows numbers and six operators; anything else is rejected by the tokenizer. When an AI agent is given a "calculator tool", this is the kind of code that should sit behind it.
+
+Complexity: tokenizing, conversion and evaluation are each O(n) for an input of length n, and use O(n) space.
+
+### Part 2: browser history
+Design:
+- current holds the page on screen.
+- back_stack holds pages you can go back to, most recent on top.
+- forward_stack holds pages you can go forward to.
+- Visiting a new page pushes current onto back_stack and clears forward_stack (just like the redo stack in an editor).
+- closed is a deque(maxlen=5) of recently closed pages, so "reopen closed tab" brings back the latest one.
+
+```
+from collections import deque
+
+class Browser:
+    def __init__(self, home):
+        self.current = home
+        self.back_stack = []
+        self.forward_stack = []
+        self.closed = deque(maxlen=5)
+
+    def visit(self, url):
+        self.back_stack.append(self.current)
+        self.current = url
+        self.forward_stack.clear()
+
+    def back(self, steps=1):
+        while steps and self.back_stack:
+            self.forward_stack.append(self.current)
+            self.current = self.back_stack.pop()
+            steps -= 1
+        return self.current
+
+    def forward(self, steps=1):
+        while steps and self.forward_stack:
+            self.back_stack.append(self.current)
+            self.current = self.forward_stack.pop()
+            steps -= 1
+        return self.current
+
+    def close_tab(self):
+        self.closed.append(self.current)
+        self.current = self.back_stack.pop() if self.back_stack else "about:blank"
+        self.forward_stack.clear()
+
+    def reopen(self):
+        if self.closed:
+            self.visit(self.closed.pop())
+        return self.current
+
+b = Browser("home")
+for url in ["news", "sports", "cricket"]:
+    b.visit(url)
+print(b.back())        #> sports
+print(b.back(5))       #> home   (only 2 steps were possible)
+print(b.forward())     #> news
+b.visit("weather")
+print(b.forward())     #> weather   (forward history was cleared)
+b.close_tab()
+print(b.current)       #> news
+print(b.reopen())      #> weather
+```
+
+Each single step of back or forward is O(1); back(k) is O(k). Memory grows with the number of pages visited; a real browser caps history length, which you could do by replacing back_stack with a deque(maxlen=...), at the cost that appends then silently drop the oldest page.
+
+### Part 3: a print queue with priorities
+Offices print many jobs; urgent ones should go first, and equal priorities should keep arrival order. This combines a heap with a counter.
+
+```
+import heapq
+from itertools import count
+
+class PrintQueue:
+    def __init__(self):
+        self.h = []
+        self.seq = count()
+
+    def submit(self, name, priority=5):
+        heapq.heappush(self.h, (priority, next(self.seq), name))
+
+    def run_all(self):
+        done = []
+        while self.h:
+            _, _, name = heapq.heappop(self.h)
+            done.append(name)
+        return done
+
+pq = PrintQueue()
+pq.submit("report.pdf")
+pq.submit("boarding-pass.pdf", priority=1)
+pq.submit("notes.txt")
+pq.submit("invoice.pdf", priority=2)
+print(pq.run_all())   #> ['boarding-pass.pdf', 'invoice.pdf', 'report.pdf', 'notes.txt']
+```
+
+### Testing your work
+Write small checks with assert so mistakes are caught at once:
+
+```
+assert calc("2 + 3 * 4") == 14.0
+assert calc("(2 + 3) * 4") == 20.0
+assert calc("--3") == 3.0
+b2 = Browser("a"); b2.visit("b"); b2.back()
+assert b2.current == "a" and b2.forward() == "b"
+print("all tests passed")   #> all tests passed
+```
+
+### Extension tasks
+1. Add the % operator (remainder) with the same precedence as * and /. Hint: add it to PREC, the tokenizer's operator string, and eval_rpn.
+2. Add functions such as sqrt(9). Hint: treat a name followed by "(" as a function token pushed on the operator stack, and pop it to the output when its ")" closes.
+3. Make the calculator return integers when the result is a whole number. Hint: return int(x) if x.is_integer().
+4. Add a history list to Browser that records every visit in order, and a method that returns the 3 most visited pages. Hint: collections.Counter and most_common(3).
+5. Give PrintQueue a cancel(name) method. Hint: keep a set of cancelled names and skip them when popping ("lazy deletion"); this avoids an O(n) search inside the heap.
+
+### Practice
+1. What does calc("2 ^ -1") return, and why does the tokenizer treat that minus as unary? Answer: 0.5; the previous token is the operator "^", so the minus starts a new operand.
+2. Trace to_rpn on "3 - -2" and write the output. Answer: 3.0, 2.0, neg, -; the value is 5.0.
+3. After visit a, visit b, visit c, back, back, visit d, what does forward return? Answer: d, because visiting d cleared the forward stack.
+4. Why does PrintQueue need the counter? Answer: to break ties between equal priorities in arrival order without ever comparing names.
+
+Q In the calculator, why is the minus in "3 * -2" treated as unary? | It follows an operator, so it cannot be a subtraction | It is the first character | It follows a number | Minus is always unary | A binary minus needs a left operand; after * there is none. | M
+Q With neg below ^ in precedence, what is calc("-2 ^ 2")? | -4.0 | 4.0 | -2.0 | 0.25 | 2 ^ 2 is done first, then negated. | M
+Q Why is this calculator safer than calling eval on the input? | It accepts only numbers and known operators and rejects everything else | It is faster than eval | It uses less memory | It can run any Python code | eval would execute arbitrary code from the input. | E
+Q In the Browser class, what happens to forward_stack when a new page is visited? | It is cleared | It gains the new page | It is reversed | Nothing | Forward pages no longer follow from the new current page. | E
+Q In PrintQueue, which job prints first among priorities 5, 1, 5, 2? | The job with priority 1 | The first job submitted | The last job submitted | The job with priority 5 | heapq is a min-heap, so the smallest priority number is popped first. | E

@@ -1,0 +1,2619 @@
+# dsa04 | Recursion and backtracking
+
+## How recursion works: the call stack and the base case
+
+### What recursion means
+A function is **recursive** when it calls itself. That sounds like a loop that never ends, but it is not, as long as every call works on a smaller version of the problem and there is a point where the function stops calling itself.
+
+Think of a queue of people at a ticket counter. You are somewhere in the middle and you want to know your position. You cannot see the front. So you ask the person ahead of you, "What is your position?" That person asks the person ahead of them, and so on. The person at the very front knows the answer without asking anyone: "I am number 1." That answer travels back. Each person adds 1 and passes it back. Finally you get your answer.
+
+This little story has the two parts that every recursive function needs:
+- **Base case**: the smallest version of the problem, answered directly without another call. (The person at the front says "1".)
+- **Recursive case**: the function reduces the problem to a smaller one, calls itself on it, and uses the result. (Ask the person ahead, then add 1.)
+
+If the base case is missing or can never be reached, the calls go on until the program runs out of stack memory.
+
+### A first example
+```
+def countdown(n):
+    if n == 0:                 # base case
+        print("Go!")
+        return
+    print(n)
+    countdown(n - 1)           # recursive case on a smaller n
+
+countdown(3)
+#> 3
+#> 2
+#> 1
+#> Go!
+```
+
+Each call prints one number and hands the rest of the job to a call with `n - 1`. When `n` reaches 0, the base case stops the chain.
+
+### The call stack
+When a function is called, Python creates a **stack frame**. A frame is a small block of memory that holds the function's local variables, its arguments and the place to return to when it finishes. Frames are kept on the **call stack**. The newest frame is on top. When a function returns, its frame is removed (popped) and control goes back to the frame below it.
+
+A stack is "last in, first out": the call made last finishes first. That is exactly why the answers in the queue story travel backwards.
+
+Let us trace a function that adds 1 + 2 + ... + n.
+
+```
+def total(n):
+    if n == 0:
+        return 0
+    return n + total(n - 1)
+
+print(total(3))
+#> 6
+```
+
+```diagram Call stack for total(3): calls go down, results come back up
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 50 32 Step
+text 163 32 Action
+text 361 32 Stack (top on the right)
+text 557 32 Value returned
+line 10 10 628 10
+text 50 66 1
+text 163 66 call total(3)
+text 361 66 total(3)
+text 557 66 waiting
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 50 100 2
+text 163 100 call total(2)
+text 361 100 total(3), total(2)
+text 557 100 waiting
+line 10 78 628 78
+text 50 134 3
+text 163 134 call total(1)
+text 361 134 total(3), total(2), total(1)
+text 557 134 waiting
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 50 168 4
+text 163 168 call total(0)
+text 361 168 total(3), total(2), total(1), total(0)
+text 557 168 0 (base case)
+line 10 146 628 146
+text 50 202 5
+text 163 202 total(1) finishes
+text 361 202 total(3), total(2)
+text 557 202 1 + 0 = 1
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 50 236 6
+text 163 236 total(2) finishes
+text 361 236 total(3)
+text 557 236 2 + 1 = 3
+line 10 214 628 214
+text 50 270 7
+text 163 270 total(3) finishes
+text 361 270 empty
+text 557 270 3 + 3 = 6
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 89 10 89 282
+line 236 10 236 282
+line 485 10 485 282
+line 628 10 628 282
+```
+
+Notice two phases:
+- **Winding phase**: calls are made and frames pile up. Nothing is added yet, because each `n + total(n - 1)` is waiting for the inner call.
+- **Unwinding phase**: the base case returns, and each waiting frame finishes its addition and returns.
+
+### Work before and after the call
+Where you put the work decides the order of output. Compare these two functions.
+
+```
+def before(n):
+    if n == 0:
+        return
+    print(n, end=" ")          # work before the call
+    before(n - 1)
+
+def after(n):
+    if n == 0:
+        return
+    after(n - 1)
+    print(n, end=" ")          # work after the call
+
+before(3); print()
+after(3); print()
+#> 3 2 1
+#> 1 2 3
+```
+
+In `after`, the print happens during unwinding, so the deepest call (n = 1) prints first. Many recursive tricks, such as printing a linked list in reverse, use this idea.
+
+### Recursion limit in Python
+Python keeps a limit on how deep the stack may grow. The default limit is usually 1000 frames. Going past it raises `RecursionError`.
+
+```
+import sys
+print(sys.getrecursionlimit())
+#> 1000
+
+def deep(n):
+    if n == 0:
+        return 0
+    return 1 + deep(n - 1)
+
+try:
+    deep(10**5)
+except RecursionError as e:
+    print("RecursionError:", e)
+#> RecursionError: maximum recursion depth exceeded
+```
+
+You may raise the limit with `sys.setrecursionlimit(10**6)`, but the real operating system stack can still overflow and crash the program. For deep inputs (say a chain of 100000), prefer an iterative solution or an explicit stack.
+
+C++ and Java note: there is no fixed "1000" limit, but each thread has a fixed stack size (often a few megabytes). Very deep recursion causes a segmentation fault in C++ or a `StackOverflowError` in Java. Competitive programmers in C++ often handle depths of around 10^5 to 10^6 safely, but it depends on frame size and on the judge.
+
+### How to write a recursive function: the three questions
+1. **What is the smallest input I can answer directly?** That is your base case. Sometimes there are two (for example n == 0 and n == 1).
+2. **How do I make the input smaller?** Usually n - 1, n // 2, the rest of a list, or a smaller subgrid.
+3. **If the smaller call already gives the correct answer, how do I build my answer from it?** This is the "leap of faith". Do not trace every level in your head. Trust that the call on the smaller input works, just as you trust that a library function works.
+
+### Common mistakes
+- Forgetting the base case, or writing one that is never reached (for example checking `n == 0` when n can jump from 1 to -1 because you subtract 2).
+- Forgetting to **return** the result of the recursive call. `total(n - 1)` without `return` gives `None`.
+- Changing a shared list and forgetting to undo the change (we will see this a lot in backtracking).
+- Using recursion for very deep chains in Python, which hits the recursion limit.
+
+### Where it is used in real work
+Recursion is natural wherever data is nested: folders inside folders, JSON inside JSON, HTML tags inside tags, and trees of all kinds. Machine learning libraries walk nested model structures (layers inside blocks inside models) recursively. Decision tree training is recursive: split the data, then build a tree on each half.
+
+### Practice
+1. Write `print_digits(n)` that prints the digits of a positive integer from left to right using recursion. Hint: recurse on `n // 10` first, then print `n % 10`.
+2. Write `count_down_up(n)` that prints `3 2 1 0 1 2 3` for n = 3. Hint: print before and after the recursive call.
+3. Write a recursive `length(lst)` that returns the length of a list without using `len`. Hint: base case empty list returns 0; else `1 + length(lst[1:])`. Note that slicing copies, so this is O(n^2); pass an index instead for O(n).
+4. Draw the call stack for `total(4)` as in the table above.
+5. Why does `def f(n): return f(n - 1)` always crash? Answer: there is no base case, so the calls never stop.
+
+Q What are the two essential parts of every recursive function? | A base case and a recursive case that moves toward it | A loop and a counter | A global variable and a return | An import and a print | Without a base case the recursion never stops, and without a smaller recursive call the problem never shrinks. | E
+Q In which order do frames leave the call stack? | Last in, first out | First in, first out | Random order | Sorted by argument | The call stack is a stack, so the most recent call finishes first. | E
+Q What does after(3) print if the print comes after the recursive call? | 1 2 3 | 3 2 1 | 3 | Nothing | Printing happens during unwinding, so the deepest call prints first. | M
+Q What error does Python raise when the stack becomes too deep? | RecursionError | StackError | MemoryError only | IndexError | Python raises RecursionError when the recursion limit is exceeded. | E
+Q A recursive function returns None unexpectedly. What is the most likely bug? | The result of the recursive call is not returned | The base case returns a value | The function has parameters | The function uses an if statement | Writing f(n - 1) instead of return f(n - 1) throws the result away. | M
+
+## Recursion trees, recursion vs iteration, and tail recursion
+
+### The recursion tree
+When a function makes more than one recursive call, a single stack trace is not enough to picture it. We draw a **recursion tree**: each node is a call, and its children are the calls it makes. The tree helps us count the total work.
+
+Take the plain Fibonacci function. Fibonacci numbers are 0, 1, 1, 2, 3, 5, 8, ... where each number is the sum of the two before it.
+
+```
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+print([fib(i) for i in range(8)])
+#> [0, 1, 1, 2, 3, 5, 8, 13]
+```
+
+```diagram Recursion tree of fib(4): the red fib(2) node is computed twice
+size 310
+line 320 59 170 91 muted
+line 320 59 470 91 muted
+line 170 139 85 171 muted
+line 170 139 245 171 muted
+line 470 139 415 171 muted
+line 470 139 555 171 muted
+line 85 219 45 251 muted
+line 85 219 135 251 muted
+circle 320 35 24 pale fill
+circle 320 35 24 blue
+text 320 40 middle ink fib(4)
+circle 170 115 24 pale fill
+circle 170 115 24 blue
+text 170 120 middle ink fib(3)
+circle 470 115 24 pink fill
+circle 470 115 24 red
+text 470 120 middle ink fib(2)
+circle 85 195 24 pink fill
+circle 85 195 24 red
+text 85 200 middle ink fib(2)
+circle 245 195 24 pale fill
+circle 245 195 24 blue
+text 245 200 middle ink fib(1)
+circle 415 195 24 pale fill
+circle 415 195 24 blue
+text 415 200 middle ink fib(1)
+circle 555 195 24 pale fill
+circle 555 195 24 blue
+text 555 200 middle ink fib(0)
+circle 45 275 24 pale fill
+circle 45 275 24 blue
+text 45 280 middle ink fib(1)
+circle 135 275 24 pale fill
+circle 135 275 24 blue
+text 135 280 middle ink fib(0)
+```
+
+The same subproblem (`fib(2)`) appears more than once. For bigger n, the repeats explode. The number of calls grows roughly like 1.6^n, so `fib(40)` makes hundreds of millions of calls.
+
+### Reading complexity from a recursion tree
+A simple rule of thumb:
+- **Time** is about (number of nodes in the tree) x (work done inside one call, not counting the child calls).
+- **Space** (extra, for the stack) is about the **height** of the tree, because at any moment only one root-to-node path is on the stack.
+
+```diagram Common recursion shapes and their cost
+size 287
+curve sky fill M10,10 L626,10 L626,65 L10,65 Z
+text 142 43 Pattern
+text 319 32 Calls per
+text 319 53 level
+text 396 43 Height
+text 463 43 Time
+text 563 43 Stack space
+line 10 10 626 10
+text 142 87 f(n) calls f(n - 1) once, O(1) work
+text 319 87 1
+text 396 87 n
+text 463 87 O(n)
+text 563 87 O(n)
+line 10 65 626 65
+curve cream fill M10,99 L626,99 L626,133 L10,133 Z
+text 142 121 f(n) calls f(n // 2) once, O(1) work
+text 319 121 1
+text 396 121 log n
+text 463 121 O(log n)
+text 563 121 O(log n)
+line 10 99 626 99
+text 142 155 f(n) calls f(n - 1) twice
+text 319 155 doubles
+text 396 155 n
+text 463 155 O(2^n)
+text 563 155 O(n)
+line 10 133 626 133
+curve cream fill M10,167 L626,167 L626,222 L10,222 Z
+text 142 189 f(n) calls f(n // 2) twice, O(n) work
+text 142 210 (merge sort)
+text 319 200 doubles
+text 396 200 log n
+text 463 189 O(n log
+text 463 210 n)
+text 563 189 O(log n) plus
+text 563 210 buffers
+line 10 167 626 167
+text 142 244 f(n) branches n, n-1, n-2 ... ways
+text 142 265 (permutations)
+text 319 255 shrinks
+text 396 255 n
+text 463 255 O(n * n!)
+text 563 255 O(n)
+line 10 222 626 222
+line 10 277 626 277
+line 10 10 10 277
+line 273 10 273 277
+line 365 10 365 277
+line 427 10 427 277
+line 499 10 499 277
+line 626 10 626 277
+```
+
+### Fixing repeated work with memoization
+**Memoization** means storing the answer of each subproblem the first time we compute it, and reusing it later. Python gives us a ready-made decorator for this.
+
+```
+from functools import lru_cache
+
+@lru_cache(maxsize=None)
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+print(fib(90))
+#> 2880067194370816120
+```
+
+Now each `fib(k)` for k from 0 to n is computed once, so the time is O(n) and the space is O(n). This is the doorway to dynamic programming, which a later module covers in depth.
+
+C++ and Java note: fib(90) is about 2.9 x 10^18, which still fits in a signed 64-bit `long long` / `long` (max about 9.22 x 10^18). fib(93) overflows. Python integers never overflow.
+
+### Recursion vs iteration
+Anything written with recursion can be written with a loop plus, if needed, an explicit stack. Which one to choose?
+
+```diagram Recursion or loop?
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 145 32 Question
+text 360 32 Recursion
+text 535 32 Iteration
+line 10 10 629 10
+text 145 66 Data is nested (trees, folders, JSON)
+text 360 66 Natural and short
+text 535 66 Needs your own stack
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 145 100 Simple counting over 1..n
+text 360 100 Works but wasteful
+text 535 100 Clear and fast
+line 10 78 629 78
+text 145 134 Very deep inputs in Python (over ~1000)
+text 360 134 RecursionError risk
+text 535 134 Safe
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 145 168 Speed in Python
+text 360 168 Each call has overhead
+text 535 168 Usually faster
+line 10 146 629 146
+text 145 202 Backtracking over choices
+text 360 202 Very natural
+text 535 202 Possible but harder to read
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 279 10 279 214
+line 440 10 440 214
+line 629 10 629 214
+```
+
+Here is the sum 1..n both ways.
+
+```
+def total_rec(n):
+    return 0 if n == 0 else n + total_rec(n - 1)
+
+def total_loop(n):
+    s = 0
+    for i in range(1, n + 1):
+        s += i
+    return s
+
+print(total_rec(100), total_loop(100))
+#> 5050 5050
+```
+
+And here is a recursive function turned into an explicit-stack loop. We sum all numbers in a nested list.
+
+```
+def nested_sum(x):
+    if isinstance(x, int):
+        return x
+    return sum(nested_sum(item) for item in x)
+
+def nested_sum_stack(x):
+    stack = [x]
+    s = 0
+    while stack:
+        item = stack.pop()
+        if isinstance(item, int):
+            s += item
+        else:
+            stack.extend(item)  # push children
+    return s
+
+data = [1, [2, 3], [[4], 5]]
+print(nested_sum(data), nested_sum_stack(data))
+#> 15 15
+```
+
+### Tail recursion
+A call is a **tail call** when it is the very last thing the function does, with nothing left to compute after it returns. `return n + total(n - 1)` is **not** a tail call, because the addition happens after the call. We can make it one by carrying the running answer in an extra parameter called an **accumulator**.
+
+```
+def total_tail(n, acc=0):
+    if n == 0:
+        return acc
+    return total_tail(n - 1, acc + n)  # tail call: nothing left to do after it
+
+print(total_tail(10))
+#> 55
+```
+
+Some languages (Scheme, and often C++ compilers at higher optimisation levels) perform **tail call optimisation**: they reuse the current frame for a tail call, so the stack does not grow. **Python does not do this**, on purpose, so that error tracebacks stay complete. In Python a tail-recursive function still uses O(n) stack. The real value of the accumulator style in Python is that it converts very easily into a loop:
+
+```
+def total_tail_loop(n):
+    acc = 0
+    while n != 0:  # same logic as total_tail, frame reused by hand
+        n, acc = n - 1, acc + n
+    return acc
+
+print(total_tail_loop(10))
+#> 55
+```
+
+Java also does not guarantee tail call optimisation. In C++ you should not rely on it for correctness, since it depends on compiler settings.
+
+### Common mistakes
+- Thinking memoization helps when there are no repeated subproblems. It only helps when the recursion tree has overlapping nodes.
+- Using `lru_cache` on a function whose arguments are lists. Lists are not hashable; convert to tuples.
+- Assuming tail recursion is safe from RecursionError in Python. It is not.
+
+### Practice
+1. Draw the recursion tree of `fib(5)` and count the calls. Answer: 15 calls.
+2. Count calls of plain fib for n = 0..10 using a global counter and see the growth.
+3. Write a tail-recursive `factorial(n, acc=1)` and then convert it into a while loop.
+4. Write `depth(x)` that returns how deeply a list is nested (`depth(5) = 0`, `depth([1, [2]]) = 2`).
+5. What is the stack space of the memoized fib(n)? Answer: O(n), since the first call chain goes n, n-1, ..., 1.
+
+Q What does the height of a recursion tree tell you? | The maximum stack depth, hence the stack space | The total number of calls | The value returned | The number of base cases | Only one root-to-leaf path is on the stack at a time, so space follows height. | M
+Q What is the time complexity of plain recursive Fibonacci? | Exponential, about O(1.6^n) | O(n) | O(n log n) | O(log n) | Each call makes two more calls and subproblems repeat many times. | M
+Q What does memoization do? | Stores answers to subproblems so each is computed once | Removes the base case | Converts recursion to a loop automatically | Increases the recursion limit | Storing results avoids recomputing overlapping subproblems. | E
+Q Does Python perform tail call optimisation? | No, a tail call still uses a new frame | Yes, always | Only with lru_cache | Only for functions named tail | CPython keeps every frame so that tracebacks are complete. | M
+Q Which call is a tail call? | return f(n - 1, acc + n) | return n + f(n - 1) | return 2 * f(n - 1) | return f(n - 1) + f(n - 2) | Only in the first is nothing left to do after the call returns. | M
+Q Why can lru_cache fail on a function taking a list argument? | Lists are not hashable, so they cannot be cache keys | Lists are too slow | lru_cache only works with strings | Lists cannot be passed to functions | The cache uses a dictionary, whose keys must be hashable. | H
+
+## Classic recursion: factorial, fast power and Fibonacci
+
+### Factorial
+The **factorial** of n, written n!, is the product 1 x 2 x ... x n, with 0! = 1 by definition. The recursive view is: n! = n x (n - 1)!.
+
+```
+def factorial(n):
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    if n == 0:  # base case: 0! = 1
+        return 1
+    return n * factorial(n - 1)
+
+print(factorial(5))
+#> 120
+```
+
+Dry run for factorial(4): 4 * factorial(3) = 4 * (3 * factorial(2)) = 4 * (3 * (2 * factorial(1))) = 4 * (3 * (2 * (1 * factorial(0)))) = 4 * 3 * 2 * 1 * 1 = 24.
+
+- Time: O(n) calls, each doing one multiplication (the multiplication of very large Python integers is not O(1), but we count it as one step at this level).
+- Space: O(n) for the stack.
+
+Edge cases: n = 0 must return 1, negative n must be rejected. C++/Java note: 20! fits in a 64-bit integer, 21! does not. In interviews you are often asked for n! modulo 10^9 + 7; multiply and take `% MOD` at every step.
+
+### Power: from O(n) to O(log n)
+Computing x^n by multiplying x by itself n times takes n steps. A better idea, called **fast exponentiation** or **exponentiation by squaring**, uses:
+- if n is even, x^n = (x^(n/2))^2
+- if n is odd, x^n = x * x^(n - 1)
+
+Each step halves n (or makes it even and then halves it), so the depth is about 2 log2 n.
+
+```
+def power(x, n):
+    if n < 0:
+        return 1 / power(x, -n)
+    if n == 0:
+        return 1
+    half = power(x, n // 2)  # one call only, reused below
+    if n % 2 == 0:
+        return half * half
+    return half * half * x
+
+print(power(2, 10), power(3, 5), power(2, -2))
+#> 1024 243 0.25
+```
+
+```diagram Dry run of power(2, 10)
+size 224
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 78 32 Call
+text 182 32 n
+text 298 32 half returned
+text 430 32 n even?
+text 556 32 Returns
+line 10 10 627 10
+text 78 66 power(2, 10)
+text 182 66 10
+text 298 66 power(2, 5) = 32
+text 430 66 yes
+text 556 66 32 * 32 = 1024
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 78 100 power(2, 5)
+text 182 100 5
+text 298 100 power(2, 2) = 4
+text 430 100 no
+text 556 100 4 * 4 * 2 = 32
+line 10 78 627 78
+text 78 134 power(2, 2)
+text 182 134 2
+text 298 134 power(2, 1) = 2
+text 430 134 yes
+text 556 134 2 * 2 = 4
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 78 168 power(2, 1)
+text 182 168 1
+text 298 168 power(2, 0) = 1
+text 430 168 no
+text 556 168 1 * 1 * 2 = 2
+line 10 146 627 146
+text 78 202 power(2, 0)
+text 182 202 0
+text 298 202 base case
+text 430 202 -
+text 556 202 1
+line 10 180 627 180
+line 10 214 627 214
+line 10 10 10 214
+line 145 10 145 214
+line 219 10 219 214
+line 376 10 376 214
+line 484 10 484 214
+line 627 10 627 214
+```
+
+A very common mistake is writing `power(x, n // 2) * power(x, n // 2)`. That makes two calls per level and the time goes back to O(n). Always store the half result in a variable.
+
+Modular version, used everywhere in competitive programming and in cryptography (RSA uses modular powers of huge numbers):
+
+```
+def mod_pow(x, n, mod):
+    if n == 0:
+        return 1 % mod
+    half = mod_pow(x, n // 2, mod)
+    result = half * half % mod
+    if n % 2 == 1:
+        result = result * x % mod
+    return result
+
+print(mod_pow(2, 100, 10**9 + 7), pow(2, 100, 10**9 + 7))
+#> 976371285 976371285
+```
+
+Python's built-in three-argument `pow(x, n, mod)` does the same thing and is what you should use in real code. In C++ multiply with `long long` and reduce after every product, because two numbers below 10^9 + 7 multiply to about 10^18, which fits in 64 bits but not in 32.
+
+### Fibonacci revisited
+We already saw that plain recursion is exponential and memoized recursion is O(n). There is also a bottom-up loop with O(1) space:
+
+```
+def fib_loop(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+
+print(fib_loop(10), fib_loop(50))
+#> 55 12586269025
+```
+
+### Interview problem 1: count ways to climb stairs
+**Problem (well known):** You climb a staircase of n steps. Each move climbs either 1 or 2 steps. In how many different orders can you reach the top?
+
+**Approach:** The last move is either a 1-step from step n - 1 or a 2-step from step n - 2. So ways(n) = ways(n - 1) + ways(n - 2), with ways(0) = 1 (one way: do nothing) and ways(1) = 1. It is Fibonacci shifted by one. Memoize to avoid exponential time.
+
+```
+from functools import lru_cache
+
+@lru_cache(maxsize=None)
+def ways(n):
+    if n <= 1:
+        return 1
+    return ways(n - 1) + ways(n - 2)
+
+print([ways(i) for i in range(1, 8)])
+#> [1, 2, 3, 5, 8, 13, 21]
+```
+
+Complexity: O(n) time and O(n) space with memoization.
+
+### Interview problem 2: sum of digits until single digit
+**Problem:** Keep adding the digits of a number until one digit remains. For 9875: 9+8+7+5 = 29, 2+9 = 11, 1+1 = 2.
+
+```
+def digit_sum(n):
+    if n < 10:
+        return n
+    return digit_sum(n // 10) + n % 10
+
+def digital_root(n):
+    if n < 10:
+        return n
+    return digital_root(digit_sum(n))
+
+print(digit_sum(9875), digital_root(9875))
+#> 29 2
+```
+
+Complexity: digit_sum is O(d) for d digits; the number shrinks so fast that digital_root is O(d) overall. (There is also a maths shortcut: for n > 0 the answer is 1 + (n - 1) % 9.)
+
+### Interview problem 3: check if a string is a palindrome
+```
+def is_pal(s, lo=0, hi=None):
+    if hi is None:
+        hi = len(s) - 1
+    if lo >= hi:  # zero or one character left
+        return True
+    if s[lo] != s[hi]:
+        return False
+    return is_pal(s, lo + 1, hi - 1)
+
+print(is_pal("racecar"), is_pal("abca"), is_pal(""))
+#> True False True
+```
+
+Passing indices instead of slicing (`s[1:-1]`) keeps time at O(n) instead of O(n^2), because each slice copies the string. Space is O(n) stack.
+
+### Common mistakes
+- Two recursive calls for the same half in power, making it O(n).
+- Forgetting the negative exponent or n = 0 case.
+- Slicing lists and strings in every call, which silently adds an O(n) copy per level.
+- In C++/Java, overflow in factorial or power without a modulus.
+
+### Practice
+1. Write `gcd(a, b)` recursively using Euclid's rule gcd(a, b) = gcd(b, a % b), gcd(a, 0) = a. Trace gcd(48, 18). Answer: gcd(18, 12), gcd(12, 6), gcd(6, 0) = 6.
+2. Write `binary(n)` that returns the binary string of n recursively. Hint: `binary(n // 2) + str(n % 2)`, base case n < 2.
+3. Write a recursive `reverse(s)` for a string. Then make it O(n) by passing an index and collecting characters in a list.
+4. Climbing stairs with moves of 1, 2 or 3 steps: write the recurrence. Answer: ways(n) = ways(n-1) + ways(n-2) + ways(n-3).
+5. How many calls does power(x, 1000) make? Answer: about log2(1000) + 1, that is 11 calls.
+
+Q What is the time complexity of fast exponentiation when the half result is stored and reused? | O(log n) | O(n) | O(n log n) | O(1) | n is halved at each level, so there are about log n levels. | E
+Q Why is power(x, n // 2) * power(x, n // 2) a bad idea? | It makes two calls per level, so the time grows to O(n) | It gives a wrong answer | It causes overflow in Python | It never reaches the base case | Two identical calls double the work at every level, undoing the saving. | M
+Q What is the value of 0! by definition? | 1 | 0 | Undefined | -1 | The empty product is 1, and it makes n! = n x (n - 1)! work for n = 1. | E
+Q The number of ways to climb n stairs with moves of 1 or 2 follows which sequence? | Fibonacci numbers | Powers of two | Factorials | Prime numbers | ways(n) = ways(n - 1) + ways(n - 2), the Fibonacci rule. | E
+Q Why pass indices instead of slicing in a recursive palindrome check? | Each slice copies the string, making the total O(n^2) | Slicing is not allowed in recursion | Indices use less stack | Slicing changes the original string | Copying a shrinking string on each of n levels adds up to quadratic work. | M
+
+## Tower of Hanoi and divide-and-conquer thinking
+
+### The puzzle
+There are three rods, A, B and C. Rod A holds n discs of different sizes, the largest at the bottom. The goal is to move all discs to rod C. Rules:
+- Move only one disc at a time.
+- A disc may only be placed on an empty rod or on a larger disc.
+
+This puzzle is the classic example of how recursion makes a hard-looking problem simple.
+
+### The recursive idea
+To move n discs from A to C using B as a helper:
+1. Move the top n - 1 discs from A to B (using C as helper).
+2. Move the largest disc from A to C.
+3. Move the n - 1 discs from B to C (using A as helper).
+
+Steps 1 and 3 are the same puzzle with one fewer disc. We do not need to know how they are solved; the leap of faith says the recursive call will handle them. The base case is n = 0: nothing to move.
+
+```diagram Plan for n discs
+size 65
+curve pale fill M10,10 L194,10 L194,55 L10,55 Z
+curve M10,10 L194,10 L194,55 L10,55 Z
+text 102 38 Move n-1 discs A to B
+curve cream fill M228,10 L412,10 L412,55 L228,55 Z
+curve M228,10 L412,10 L412,55 L228,55 Z
+text 320 38 Move largest disc A to C
+line 197 32.5 225 32.5 thick arrow
+curve mint fill M446,10 L630,10 L630,55 L446,55 Z
+curve M446,10 L630,10 L630,55 L446,55 Z
+text 538 38 Move n-1 discs B to C
+line 415 32.5 443 32.5 thick arrow
+```
+
+```
+def hanoi(n, src, dst, via, moves):
+    if n == 0:
+        return
+    hanoi(n - 1, src, via, dst, moves)  # clear the way
+    moves.append((n, src, dst))           # move the biggest disc
+    hanoi(n - 1, via, dst, src, moves)  # put the rest on top
+
+moves = []
+hanoi(3, "A", "C", "B", moves)
+for disc, a, b in moves:
+    print(f"disc {disc}: {a} -> {b}")
+print(len(moves), "moves")
+#> disc 1: A -> C
+#> disc 2: A -> B
+#> disc 1: C -> B
+#> disc 3: A -> C
+#> disc 1: B -> A
+#> disc 2: B -> C
+#> disc 1: A -> C
+#> 7 moves
+```
+
+### Dry run with state
+```diagram Tower of Hanoi with 3 discs (rod lists show bottom to top)
+size 326
+curve sky fill M10,10 L626,10 L626,44 L10,44 Z
+text 59 32 Move
+text 152 32 Disc
+text 257 32 From - To
+text 369 32 A
+text 472 32 B
+text 575 32 C
+line 10 10 626 10
+text 59 66 start
+text 152 66 -
+text 257 66 -
+text 369 66 3 2 1
+text 472 66 empty
+text 575 66 empty
+line 10 44 626 44
+curve cream fill M10,78 L626,78 L626,112 L10,112 Z
+text 59 100 1
+text 152 100 1
+text 257 100 A - C
+text 369 100 3 2
+text 472 100 empty
+text 575 100 1
+line 10 78 626 78
+text 59 134 2
+text 152 134 2
+text 257 134 A - B
+text 369 134 3
+text 472 134 2
+text 575 134 1
+line 10 112 626 112
+curve cream fill M10,146 L626,146 L626,180 L10,180 Z
+text 59 168 3
+text 152 168 1
+text 257 168 C - B
+text 369 168 3
+text 472 168 2 1
+text 575 168 empty
+line 10 146 626 146
+text 59 202 4
+text 152 202 3
+text 257 202 A - C
+text 369 202 empty
+text 472 202 2 1
+text 575 202 3
+line 10 180 626 180
+curve cream fill M10,214 L626,214 L626,248 L10,248 Z
+text 59 236 5
+text 152 236 1
+text 257 236 B - A
+text 369 236 1
+text 472 236 2
+text 575 236 3
+line 10 214 626 214
+text 59 270 6
+text 152 270 2
+text 257 270 B - C
+text 369 270 1
+text 472 270 empty
+text 575 270 3 2
+line 10 248 626 248
+curve cream fill M10,282 L626,282 L626,316 L10,316 Z
+text 59 304 7
+text 152 304 1
+text 257 304 A - C
+text 369 304 empty
+text 472 304 empty
+text 575 304 3 2 1
+line 10 282 626 282
+line 10 316 626 316
+line 10 10 10 316
+line 107 10 107 316
+line 196 10 196 316
+line 317 10 317 316
+line 420 10 420 316
+line 523 10 523 316
+line 626 10 626 316
+```
+
+### Complexity
+Let T(n) be the number of moves. T(0) = 0 and T(n) = 2 T(n - 1) + 1. Unrolling: T(1) = 1, T(2) = 3, T(3) = 7, T(4) = 15, so T(n) = 2^n - 1. This is also the minimum possible number of moves, because the largest disc must move at least once, and before it moves all the n - 1 others must be stacked on the helper rod, and after it they must be moved again.
+
+- Time: O(2^n). For n = 64 that is about 1.8 x 10^19 moves.
+- Space: O(n) stack depth (plus the move list if you store it).
+
+### Divide and conquer
+Hanoi is a first taste of **divide and conquer**: split the problem into smaller copies, solve them recursively, combine the results. Merge sort, quick sort and binary search, all in other modules, follow this same shape. Here is binary search in recursive form as a reminder.
+
+```
+def bsearch(a, target, lo, hi):
+    if lo > hi:
+        return -1
+    mid = (lo + hi) // 2
+    if a[mid] == target:
+        return mid
+    if a[mid] < target:
+        return bsearch(a, target, mid + 1, hi)
+    return bsearch(a, target, lo, mid - 1)
+
+a = [2, 5, 8, 12, 16, 23, 38]
+print(bsearch(a, 23, 0, len(a) - 1), bsearch(a, 7, 0, len(a) - 1))
+#> 5 -1
+```
+
+C++/Java note: write `mid = lo + (hi - lo) / 2` to avoid overflow when lo + hi is larger than the int range. Python integers have no such problem.
+
+### Interview problem: maximum element and its count by divide and conquer
+Find the maximum of a list by splitting it in half, finding the maximum of each half, and taking the larger.
+
+```
+def dc_max(a, lo, hi):
+    if lo == hi:
+        return a[lo]
+    mid = (lo + hi) // 2
+    return max(dc_max(a, lo, mid), dc_max(a, mid + 1, hi))
+
+print(dc_max([4, 9, 2, 7, 5], 0, 4))
+#> 9
+```
+
+T(n) = 2 T(n/2) + O(1) = O(n) time, O(log n) stack. It is no faster than a loop, but the same pattern runs in parallel easily, which is why large data systems split work this way.
+
+### Common mistakes
+- Mixing up the helper rod in the two recursive calls. Write the roles (src, dst, via) explicitly.
+- Expecting Hanoi to finish for n = 30 or more if you print every move: 2^30 is over a billion.
+- In binary search, recursing on `mid` instead of `mid + 1` or `mid - 1`, which can loop forever.
+
+### Practice
+1. Write `hanoi_count(n)` returning the number of moves without generating them. Answer: `2**n - 1`, or recursively `2 * hanoi_count(n - 1) + 1`.
+2. Print the moves for n = 4 and check there are 15.
+3. Which disc moves on move number 4 for n = 3? Answer: disc 3 (the largest moves exactly once, in the middle).
+4. Write recursive `count_occurrences(a, x, lo, hi)` using divide and conquer.
+5. Prove T(n) = 2^n - 1 satisfies T(n) = 2T(n-1) + 1. Hint: 2(2^(n-1) - 1) + 1 = 2^n - 1.
+
+Q How many moves does Tower of Hanoi need for n discs? | 2^n - 1 | n^2 | 2n | n! | T(n) = 2T(n - 1) + 1 with T(0) = 0 solves to 2^n - 1. | E
+Q In the recursive Hanoi solution, what happens between the two recursive calls? | The largest disc moves from source to destination | All discs move together | The smallest disc moves | Nothing | The n - 1 smaller discs are cleared away, then the largest disc moves. | E
+Q What is the stack depth of hanoi(n)? | O(n) | O(2^n) | O(1) | O(log n) | Each level reduces n by one, so at most n frames are on the stack. | M
+Q Why do C++ programmers write mid = lo + (hi - lo) / 2? | To avoid integer overflow of lo + hi | It is faster | It rounds up | To skip the middle element | lo + hi can exceed the int range for large arrays. | M
+Q The recurrence T(n) = 2T(n/2) + O(1) gives what time? | O(n) | O(log n) | O(n log n) | O(2^n) | The tree has about 2n nodes, each doing constant work. | H
+
+## Backtracking basics and generating all subsets
+
+### What backtracking is
+**Backtracking** is a way of searching through all possible answers by building a solution one choice at a time. After each choice, we go deeper. When we reach a full solution, we record it. When a choice leads to a dead end, or after we have explored everything below it, we **undo** that choice and try the next option. Undoing and going back up is the "back" in backtracking.
+
+A real-life picture: you are in a maze with many forks. At each fork you pick a path. If it ends in a wall, you walk back to the last fork and try the next path. You never explore the same path twice and you never skip a path.
+
+Every backtracking solution has the same skeleton:
+
+```
+def backtrack(state):
+    if state is a complete solution:   #- pseudocode
+        record(state)
+        return
+    for choice in choices(state):
+        if choice is valid:
+            make(choice)                #- change state
+            backtrack(state)            #- explore deeper
+            undo(choice)                #- restore state
+```
+
+The three verbs **choose, explore, un-choose** are the heart of it. The set of all partial states forms a tree called the **state-space tree**. Backtracking is a depth-first walk over that tree.
+
+### Subsets: the include or exclude choice
+**Problem:** Given a list of distinct numbers, list every subset (also called the **power set**). For [1, 2, 3] the subsets are [], [1], [2], [3], [1, 2], [1, 3], [2, 3], [1, 2, 3]. A set of n items has 2^n subsets, because each item is either in or out.
+
+**Approach 1: include or exclude.** At index i we decide about `nums[i]`: take it or leave it. When i reaches n, the current list is one subset.
+
+```
+def subsets(nums):
+    result, path = [], []
+
+    def go(i):
+        if i == len(nums):
+            result.append(path[:])  # copy! path keeps changing
+            return
+        path.append(nums[i])  # choose: include nums[i]
+        go(i + 1)
+        path.pop()  # un-choose
+        go(i + 1)  # exclude nums[i]
+
+    go(0)
+    return result
+
+print(subsets([1, 2, 3]))
+#> [[1, 2, 3], [1, 2], [1, 3], [1], [2, 3], [2], [3], []]
+```
+
+```diagram State-space tree for subsets of [1, 2]: left edge = include, right edge = exclude
+size 260
+line 320 40 180 110 green
+line 320 40 460 110 red
+line 180 130 100 200 green
+line 180 130 260 200 red
+line 460 130 380 200 green
+line 460 130 540 200 red
+circle 320 30 18 pale fill
+text 320 35 middle ink [ ]
+circle 180 120 18 pale fill
+text 180 125 middle ink [1]
+circle 460 120 18 pale fill
+text 460 125 middle ink [ ]
+text 100 220 middle blue [1,2]
+text 260 220 middle blue [1]
+text 380 220 middle blue [2]
+text 540 220 middle blue [ ]
+text 230 70 middle green take 1
+text 410 70 middle red skip 1
+text 320 250 middle muted leaves are the 4 subsets
+```
+
+**Dry run** for [1, 2]:
+```diagram go(i) calls for subsets([1, 2])
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 89 32 Call
+text 243 32 path before
+text 405 32 Action
+text 560 32 Recorded
+line 10 10 628 10
+text 89 66 go(0)
+text 243 66 []
+text 405 66 append 1
+text 560 66 -
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 89 100 go(1)
+text 243 100 [1]
+text 405 100 append 2
+text 560 100 -
+line 10 78 628 78
+text 89 134 go(2)
+text 243 134 [1, 2]
+text 405 134 i == n
+text 560 134 [1, 2]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 89 168 back in go(1)
+text 243 168 [1]
+text 405 168 pop 2, call go(2)
+text 560 168 [1]
+line 10 146 628 146
+text 89 202 back in go(0)
+text 243 202 []
+text 405 202 pop 1, call go(1)
+text 560 202 -
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 89 236 go(1)
+text 243 236 []
+text 405 236 append 2, go(2)
+text 560 236 [2]
+line 10 214 628 214
+text 89 270 go(1)
+text 243 270 []
+text 405 270 pop 2, go(2)
+text 560 270 []
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 167 10 167 282
+line 318 10 318 282
+line 492 10 492 282
+line 628 10 628 282
+```
+
+### Why `path[:]` and not `path`
+`path` is one list object reused by every call. If you append `path` itself, the result holds many references to the same list, and at the end that list is empty, so you get `[[], [], [], ...]`. Always append a copy: `path[:]`, `list(path)` or `path.copy()`. This is the single most common backtracking bug.
+
+### Approach 2: loop over the next element to add
+Another style: at each call, the current path is already a valid subset, so record it first; then try adding each later element.
+
+```
+def subsets_loop(nums):
+    result, path = [], []
+
+    def go(start):
+        result.append(path[:])  # every node is a subset
+        for j in range(start, len(nums)):
+            path.append(nums[j])
+            go(j + 1)  # only elements after j, to avoid repeats
+            path.pop()
+
+    go(0)
+    return result
+
+print(subsets_loop([1, 2, 3]))
+#> [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+```
+
+This second style is the template for combinations, which come next.
+
+### Approach 3: bitmasks (no recursion)
+Number the subsets 0 to 2^n - 1. In number m, bit i is 1 if `nums[i]` is included.
+
+```
+def subsets_bits(nums):
+    n = len(nums)
+    return [[nums[i] for i in range(n) if m >> i & 1] for m in range(1 << n)]
+
+print(subsets_bits([1, 2, 3]))
+#> [[], [1], [2], [1, 2], [3], [1, 3], [2, 3], [1, 2, 3]]
+```
+
+### Complexity
+There are 2^n subsets and copying each costs up to O(n), so time is O(n * 2^n). Stack depth is O(n). The output itself is O(n * 2^n) in size, so you cannot do better when you must list them all.
+
+### Subsets with duplicates
+**Problem (well known):** The input may contain repeated values, for example [1, 2, 2]. List each distinct subset once.
+
+**Approach:** Sort, so equal values sit together. In the loop style, at the same depth skip a value equal to the one just before it (`j > start and nums[j] == nums[j - 1]`). This means: "at this position in the subset, I have already tried a 2, so trying another 2 would produce the same subsets".
+
+```
+def subsets_dup(nums):
+    nums = sorted(nums)
+    result, path = [], []
+
+    def go(start):
+        result.append(path[:])
+        for j in range(start, len(nums)):
+            if j > start and nums[j] == nums[j - 1]:
+                continue  # same value already tried at this depth
+            path.append(nums[j])
+            go(j + 1)
+            path.pop()
+
+    go(0)
+    return result
+
+print(subsets_dup([2, 1, 2]))
+#> [[], [1], [1, 2], [1, 2, 2], [2], [2, 2]]
+```
+
+### Interview problem: subset sum exists
+**Problem:** Given positive integers and a target, is there a subset that adds up to exactly the target?
+
+```
+def subset_sum(nums, target):
+    def go(i, remaining):
+        if remaining == 0:
+            return True
+        if i == len(nums) or remaining < 0:
+            return False
+        return go(i + 1, remaining - nums[i]) or go(i + 1, remaining)
+
+    return go(0, target)
+
+print(subset_sum([3, 34, 4, 12, 5, 2], 9), subset_sum([3, 34, 4], 30))
+#> True False
+```
+
+Worst-case time O(2^n), but `or` stops as soon as one branch succeeds, and `remaining < 0` cuts branches early (this is **pruning**, studied later). With memoization on (i, remaining) it becomes the O(n * target) dynamic programming solution.
+
+### Where it is used
+Feature selection in machine learning: trying every subset of features is exactly the power set, which is why with 30+ features people switch from exhaustive search to greedy or heuristic search. Test case generation tools also enumerate subsets of options.
+
+### Practice
+1. Print all subsets of "abc" as strings. Answer: '', a, b, c, ab, ac, bc, abc in some order.
+2. Count subsets of [1..n] whose sum is even without listing them. Hint: for n at least 1 the answer is 2^(n-1).
+3. Return only subsets of size exactly k. Hint: record when len(path) == k and stop going deeper.
+4. Modify subset_sum to return the subset itself, not just True.
+5. What goes wrong if you write `result.append(path)`? Answer: all entries point to the same list, which ends empty.
+
+Q What are the three steps inside a backtracking loop? | Choose, explore, un-choose | Sort, search, return | Push, pop, peek | Read, write, delete | You make a choice, recurse, then undo the choice before trying the next one. | E
+Q How many subsets does a set of n distinct elements have? | 2^n | n! | n^2 | 2n | Each element is independently in or out. | E
+Q Why do we append path[:] instead of path to the result? | path is reused and keeps changing, so we need a snapshot copy | path[:] is faster | path cannot be appended | It sorts the path | Appending the same list object would store many references to one list that ends up empty. | M
+Q In subsets with duplicates, what does the condition j > start and nums[j] == nums[j-1] do? | Skips trying the same value twice at the same depth | Removes all duplicates from the input | Stops the recursion | Sorts the list | After sorting, choosing an equal value again at the same position would repeat subsets. | H
+Q What is the time complexity of generating all subsets with copies? | O(n * 2^n) | O(2^n) only | O(n^2) | O(n!) | There are 2^n subsets and copying each takes up to O(n). | M
+
+## Permutations
+
+### The problem
+A **permutation** is an ordering of items. The permutations of [1, 2, 3] are 123, 132, 213, 231, 312, 321. There are n! permutations of n distinct items: n choices for the first place, n - 1 for the second, and so on.
+
+### Approach 1: used array
+Build the permutation position by position. Keep a boolean list `used` so that each item appears once.
+
+```
+def permutations(nums):
+    result, path = [], []
+    used = [False] * len(nums)
+
+    def go():
+        if len(path) == len(nums):
+            result.append(path[:])
+            return
+        for i in range(len(nums)):
+            if used[i]:
+                continue
+            used[i] = True  # choose
+            path.append(nums[i])
+            go()  # explore
+            path.pop()  # un-choose
+            used[i] = False
+
+    go()
+    return result
+
+print(permutations([1, 2, 3]))
+#> [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+```
+
+```diagram Dry run: first branch of permutations([1, 2, 3])
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 74 32 Depth
+text 202 32 path
+text 325 32 used
+text 506 32 Next action
+line 10 10 628 10
+text 74 66 0
+text 202 66 []
+text 325 66 F F F
+text 506 66 pick 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 74 100 1
+text 202 100 [1]
+text 325 100 T F F
+text 506 100 pick 2 (1 is used)
+line 10 78 628 78
+text 74 134 2
+text 202 134 [1, 2]
+text 325 134 T T F
+text 506 134 pick 3
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 74 168 3
+text 202 168 [1, 2, 3]
+text 325 168 T T T
+text 506 168 record, return
+line 10 146 628 146
+text 74 202 2
+text 202 202 [1, 2]
+text 325 202 T T F
+text 506 202 undo 3, loop ends, return
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 74 236 1
+text 202 236 [1]
+text 325 236 T F F
+text 506 236 undo 2, pick 3
+line 10 214 628 214
+text 74 270 2
+text 202 270 [1, 3]
+text 325 270 T F T
+text 506 270 pick 2
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 74 304 3
+text 202 304 [1, 3, 2]
+text 325 304 T T T
+text 506 304 record, return
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 137 10 137 316
+line 266 10 266 316
+line 384 10 384 316
+line 628 10 628 316
+```
+
+### Approach 2: swapping in place
+Fix position k by swapping every candidate from k..n-1 into it, recurse on k + 1, then swap back. No extra `used` list is needed.
+
+```
+def permute_swap(nums):
+    nums = nums[:]
+    result = []
+
+    def go(k):
+        if k == len(nums):
+            result.append(nums[:])
+            return
+        for i in range(k, len(nums)):
+            nums[k], nums[i] = nums[i], nums[k]  # choose nums[i] for slot k
+            go(k + 1)
+            nums[k], nums[i] = nums[i], nums[k]  # swap back
+
+    go(0)
+    return result
+
+print(permute_swap([1, 2, 3]))
+#> [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 2, 1], [3, 1, 2]]
+```
+
+Notice the order of output differs from approach 1 (the last two are swapped). Both list all six.
+
+### Complexity
+n! leaves, each copied in O(n), so O(n * n!) time. Stack depth O(n). For n = 10 that is 3.6 million permutations; for n = 12 it is 479 million, already too many for Python in a contest. Rule of thumb: full permutation search is fine for n up to about 8-10.
+
+### Standard library
+In real code use `itertools.permutations`, which is written in C and returns tuples lazily.
+
+```
+from itertools import permutations as perms
+print(list(perms("abc")))
+print(len(list(perms(range(5)))))
+#> [('a', 'b', 'c'), ('a', 'c', 'b'), ('b', 'a', 'c'), ('b', 'c', 'a'), ('c', 'a', 'b'), ('c', 'b', 'a')]
+#> 120
+```
+
+C++ note: `std::next_permutation` on a sorted vector walks through all permutations in lexicographic order with no recursion. Java has no built-in; you write the backtracking or the next-permutation algorithm yourself.
+
+### Permutations with duplicates
+**Problem (well known):** The input can contain repeated values, like [1, 1, 2]. List each distinct ordering once. Answer: 112, 121, 211.
+
+**Approach:** Sort the input. In the used-array method, skip `nums[i]` if it equals `nums[i - 1]` and `nums[i - 1]` is not currently used. That rule forces equal values to be used in their original left-to-right order, so each distinct arrangement is built only once.
+
+```
+def permute_unique(nums):
+    nums = sorted(nums)
+    result, path = [], []
+    used = [False] * len(nums)
+
+    def go():
+        if len(path) == len(nums):
+            result.append(path[:])
+            return
+        for i in range(len(nums)):
+            if used[i]:
+                continue
+            if i > 0 and nums[i] == nums[i - 1] and not used[i - 1]:
+                continue  # equal value must follow its twin
+            used[i] = True
+            path.append(nums[i])
+            go()
+            path.pop()
+            used[i] = False
+
+    go()
+    return result
+
+print(permute_unique([1, 2, 1]))
+#> [[1, 1, 2], [1, 2, 1], [2, 1, 1]]
+```
+
+### Interview problem: next permutation
+**Problem (well known):** Rearrange a list into the next larger ordering in dictionary order; if it is already the largest, wrap to the smallest. Do it in place with O(1) extra memory.
+
+**Approach:**
+1. From the right, find the first index i with a[i] < a[i + 1]. Everything to the right of i is in decreasing order.
+2. If no such i, reverse the whole list (it was the last permutation).
+3. Otherwise, from the right, find the first j with a[j] > a[i]; swap a[i] and a[j].
+4. Reverse the part after i, to make it the smallest possible.
+
+```
+def next_permutation(a):
+    i = len(a) - 2
+    while i >= 0 and a[i] >= a[i + 1]:
+        i -= 1
+    if i >= 0:
+        j = len(a) - 1
+        while a[j] <= a[i]:
+            j -= 1
+        a[i], a[j] = a[j], a[i]
+    a[i + 1:] = reversed(a[i + 1:])
+    return a
+
+print(next_permutation([1, 2, 3]), next_permutation([1, 3, 2]), next_permutation([3, 2, 1]))
+#> [1, 3, 2] [2, 1, 3] [1, 2, 3]
+```
+
+O(n) time, O(1) extra space (the slice assignment makes a small temporary copy in Python; in C++ `std::reverse` is truly in place).
+
+### Interview problem: k-th permutation without listing all
+For [1..n], the first (n-1)! permutations start with 1, the next (n-1)! start with 2, and so on. So divide k - 1 by (n-1)! to choose the first digit, and repeat with the remainder.
+
+```
+from math import factorial
+
+def kth_perm(n, k):
+    digits = list(range(1, n + 1))
+    k -= 1  # 0-based
+    out = []
+    for size in range(n, 0, -1):
+        block = factorial(size - 1)
+        idx, k = divmod(k, block)
+        out.append(digits.pop(idx))
+    return "".join(map(str, out))
+
+print(kth_perm(3, 3), kth_perm(4, 9))
+#> 213 2314
+```
+
+O(n^2) time because of `pop` from a list, compared with O(n * n!) for listing everything.
+
+### Where it is used
+Brute-force route planning for very small cases (try every order of 6 delivery stops), testing every order of operations, and generating anagrams. In AI, search over orderings appears in scheduling and in exact solvers used to check heuristic answers on small inputs.
+
+### Practice
+1. Generate all permutations of the string "abc" as strings.
+2. How many distinct permutations does "aabb" have? Answer: 4! / (2! * 2!) = 6.
+3. Count permutations of [1..n] where no element is in its original position (derangements) for n = 4 by backtracking. Answer: 9.
+4. Write `prev_permutation`. Hint: reverse every comparison in next_permutation.
+5. Using kth_perm, find the 1st and the 24th permutation of n = 4. Answer: 1234 and 4321.
+
+Q How many permutations do n distinct items have? | n! | 2^n | n^2 | n | n choices for the first slot, n - 1 for the next, and so on. | E
+Q In the swap method, why do we swap back after the recursive call? | To restore the list for the next choice at this level | To sort the output | To free memory | To stop the recursion | Without swapping back, later iterations would start from a changed array and produce wrong or repeated results. | M
+Q For distinct permutations of [1, 1, 2], which rule avoids duplicates after sorting? | Skip nums[i] if it equals nums[i-1] and nums[i-1] is not used | Skip every repeated value entirely | Use a set on the input | Skip the first element | Equal values must be used in order, so each arrangement is built once. | H
+Q What is the next permutation of [1, 3, 2]? | [2, 1, 3] | [2, 3, 1] | [3, 1, 2] | [1, 2, 3] | i = 0 (1 < 3), swap 1 with 2, reverse the tail to get 2 1 3. | M
+Q Up to about what n is listing all permutations practical in Python? | Around 8 to 10 | Around 100 | Around 1000 | Any n | n! grows extremely fast; 12! is already about 479 million. | E
+
+## Combinations and combination sum
+
+### Combinations
+A **combination** is a selection where order does not matter. Choosing {1, 2} is the same as choosing {2, 1}. The number of ways to choose k items from n is written C(n, k) or "n choose k":
+
+C(n, k) = n! / (k! (n - k)!)
+
+For example C(4, 2) = 6: {1,2} {1,3} {1,4} {2,3} {2,4} {3,4}.
+
+### Generating combinations of size k
+Use the loop style from subsets, but record only when the path has k items. Choosing elements in increasing index order (start from `j + 1`) guarantees each set is built once.
+
+```
+def combine(n, k):
+    result, path = [], []
+
+    def go(start):
+        if len(path) == k:
+            result.append(path[:])
+            return
+        for x in range(start, n + 1):
+            path.append(x)
+            go(x + 1)
+            path.pop()
+
+    go(1)
+    return result
+
+print(combine(4, 2))
+#> [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]
+```
+
+### Pruning: stop when there are not enough numbers left
+If we still need `k - len(path)` numbers but only `n - x + 1` remain from x onwards, there is no point continuing. So the loop's upper bound can be `n - (k - len(path)) + 1`.
+
+```
+def combine_pruned(n, k):
+    result, path = [], []
+
+    def go(start):
+        need = k - len(path)
+        if need == 0:
+            result.append(path[:])
+            return
+        for x in range(start, n - need + 2):  # leave room for the rest
+            path.append(x)
+            go(x + 1)
+            path.pop()
+
+    go(1)
+    return result
+
+print(combine_pruned(5, 3) == combine(5, 3), len(combine_pruned(5, 3)))
+#> True 10
+```
+
+For C(20, 18) the unpruned version explores many paths that can never reach length 18; the pruned one explores only useful ones.
+
+Time: O(k * C(n, k)) for the output, stack O(k). Library: `itertools.combinations(range(1, n + 1), k)`. C++/Java have no built-in combination generator; the backtracking above is the usual answer.
+
+### Computing C(n, k) without listing
+Use Pascal's rule C(n, k) = C(n-1, k-1) + C(n-1, k) recursively with memoization, or Python's `math.comb`.
+
+```
+from functools import lru_cache
+from math import comb
+
+@lru_cache(maxsize=None)
+def C(n, k):
+    if k == 0 or k == n:
+        return 1
+    return C(n - 1, k - 1) + C(n - 1, k)
+
+print(C(10, 3), comb(10, 3), C(30, 15))
+#> 120 120 155117520
+```
+
+### Interview problem 1: combination sum (reuse allowed)
+**Problem (well known):** Given distinct positive candidates and a target, list every combination that adds up to the target. A candidate may be used any number of times. For candidates [2, 3, 6, 7] and target 7 the answers are [2, 2, 3] and [7].
+
+**Approach:** Loop style with a start index. Because reuse is allowed, recurse with the **same** index `j`, not `j + 1`. Sort first so we can break out of the loop as soon as a candidate is bigger than what remains.
+
+```
+def combination_sum(cands, target):
+    cands = sorted(cands)
+    result, path = [], []
+
+    def go(start, remaining):
+        if remaining == 0:
+            result.append(path[:])
+            return
+        for j in range(start, len(cands)):
+            c = cands[j]
+            if c > remaining:
+                break  # sorted, so all later ones are too big
+            path.append(c)
+            go(j, remaining - c)  # j, not j + 1: reuse allowed
+            path.pop()
+
+    go(0, target)
+    return result
+
+print(combination_sum([2, 3, 6, 7], 7))
+print(combination_sum([2, 3, 5], 8))
+#> [[2, 2, 3], [7]]
+#> [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+```
+
+```diagram Dry run of combination_sum([2, 3, 6, 7], 7), main branches
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 70 32 path
+text 201 32 remaining
+text 450 32 What happens
+line 10 10 628 10
+text 70 66 [2]
+text 201 66 5
+text 450 66 go deeper with 2
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 70 100 [2, 2]
+text 201 100 3
+text 450 100 go deeper with 2
+line 10 78 628 78
+text 70 134 [2, 2, 2]
+text 201 134 1
+text 450 134 2 > 1, break: dead end
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 70 168 [2, 2, 3]
+text 201 168 0
+text 450 168 record [2, 2, 3]
+line 10 146 628 146
+text 70 202 [2, 3]
+text 201 202 2
+text 450 202 3 > 2, break
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 70 236 [3]
+text 201 236 4
+text 450 236 try 3: [3, 3] remaining 1, dead end; 6 > 4 break
+line 10 214 628 214
+text 70 270 [6]
+text 201 270 1
+text 450 270 dead end
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 70 304 [7]
+text 201 304 0
+text 450 304 record [7]
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 130 10 130 316
+line 271 10 271 316
+line 628 10 628 316
+```
+
+Complexity: exponential in the worst case. A rough bound is O(N^(T/m + 1)), where N is the number of candidates, T the target and m the smallest candidate, since the tree depth is at most T/m.
+
+### Interview problem 2: combination sum, each number once, input may repeat
+**Problem (well known):** Same as above, but each element of the input may be used at most once, and the input can contain duplicates. Each distinct combination must appear once. For [10, 1, 2, 7, 6, 1, 5] and target 8: [1, 1, 6], [1, 2, 5], [1, 7], [2, 6].
+
+**Approach:** Sort. Recurse with `j + 1` (no reuse). Skip equal values at the same depth as in subsets with duplicates.
+
+```
+def combination_sum2(cands, target):
+    cands = sorted(cands)
+    result, path = [], []
+
+    def go(start, remaining):
+        if remaining == 0:
+            result.append(path[:])
+            return
+        for j in range(start, len(cands)):
+            if j > start and cands[j] == cands[j - 1]:
+                continue
+            if cands[j] > remaining:
+                break
+            path.append(cands[j])
+            go(j + 1, remaining - cands[j])
+            path.pop()
+
+    go(0, target)
+    return result
+
+print(combination_sum2([10, 1, 2, 7, 6, 1, 5], 8))
+#> [[1, 1, 6], [1, 2, 5], [1, 7], [2, 6]]
+```
+
+### Interview problem 3: letter combinations of a phone number
+**Problem (well known):** On an old phone keypad, 2 = abc, 3 = def, 4 = ghi, 5 = jkl, 6 = mno, 7 = pqrs, 8 = tuv, 9 = wxyz. Given a digit string, list every letter string it could type.
+
+```
+KEYS = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+        "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+
+def letter_combos(digits):
+    if not digits:
+        return []
+    result, path = [], []
+
+    def go(i):
+        if i == len(digits):
+            result.append("".join(path))
+            return
+        for ch in KEYS[digits[i]]:
+            path.append(ch)
+            go(i + 1)
+            path.pop()
+
+    go(0)
+    return result
+
+print(letter_combos("23"))
+#> ['ad', 'ae', 'af', 'bd', 'be', 'bf', 'cd', 'ce', 'cf']
+```
+
+Time O(4^n * n) for n digits (at most 4 letters per key), stack O(n). Edge case: empty input returns an empty list, not [""] (check what the problem asks).
+
+### Interview problem 4: generate balanced parentheses
+**Problem (well known):** List all strings of n pairs of correctly matched brackets. For n = 3: ((())), (()()), (())(), ()(()), ()()().
+
+**Approach:** Track how many open and close brackets are used. You may add "(" if open < n, and ")" only if close < open. These two rules prune every invalid string before it is built.
+
+```
+def gen_parens(n):
+    result = []
+
+    def go(s, open_, close):
+        if len(s) == 2 * n:
+            result.append(s)
+            return
+        if open_ < n:
+            go(s + "(", open_ + 1, close)
+        if close < open_:
+            go(s + ")", open_, close + 1)
+
+    go("", 0, 0)
+    return result
+
+print(gen_parens(3))
+#> ['((()))', '(()())', '(())()', '()(())', '()()()']
+```
+
+The count is the n-th **Catalan number** (1, 1, 2, 5, 14, 42, ...). Here strings are passed by value (`s + "("`), so there is nothing to undo: the old string is unchanged. This is a valid alternative to append and pop for short strings.
+
+### Common mistakes
+- Using `j + 1` when reuse is allowed, or `j` when it is not. Read the problem carefully.
+- Starting the loop from 0 every time, which produces [2, 3] and [3, 2] as different answers.
+- Forgetting to sort before using `break` on "too big".
+
+### Practice
+1. List all 3-letter combinations of "abcde". How many? Answer: C(5, 3) = 10.
+2. Find all combinations of k distinct numbers from 1 to 9 that sum to n (each used once). Hint: combine with a remaining-sum check.
+3. Count combination-sum solutions without storing them. Hint: return the count instead of appending.
+4. Show that C(n, k) = C(n, n - k) using the formula.
+5. Print gen_parens(4) and check there are 14 strings.
+
+Q What is the main difference between combinations and permutations? | Order does not matter in combinations | Combinations allow repeats | Permutations are always fewer | Combinations need sorting | {1, 2} and {2, 1} are the same combination but different permutations. | E
+Q In combination sum with unlimited reuse, which index do we recurse with? | The same index j | j + 1 | 0 | start + 1 | Passing j lets the same candidate be picked again. | M
+Q Why do we sort the candidates before the loop in combination sum? | So we can break as soon as a candidate exceeds the remaining sum | To print nicely | Because Python requires it | To remove duplicates automatically | In sorted order, once one candidate is too big, all later ones are too. | M
+Q When generating balanced parentheses, when may we add a closing bracket? | Only when the closes used are fewer than the opens used | Any time | Only at the end | Only when opens equal n | Adding ) with close >= open would leave an unmatched bracket. | M
+Q What is C(5, 2)? | 10 | 20 | 5 | 25 | 5! / (2! * 3!) = 120 / 12 = 10. | E
+
+## N-Queens
+
+### The problem
+Place n chess queens on an n x n board so that no two attack each other. A queen attacks along its row, its column and both diagonals. For n = 4 there are 2 solutions; for n = 8 there are 92. For n = 2 and n = 3 there are none.
+
+### Building the solution row by row
+Since two queens cannot share a row, each row has exactly one queen. So we decide, for row 0, row 1, ..., which column holds the queen. That reduces the search from choosing n cells out of n^2 to choosing one column per row.
+
+For a cell (r, c):
+- the column is c,
+- the "main" diagonal (top-left to bottom-right) has a constant value r - c,
+- the "anti" diagonal (top-right to bottom-left) has a constant value r + c.
+
+Keep three sets: used columns, used r - c values and used r + c values. Checking whether a cell is safe is then O(1).
+
+```diagram Cells on the same diagonals share r - c (blue) or r + c (red); queen at row 1, column 2 of a 4x4 board
+size 290
+line 208 30 432 30
+line 208 30 208 254
+line 208 86 432 86
+line 264 30 264 254
+line 208 142 432 142
+line 320 30 320 254
+line 208 198 432 198
+line 376 30 376 254
+line 208 254 432 254
+line 432 30 432 254
+circle 348 114 20 orange fill
+text 348 120 middle white Q
+circle 292 58 9 blue fill
+circle 404 170 9 blue fill
+circle 404 58 9 red fill
+circle 292 170 9 red fill
+circle 236 226 9 red fill
+text 180 63 middle muted row 0
+text 180 119 middle muted row 1
+text 180 175 middle muted row 2
+text 180 231 middle muted row 3
+text 236 22 middle muted col 0
+text 292 22 middle muted col 1
+text 348 22 middle muted col 2
+text 404 22 middle muted col 3
+text 530 100 middle blue r - c = -1
+text 530 180 middle red r + c = 3
+text 320 280 middle muted any queen on a coloured cell would attack Q
+```
+
+```
+def solve_n_queens(n):
+    cols, diag1, diag2 = set(), set(), set()
+    queens = []  # queens[r] = column of queen in row r
+    solutions = []
+
+    def go(r):
+        if r == n:
+            solutions.append(queens[:])
+            return
+        for c in range(n):
+            if c in cols or (r - c) in diag1 or (r + c) in diag2:
+                continue  # attacked, prune
+            cols.add(c); diag1.add(r - c); diag2.add(r + c)
+            queens.append(c)
+            go(r + 1)
+            queens.pop()
+            cols.remove(c); diag1.remove(r - c); diag2.remove(r + c)
+
+    go(0)
+    return solutions
+
+def show(sol):
+    n = len(sol)
+    return ["." * c + "Q" + "." * (n - c - 1) for c in sol]
+
+sols = solve_n_queens(4)
+print(len(sols))
+for row in show(sols[0]):
+    print(row)
+print(len(solve_n_queens(8)))
+#> 2
+#> .Q..
+#> ...Q
+#> Q...
+#> ..Q.
+#> 92
+```
+
+### Dry run for n = 4
+```diagram First steps of N-Queens for n = 4 (queens list holds the column per row)
+size 326
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 38 32 Row
+text 114 32 Try column
+text 212 32 Safe?
+text 316 32 queens after
+text 499 32 Note
+line 10 10 627 10
+text 38 66 0
+text 114 66 0
+text 212 66 yes
+text 316 66 [0]
+text 499 66 -
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 38 100 1
+text 114 100 0, 1
+text 212 100 no
+text 316 100 [0]
+text 499 100 same column, then diagonal
+line 10 78 627 78
+text 38 134 1
+text 114 134 2
+text 212 134 yes
+text 316 134 [0, 2]
+text 499 134 -
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 38 168 2
+text 114 168 0..3
+text 212 168 all attacked
+text 316 168 [0, 2]
+text 499 168 dead end, backtrack
+line 10 146 627 146
+text 38 202 1
+text 114 202 3
+text 212 202 yes
+text 316 202 [0, 3]
+text 499 202 -
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 38 236 2
+text 114 236 1
+text 212 236 yes
+text 316 236 [0, 3, 1]
+text 499 236 -
+line 10 214 627 214
+text 38 270 3
+text 114 270 0..3
+text 212 270 all attacked
+text 316 270 [0, 3, 1]
+text 499 270 dead end, backtrack to row 0
+line 10 248 627 248
+curve cream fill M10,282 L627,282 L627,316 L10,316 Z
+text 38 304 0
+text 114 304 1
+text 212 304 yes
+text 316 304 [1]
+text 499 304 ... leads to [1, 3, 0, 2], the first solution
+line 10 282 627 282
+line 10 316 627 316
+line 10 10 10 316
+line 65 10 65 316
+line 162 10 162 316
+line 262 10 262 316
+line 370 10 370 316
+line 627 10 627 316
+```
+
+### Complexity
+At most n choices in row 0, fewer than n in row 1, and so on, so the search is bounded by O(n!) and pruning makes it much smaller in practice. Each node does O(n) work in the loop. Space O(n) for the sets and the stack. Counting solutions is practical in Python up to roughly n = 12-14; beyond that people use bitmasks.
+
+### Faster version with bitmasks
+Represent the three sets as integers. Bit c of `cols` is 1 if column c is used. When we move to the next row, the diagonal masks shift by one place, because a diagonal moves one column per row.
+
+```
+def count_n_queens(n):
+    full = (1 << n) - 1
+
+    def go(cols, d1, d2):
+        if cols == full:
+            return 1
+        count = 0
+        free = full & ~(cols | d1 | d2)  # columns not attacked
+        while free:
+            bit = free & -free  # lowest free column
+            free -= bit
+            count += go(cols | bit, (d1 | bit) << 1 & full, (d2 | bit) >> 1)
+        return count
+
+    return go(0, 0, 0)
+
+print([count_n_queens(n) for n in range(1, 9)])
+#> [1, 0, 0, 2, 10, 4, 40, 92]
+```
+
+`free & -free` isolates the lowest set bit (in two's complement). This trick appears again in the bit manipulation module. In C++ the same code with `unsigned int` and `__builtin_ctz` is a classic fast solver.
+
+### Common mistakes
+- Checking only columns and forgetting one of the two diagonals.
+- Using r - c as a list index without an offset; it can be negative. Sets avoid the problem, or use an array of size 2n with index r - c + n - 1.
+- Forgetting to remove the column and diagonals when backtracking.
+
+### Where it is used
+N-Queens is a model of a **constraint satisfaction problem** (CSP): variables (one per row), domains (columns) and constraints (no attacks). Timetabling, exam seat planning and register allocation in compilers are CSPs, and AI planning systems use the same backtracking plus pruning ideas, improved with heuristics.
+
+### Practice
+1. Print all solutions for n = 5 and count them. Answer: 10.
+2. Return solutions as board strings instead of column lists.
+3. Modify the code to stop after the first solution. Hint: make go return True once found and stop the loop.
+4. Why is it safe to place exactly one queen per row? Answer: two in a row would attack, and n queens in n rows means every row has one.
+5. Place n rooks so none attack (rows and columns only). How many ways? Answer: n!.
+
+Q In N-Queens, which value is the same for all cells on one main diagonal? | r - c | r + c | r * c | r / c | Moving down-right adds 1 to both r and c, keeping r - c fixed. | M
+Q Why do we place exactly one queen per row? | Two queens in a row would attack each other and n queens need n rows | It is a chess rule | To use less memory | Only for even n | Rows are a natural variable, cutting the search space greatly. | E
+Q How many solutions does the 8-Queens puzzle have? | 92 | 8 | 64 | 12 | Counting with backtracking gives 92 distinct placements. | E
+Q What does free & -free compute in the bitmask solution? | The lowest set bit of free | The highest set bit | The number of set bits | Zero | In two's complement, x & -x keeps only the lowest 1 bit. | H
+Q For which n does N-Queens have no solution? | 2 and 3 | 4 and 5 | 1 only | 8 | Small boards of size 2 and 3 cannot fit non-attacking queens. | M
+
+## Sudoku solver
+
+### The puzzle
+A Sudoku grid is 9 x 9, split into nine 3 x 3 boxes. Some cells are filled with digits 1-9. Fill the empty cells so that every row, every column and every 3 x 3 box contains each digit exactly once.
+
+### The backtracking idea
+1. Find an empty cell.
+2. Try each digit 1 to 9 that does not already appear in that cell's row, column or box.
+3. Place it and solve the rest recursively.
+4. If the rest cannot be solved, remove the digit (backtrack) and try the next one.
+5. If no digit works, return False so the caller backtracks.
+6. If there is no empty cell left, the puzzle is solved.
+
+The box of cell (r, c) is numbered `(r // 3) * 3 + c // 3`, from 0 (top-left) to 8 (bottom-right).
+
+```diagram Box index for each cell: (r // 3) * 3 + c // 3
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 90 32 rows
+text 246 32 cols 0-2
+text 399 32 cols 3-5
+text 552 32 cols 6-8
+line 10 10 628 10
+text 90 66 rows 0-2
+text 246 66 box 0
+text 399 66 box 1
+text 552 66 box 2
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 90 100 rows 3-5
+text 246 100 box 3
+text 399 100 box 4
+text 552 100 box 5
+line 10 78 628 78
+text 90 134 rows 6-8
+text 246 134 box 6
+text 399 134 box 7
+text 552 134 box 8
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 169 10 169 146
+line 322 10 322 146
+line 475 10 475 146
+line 628 10 628 146
+```
+
+### Code with O(1) validity checks
+Keep a set of used digits for each row, column and box, so the check is three set lookups instead of scanning 27 cells.
+
+```
+def solve_sudoku(board):
+    rows = [set() for _ in range(9)]
+    cols = [set() for _ in range(9)]
+    boxes = [set() for _ in range(9)]
+    empty = []
+    for r in range(9):
+        for c in range(9):
+            d = board[r][c]
+            if d == 0:
+                empty.append((r, c))
+            else:
+                rows[r].add(d); cols[c].add(d); boxes[r // 3 * 3 + c // 3].add(d)
+
+    def go(k):
+        if k == len(empty):
+            return True  # every empty cell is filled
+        r, c = empty[k]
+        b = r // 3 * 3 + c // 3
+        for d in range(1, 10):
+            if d in rows[r] or d in cols[c] or d in boxes[b]:
+                continue
+            board[r][c] = d
+            rows[r].add(d); cols[c].add(d); boxes[b].add(d)
+            if go(k + 1):
+                return True  # stop at the first solution
+            board[r][c] = 0
+            rows[r].remove(d); cols[c].remove(d); boxes[b].remove(d)
+        return False
+
+    return go(0)
+
+puzzle = [
+    [5, 3, 0, 0, 7, 0, 0, 0, 0],
+    [6, 0, 0, 1, 9, 5, 0, 0, 0],
+    [0, 9, 8, 0, 0, 0, 0, 6, 0],
+    [8, 0, 0, 0, 6, 0, 0, 0, 3],
+    [4, 0, 0, 8, 0, 3, 0, 0, 1],
+    [7, 0, 0, 0, 2, 0, 0, 0, 6],
+    [0, 6, 0, 0, 0, 0, 2, 8, 0],
+    [0, 0, 0, 4, 1, 9, 0, 0, 5],
+    [0, 0, 0, 0, 8, 0, 0, 7, 9],
+]
+print(solve_sudoku(puzzle))
+for row in puzzle[:3]:
+    print(row)
+#> True
+#> [5, 3, 4, 6, 7, 8, 9, 1, 2]
+#> [6, 7, 2, 1, 9, 5, 3, 4, 8]
+#> [1, 9, 8, 3, 4, 2, 5, 6, 7]
+```
+
+### Dry run of the first empty cell
+The first empty cell is (0, 2). Row 0 already has {5, 3, 7}. Column 2 has {8}. Box 0 has {5, 3, 6, 9, 8}. The union is {3, 5, 6, 7, 8, 9}, so the candidates are 1, 2 and 4. The solver tries 1 first, goes deeper, and eventually finds that 1 leads to a contradiction somewhere later, comes back, tries 2, and so on until 4 survives. You do not have to trace the whole search by hand; the point is that each cell only tries digits that are legal right now.
+
+### Returning early
+Notice the pattern `if go(k + 1): return True`. When we only need **one** solution, the first success travels all the way up and every frame returns immediately, without undoing the board. When we need **all** solutions (like N-Queens), we record and keep going instead.
+
+### Making it smarter: most constrained cell first
+Instead of filling cells left to right, pick the empty cell with the **fewest** legal digits. If a cell has only one candidate, it is forced; if it has zero, we know right away this branch is dead. This heuristic is called **minimum remaining values** (MRV) in AI textbooks, and it often reduces the search tree enormously.
+
+```
+def candidates(board, r, c):
+    used = set(board[r]) | {board[i][c] for i in range(9)}
+    br, bc = r // 3 * 3, c // 3 * 3
+    used |= {board[i][j] for i in range(br, br + 3) for j in range(bc, bc + 3)}
+    return [d for d in range(1, 10) if d not in used]
+
+def solve_mrv(board):
+    best = None
+    for r in range(9):
+        for c in range(9):
+            if board[r][c] == 0:
+                cand = candidates(board, r, c)
+                if best is None or len(cand) < len(best[2]):
+                    best = (r, c, cand)
+    if best is None:
+        return True  # no empty cell
+    r, c, cand = best
+    for d in cand:  # an empty cand list means dead end
+        board[r][c] = d
+        if solve_mrv(board):
+            return True
+        board[r][c] = 0
+    return False
+```
+
+Each call scans the board (O(81 * 27) work), but the tree is far smaller, so it usually wins on hard puzzles.
+
+### Complexity
+In the worst case each of the m empty cells tries 9 digits: O(9^m). For a standard 9 x 9 puzzle the constraints prune so strongly that well-posed puzzles solve in milliseconds to a second in Python. General n^2 x n^2 Sudoku is NP-complete, which means no known algorithm solves every large instance quickly.
+
+### Interview problem: validate a Sudoku board
+**Problem (well known):** Given a partly filled board, check whether the filled cells break any rule. You do not need to solve it.
+
+```
+def is_valid_board(board):
+    seen = set()
+    for r in range(9):
+        for c in range(9):
+            d = board[r][c]
+            if d == 0:
+                continue
+            keys = (("row", r, d), ("col", c, d), ("box", r // 3, c // 3, d))
+            if any(k in seen for k in keys):
+                return False
+            seen.update(keys)
+    return True
+
+grid = [[0] * 9 for _ in range(9)]
+grid[0][0] = 5; grid[4][0] = 5
+print(is_valid_board(grid))
+#> False
+```
+
+O(81) time, which is O(1) for a fixed-size board.
+
+### Common mistakes
+- Box index written as `r // 3 + c // 3` (gives wrong boxes; use `r // 3 * 3 + c // 3`).
+- Forgetting to reset the cell to 0 when a digit fails.
+- Returning False too early: only return False after all 9 digits have been tried.
+
+### Where it is used
+Sudoku is a teaching example for constraint solvers. Industrial SAT and constraint solvers, used in chip verification, scheduling and package dependency resolution, combine backtracking with **constraint propagation** (deducing forced values before guessing) and heuristics like MRV.
+
+### Practice
+1. Count how many times `go` is called while solving the sample puzzle. Hint: use a nonlocal counter.
+2. Change the solver to count all solutions. A proper puzzle has exactly 1. Hint: do not return on success; add to a count instead.
+3. Write a 4 x 4 Sudoku solver (digits 1-4, 2 x 2 boxes). Only the box formula and the digit range change.
+4. Add a step: before guessing, fill every cell that has exactly one candidate, repeat until none. This is simple constraint propagation.
+5. Why does MRV help? Answer: it finds dead ends near the top of the tree, so whole subtrees are skipped.
+
+Q What is the box index of cell (4, 7) in a 9 x 9 Sudoku? | 5 | 4 | 7 | 2 | (4 // 3) * 3 + 7 // 3 = 3 + 2 = 5. | M
+Q Why does the solver write if go(k + 1): return True? | To stop the whole search as soon as one solution is found | To count all solutions | To skip invalid digits | To reset the board | The success propagates up and every frame returns without further search. | M
+Q What does the MRV heuristic choose? | The empty cell with the fewest legal values | The first empty cell | A random cell | The cell with the most legal values | Most constrained first exposes dead ends early. | M
+Q What is the worst-case time of plain Sudoku backtracking with m empty cells? | O(9^m) | O(m) | O(m^2) | O(81) | Each empty cell may try up to 9 digits. | E
+Q What does constraint propagation do? | Fills forced values before guessing, shrinking the search | Sorts the board | Removes the base case | Counts the solutions | Deducing values that have only one option avoids needless branching. | H
+
+## Grid backtracking: rat in a maze and word search
+
+### Grids as graphs
+Many puzzles happen on a grid. A cell (r, c) has up to four neighbours: up (r-1, c), down (r+1, c), left (r, c-1), right (r, c+1). A backtracking search on a grid walks from cell to cell, marks cells as visited so it does not walk in circles, and **unmarks** them when backtracking so other paths can use them.
+
+```
+DIRS = [(1, 0), (0, -1), (0, 1), (-1, 0)]  # D, L, R, U
+```
+
+### Rat in a maze
+**Problem (well known):** A rat starts at the top-left cell of an n x n grid and wants to reach the bottom-right cell. Cells with 1 are open, 0 are blocked. The rat moves Up, Down, Left or Right and may not visit a cell twice in one path. List every path as a string of moves, in alphabetical order.
+
+```
+def rat_paths(maze):
+    n = len(maze)
+    if maze[0][0] == 0 or maze[n - 1][n - 1] == 0:
+        return []
+    moves = [(1, 0, "D"), (0, -1, "L"), (0, 1, "R"), (-1, 0, "U")]  # alphabetical
+    visited = [[False] * n for _ in range(n)]
+    result, path = [], []
+
+    def go(r, c):
+        if (r, c) == (n - 1, n - 1):
+            result.append("".join(path))
+            return
+        visited[r][c] = True  # mark
+        for dr, dc, name in moves:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < n and 0 <= nc < n and maze[nr][nc] == 1 and not visited[nr][nc]:
+                path.append(name)
+                go(nr, nc)
+                path.pop()
+        visited[r][c] = False  # unmark for other paths
+
+    go(0, 0)
+    return result
+
+maze = [
+    [1, 0, 0, 0],
+    [1, 1, 0, 1],
+    [1, 1, 0, 0],
+    [0, 1, 1, 1],
+]
+print(rat_paths(maze))
+#> ['DDRDRR', 'DRDDRR']
+```
+
+```diagram Maze from the example: green cells are open, grey are walls; the path DRDDRR is drawn in orange
+size 290
+line 200 30 440 30
+line 200 90 440 90
+line 200 150 440 150
+line 200 210 440 210
+line 200 270 440 270
+line 200 30 200 270
+line 260 30 260 270
+line 320 30 320 270
+line 380 30 380 270
+line 440 30 440 270
+circle 230 60 22 mint fill
+circle 290 60 22 grey fill
+circle 350 60 22 grey fill
+circle 410 60 22 grey fill
+circle 230 120 22 mint fill
+circle 290 120 22 mint fill
+circle 350 120 22 grey fill
+circle 410 120 22 mint fill
+circle 230 180 22 mint fill
+circle 290 180 22 mint fill
+circle 350 180 22 grey fill
+circle 410 180 22 grey fill
+circle 230 240 22 grey fill
+circle 290 240 22 mint fill
+circle 350 240 22 mint fill
+circle 410 240 22 mint fill
+line 230 60 230 120 orange thick arrow
+line 230 120 290 120 orange thick arrow
+line 290 120 290 180 orange thick arrow
+line 290 180 290 240 orange thick arrow
+line 290 240 350 240 orange thick arrow
+line 350 240 410 240 orange thick arrow
+text 160 64 middle ink start
+text 490 244 middle ink goal
+```
+
+Note the open cell (1, 3) is unreachable from the start, so it never appears in a path.
+
+Complexity: each cell can be in or out of the current path, so the worst case is exponential, roughly O(3^(n^2)) since after the first step each cell has at most 3 unvisited neighbours. Space O(n^2) for `visited` and the stack.
+
+Edge cases: blocked start or goal; a 1 x 1 maze with an open cell gives one empty path [""].
+
+### Shortest path is a different problem
+If the question is only "how long is the shortest path?", do **not** backtrack over all paths. Use breadth-first search (BFS), which visits each cell once, O(n^2). Backtracking is for "list all paths" or "does a path with a special property exist". Picking the wrong tool here is a classic interview slip.
+
+### Word search
+**Problem (well known):** Given a grid of letters and a word, decide whether the word can be traced by moving between horizontally or vertically adjacent cells, using each cell at most once.
+
+**Approach:** Try every cell as a start. From a cell matching `word[i]`, recurse into neighbours looking for `word[i + 1]`. Mark the cell while it is on the path. A neat trick is to overwrite the letter with "#" temporarily instead of keeping a separate visited grid.
+
+```
+def exist(board, word):
+    R, C = len(board), len(board[0])
+
+    def go(r, c, i):
+        if i == len(word):
+            return True
+        if not (0 <= r < R and 0 <= c < C) or board[r][c] != word[i]:
+            return False
+        saved = board[r][c]
+        board[r][c] = "#"  # mark as used
+        found = (go(r + 1, c, i + 1) or go(r - 1, c, i + 1) or
+                 go(r, c + 1, i + 1) or go(r, c - 1, i + 1))
+        board[r][c] = saved  # restore
+        return found
+
+    return any(go(r, c, 0) for r in range(R) for c in range(C))
+
+grid = [list("ABCE"), list("SFCS"), list("ADEE")]
+print(exist(grid, "ABCCED"), exist(grid, "SEE"), exist(grid, "ABCB"))
+#> True True False
+```
+
+```diagram Trace of exist(grid, "SEE") from cell (1, 3)
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 50 32 Step
+text 130 32 Cell
+text 240 32 Letter needed
+text 368 32 Found
+text 528 32 Action
+line 10 10 628 10
+text 50 66 1
+text 130 66 (1, 3)
+text 240 66 S
+text 368 66 S
+text 528 66 mark, look for E
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 50 100 2
+text 130 100 (2, 3)
+text 240 100 E
+text 368 100 E
+text 528 100 mark, look for E
+line 10 78 628 78
+text 50 134 3
+text 130 134 (3, 3)
+text 240 134 E
+text 368 134 out of grid
+text 528 134 fail
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 50 168 4
+text 130 168 (1, 3)
+text 240 168 E
+text 368 168 # (used)
+text 528 168 fail
+line 10 146 628 146
+text 50 202 5
+text 130 202 (2, 4)
+text 240 202 E
+text 368 202 out of grid
+text 528 202 fail
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 50 236 6
+text 130 236 (2, 2)
+text 240 236 E
+text 368 236 E
+text 528 236 i = 3 = len(word), success
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 89 10 89 248
+line 170 10 170 248
+line 309 10 309 248
+line 427 10 427 248
+line 628 10 628 248
+```
+
+"ABCB" fails because the only B is at (0, 1), and the path would need to reuse it.
+
+Complexity: O(R * C * 4 * 3^(L-1)) for word length L: each of R*C starts, 4 first directions, then at most 3 (you cannot go back). Space O(L) stack.
+
+Pruning tricks that matter in practice:
+- If the word has more letters of some kind than the grid, return False before searching (count with `collections.Counter`).
+- If the last letter of the word is rarer in the grid than the first, search for the reversed word: fewer starting points.
+
+### Interview problem: count islands vs all paths
+Counting islands (groups of connected 1s) uses the same neighbour loop but **never unmarks**: each cell is visited once in total, O(R * C). Remember the difference:
+- Flood fill / connected components: mark and keep marked. Linear time.
+- Backtracking over paths: mark, explore, unmark. Exponential time.
+
+```
+def count_islands(grid):
+    R, C = len(grid), len(grid[0])
+    g = [row[:] for row in grid]
+
+    def sink(r, c):
+        if 0 <= r < R and 0 <= c < C and g[r][c] == 1:
+            g[r][c] = 0  # never restored
+            sink(r + 1, c); sink(r - 1, c); sink(r, c + 1); sink(r, c - 1)
+
+    count = 0
+    for r in range(R):
+        for c in range(C):
+            if g[r][c] == 1:
+                count += 1
+                sink(r, c)
+    return count
+
+print(count_islands([[1, 1, 0], [0, 1, 0], [1, 0, 1]]))
+#> 3
+```
+
+For a big grid (say 1000 x 1000), the recursive sink can exceed Python's recursion limit; switch to an explicit stack or BFS.
+
+### Common mistakes
+- Forgetting to unmark the cell in path backtracking, which blocks other valid paths.
+- Checking bounds after indexing, which throws IndexError (or in Python, silently wraps with negative indices). Always check `0 <= r < R` first.
+- Using backtracking when BFS is enough.
+
+### Where it is used
+Robot path planning on occupancy grids, game AI for puzzle games, and word games like Boggle (a Boggle solver is word search for many words at once, usually sped up with a trie, covered in a later module).
+
+### Practice
+1. Change rat_paths to allow diagonal moves as well. What changes? Only the moves list.
+2. Return the number of paths instead of the list.
+3. In word search, find all words from a list that appear in the grid. Hint: run exist for each word; later you will learn to use a trie.
+4. Why is negative indexing dangerous in grid code in Python? Answer: `board[-1]` silently means the last row, so an out-of-range move is not caught unless you check bounds.
+5. A knight's tour: move a chess knight to visit every cell of a 5 x 5 board once. Write the backtracking skeleton. Hint: 8 knight moves, record when path length is 25.
+
+Q In grid backtracking over paths, why do we unmark a cell after exploring from it? | So other paths can use that cell | To save memory | To stop the recursion | To count islands | The cell is only forbidden while it is on the current path. | M
+Q Which algorithm should you use to find only the length of the shortest path in a grid maze? | Breadth-first search | Backtracking over all paths | Sorting | Binary search | BFS visits each cell once and finds the shortest path in linear time. | M
+Q In the word search solution, why is a cell temporarily set to #? | To mark it as used on the current path | To delete the letter forever | To speed up printing | To count letters | The mark prevents reusing a cell; the letter is restored afterwards. | E
+Q What is the key difference between counting islands and listing all maze paths? | Islands never unmark cells, so each cell is visited once | Islands use more memory | Paths never mark cells | There is no difference | Flood fill is linear because visited cells stay visited. | H
+Q Why must bounds be checked before indexing a grid in Python? | Negative indices silently wrap to the other side | Python grids are immutable | It is faster | Lists have no length | grid[-1] is the last row, so a bad move would not raise an error. | M
+
+## Pruning and the complexity of backtracking
+
+### Why backtracking is expensive
+Backtracking explores a state-space tree. Its running time is roughly:
+
+(number of nodes visited) x (work per node)
+
+Without any pruning, the number of nodes is the size of the full tree, which is usually exponential or factorial:
+
+```diagram Typical backtracking problems and their unpruned search size
+size 321
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 76 32 Problem
+text 192 32 Branching
+text 271 32 Depth
+text 360 32 Leaves
+text 524 32 Practical limit in Python
+line 10 10 628 10
+text 76 66 Subsets of n
+text 192 66 2
+text 271 66 n
+text 360 66 2^n
+text 524 66 n up to about 20-22
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 76 100 Permutations of n
+text 192 100 n, n-1, ...
+text 271 100 n
+text 360 100 n!
+text 524 100 n up to about 8-10
+line 10 78 628 78
+text 76 134 Combinations C(n,
+text 76 155 k)
+text 192 145 shrinking
+text 271 145 k
+text 360 145 C(n, k)
+text 524 134 depends on C(n, k), up to a few
+text 524 155 million
+line 10 112 628 112
+curve cream fill M10,167 L628,167 L628,201 L10,201 Z
+text 76 189 N-Queens
+text 192 189 up to n
+text 271 189 n
+text 360 189 at most n!
+text 524 189 n up to about 12-14 with sets
+line 10 167 628 167
+text 76 223 Sudoku with m
+text 76 244 blanks
+text 192 234 up to 9
+text 271 234 m
+text 360 223 9^m before
+text 360 244 pruning
+text 524 223 fine for 9 x 9 with good
+text 524 244 pruning
+line 10 201 628 201
+curve cream fill M10,256 L628,256 L628,311 L10,311 Z
+text 76 278 Word search,
+text 76 299 length L
+text 192 278 3 after first
+text 192 299 step
+text 271 289 L
+text 360 278 4 * 3^(L-1) per
+text 360 299 start
+text 524 289 fine for short words
+line 10 256 628 256
+line 10 311 628 311
+line 10 10 10 311
+line 141 10 141 311
+line 242 10 242 311
+line 300 10 300 311
+line 420 10 420 311
+line 628 10 628 311
+```
+
+A useful habit: before coding, estimate the leaves. If they exceed around 10^7 to 10^8 operations in Python, you need pruning, memoization or a different algorithm.
+
+### What pruning means
+**Pruning** is cutting off a branch of the search tree as soon as we can prove it cannot lead to a valid (or better) answer. A pruned branch is never explored, so all the nodes below it are saved. Cutting one node near the root saves far more than cutting one near the leaves.
+
+There are a few kinds of pruning:
+1. **Feasibility pruning**: the partial state already breaks a rule. Examples: a queen is attacked; a Sudoku digit already appears in the row; a running sum exceeds the target.
+2. **Bound pruning**: even in the best case, this branch cannot beat the best answer found so far. This is called **branch and bound**.
+3. **Symmetry pruning**: skip branches that are mirror images of branches already explored. Example: in N-Queens, only try the first queen in the left half of row 0 and double the count (handle the middle column for odd n separately).
+4. **Duplicate pruning**: skip equal choices at the same depth (the `nums[j] == nums[j - 1]` rule).
+5. **Ordering**: try the most constrained or most promising choices first (MRV in Sudoku, largest items first in packing problems), so that failures and good answers appear early.
+
+### Measuring the effect of pruning
+Let us count nodes in a subset-sum search with and without pruning.
+
+```
+def count_nodes(nums, target, prune):
+    nums = sorted(nums, reverse=True)
+    suffix = [0] * (len(nums) + 1)
+    for i in range(len(nums) - 1, -1, -1):
+        suffix[i] = suffix[i + 1] + nums[i]  # sum of nums[i:]
+    nodes = 0
+    found = 0
+
+    def go(i, s):
+        nonlocal nodes, found
+        nodes += 1
+        if s == target:
+            found += 1
+            return
+        if i == len(nums):
+            return
+        if prune and (s > target or s + suffix[i] < target):
+            return  # too big already, or cannot reach even taking all
+        go(i + 1, s + nums[i])
+        go(i + 1, s)
+
+    go(0, 0)
+    return nodes, found
+
+nums = list(range(1, 21))
+print(count_nodes(nums, 50, prune=False))
+print(count_nodes(nums, 50, prune=True))
+#> (1948983, 1969)
+#> (15727, 1969)
+```
+
+Both versions find the same 1969 subsets that sum to 50, but the pruned version visits about 15.7 thousand nodes instead of almost two million, over 100 times fewer. The two prunes are:
+- `s > target`: positive numbers can only increase the sum (feasibility).
+- `s + suffix[i] < target`: even taking every remaining number is not enough (bound).
+
+### Branch and bound example: best subset under a weight limit
+**Problem:** The 0/1 knapsack: items have weights and values; pick a subset with total weight at most W and maximum total value.
+
+**Approach:** Backtrack on take or skip. Keep `best` so far. Compute an optimistic bound: current value plus the value of all remaining items. If even that cannot beat `best`, prune.
+
+```
+def knapsack_bb(weights, values, W):
+    n = len(weights)
+    order = sorted(range(n), key=lambda i: values[i] / weights[i], reverse=True)
+    w = [weights[i] for i in order]
+    v = [values[i] for i in order]
+    rest = [0] * (n + 1)
+    for i in range(n - 1, -1, -1):
+        rest[i] = rest[i + 1] + v[i]
+    best = 0
+
+    def go(i, cw, cv):
+        nonlocal best
+        best = max(best, cv)
+        if i == n or cv + rest[i] <= best:
+            return  # bound: cannot beat best
+        if cw + w[i] <= W:
+            go(i + 1, cw + w[i], cv + v[i])  # take
+        go(i + 1, cw, cv)  # skip
+
+    go(0, 0, 0)
+    return best
+
+print(knapsack_bb([1, 3, 4, 5], [1, 4, 5, 7], 7))
+#> 9
+```
+
+Sorting by value per unit weight makes good solutions appear early, which makes the bound cut harder. Real solvers use a tighter bound (the fractional knapsack value), but the idea is the same. For integer weights and moderate W, dynamic programming in O(n * W) is usually better; that is in the DP module.
+
+### Memoization vs pruning
+- **Pruning** removes branches that are useless.
+- **Memoization** removes branches that are repeats of ones already solved.
+
+If the state of a subproblem can be described by a few small values (like index and remaining sum), memoize it and backtracking turns into dynamic programming. If the state depends on the whole path (like which cells are visited in a maze), memoization does not help much and pruning is your main tool.
+
+### Writing the complexity of a backtracking solution in an interview
+Say three things:
+1. The size of the search tree (for example "at most n! leaves for permutations").
+2. The work per node or per leaf (for example "O(n) to copy each answer").
+3. The extra space: the depth of recursion plus any visited sets, not counting the output.
+
+Then mention what pruning does: "In practice the duplicate check and the sorted break cut this down a lot, but the worst case stays exponential."
+
+### Common mistakes
+- Pruning that is not actually safe, so valid answers are lost. Every prune must be provably correct. Test against the unpruned version on small inputs.
+- Sorting to enable a `break` and then reporting answers in sorted order when the problem wanted the original order.
+- Thinking pruning changes the worst-case big-O. It usually improves typical cases, not the worst case.
+
+### Where it is used
+Game-playing programs search game trees with **alpha-beta pruning**, a form of bound pruning on minimax search. Exact solvers for scheduling and routing use branch and bound. Neural network verification tools use branch and bound to prove properties of networks. Even when a learned model makes the guesses, a backtracking search often checks and corrects them.
+
+### Practice
+1. In count_nodes, add a counter of pruned branches and print it.
+2. Prove that the `s + suffix[i] < target` prune never loses an answer. Hint: all numbers are positive, so the sum can never exceed s + suffix[i].
+3. Use symmetry to halve the N-Queens count for even n: only try columns in the left half of row 0 and multiply by 2.
+4. Write a brute force for knapsack over all subsets and check knapsack_bb against it on random small inputs.
+5. Estimate: permutations of 11 items with O(11) work each. Is it fine in Python? Answer: about 4.4 x 10^8 steps; too slow for a 1-2 second limit.
+
+Q What does pruning do in backtracking? | Cuts off branches that cannot lead to a valid or better answer | Adds more branches | Sorts the answers | Changes recursion into a loop | Skipping provably useless branches saves all the nodes beneath them. | E
+Q Where in the search tree does a prune save the most work? | Near the root | Near the leaves | Only at the leaves | It makes no difference | A branch near the root has the largest subtree under it. | M
+Q What is branch and bound? | Pruning branches whose best possible result cannot beat the best found so far | Searching branches in random order | Bounding the recursion depth to 1000 | A sorting algorithm | An optimistic bound is compared with the current best answer. | M
+Q When does memoization turn backtracking into dynamic programming? | When subproblems are described by a few small values and repeat | Always | Only for permutations | When the grid has walls | Repeated states with small keys can be cached and reused. | H
+Q Which is a symmetry prune for N-Queens? | Try only the left half of row 0 and double the count | Skip all even rows | Try only diagonal cells | Stop after the first solution | Every solution has a mirror image, so half the first row is enough. | H
+
+## Mini project: a puzzle solver toolkit
+
+### Goal
+Build one small Python module, `solver.py`, with a reusable backtracking engine and three puzzles built on it: N-Queens, Sudoku and a word path finder. The aim is to see that the **same skeleton** solves very different problems once you describe the state, the choices, the validity check and the undo step.
+
+### Step 1: a generic engine
+We describe a problem by an object with four methods:
+- `is_complete()` - is the current state a full solution?
+- `choices()` - which moves are possible from here?
+- `apply(choice)` and `undo(choice)` - change the state and change it back.
+- `snapshot()` - return a copy of the current solution.
+
+```
+class Engine:
+    def __init__(self, problem, limit=None):
+        self.p = problem
+        self.limit = limit  # stop after this many solutions
+        self.solutions = []
+        self.nodes = 0
+
+    def run(self):
+        self._go()
+        return self.solutions
+
+    def _go(self):
+        self.nodes += 1
+        if self.p.is_complete():
+            self.solutions.append(self.p.snapshot())
+            return self.limit is not None and len(self.solutions) >= self.limit
+        for ch in self.p.choices():
+            self.p.apply(ch)
+            stop = self._go()
+            self.p.undo(ch)
+            if stop:
+                return True
+        return False
+```
+
+`_go` returns True when we should stop early, so a limit of 1 means "first solution only".
+
+### Step 2: N-Queens as a problem object
+```
+class Queens:
+    def __init__(self, n):
+        self.n = n
+        self.q = []
+        self.cols, self.d1, self.d2 = set(), set(), set()
+
+    def is_complete(self):
+        return len(self.q) == self.n
+
+    def choices(self):
+        r = len(self.q)
+        return [c for c in range(self.n)
+                if c not in self.cols and r - c not in self.d1 and r + c not in self.d2]
+
+    def apply(self, c):
+        r = len(self.q)
+        self.q.append(c); self.cols.add(c); self.d1.add(r - c); self.d2.add(r + c)
+
+    def undo(self, c):
+        self.q.pop()
+        r = len(self.q)
+        self.cols.remove(c); self.d1.remove(r - c); self.d2.remove(r + c)
+
+    def snapshot(self):
+        return self.q[:]
+
+e = Engine(Queens(6))
+print(len(e.run()), "solutions,", e.nodes, "nodes")
+print(Engine(Queens(8), limit=1).run())
+#> 4 solutions, 153 nodes
+#> [[0, 4, 7, 5, 2, 6, 1, 3]]
+```
+
+Note that `choices()` already filters attacked columns, so the validity check lives inside it. The node count tells you how much pruning saved: 6! = 720 leaves without the attack check.
+
+### Step 3: Sudoku as a problem object with MRV
+```
+class Sudoku:
+    def __init__(self, grid):
+        self.g = [row[:] for row in grid]
+        self.stack = []
+
+    def _cands(self, r, c):
+        used = set(self.g[r]) | {self.g[i][c] for i in range(9)}
+        br, bc = r // 3 * 3, c // 3 * 3
+        used |= {self.g[i][j] for i in range(br, br + 3) for j in range(bc, bc + 3)}
+        return [d for d in range(1, 10) if d not in used]
+
+    def _pick(self):
+        best = None
+        for r in range(9):
+            for c in range(9):
+                if self.g[r][c] == 0:
+                    cand = self._cands(r, c)
+                    if best is None or len(cand) < len(best[2]):
+                        best = (r, c, cand)
+        return best
+
+    def is_complete(self):
+        return all(0 not in row for row in self.g)
+
+    def choices(self):
+        r, c, cand = self._pick()
+        return [(r, c, d) for d in cand]
+
+    def apply(self, ch):
+        r, c, d = ch
+        self.g[r][c] = d
+
+    def undo(self, ch):
+        r, c, _ = ch
+        self.g[r][c] = 0
+
+    def snapshot(self):
+        return [row[:] for row in self.g]
+
+puzzle = [
+    [5, 3, 0, 0, 7, 0, 0, 0, 0],
+    [6, 0, 0, 1, 9, 5, 0, 0, 0],
+    [0, 9, 8, 0, 0, 0, 0, 6, 0],
+    [8, 0, 0, 0, 6, 0, 0, 0, 3],
+    [4, 0, 0, 8, 0, 3, 0, 0, 1],
+    [7, 0, 0, 0, 2, 0, 0, 0, 6],
+    [0, 6, 0, 0, 0, 0, 2, 8, 0],
+    [0, 0, 0, 4, 1, 9, 0, 0, 5],
+    [0, 0, 0, 0, 8, 0, 0, 7, 9],
+]
+sol = Engine(Sudoku(puzzle), limit=1).run()[0]
+print(sol[8])
+#> [3, 4, 5, 2, 8, 6, 1, 7, 9]
+```
+
+### Step 4: all word paths in a letter grid
+Find every path of cells that spells a word (not just whether one exists).
+
+```
+class WordPaths:
+    def __init__(self, grid, word):
+        self.grid, self.word = grid, word
+        self.path = []
+        self.used = set()
+
+    def is_complete(self):
+        return len(self.path) == len(self.word)
+
+    def choices(self):
+        i = len(self.path)
+        R, C = len(self.grid), len(self.grid[0])
+        if i == 0:
+            cells = [(r, c) for r in range(R) for c in range(C)]
+        else:
+            r, c = self.path[-1]
+            cells = [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]
+        return [(r, c) for r, c in cells
+                if 0 <= r < R and 0 <= c < C and (r, c) not in self.used
+                and self.grid[r][c] == self.word[i]]
+
+    def apply(self, cell):
+        self.path.append(cell); self.used.add(cell)
+
+    def undo(self, cell):
+        self.path.pop(); self.used.remove(cell)
+
+    def snapshot(self):
+        return self.path[:]
+
+grid = ["ABCE", "SFCS", "ADEE"]
+print(Engine(WordPaths(grid, "SEE")).run())
+#> [[(1, 3), (2, 3), (2, 2)]]
+```
+
+### Step 5: test against brute force
+Every pruned solver should be checked against a slow, obviously correct version on small inputs. For N-Queens, brute force over all permutations of columns and keep those with no shared diagonal:
+
+```
+from itertools import permutations
+
+def queens_brute(n):
+    return [list(p) for p in permutations(range(n))
+            if len({r - c for r, c in enumerate(p)}) == n
+            and len({r + c for r, c in enumerate(p)}) == n]
+
+for n in range(1, 8):
+    assert sorted(Engine(Queens(n)).run()) == sorted(queens_brute(n))
+print("all tests passed")
+#> all tests passed
+```
+
+### Ideas to extend the project
+1. Add a `Subsets` and a `Permutations` problem class and check them against `itertools`.
+2. Print the node count for Sudoku with and without MRV (write a plain left-to-right `_pick`) and compare.
+3. Add a time limit: stop the engine after a given number of nodes and report "gave up".
+4. Add a `KnightsTour(n)` class for a 5 x 5 board and measure how the choice order (Warnsdorff's rule: move to the square with the fewest onward moves) changes the node count.
+5. Write a command-line front end with `argparse` that reads a Sudoku from a text file.
+
+### What you practised
+- The choose, explore, un-choose skeleton, separated from the details of each puzzle.
+- Moving validity checks into `choices()` so invalid moves are never tried (pruning).
+- Early stopping with a solution limit.
+- Ordering choices (MRV) to shrink the tree.
+- Testing a fast solver against a brute force.
+
+### Practice
+1. Why does `Engine._go` call `undo` even when it is about to stop? Answer: so the problem object is left in a clean state for reuse; you may skip it if you never reuse the object.
+2. What is the stack depth of the engine for Sudoku? Answer: the number of empty cells plus one.
+3. Add a `count_only` flag that counts solutions without storing snapshots.
+4. Make `Queens.choices()` return columns in the order middle-first and compare node counts for the first solution of n = 20 with limit=1.
+
+Q In the generic engine, which method contains the pruning in the Queens class? | choices, which returns only safe columns | snapshot | is_complete | undo | Unsafe columns are never offered as moves, so they are never explored. | M
+Q Why does the engine store self.p.snapshot() instead of the state itself? | The state keeps changing as the search continues | Snapshots are faster to compute | The state is deleted after the search | To sort the solutions | A copy freezes the current solution; the live state is reused. | E
+Q What does limit=1 make the engine do? | Stop after the first solution is found | Limit recursion depth to 1 | Try only one choice per node | Return no solutions | _go returns True once the solution count reaches the limit, and the search unwinds. | E
+Q Why test a pruned solver against a brute-force version? | To catch prunes that wrongly remove valid answers | To make it faster | Because brute force is always better | To use less memory | On small inputs the slow version is easy to trust, so differences reveal bugs. | M
+Q What is Warnsdorff's rule for a knight's tour? | Move to the square with the fewest onward moves | Move to the centre first | Move randomly | Always move right | Visiting the most constrained square first avoids getting stuck, an MRV-style ordering. | H

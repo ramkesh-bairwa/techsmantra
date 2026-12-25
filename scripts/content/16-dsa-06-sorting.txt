@@ -1,0 +1,2226 @@
+# dsa06 | Sorting algorithms
+## Why sorting matters and the words we use
+Sorting means putting items in order: numbers from small to large, names from A to Z, orders by time. It looks like a small job, but it is one of the most used steps in all of computing. Many hard problems become easy once the data is sorted.
+### Why we sort
+- **Searching becomes fast.** In a sorted list you can use binary search (module 5) and find an item in O(log n) steps instead of O(n).
+- **Duplicates sit together.** After sorting, equal items are next to each other, so you can find or remove duplicates in one pass.
+- **Pairs and ranges become easy.** Two pointers (module 3) need sorted data to find a pair with a given sum.
+- **Humans want order.** A results page, a leaderboard, a bank statement: all of them are sorted.
+- **Merging and grouping.** Database joins, "group by" and many reports sort first and then walk the data once.
+In AI work you sort all the time. You sort model predictions by score to get the top 5 answers. You sort data by time before you split it into train and test sets, so that the model never sees the future. You sort documents by similarity score in a search system. Metrics like the ROC curve are computed by sorting predictions by their score.
+### A small first example
+```
+marks = [72, 45, 90, 61, 45]
+print(sorted(marks))  # a new sorted list
+#> [45, 45, 61, 72, 90]
+print(marks)  # the original list is unchanged
+#> [72, 45, 90, 61, 45]
+marks.sort(reverse=True)  # sorts the same list in place, largest first
+print(marks)
+#> [90, 72, 61, 45, 45]
+```
+Python already gives us a very good sort. So why learn how sorting works inside? Three reasons. First, interviews ask you to write or change a sort, and to explain its cost. Second, the ideas inside sorting (divide and conquer, partition, heaps, counting) solve many other problems. Third, you must know when a special sort, like counting sort, beats the built-in one.
+### The words you must know
+**Comparison sort.** A sort that learns about the data only by asking "is a less than b?". Bubble, insertion, merge, quick and heap sort are comparison sorts.
+**Non-comparison sort.** A sort that uses the value itself, for example as an index into an array. Counting sort and radix sort are like this. They can beat O(n log n), but only for special data such as small integers.
+**In-place.** The sort uses only O(1) extra memory (or O(log n) for a recursion stack), and rearranges the items inside the given array. Merge sort on arrays is not in-place because it needs a helper array of size n.
+**Stable.** If two items are equal by the sort key, they stay in the same order as in the input. This matters when you sort records by one field after another.
+**Adaptive.** The sort runs faster when the input is already nearly sorted. Insertion sort is adaptive: on a sorted list it takes O(n).
+**Online.** The sort can handle items one by one as they arrive. Insertion sort is online.
+### Stability, shown with an example
+Suppose we have students with (name, class) and we sort by class only.
+```
+students = [("Asha", 10), ("Ravi", 9), ("Neha", 10), ("Kabir", 9)]
+by_class = sorted(students, key=lambda s: s[1])
+print(by_class)
+#> [('Ravi', 9), ('Kabir', 9), ('Asha', 10), ('Neha', 10)]
+```
+Ravi came before Kabir in the input, and both are in class 9. A stable sort keeps Ravi before Kabir. Python's sort is guaranteed to be stable, so this is always the output. An unstable sort might print Kabir first.
+Why does it matter? Stability lets you sort by many keys in steps. Sort by name first, then sort by class with a stable sort. Now the list is ordered by class, and inside each class by name. This trick is used in spreadsheets and in radix sort.
+### The big picture
+```diagram Common sorting algorithms at a glance
+size 326
+curve sky fill M10,10 L626,10 L626,44 L10,44 Z
+text 64 32 Algorithm
+text 169 32 Best
+text 273 32 Average
+text 377 32 Worst
+text 486 32 Extra space
+text 585 32 Stable
+line 10 10 626 10
+text 64 66 Bubble
+text 169 66 O(n)
+text 273 66 O(n²)
+text 377 66 O(n²)
+text 486 66 O(1)
+text 585 66 Yes
+line 10 44 626 44
+curve cream fill M10,78 L626,78 L626,112 L10,112 Z
+text 64 100 Selection
+text 169 100 O(n²)
+text 273 100 O(n²)
+text 377 100 O(n²)
+text 486 100 O(1)
+text 585 100 No
+line 10 78 626 78
+text 64 134 Insertion
+text 169 134 O(n)
+text 273 134 O(n²)
+text 377 134 O(n²)
+text 486 134 O(1)
+text 585 134 Yes
+line 10 112 626 112
+curve cream fill M10,146 L626,146 L626,180 L10,180 Z
+text 64 168 Merge
+text 169 168 O(n log n)
+text 273 168 O(n log n)
+text 377 168 O(n log n)
+text 486 168 O(n)
+text 585 168 Yes
+line 10 146 626 146
+text 64 202 Quick
+text 169 202 O(n log n)
+text 273 202 O(n log n)
+text 377 202 O(n²)
+text 486 202 O(log n)
+text 585 202 No
+line 10 180 626 180
+curve cream fill M10,214 L626,214 L626,248 L10,248 Z
+text 64 236 Heap
+text 169 236 O(n log n)
+text 273 236 O(n log n)
+text 377 236 O(n log n)
+text 486 236 O(1)
+text 585 236 No
+line 10 214 626 214
+text 64 270 Counting
+text 169 270 O(n + k)
+text 273 270 O(n + k)
+text 377 270 O(n + k)
+text 486 270 O(n + k)
+text 585 270 Yes
+line 10 248 626 248
+curve cream fill M10,282 L626,282 L626,316 L10,316 Z
+text 64 304 Timsort
+text 169 304 O(n)
+text 273 304 O(n log n)
+text 377 304 O(n log n)
+text 486 304 O(n)
+text 585 304 Yes
+line 10 282 626 282
+line 10 316 626 316
+line 10 10 10 316
+line 117 10 117 316
+line 221 10 221 316
+line 325 10 325 316
+line 429 10 429 316
+line 543 10 543 316
+line 626 10 626 316
+```
+Here k is the range of key values for counting sort. Do not try to memorise this table today. By the end of this module, you will be able to derive every cell yourself.
+### How to measure a sort
+We count two things: **comparisons** (how many times we ask a < b) and **swaps or moves** (how many times we write into the array). On real machines, moves of large records are costly, and comparisons of long strings are costly. Different sorts win in different cases.
+```
+import random, time
+data = [random.randint(1, 10**6) for _ in range(200_000)]
+t = time.perf_counter()
+sorted(data)
+print(f"built-in sort took {time.perf_counter() - t:.3f} s")
+#> built-in sort took 0.04 s   (the time depends on your machine)
+```
+### Common mistakes
+- Writing `x = marks.sort()` and expecting a list. `list.sort()` returns `None`; it changes the list in place. Use `sorted(marks)` when you want a new list.
+- Thinking "in-place" means "fast". Selection sort is in-place and still O(n²).
+- Forgetting that strings sort by character codes: `"Zebra" < "apple"` is True because capital letters come first in Unicode.
+### C++ and Java note
+In C++, `std::sort` is not stable; use `std::stable_sort` when you need stability. In Java, `Arrays.sort` on primitive arrays like `int[]` uses a dual-pivot quick sort (not stable, but for primitives stability does not matter), while sorting objects uses a stable merge-based sort (TimSort).
+### Practice
+1. Sort the words `["banana", "Apple", "cherry"]` so that case is ignored. Hint: `sorted(words, key=str.lower)`.
+2. Sort a list of (name, age) pairs by age, and for equal ages by name. Hint: `key=lambda p: (p[1], p[0])`.
+3. Explain in two lines why stability matters when you sort bank transactions by date after sorting them by amount.
+4. Which of these is adaptive: selection sort or insertion sort? Answer: insertion sort.
+Q What does a stable sort guarantee? | Equal items keep their original relative order | The sort uses O(1) extra memory | The sort always runs in O(n log n) | The sort never swaps items | Stability is about the order of items with equal keys, not about memory or speed. | E
+Q What does marks.sort() return in Python? | None | A new sorted list | The sorted list itself | The number of swaps made | list.sort() sorts in place and returns None; sorted() returns a new list. | E
+Q Which of these is a non-comparison sort? | Counting sort | Merge sort | Heap sort | Insertion sort | Counting sort uses the values as array indexes instead of comparing pairs. | E
+Q An algorithm that becomes faster when input is nearly sorted is called | Adaptive | Stable | Online | In-place | Adaptive sorts take advantage of existing order in the input. | M
+Q You sort records by name, then stably by city. What is the final order? | By city, and by name inside each city | By name, and by city inside each name | By city only, names in random order | By name only | The last sort decides the main order; stability keeps the earlier name order among equal cities. | M
+## Bubble sort and selection sort
+These two are the simplest sorts. They are slow, O(n²), so you will never use them on big data. But they teach how to think about loops, swaps, invariants and cost. Interviewers like to ask about them to check your basics.
+### Bubble sort: the idea
+Walk through the list and compare each pair of neighbours. If the left one is bigger, swap them. After one full pass, the largest item has "bubbled up" to the last position, like a bubble rising in water. Repeat for the remaining part. After n - 1 passes the list is sorted.
+An **invariant** is a fact that stays true at every step of a loop. For bubble sort: after pass p, the last p items are the p largest items, in their final places.
+### Dry run on [5, 1, 4, 2, 8]
+```diagram Bubble sort, pass 1 (compare neighbours, swap if left is bigger)
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 79 32 Step
+text 231 32 Compare
+text 389 32 Swap?
+text 546 32 List after
+line 10 10 628 10
+text 79 66 1
+text 231 66 5 and 1
+text 389 66 Yes
+text 546 66 1 5 4 2 8
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 79 100 2
+text 231 100 5 and 4
+text 389 100 Yes
+text 546 100 1 4 5 2 8
+line 10 78 628 78
+text 79 134 3
+text 231 134 5 and 2
+text 389 134 Yes
+text 546 134 1 4 2 5 8
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 79 168 4
+text 231 168 5 and 8
+text 389 168 No
+text 546 168 1 4 2 5 8
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 148 10 148 180
+line 314 10 314 180
+line 463 10 463 180
+line 628 10 628 180
+```
+After pass 1, 8 is in its final place. Pass 2 works on the first four items: (1,4) no swap, (4,2) swap gives 1 2 4 5 8, (4,5) no swap. Pass 3 makes no swaps at all, so we can stop early. This early stop is what gives bubble sort its O(n) best case.
+### Bubble sort code
+```
+def bubble_sort(a):
+    n = len(a)
+    for p in range(n - 1):  # pass number
+        swapped = False
+        for i in range(n - 1 - p):  # last p items are already in place
+            if a[i] > a[i + 1]:
+                a[i], a[i + 1] = a[i + 1], a[i]
+                swapped = True
+        if not swapped:  # no swap means already sorted
+            break
+    return a
+
+print(bubble_sort([5, 1, 4, 2, 8]))
+#> [1, 2, 4, 5, 8]
+print(bubble_sort([]))
+#> []
+```
+### Bubble sort cost
+- Worst case (reverse sorted): pass 1 does n - 1 comparisons, pass 2 does n - 2, and so on. Total = (n - 1) + (n - 2) + ... + 1 = n(n - 1)/2, which is O(n²).
+- Best case (already sorted): one pass with no swaps, then stop. O(n).
+- Space: O(1), it is in-place.
+- Stable: yes, because we swap only when `a[i] > a[i + 1]`, never when they are equal. If you write `>=`, equal items get swapped and the sort becomes unstable. That is a classic bug.
+### Selection sort: the idea
+Find the smallest item in the whole list and swap it into position 0. Then find the smallest in the rest and put it at position 1. Keep going. The invariant: after step i, the first i + 1 items are the smallest ones, in sorted order.
+### Dry run on [64, 25, 12, 22, 11]
+```diagram Selection sort, one row per outer step
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 58 32 i
+text 198 32 Smallest in a[i:]
+text 374 32 Swap
+text 543 32 List after
+line 10 10 628 10
+text 58 66 0
+text 198 66 11 (index 4)
+text 374 66 a[0] and a[4]
+text 543 66 11 25 12 22 64
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 58 100 1
+text 198 100 12 (index 2)
+text 374 100 a[1] and a[2]
+text 543 100 11 12 25 22 64
+line 10 78 628 78
+text 58 134 2
+text 198 134 22 (index 3)
+text 374 134 a[2] and a[3]
+text 543 134 11 12 22 25 64
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 58 168 3
+text 198 168 25 (index 3)
+text 374 168 none needed
+text 543 168 11 12 22 25 64
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 106 10 106 180
+line 289 10 289 180
+line 458 10 458 180
+line 628 10 628 180
+```
+### Selection sort code
+```
+def selection_sort(a):
+    n = len(a)
+    for i in range(n - 1):
+        m = i  # index of the smallest seen so far
+        for j in range(i + 1, n):
+            if a[j] < a[m]:
+                m = j
+        if m != i:
+            a[i], a[m] = a[m], a[i]
+    return a
+
+print(selection_sort([64, 25, 12, 22, 11]))
+#> [11, 12, 22, 25, 64]
+```
+### Selection sort cost
+- Comparisons: always n(n - 1)/2, even if the list is already sorted. So best, average and worst are all O(n²). It is not adaptive.
+- Swaps: at most n - 1. This is its one strength. If writing to memory is very costly (for example, writing to flash storage that wears out), selection sort makes the fewest writes among the simple sorts.
+- Space: O(1).
+- Not stable. Example: [(4, 'a'), (4, 'b'), (1, 'c')]. Step 0 swaps (4,'a') with (1,'c'), giving [(1,'c'), (4,'b'), (4,'a')]. Now 'b' comes before 'a', so the order of equal keys changed.
+```
+pairs = [(4, 'a'), (4, 'b'), (1, 'c')]
+def selection_by_key(a):
+    for i in range(len(a) - 1):
+        m = min(range(i, len(a)), key=lambda j: a[j][0])
+        a[i], a[m] = a[m], a[i]
+    return a
+print(selection_by_key(pairs))
+#> [(1, 'c'), (4, 'b'), (4, 'a')]
+```
+### Edge cases to test
+Empty list, one item, two items, all items equal, already sorted, reverse sorted, and lists with negative numbers. A good habit: test every sort you write on all of these.
+```
+for test in [[], [1], [2, 1], [3, 3, 3], [1, 2, 3], [3, 2, 1], [0, -5, 7, -5]]:
+    assert bubble_sort(test[:]) == sorted(test)
+    assert selection_sort(test[:]) == sorted(test)
+print("all tests passed")
+#> all tests passed
+```
+### Interview problem: minimum swaps by bubble sort
+Problem: given a list, how many swaps does bubble sort make? Approach: each bubble sort swap fixes exactly one **inversion**, a pair (i, j) with i < j but a[i] > a[j]. So the answer is the number of inversions. For small n you can count them in O(n²); in the merge sort lesson you will count them in O(n log n).
+```
+def count_inversions_slow(a):
+    n = len(a)
+    return sum(1 for i in range(n) for j in range(i + 1, n) if a[i] > a[j])
+print(count_inversions_slow([5, 1, 4, 2, 8]))
+#> 4
+```
+Check with the dry run: pass 1 made 3 swaps and pass 2 made 1 swap, total 4.
+### Common mistakes
+- Inner loop running to `n - 1` every time instead of `n - 1 - p`. The answer is still correct but you waste work.
+- Using `>=` in bubble sort and losing stability.
+- Forgetting the `swapped` flag and losing the O(n) best case.
+### Practice
+1. Change bubble sort to sort in descending order. Hint: change one comparison sign.
+2. Count how many swaps selection sort makes on [3, 1, 2]. Answer: 2.
+3. Write "cocktail shaker sort": bubble left to right, then right to left, in turns. Why can it help for a list like [2, 3, 4, 5, 1]? Hint: the small item at the end moves only one place per normal bubble pass.
+4. Prove the bubble sort invariant for pass 1 in your own words.
+Q How many comparisons does selection sort make on a list of 5 items? | 10 | 5 | 4 | 25 | It always makes n(n - 1)/2 = 5 x 4 / 2 = 10 comparisons. | E
+Q What is the best case time of bubble sort with an early stop flag? | O(n) | O(1) | O(n log n) | O(n²) | On sorted input, one pass finds no swaps and the loop stops. | E
+Q Why is selection sort not stable? | A long swap can jump an item over an equal item | It uses extra memory | It compares neighbours only | It is recursive | Swapping a[i] with a far away minimum can move an equal key behind its twin. | M
+Q Each swap in bubble sort removes exactly how many inversions? | One | Two | Zero or one | It depends on the pass | Swapping two adjacent out of order items fixes exactly that one pair. | M
+Q Which simple sort makes at most n - 1 swaps? | Selection sort | Bubble sort | Insertion sort | Cocktail sort | Selection sort does one swap per outer step at most. | M
+## Insertion sort
+Insertion sort is how most people sort playing cards in their hand. You pick up one card at a time and slide it left until it sits in the right place among the cards you already hold. It is O(n²) in the worst case, but it is very fast on small or nearly sorted lists. That is why real library sorts, including Python's Timsort, use it inside for small pieces.
+### The idea and the invariant
+Split the list into a sorted part on the left and an unsorted part on the right. At the start, the sorted part is just a[0]. Take the next item, called the **key**, and shift every bigger item in the sorted part one place to the right. Then drop the key into the gap.
+Invariant: before step i, the items a[0..i-1] are the original first i items, in sorted order.
+### Dry run on [5, 2, 4, 6, 1, 3]
+```diagram Insertion sort (the sorted part is before the bar)
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 69 32 i
+text 195 32 Key
+text 356 32 Shifted right
+text 540 32 List after
+line 10 10 629 10
+text 69 66 1
+text 195 66 2
+text 356 66 5
+text 540 66 2 5 / 4 6 1 3
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 69 100 2
+text 195 100 4
+text 356 100 5
+text 540 100 2 4 5 / 6 1 3
+line 10 78 629 78
+text 69 134 3
+text 195 134 6
+text 356 134 none
+text 540 134 2 4 5 6 / 1 3
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 69 168 4
+text 195 168 1
+text 356 168 6 5 4 2
+text 540 168 1 2 4 5 6 / 3
+line 10 146 629 146
+text 69 202 5
+text 195 202 3
+text 356 202 6 5 4
+text 540 202 1 2 3 4 5 6
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 128 10 128 214
+line 261 10 261 214
+line 450 10 450 214
+line 629 10 629 214
+```
+Look at step 4: the key 1 is the smallest so far, so every item shifts. Look at step 3: 6 is already bigger than everything, so nothing moves. That shows why insertion sort is fast on sorted data and slow on reversed data.
+### Code
+```
+def insertion_sort(a):
+    for i in range(1, len(a)):
+        key = a[i]
+        j = i - 1
+        while j >= 0 and a[j] > key:  # strict > keeps the sort stable
+            a[j + 1] = a[j]  # shift right
+            j -= 1
+        a[j + 1] = key  # drop the key into the gap
+    return a
+
+print(insertion_sort([5, 2, 4, 6, 1, 3]))
+#> [1, 2, 3, 4, 5, 6]
+```
+Note that we do not swap again and again. We shift items and write the key only once. That uses fewer writes than swapping.
+### Cost
+- Best case, sorted input: the while loop never runs, so O(n).
+- Worst case, reversed input: step i shifts i items. Total 1 + 2 + ... + (n - 1) = n(n - 1)/2, so O(n²).
+- More exactly, the number of shifts equals the number of inversions. So insertion sort runs in O(n + I), where I is the number of inversions. If every item is at most k places from its final position, I is at most n times k, and the sort runs in O(nk).
+- Space O(1). Stable. Adaptive. Online: you can insert new items as they arrive.
+### Binary insertion sort
+The sorted part is sorted, so we can find the place of the key with binary search in O(log i) comparisons. Python's `bisect` module does this. The shifting is still O(i), so the total stays O(n²), but comparisons drop to O(n log n). This helps when comparing is costly, such as comparing long strings.
+```
+import bisect
+def binary_insertion_sort(a):
+    out = []
+    for x in a:
+        bisect.insort_right(out, x)  # insort_right keeps equal items stable
+    return out
+print(binary_insertion_sort([5, 2, 4, 6, 1, 3]))
+#> [1, 2, 3, 4, 5, 6]
+```
+### Shell sort, in short
+Shell sort runs insertion sort on items that are far apart (a gap like n/2), then on smaller gaps, and finally with gap 1. Far items jump across the list early, so the last pass has little work left. Its exact cost depends on the gap sequence. It is in-place and not stable. You do not need it for interviews often, but it is a nice example of improving a simple idea.
+```
+def shell_sort(a):
+    gap = len(a) // 2
+    while gap > 0:
+        for i in range(gap, len(a)):
+            key, j = a[i], i
+            while j >= gap and a[j - gap] > key:
+                a[j] = a[j - gap]
+                j -= gap
+            a[j] = key
+        gap //= 2
+    return a
+print(shell_sort([23, 12, 1, 8, 34, 54, 2, 3]))
+#> [1, 2, 3, 8, 12, 23, 34, 54]
+```
+### Interview problem: sort a nearly sorted array
+Problem: every item is at most k positions away from where it belongs. Sort it. Approach 1: insertion sort, O(nk). Approach 2: keep a min-heap of k + 1 items. The smallest item of the first k + 1 items must be the overall smallest, so pop it out, push the next item, and repeat. That is O(n log k). (Heaps come in a later lesson; Python's `heapq` is enough here.)
+```
+import heapq
+def sort_k_sorted(a, k):
+    heap = a[:k + 1]
+    heapq.heapify(heap)
+    out = []
+    for x in a[k + 1:]:
+        out.append(heapq.heappushpop(heap, x))  # push x, then pop the smallest
+    while heap:
+        out.append(heapq.heappop(heap))
+    return out
+print(sort_k_sorted([6, 5, 3, 2, 8, 10, 9], 3))
+#> [2, 3, 5, 6, 8, 9, 10]
+```
+### Interview problem: insert into a sorted list and keep a running median
+When data arrives one item at a time (a stream), insertion sort's online nature is handy. Keep a sorted list and insert each new number with `bisect.insort`. The median is the middle item. Each insert is O(n) because of shifting, which is fine for a few thousand items. For huge streams, two heaps do it in O(log n); you will see that in the heaps module.
+```
+import bisect
+def running_median(stream):
+    s, out = [], []
+    for x in stream:
+        bisect.insort(s, x)
+        n = len(s)
+        out.append(s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)
+    return out
+print(running_median([5, 15, 1, 3]))
+#> [5, 10.0, 5, 4.0]
+```
+### Where it is used
+- Timsort and many C++ library sorts switch to insertion sort for small pieces (often below a few dozen items), because for small n the simple loop beats the overhead of recursion.
+- Keeping a small leaderboard or a top-10 list updated as scores arrive.
+- In AI pipelines, inserting new log entries into a list that is already ordered by time.
+### Common mistakes
+- Writing `while a[j] > key and j >= 0`. When j becomes -1, Python reads `a[-1]`, the last item, instead of stopping. Always test `j >= 0` first.
+- Using `>=` in the while condition, which moves equal items and breaks stability.
+- Forgetting to place the key after the loop (`a[j + 1] = key`).
+### Practice
+1. How many shifts does insertion sort do on [4, 3, 2, 1]? Answer: 6, which equals the number of inversions.
+2. Write insertion sort for a list of strings that ignores case. Hint: compare `a[j].lower() > key.lower()`.
+3. Insertion sort a linked list. Hint: build a new sorted list by walking from its head to find each insert point.
+4. Why is insertion sort a good choice for 10 items but not for 10 lakh items? Hint: compare n² for both.
+Q What is the running time of insertion sort in terms of n and the number of inversions I? | O(n + I) | O(n log n) | O(I log n) | O(n x I) | Each shift removes one inversion, plus O(n) for the outer loop. | M
+Q Why must j >= 0 be tested first in the while loop condition? | Otherwise a[-1] reads the last item in Python | It is faster to test | It keeps the sort stable | It is not required | Python allows negative indexes, so a[-1] silently reads the last element. | M
+Q Binary insertion sort reduces which cost to O(n log n)? | Comparisons | Shifts | Memory | Recursion depth | Binary search finds the spot in O(log i) comparisons, but shifting is still O(i). | M
+Q Which property lets insertion sort handle data arriving one item at a time? | It is online | It is stable | It is in-place | It is a comparison sort | An online algorithm processes input piece by piece without needing it all up front. | E
+Q Sorting an array where each item is at most k places away using a heap costs | O(n log k) | O(n log n) | O(nk) | O(k log n) | The heap never holds more than k + 1 items, so each push and pop is O(log k). | H
+## Merge sort
+Merge sort is the first fast sort in this module. It always runs in O(n log n), it is stable, and it is the base of Timsort and of external sorting on disks. It uses **divide and conquer**: split the problem into smaller copies of itself, solve them, and combine the answers.
+### The idea
+1. Divide: split the list into two halves.
+2. Conquer: sort each half by calling merge sort on it (recursion). A list of 0 or 1 items is already sorted; that is the base case.
+3. Combine: merge the two sorted halves into one sorted list.
+The clever part is step 3. Merging two sorted lists is easy and fast: look at the first item of each, take the smaller one, and repeat. Each step moves one item, so merging m items costs O(m).
+### Merging, step by step
+Merge L = [2, 5, 8] and R = [3, 4, 9].
+```diagram Merging two sorted lists with two pointers i and j
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 87 32 L[i]
+text 225 32 R[j]
+text 364 32 Take
+text 535 32 Output so far
+line 10 10 628 10
+text 87 66 2
+text 225 66 3
+text 364 66 2 from L
+text 535 66 2
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 87 100 5
+text 225 100 3
+text 364 100 3 from R
+text 535 100 2 3
+line 10 78 628 78
+text 87 134 5
+text 225 134 4
+text 364 134 4 from R
+text 535 134 2 3 4
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 87 168 5
+text 225 168 9
+text 364 168 5 from L
+text 535 168 2 3 4 5
+line 10 146 628 146
+text 87 202 8
+text 225 202 9
+text 364 202 8 from L
+text 535 202 2 3 4 5 8
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 87 236 L empty
+text 225 236 9
+text 364 236 rest of R
+text 535 236 2 3 4 5 8 9
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 163 10 163 248
+line 286 10 286 248
+line 442 10 442 248
+line 628 10 628 248
+```
+### The full split and merge on [38, 27, 43, 3, 9, 82, 10]
+```diagram Merge sort: split down to single items, then merge back up
+size 423
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 [38 27 43 3 9 82 10]
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 split: [38 27 43] and [3 9 82 10]
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 split again: [38] [27 43] [3 9] [82 10]
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 single items: 38 27 43 3 9 82 10
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 merge: [38] [27 43] [3 9] [10 82]
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 merge: [27 38 43] [3 9 10 82]
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 merge: [3 9 10 27 38 43 82]
+```
+### Code
+```
+def merge(left, right):
+    out = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:  # <= takes from left on ties, so the sort is stable
+            out.append(left[i]); i += 1
+        else:
+            out.append(right[j]); j += 1
+    out.extend(left[i:])  # one of these two is empty
+    out.extend(right[j:])
+    return out
+
+def merge_sort(a):
+    if len(a) <= 1:
+        return a
+    mid = len(a) // 2
+    return merge(merge_sort(a[:mid]), merge_sort(a[mid:]))
+
+print(merge_sort([38, 27, 43, 3, 9, 82, 10]))
+#> [3, 9, 10, 27, 38, 43, 82]
+```
+### Why O(n log n)?
+Draw the calls as a tree. The top level merges n items. The next level has two merges of n/2 items each: again n in total. Every level does O(n) work in total. How many levels? We halve n until we reach 1, which takes about log₂ n halvings. So the total is n times log n.
+As a recurrence: T(n) = 2T(n/2) + O(n), which solves to T(n) = O(n log n). This is true for best, average and worst cases, because merge sort always splits in the middle no matter what the data looks like.
+For n = 10 lakh, log₂ n is about 20, so merge sort does about 2 crore basic steps. Bubble sort would do about 50,000 crore. That is the difference between a fraction of a second and hours.
+### Space
+The merge step builds a new list of size n, so extra space is O(n). The recursion depth is O(log n). The slicing `a[:mid]` in the code above also copies, which is simple but uses extra memory. The index-based version below avoids slices and uses one helper array.
+```
+def merge_sort_inplace_api(a):
+    tmp = a[:]  # one helper array of size n
+    def sort(lo, hi):  # sorts a[lo:hi]
+        if hi - lo <= 1:
+            return
+        mid = (lo + hi) // 2
+        sort(lo, mid); sort(mid, hi)
+        i, j, k = lo, mid, lo
+        while i < mid and j < hi:
+            if a[i] <= a[j]:
+                tmp[k] = a[i]; i += 1
+            else:
+                tmp[k] = a[j]; j += 1
+            k += 1
+        while i < mid:
+            tmp[k] = a[i]; i += 1; k += 1
+        while j < hi:
+            tmp[k] = a[j]; j += 1; k += 1
+        a[lo:hi] = tmp[lo:hi]
+    sort(0, len(a))
+    return a
+
+print(merge_sort_inplace_api([5, -1, 3, 3, 0]))
+#> [-1, 0, 3, 3, 5]
+```
+### Bottom-up merge sort
+You can avoid recursion. First merge pairs of size 1, then size 2, then 4, and so on. This is how merge sort is often written in C and how external sorts work.
+```
+def merge_sort_bottom_up(a):
+    width, n = 1, len(a)
+    while width < n:
+        out = []
+        for lo in range(0, n, 2 * width):
+            out.extend(merge(a[lo:lo + width], a[lo + width:lo + 2 * width]))
+        a = out
+        width *= 2
+    return a
+print(merge_sort_bottom_up([4, 1, 3, 9, 7]))
+#> [1, 3, 4, 7, 9]
+```
+### External sorting
+Suppose you must sort a 100 GB log file with only 8 GB of RAM. Read a chunk that fits in memory, sort it, write it to disk as a "run". Repeat. Then merge all runs together with a k-way merge: keep the smallest current item of each run in a min-heap. Python's `heapq.merge` does a k-way merge of sorted inputs lazily. This is how databases and big data tools sort data larger than memory.
+```
+import heapq
+runs = [[1, 4, 9], [2, 3, 10], [0, 8]]
+print(list(heapq.merge(*runs)))
+#> [0, 1, 2, 3, 4, 8, 9, 10]
+```
+### Interview problem 1: count inversions in O(n log n)
+Problem: count pairs (i, j) with i < j and a[i] > a[j]. This measures how unsorted a list is. It is used to compare two rankings, for example how much a recommendation model's ranking disagrees with the user's real ranking (Kendall tau distance is built on this count).
+Approach: during the merge, when we take right[j] before left[i], then right[j] is smaller than every item left in `left`, that is `len(left) - i` items. Add that to the count.
+```
+def sort_count(a):
+    if len(a) <= 1:
+        return a, 0
+    mid = len(a) // 2
+    left, x = sort_count(a[:mid])
+    right, y = sort_count(a[mid:])
+    out, i, j, cnt = [], 0, 0, x + y
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            out.append(left[i]); i += 1
+        else:
+            out.append(right[j]); j += 1
+            cnt += len(left) - i  # right[j] beats all remaining left items
+    out += left[i:] + right[j:]
+    return out, cnt
+
+print(sort_count([5, 1, 4, 2, 8])[1])
+#> 4
+print(sort_count([8, 4, 2, 1])[1])
+#> 6
+```
+Time O(n log n), space O(n).
+### Interview problem 2: merge two sorted arrays in place
+Problem: array A has m real items followed by n empty slots; array B has n items. Both are sorted. Put all items into A in sorted order. Approach: fill A from the back. Compare the last real items of A and B and write the bigger one at the end. Writing from the back never overwrites an item we still need.
+```
+def merge_into(A, m, B, n):
+    i, j, k = m - 1, n - 1, m + n - 1
+    while j >= 0:
+        if i >= 0 and A[i] > B[j]:
+            A[k] = A[i]; i -= 1
+        else:
+            A[k] = B[j]; j -= 1
+        k -= 1
+    return A
+print(merge_into([1, 2, 3, 0, 0, 0], 3, [2, 5, 6], 3))
+#> [1, 2, 2, 3, 5, 6]
+```
+Time O(m + n), space O(1). Note the loop runs while B has items; if A's items are left over, they are already in place.
+### Interview problem 3: sort a linked list
+Merge sort is the best choice for linked lists. Finding the middle uses slow and fast pointers, and merging needs no extra array because you can relink nodes. Total O(n log n) time and O(log n) stack space.
+```
+class Node:
+    def __init__(self, val, nxt=None):
+        self.val, self.next = val, nxt
+
+def sort_list(head):
+    if head is None or head.next is None:
+        return head
+    slow, fast = head, head.next  # find the middle
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next
+    second, slow.next = slow.next, None  # cut the list in two
+    a, b = sort_list(head), sort_list(second)
+    dummy = tail = Node(0)
+    while a and b:
+        if a.val <= b.val:
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next
+    tail.next = a or b
+    return dummy.next
+
+h = Node(4, Node(2, Node(1, Node(3))))
+h = sort_list(h)
+vals = []
+while h:
+    vals.append(h.val); h = h.next
+print(vals)
+#> [1, 2, 3, 4]
+```
+### Common mistakes
+- Using `<` instead of `<=` in merge. The output is still sorted but no longer stable.
+- Forgetting to copy the leftover items after the main merge loop.
+- Computing `mid = (lo + hi) // 2` in C++ or Java with int; for huge arrays `lo + hi` can overflow. Use `lo + (hi - lo) / 2`. Python integers never overflow, so it is safe in Python.
+### C++ and Java note
+C++ has `std::merge` for two sorted ranges and `std::inplace_merge`; `std::stable_sort` is usually a merge sort. Java's `Collections.sort` and `Arrays.sort` for objects use TimSort, which is merge based.
+### Practice
+1. Write a 3-way merge sort that splits into three parts. Is it asymptotically faster? Hint: still O(n log n), only the log base changes.
+2. Given k sorted lists, merge them into one. Hint: a heap of size k, O(N log k) for N total items.
+3. Count "reverse pairs" where a[i] > 2 times a[j] and i < j. Hint: count with a second pointer before each merge.
+4. Trace merge sort on [3, 1, 2] and write every call.
+Q What is the worst case time of merge sort? | O(n log n) | O(n²) | O(n) | O(log n) | Merge sort always splits in half, giving log n levels of O(n) work each. | E
+Q Which recurrence describes merge sort? | T(n) = 2T(n/2) + O(n) | T(n) = T(n - 1) + O(n) | T(n) = T(n/2) + O(1) | T(n) = 2T(n - 1) + O(1) | Two half-size subproblems plus a linear merge. | M
+Q While counting inversions, right[j] is taken before left[i]. How many inversions are added? | len(left) - i | 1 | j | len(right) - j | right[j] is smaller than every remaining item in the left half. | H
+Q Why is merge sort preferred for sorting linked lists? | Merging relinks nodes with no extra array and needs no random access | Linked lists are always nearly sorted | Quick sort cannot compare nodes | It uses O(1) recursion | Linked lists lack fast indexing but merging only walks forward. | M
+Q To sort a file much larger than RAM, which approach is used? | Sort chunks into runs, then k-way merge them | Bubble sort on disk | Quick sort in one pass | Load it all into memory | External merge sort reads and writes data in sequential passes. | M
+## Quick sort, partition schemes and pivot choice
+Quick sort is often the fastest comparison sort in practice on arrays. It is in-place (only O(log n) stack on average), has small constant factors and uses the CPU cache well. Its weakness: a bad pivot choice gives O(n²). In this lesson you learn how it works, two partition schemes, and how to choose pivots so the bad case almost never happens.
+### The idea
+1. Choose one item as the **pivot**.
+2. **Partition**: rearrange the array so that items smaller than the pivot come before it and bigger items come after it. Now the pivot is in its final place.
+3. Recursively sort the left part and the right part. No combine step is needed.
+Compare with merge sort: merge sort does easy splitting and hard combining. Quick sort does hard splitting (partition) and no combining.
+### Lomuto partition
+Lomuto's scheme is the easiest to write. Take the last item as the pivot. Keep a boundary i: everything in a[lo..i-1] is smaller than the pivot. Scan j from lo to hi - 1. When a[j] is smaller than the pivot, swap it into position i and grow the boundary. At the end, swap the pivot into position i.
+```diagram Lomuto partition of [7, 2, 1, 6, 8, 5, 3, 4], pivot 4
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 54 32 j
+text 140 32 a[j]
+text 239 32 a[j] < 4?
+text 389 32 Action
+text 555 32 Array after
+line 10 10 628 10
+text 54 66 0
+text 140 66 7
+text 239 66 No
+text 389 66 none
+text 555 66 7 2 1 6 8 5 3 4
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 54 100 1
+text 140 100 2
+text 239 100 Yes
+text 389 100 swap a[0], a[1]; i = 1
+text 555 100 2 7 1 6 8 5 3 4
+line 10 78 628 78
+text 54 134 2
+text 140 134 1
+text 239 134 Yes
+text 389 134 swap a[1], a[2]; i = 2
+text 555 134 2 1 7 6 8 5 3 4
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 54 168 3
+text 140 168 6
+text 239 168 No
+text 389 168 none
+text 555 168 2 1 7 6 8 5 3 4
+line 10 146 628 146
+text 54 202 4
+text 140 202 8
+text 239 202 No
+text 389 202 none
+text 555 202 2 1 7 6 8 5 3 4
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 54 236 5
+text 140 236 5
+text 239 236 No
+text 389 236 none
+text 555 236 2 1 7 6 8 5 3 4
+line 10 214 628 214
+text 54 270 6
+text 140 270 3
+text 239 270 Yes
+text 389 270 swap a[2], a[6]; i = 3
+text 555 270 2 1 3 6 8 5 7 4
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 54 304 end
+text 140 304 -
+text 239 304 -
+text 389 304 swap pivot into a[3]
+text 555 304 2 1 3 4 8 5 7 6
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 98 10 98 316
+line 182 10 182 316
+line 295 10 295 316
+line 482 10 482 316
+line 628 10 628 316
+```
+Now 4 is at index 3, its final place. Left part [2, 1, 3] and right part [8, 5, 7, 6] are sorted next.
+```
+def lomuto(a, lo, hi):  # partitions a[lo..hi], pivot a[hi]
+    pivot = a[hi]
+    i = lo
+    for j in range(lo, hi):
+        if a[j] < pivot:
+            a[i], a[j] = a[j], a[i]
+            i += 1
+    a[i], a[hi] = a[hi], a[i]
+    return i  # final index of the pivot
+
+def quick_sort(a, lo=0, hi=None):
+    if hi is None:
+        hi = len(a) - 1
+    if lo < hi:
+        p = lomuto(a, lo, hi)
+        quick_sort(a, lo, p - 1)
+        quick_sort(a, p + 1, hi)
+    return a
+
+print(quick_sort([7, 2, 1, 6, 8, 5, 3, 4]))
+#> [1, 2, 3, 4, 5, 6, 7, 8]
+```
+### Hoare partition
+Tony Hoare, who invented quick sort, used two pointers moving toward each other. The left pointer stops at an item that is not smaller than the pivot; the right pointer stops at an item that is not larger. Swap them and continue until the pointers cross. Hoare's scheme does about three times fewer swaps than Lomuto on average, and it handles many equal keys much better. The pivot does not necessarily end at its final place, so the recursion uses the returned index differently.
+```
+def hoare(a, lo, hi):
+    pivot = a[(lo + hi) // 2]  # middle item as pivot
+    i, j = lo - 1, hi + 1
+    while True:
+        i += 1
+        while a[i] < pivot:
+            i += 1
+        j -= 1
+        while a[j] > pivot:
+            j -= 1
+        if i >= j:
+            return j
+        a[i], a[j] = a[j], a[i]
+
+def quick_sort_hoare(a, lo=0, hi=None):
+    if hi is None:
+        hi = len(a) - 1
+    if lo < hi:
+        p = hoare(a, lo, hi)
+        quick_sort_hoare(a, lo, p)  # note: p, not p - 1
+        quick_sort_hoare(a, p + 1, hi)
+    return a
+
+print(quick_sort_hoare([3, 8, 2, 5, 1, 4, 7, 6]))
+#> [1, 2, 3, 4, 5, 6, 7, 8]
+print(quick_sort_hoare([2, 2, 2, 2]))
+#> [2, 2, 2, 2]
+```
+A common bug: with Hoare partition, recursing on (lo, p - 1) and (p + 1, hi) is wrong, because a[p] is not the pivot's final place. Recurse on (lo, p) and (p + 1, hi).
+### Three-way partition (many equal keys)
+If the array has many copies of the same value, split it into three groups: less than, equal to, and greater than the pivot. Then recurse only on the "less" and "greater" groups. With all items equal, this finishes in O(n). This is the same Dutch national flag idea you will use in the sort colours problem.
+```
+def quick_sort_3way(a, lo=0, hi=None):
+    if hi is None:
+        hi = len(a) - 1
+    if lo >= hi:
+        return a
+    pivot = a[lo]
+    lt, i, gt = lo, lo, hi  # a[lo..lt-1] < pivot, a[gt+1..hi] > pivot
+    while i <= gt:
+        if a[i] < pivot:
+            a[lt], a[i] = a[i], a[lt]; lt += 1; i += 1
+        elif a[i] > pivot:
+            a[i], a[gt] = a[gt], a[i]; gt -= 1
+        else:
+            i += 1
+    quick_sort_3way(a, lo, lt - 1)
+    quick_sort_3way(a, gt + 1, hi)
+    return a
+print(quick_sort_3way([4, 9, 4, 4, 1, 9, 4, 4, 9, 4, 4, 1, 4]))
+#> [1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 9, 9, 9]
+```
+### Cost and the pivot problem
+- **Best and average case:** if the pivot splits the array into two roughly equal parts, we get the same recurrence as merge sort, T(n) = 2T(n/2) + O(n) = O(n log n). Even a 10 to 90 split each time still gives O(n log n), just with a bigger constant.
+- **Worst case:** if the pivot is always the smallest or largest item, one side is empty and the other has n - 1 items. T(n) = T(n - 1) + O(n) = O(n²). With Lomuto and "last item as pivot", this happens on an already sorted array, which is very common in real data.
+- **Space:** no helper array, but the recursion stack is O(log n) on average and O(n) in the worst case.
+- **Stability:** not stable. Long swaps can jump an item over its equal twin.
+### How to choose the pivot
+- **First or last item:** simple but dangerous on sorted or reversed input.
+- **Middle item:** fixes sorted input, but clever inputs can still break it.
+- **Random item:** pick a random index and swap it to the end, then use Lomuto. Now no fixed input is bad; the expected time is O(n log n) for every input. The chance of O(n²) is tiny.
+- **Median of three:** take the median of the first, middle and last items. It is cheap and works very well on real data. Many library sorts use it.
+- **Introsort:** start with quick sort, but if the recursion depth goes beyond about 2 log n, switch to heap sort. This guarantees O(n log n) worst case. Many C++ standard library implementations of `std::sort` use introsort, with insertion sort for small pieces.
+```
+import random
+def quick_sort_random(a, lo=0, hi=None):
+    if hi is None:
+        hi = len(a) - 1
+    while lo < hi:  # loop on the bigger side to keep the stack small
+        r = random.randint(lo, hi)
+        a[r], a[hi] = a[hi], a[r]  # random pivot moved to the end
+        p = lomuto(a, lo, hi)
+        if p - lo < hi - p:
+            quick_sort_random(a, lo, p - 1)  # recurse on the smaller side
+            lo = p + 1
+        else:
+            quick_sort_random(a, p + 1, hi)
+            hi = p - 1
+    return a
+
+print(quick_sort_random(list(range(10, 0, -1))))
+#> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+```
+The trick of recursing on the smaller side and looping on the bigger side keeps the stack depth at O(log n) even in a bad case. Python's default recursion limit is 1000, so a naive quick sort on 5000 sorted items can crash with RecursionError. This trick avoids that.
+### Quickselect: the k-th smallest without full sorting
+After one partition, the pivot sits at index p. If p equals the index we want, we are done. If not, we only need to go into one side. On average the work is n + n/2 + n/4 + ... = 2n, so quickselect runs in O(n) average time (O(n²) worst case, made unlikely with a random pivot). This is the standard way to find a median or the k-th largest item.
+```
+import random
+def quickselect(a, k):  # k-th smallest, k from 0
+    a = a[:]
+    lo, hi = 0, len(a) - 1
+    while True:
+        r = random.randint(lo, hi)
+        a[r], a[hi] = a[hi], a[r]
+        p = lomuto(a, lo, hi)
+        if p == k:
+            return a[p]
+        if p < k:
+            lo = p + 1
+        else:
+            hi = p - 1
+
+print(quickselect([7, 10, 4, 3, 20, 15], 2))
+#> 7
+```
+There is also a "median of medians" pivot rule that makes quickselect O(n) in the worst case. It is rarely used in practice because its constants are large, but interviewers sometimes ask whether a worst-case linear selection exists. The answer is yes.
+### Merge sort or quick sort?
+```diagram Merge sort versus quick sort
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 82 32 Point
+text 271 32 Merge sort
+text 509 32 Quick sort
+line 10 10 629 10
+text 82 66 Worst case
+text 271 66 O(n log n)
+text 509 66 O(n²), rare with random pivot
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 82 100 Extra memory
+text 271 100 O(n)
+text 509 100 O(log n) stack
+line 10 78 629 78
+text 82 134 Stable
+text 271 134 Yes
+text 509 134 No
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 82 168 Cache use
+text 271 168 Good
+text 509 168 Very good
+line 10 146 629 146
+text 82 202 Linked lists
+text 271 202 Excellent
+text 509 202 Poor
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 82 236 Typical use
+text 271 236 Stable sorts, external sorting
+text 509 236 In-memory arrays of numbers
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 153 10 153 248
+line 388 10 388 248
+line 629 10 629 248
+```
+### Common mistakes
+- Using plain Lomuto on data with many duplicates. It is still correct, but all items equal to the pivot pile up on one side, and with all keys equal the time becomes O(n²). Use Hoare or three-way partition for such data.
+- Forgetting the base case `lo < hi`, leading to infinite recursion.
+- Mixing Hoare's return value with Lomuto's recursion ranges.
+- Choosing the first item as pivot on sorted data in a contest: a test with sorted input gives you Time Limit Exceeded.
+### Practice
+1. Trace Lomuto partition on [3, 1, 2] with pivot 2. Answer: [1, 2, 3], pivot index 1.
+2. Change quick sort to sort in descending order.
+3. Write median of three pivot selection and use it with Lomuto.
+4. Find the median of an odd-length list with quickselect. Hint: k = n // 2.
+5. Why does quick sort on sorted input with a last-item pivot cause a RecursionError in Python for n = 5000? Hint: depth n.
+Q What is the worst case time of quick sort with a fixed last-item pivot? | O(n²) | O(n log n) | O(n) | O(log n) | Sorted input makes every partition split off just one item. | E
+Q After Lomuto partition, where is the pivot? | At its final sorted position | At the start of the array | At the middle index | Anywhere in the left part | Lomuto swaps the pivot into index i, where everything left is smaller. | M
+Q With Hoare partition returning p, the recursive calls should be on | lo to p, and p + 1 to hi | lo to p - 1, and p + 1 to hi | lo to p + 1, and p to hi | only lo to p | Hoare does not fix the pivot at p, so p must be included in the left call. | H
+Q What is the average time of quickselect? | O(n) | O(n log n) | O(log n) | O(n²) | Only one side is followed, so the work is about n + n/2 + n/4 and so on, which is about 2n. | M
+Q Why recurse on the smaller side and loop on the larger side? | It bounds the recursion depth by O(log n) | It makes the sort stable | It removes the partition step | It makes the worst case O(n) | The smaller side is at most half, so the depth halves each time. | H
+Q Which hybrid switches from quick sort to heap sort when recursion gets too deep? | Introsort | Timsort | Shell sort | Bucket sort | Introsort watches the depth to guarantee O(n log n) worst case. | M
+## Heap sort
+Heap sort gives O(n log n) in the worst case, like merge sort, and works in-place with O(1) extra memory, like quick sort. It is not stable and it is usually slower than a good quick sort in practice because it jumps around memory. But it is the safety net inside introsort, and the heap it uses is one of the most useful structures in interviews.
+### What is a binary heap?
+A **binary max-heap** is a complete binary tree where every parent is greater than or equal to its children. "Complete" means every level is full except maybe the last, which is filled from the left. Because it is complete, we can store it in a plain array with no pointers:
+- the root is at index 0,
+- the children of index i are at 2i + 1 and 2i + 2,
+- the parent of index i is at (i - 1) // 2.
+```diagram The array [9, 7, 8, 3, 5, 6] read as a heap
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 73 32 Index
+text 199 32 Value
+text 348 32 Parent index
+text 531 32 Children indexes
+line 10 10 628 10
+text 73 66 0
+text 199 66 9
+text 348 66 none
+text 531 66 1 and 2
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 73 100 1
+text 199 100 7
+text 348 100 0
+text 531 100 3 and 4
+line 10 78 628 78
+text 73 134 2
+text 199 134 8
+text 348 134 0
+text 531 134 5
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 73 168 3
+text 199 168 3
+text 348 168 1
+text 531 168 none
+line 10 146 628 146
+text 73 202 4
+text 199 202 5
+text 348 202 1
+text 531 202 none
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 73 236 5
+text 199 236 6
+text 348 236 2
+text 531 236 none
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 136 10 136 248
+line 262 10 262 248
+line 433 10 433 248
+line 628 10 628 248
+```
+In a max-heap the largest item is always at index 0. That is the key fact for heap sort.
+### Sift down
+**Sift down** fixes one node that may be smaller than its children: compare it with its bigger child; if the child is bigger, swap and continue from the child's position. A heap of n items has height about log₂ n, so sift down costs O(log n).
+```
+def sift_down(a, i, n):  # heap is a[0..n-1]
+    while True:
+        big = i
+        l, r = 2 * i + 1, 2 * i + 2
+        if l < n and a[l] > a[big]:
+            big = l
+        if r < n and a[r] > a[big]:
+            big = r
+        if big == i:
+            return
+        a[i], a[big] = a[big], a[i]
+        i = big
+```
+### The two phases of heap sort
+1. **Build a max-heap** from the array. Call sift down on every non-leaf node, from the last one (index n // 2 - 1) back to the root.
+2. **Extract repeatedly.** Swap the root (the maximum) with the last item of the heap. Now the maximum is at its final place at the end. Shrink the heap by one and sift down the new root. Repeat until the heap has one item.
+```
+def heap_sort(a):
+    n = len(a)
+    for i in range(n // 2 - 1, -1, -1):  # phase 1: build the heap
+        sift_down(a, i, n)
+    for end in range(n - 1, 0, -1):  # phase 2: move max to the end
+        a[0], a[end] = a[end], a[0]
+        sift_down(a, 0, end)
+    return a
+
+print(heap_sort([4, 10, 3, 5, 1]))
+#> [1, 3, 4, 5, 10]
+```
+### Dry run on [4, 10, 3, 5, 1]
+Phase 1: n = 5, so non-leaf nodes are indexes 1 and 0.
+- i = 1 (value 10): children 5 and 1. 10 is bigger, no change.
+- i = 0 (value 4): children 10 and 3. Swap with 10: [10, 4, 3, 5, 1]. Continue at index 1 (value 4): children 5 and 1. Swap with 5: [10, 5, 3, 4, 1]. Now it is a max-heap.
+```diagram Heap sort phase 2 on the heap [10, 5, 3, 4, 1]
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 63 32 Step
+text 215 32 Swap root with end
+text 400 32 After sift down
+text 557 32 Sorted tail
+line 10 10 628 10
+text 63 66 1
+text 215 66 10 and 1
+text 400 66 5 4 3 1
+text 557 66 10
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 63 100 2
+text 215 100 5 and 1
+text 400 100 4 1 3
+text 557 100 5 10
+line 10 78 628 78
+text 63 134 3
+text 215 134 4 and 3
+text 400 134 3 1
+text 557 134 4 5 10
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 63 168 4
+text 215 168 3 and 1
+text 400 168 1
+text 557 168 3 4 5 10
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 115 10 115 180
+line 314 10 314 180
+line 485 10 485 180
+line 628 10 628 180
+```
+Final array: [1, 3, 4, 5, 10].
+### Why building a heap is O(n), not O(n log n)
+It looks like n/2 calls of O(log n) each, so O(n log n). But most nodes are near the bottom, where sift down is short. About n/4 nodes can move only 1 level, n/8 can move 2 levels, and so on. The sum n/4 x 1 + n/8 x 2 + n/16 x 3 + ... is less than n. So building a heap from an array is O(n). Python's `heapq.heapify` uses this bottom-up method.
+Phase 2 does n - 1 sift downs of O(log n) each, so heap sort overall is O(n log n) in best, average and worst cases. Extra space is O(1) since we use the array itself.
+### Why heap sort is not stable
+Swapping the root with the last item jumps an item from the front to the back, over any equal items in between. Example: sorting [(1, 'a'), (1, 'b')] by the number may give [(1, 'b'), (1, 'a')].
+### Python's heapq module
+Python's `heapq` gives a **min-heap** on a plain list. The main functions: `heapify(list)` in O(n), `heappush(h, x)` and `heappop(h)` in O(log n), `heappushpop`, `nlargest(k, data)` and `nsmallest(k, data)`. For a max-heap, push negative numbers, or push tuples like (-score, item).
+```
+import heapq
+nums = [5, 1, 8, 3, 9, 2]
+h = nums[:]
+heapq.heapify(h)
+print([heapq.heappop(h) for _ in range(len(h))])  # a simple heap sort
+#> [1, 2, 3, 5, 8, 9]
+print(heapq.nlargest(3, nums))
+#> [9, 8, 5]
+```
+### Interview problem: top k frequent words
+Problem: given a list of words, return the k most common ones. Count with a dictionary, then keep a heap of size k. Using `heapq.nlargest(k, counts, key=counts.get)` is O(n log k). In AI this is exactly how you get the top-k tokens from a vocabulary count or the top-k labels from a classifier.
+```
+from collections import Counter
+import heapq
+words = "the cat and the dog and the bird".split()
+counts = Counter(words)
+print(heapq.nlargest(2, counts, key=counts.get))
+#> ['the', 'and']
+```
+### Interview problem: last stone weight style simulation
+A well-known problem: you repeatedly take the two heaviest stones, smash them, and put back the difference if it is not zero. What is left at the end? A max-heap gives the two heaviest in O(log n) each time.
+```
+import heapq
+def last_stone(stones):
+    h = [-s for s in stones]  # negatives make a max-heap
+    heapq.heapify(h)
+    while len(h) > 1:
+        x = -heapq.heappop(h)
+        y = -heapq.heappop(h)
+        if x != y:
+            heapq.heappush(h, -(x - y))
+    return -h[0] if h else 0
+print(last_stone([2, 7, 4, 1, 8, 1]))
+#> 1
+```
+### Common mistakes
+- Starting the build loop at n - 1 instead of n // 2 - 1. Leaves have no children, so it only wastes time, but it shows you have not understood the structure.
+- Using `sift_down(a, 0, n)` in phase 2 instead of `sift_down(a, 0, end)`. That pulls the already sorted tail back into the heap.
+- Forgetting that `heapq` is a min-heap.
+### C++ and Java note
+C++ has `std::priority_queue` (a max-heap by default) and `std::make_heap`, `std::push_heap`, `std::pop_heap`, `std::sort_heap`. Java has `PriorityQueue` (a min-heap by default; pass `Collections.reverseOrder()` for a max-heap).
+### Practice
+1. Write heap sort with a min-heap that sorts in descending order.
+2. Is [10, 9, 8, 7, 6, 5] a max-heap? Answer: yes, every parent is at least its children.
+3. Merge k sorted lists with `heapq`. Hint: push (value, list index, position).
+4. Show that the height of a heap with 1000 items is 9 levels below the root. Hint: 2 to the power 10 is 1024.
+Q In an array based heap, where are the children of index i? | 2i + 1 and 2i + 2 | i + 1 and i + 2 | 2i and 2i + 1 for 0-based arrays | i / 2 and i / 2 + 1 | With 0-based indexing, the left child is 2i + 1 and the right child is 2i + 2. | E
+Q What is the time to build a heap from an unsorted array bottom-up? | O(n) | O(n log n) | O(log n) | O(n²) | Most nodes are near the leaves and sift down only a little, so the total is linear. | H
+Q What is the extra space used by heap sort? | O(1) | O(n) | O(log n) | O(n log n) | Heap sort rearranges items inside the input array. | E
+Q Python's heapq module provides which kind of heap? | Min-heap | Max-heap | Both by a flag | Fibonacci heap | heapq keeps the smallest item at index 0; negate values for a max-heap. | E
+Q Why is heap sort slower than quick sort in practice even though its worst case is better? | It jumps around memory and uses the cache poorly | It is O(n²) on average | It needs a helper array | It is recursive | Parent and child indexes are far apart, causing cache misses. | M
+## The comparison lower bound and counting sort
+Merge sort, heap sort and quick sort all reach O(n log n). Can a cleverer comparison sort do better, say O(n)? The answer is no. Then how does counting sort run in O(n + k)? Because it does not compare. This lesson explains both.
+### The decision tree argument
+Think of any comparison sort as a game of yes or no questions. Each question is "is a[i] < a[j]?". Draw every possible run of the algorithm as a binary tree: each inner node is one comparison, and each leaf is one final answer, an ordering of the input.
+- For n different items there are n! (n factorial) possible orderings, and the algorithm must be able to output every one of them. So the tree needs at least n! leaves.
+- A binary tree of height h has at most 2 to the power h leaves.
+- So 2 to the power h must be at least n!, which means h is at least log₂(n!).
+- log₂(n!) grows like n log₂ n (by Stirling's approximation; a simple check: n! is at least (n/2) to the power (n/2), so log₂(n!) is at least (n/2) log₂(n/2)).
+The height h is the number of comparisons in the worst case. So **every comparison sort needs Ω(n log n) comparisons in the worst case**. Ω (omega) means "at least, up to a constant". Merge sort and heap sort are therefore optimal among comparison sorts.
+```diagram Minimum comparisons needed, log2 of n factorial rounded up
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 77 32 n
+text 234 32 n factorial
+text 477 32 Lower bound on comparisons
+line 10 10 628 10
+text 77 66 3
+text 234 66 6
+text 477 66 3
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 77 100 4
+text 234 100 24
+text 477 100 5
+line 10 78 628 78
+text 77 134 5
+text 234 134 120
+text 477 134 7
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 77 168 10
+text 234 168 3628800
+text 477 168 22
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 143 10 143 180
+line 325 10 325 180
+line 628 10 628 180
+```
+For 3 items, 3 comparisons are needed in the worst case: 2 comparisons give only 4 possible outcomes, which is fewer than the 6 orderings.
+### Breaking the bound: counting sort
+If the keys are integers in a small range, say 0 to k - 1, we can skip comparisons altogether. Count how many times each value appears, then write the values back in order.
+```
+def counting_sort_simple(a, k):  # values in 0..k-1
+    count = [0] * k
+    for x in a:
+        count[x] += 1
+    out = []
+    for v in range(k):
+        out.extend([v] * count[v])
+    return out
+print(counting_sort_simple([4, 2, 2, 8, 3, 3, 1], 10))
+#> [1, 2, 2, 3, 3, 4, 8]
+```
+This is O(n + k) time and O(k) extra space. If k is about n or smaller, this is linear time.
+### Stable counting sort for records
+The simple version only works for plain numbers. To sort records by an integer key and keep stability, use **prefix sums**. After counting, change count[v] so it holds the number of items with key less than or equal to v. That tells where the last item with key v must go. Walk the input from the back, place each item at position count[key] - 1, and decrease the count. Walking from the back keeps equal keys in their original order.
+```
+def counting_sort(a, key, k):
+    count = [0] * k
+    for x in a:
+        count[key(x)] += 1
+    for v in range(1, k):
+        count[v] += count[v - 1]  # prefix sums
+    out = [None] * len(a)
+    for x in reversed(a):  # from the back, for stability
+        count[key(x)] -= 1
+        out[count[key(x)]] = x
+    return out
+
+people = [("Asha", 3), ("Ravi", 1), ("Neha", 3), ("Om", 0)]
+print(counting_sort(people, key=lambda p: p[1], k=4))
+#> [('Om', 0), ('Ravi', 1), ('Asha', 3), ('Neha', 3)]
+```
+### Dry run of the prefix sums
+Input keys: 3, 1, 3, 0 and k = 4.
+```diagram Counting sort, counts and prefix sums
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 80 32 Key v
+text 221 32 Count
+text 461 32 Prefix sum (items with key at most v)
+line 10 10 629 10
+text 80 66 0
+text 221 66 1
+text 461 66 1
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 80 100 1
+text 221 100 1
+text 461 100 2
+line 10 78 629 78
+text 80 134 2
+text 221 134 0
+text 461 134 2
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 80 168 3
+text 221 168 2
+text 461 168 4
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 149 10 149 180
+line 293 10 293 180
+line 629 10 629 180
+```
+Walk from the back: Om (0) goes to index 0. Neha (3) goes to index 3. Ravi (1) goes to index 1. Asha (3) goes to index 2. Asha stays before Neha, so the sort is stable.
+### Handling negative numbers and offsets
+If values lie between lo and hi, shift them by lo: use index x - lo and an array of size hi - lo + 1.
+```
+def counting_sort_range(a):
+    if not a:
+        return []
+    lo, hi = min(a), max(a)
+    count = [0] * (hi - lo + 1)
+    for x in a:
+        count[x - lo] += 1
+    return [v + lo for v in range(len(count)) for _ in range(count[v])]
+print(counting_sort_range([3, -2, 0, -2, 5]))
+#> [-2, -2, 0, 3, 5]
+```
+### When not to use counting sort
+If the range is huge compared with n, for example 10 numbers between 0 and 10⁹, the count array is enormous and mostly empty. Then O(n + k) is far worse than O(n log n). Counting sort also needs keys that can be used as indexes: integers, or things you can map to small integers, such as characters, grades or ages.
+### Interview problem: sort by frequency of characters
+Problem: rearrange a string so that characters that appear more often come first. Count each character (a counting step), then sort the distinct characters by count. Because a count is at most n, you can even bucket characters by count for O(n) time.
+```
+from collections import Counter
+def freq_sort(s):
+    c = Counter(s)
+    buckets = [[] for _ in range(len(s) + 1)]
+    for ch, f in c.items():
+        buckets[f].append(ch)
+    out = []
+    for f in range(len(s), 0, -1):
+        for ch in buckets[f]:
+            out.append(ch * f)
+    return "".join(out)
+print(freq_sort("tree"))
+#> eetr
+```
+Here "e" appears twice; "t" and "r" once each, in the order they were first seen. Any order among ties is usually accepted.
+### Interview problem: H-index
+A well-known problem: a researcher has papers with citation counts. The H-index is the largest h such that h papers have at least h citations each. Sorting gives O(n log n). Counting sort with buckets 0 to n (anything above n goes in bucket n) gives O(n).
+```
+def h_index(cites):
+    n = len(cites)
+    bucket = [0] * (n + 1)
+    for c in cites:
+        bucket[min(c, n)] += 1
+    total = 0
+    for h in range(n, -1, -1):
+        total += bucket[h]  # papers with at least h citations
+        if total >= h:
+            return h
+    return 0
+print(h_index([3, 0, 6, 1, 5]))
+#> 3
+```
+### Common mistakes
+- Walking the input from the front in stable counting sort while placing at count - 1. That reverses equal keys. Either walk from the back, or turn the counts into starting positions and walk from the front.
+- Forgetting the offset for negative values.
+- Using counting sort on floats. Floats cannot index an array; use bucket sort instead.
+### Practice
+1. Sort the grades "B", "A", "C", "A", "B" using counting sort. Hint: map "A" to 0, "B" to 1, "C" to 2.
+2. Prove that 4 items need at least 5 comparisons in the worst case. Hint: 2 to the power 4 is 16, which is less than 24.
+3. Find the maximum gap between neighbours in the sorted order of an array of numbers in O(n). Hint: bucket idea with n - 1 buckets; the answer is never inside one bucket.
+4. Given ages of 1 crore people (0 to 120), sort them. Which algorithm and why? Answer: counting sort, k = 121 is tiny.
+Q What is the lower bound on worst case comparisons for any comparison sort? | Ω(n log n) | Ω(n) | Ω(n²) | Ω(log n) | A decision tree must have n! leaves, so its height is at least log of n!, which grows like n log n. | M
+Q Counting sort runs in | O(n + k) | O(n log n) | O(nk) | O(k log n) | One pass to count and one pass over the k possible values. | E
+Q In stable counting sort with prefix sums, why do we walk the input from the back? | So that equal keys keep their original order | To save memory | To handle negative numbers | It is faster | The last item with a key goes to the last slot for that key, preserving order. | H
+Q When is counting sort a bad choice? | When the key range k is much larger than n | When keys are small integers | When stability is needed | When n is large | A huge k makes the count array costly to build and scan. | M
+Q Why can counting sort beat the n log n lower bound? | It does not use comparisons | It is recursive | It uses a heap | The lower bound applies only to small n | The bound holds only for algorithms that learn order by comparing pairs. | M
+## Radix sort and bucket sort
+Counting sort fails when the range of keys is large. Radix sort fixes this by sorting one digit at a time, using a stable counting sort for each digit. Bucket sort takes a different route: it spreads values into buckets by their size and sorts each small bucket. Both can run in linear time on the right kind of data.
+### LSD radix sort: the idea
+LSD means "least significant digit first". Sort all numbers by their last digit (units), then by the tens digit, then by the hundreds digit, and so on. Each pass must be **stable**. Why does this work? After sorting by the tens digit, numbers with equal tens digits stay in the order the units pass put them, so they are correctly ordered by their last two digits. After the final pass, they are ordered by all digits.
+### Dry run on [170, 45, 75, 90, 802, 24, 2, 66]
+```diagram LSD radix sort, base 10
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 82 32 Pass
+text 257 32 Sort by
+text 494 32 Result
+line 10 10 628 10
+text 82 66 1
+text 257 66 units digit
+text 494 66 170 90 802 2 24 45 75 66
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 82 100 2
+text 257 100 tens digit
+text 494 100 802 2 24 45 66 170 75 90
+line 10 78 628 78
+text 82 134 3
+text 257 134 hundreds digit
+text 494 134 2 24 45 66 75 90 170 802
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 153 10 153 146
+line 360 10 360 146
+line 628 10 628 146
+```
+Look at pass 2: 802 and 2 both have tens digit 0, and they keep the order from pass 1 (802 before 2). Pass 3 then puts 2 before 802 because 0 is less than 8 in the hundreds place.
+### Code
+```
+def radix_sort(a, base=10):
+    if not a:
+        return a
+    if min(a) < 0:
+        raise ValueError("this version handles non-negative integers only")
+    exp = 1
+    biggest = max(a)
+    while biggest // exp > 0:
+        buckets = [[] for _ in range(base)]  # one list per digit, stable by construction
+        for x in a:
+            buckets[(x // exp) % base].append(x)
+        a = [x for b in buckets for x in b]
+        exp *= base
+    return a
+
+print(radix_sort([170, 45, 75, 90, 802, 24, 2, 66]))
+#> [2, 24, 45, 66, 75, 90, 170, 802]
+```
+Appending into per-digit lists in input order is a simple stable distribution; it does the same job as the prefix-sum counting sort.
+### Cost
+If the numbers have d digits in base b, radix sort does d passes, and each pass costs O(n + b). Total O(d(n + b)). For 32-bit integers in base 256, d = 4, so it is about 4 passes over the data: linear in n. Space O(n + b).
+Choosing the base is a trade-off: a bigger base means fewer passes but bigger count arrays. Base 256 (one byte at a time) is popular in real code.
+### Negative numbers
+One simple way: split the list into negatives and non-negatives, radix sort the absolute values of the negatives, reverse them and negate them, then join the two lists.
+```
+def radix_sort_signed(a):
+    neg = [-x for x in a if x < 0]
+    pos = [x for x in a if x >= 0]
+    neg = [-x for x in reversed(radix_sort(neg))]
+    return neg + radix_sort(pos)
+print(radix_sort_signed([5, -10, 3, -1, 0]))
+#> [-10, -1, 0, 3, 5]
+```
+### Sorting strings with radix sort
+Strings of the same length can be radix sorted from the last character to the first (each character is a digit in base 256 for byte strings). For strings of different lengths, **MSD radix sort** (most significant digit first) is used: split by the first character, then recursively sort each group by the next character. This is the idea behind fast string sorting and is closely related to tries.
+```
+def lsd_strings(words, width):  # all words have length width
+    for pos in range(width - 1, -1, -1):
+        buckets = [[] for _ in range(256)]
+        for w in words:
+            buckets[ord(w[pos])].append(w)
+        words = [w for b in buckets for w in b]
+    return words
+print(lsd_strings(["dab", "cab", "fad", "bad", "dad", "ebb", "ace"], 3))
+#> ['ace', 'bad', 'cab', 'dab', 'dad', 'ebb', 'fad']
+```
+### Bucket sort: the idea
+Bucket sort works well when values are spread fairly evenly over a known range, for example floats between 0 and 1. Make n buckets. Put each value x into bucket int(x times n). Sort each bucket (insertion sort is fine because buckets are small), then join them.
+```diagram Bucket sort steps
+size 107
+curve pale fill M10,10 L139,10 L139,97 L10,97 Z
+curve M10,10 L139,10 L139,97 L10,97 Z
+text 75 48 Make n empty
+text 75 69 buckets
+curve cream fill M173,10 L302,10 L302,97 L173,97 Z
+curve M173,10 L302,10 L302,97 L173,97 Z
+text 238 38 Put each value
+text 238 59 into its bucket by
+text 238 80 size
+line 142 53.5 170 53.5 thick arrow
+curve mint fill M336,10 L465,10 L465,97 L336,97 Z
+curve M336,10 L465,10 L465,97 L336,97 Z
+text 401 48 Sort each small
+text 401 69 bucket
+line 305 53.5 333 53.5 thick arrow
+curve pink fill M499,10 L628,10 L628,97 L499,97 Z
+curve M499,10 L628,10 L628,97 L499,97 Z
+text 564 48 Join the buckets
+text 564 69 in order
+line 468 53.5 496 53.5 thick arrow
+```
+```
+def bucket_sort(a):
+    n = len(a)
+    if n == 0:
+        return a
+    buckets = [[] for _ in range(n)]
+    for x in a:  # assumes 0 <= x < 1
+        buckets[min(int(x * n), n - 1)].append(x)
+    out = []
+    for b in buckets:
+        out.extend(sorted(b))  # each bucket is small on average
+    return out
+print(bucket_sort([0.42, 0.32, 0.23, 0.52, 0.25, 0.47, 0.51]))
+#> [0.23, 0.25, 0.32, 0.42, 0.47, 0.51, 0.52]
+```
+### Bucket sort cost
+If the input is spread evenly, each bucket gets about one item on average, and the expected total time is O(n). If every value lands in the same bucket (for example all values between 0.50 and 0.51), the sort is only as good as the inner sort: O(n²) with insertion sort, O(n log n) with a fast sort. So bucket sort depends on the data's distribution.
+### Where these are used
+- Radix sort is used to sort large arrays of fixed-size integer keys, for example in GPU sorting and in building suffix arrays.
+- Bucketing is everywhere in AI work: building a histogram of feature values, splitting a continuous feature into bins before training a decision tree, or grouping text samples of similar length into batches so that padding is small.
+```
+import random
+lengths = [random.randint(5, 60) for _ in range(20)]
+bins = {}
+for L in lengths:
+    bins.setdefault(L // 10, []).append(L)  # bucket by length in steps of 10
+for b in sorted(bins):
+    print(b * 10, "to", b * 10 + 9, ":", sorted(bins[b]))
+#> 0 to 9 : [5, 8]
+#> 10 to 19 : [12, 17, 19]
+#> ...   (your output will differ, the lengths are random)
+```
+### Interview problem: maximum gap
+Problem: given an unsorted array of non-negative integers, find the largest difference between two neighbours in sorted order, in linear time. Approach with buckets: let lo and hi be the min and max. The answer is at least (hi - lo) / (n - 1). Make buckets of that width. The maximum gap can never be inside one bucket, so only track the min and max of each bucket and compare the max of one non-empty bucket with the min of the next.
+```
+def maximum_gap(a):
+    n = len(a)
+    if n < 2:
+        return 0
+    lo, hi = min(a), max(a)
+    if lo == hi:
+        return 0
+    size = max(1, (hi - lo) // (n - 1))
+    count = (hi - lo) // size + 1
+    bmin = [None] * count
+    bmax = [None] * count
+    for x in a:
+        i = (x - lo) // size
+        bmin[i] = x if bmin[i] is None else min(bmin[i], x)
+        bmax[i] = x if bmax[i] is None else max(bmax[i], x)
+    best, prev = 0, lo
+    for i in range(count):
+        if bmin[i] is None:
+            continue
+        best = max(best, bmin[i] - prev)
+        prev = bmax[i]
+    return best
+print(maximum_gap([3, 6, 9, 1]))
+#> 3
+print(maximum_gap([1, 10000000]))
+#> 9999999
+```
+Time O(n), space O(n).
+### Common mistakes
+- Using an unstable sort for a radix sort pass. The result is then wrong, not just unstable.
+- Forgetting that bucket index int(x times n) equals n when x is exactly 1.0. Clamp it with min.
+- Assuming radix sort is always faster than the built-in sort. In Python, the built-in sort is written in C and often wins for normal sizes; radix sort shines in low-level languages and on huge integer arrays.
+### Practice
+1. Radix sort [329, 457, 657, 839, 436, 720, 355] and write each pass. Answer after pass 1: 720 355 436 457 657 329 839.
+2. Change `radix_sort` to use base 16. Hint: replace 10 with 16; the digit is `(x // exp) % 16`.
+3. Sort a list of dates written as "YYYY-MM-DD" using LSD radix sort by fields: first by day, then month, then year. Why must each pass be stable?
+4. When is bucket sort O(n²)? Answer: when all values fall into one bucket and the inner sort is insertion sort.
+Q In LSD radix sort, which digit is processed first? | The least significant digit | The most significant digit | The middle digit | The largest digit value | LSD sorts by the units digit first, then moves left. | E
+Q Why must each pass of LSD radix sort be stable? | To keep the order set by earlier, less significant digits | To save memory | To handle negative numbers | To reduce the number of passes | Stability preserves the work of earlier passes for equal digits. | M
+Q What is the time of radix sort for n numbers with d digits in base b? | O(d(n + b)) | O(n log n) | O(nb) | O(d log n) | Each of the d passes is a counting sort costing O(n + b). | M
+Q Bucket sort has expected linear time when | Values are spread evenly over a known range | All values are equal | Values are strings | The input is reversed | Even spreading keeps every bucket small. | M
+Q In the maximum gap problem, why can the answer never be inside one bucket? | Bucket width is at most the smallest possible maximum gap | Buckets are sorted | Buckets hold one item each | The gap is always zero inside a bucket | The maximum gap is at least (hi - lo)/(n - 1), which is at least the bucket width. | H
+## Python's sort: Timsort, key functions and custom comparators
+In real code you almost always call `sorted()` or `list.sort()`. To use them well you must know three things: how the algorithm behaves (Timsort), how to sort by any key, and how to write a custom comparison when a key is not enough.
+### Timsort, the idea
+Python's built-in sort has been Timsort since Python 2.3 (2002); it was designed by Tim Peters. Java uses it for sorting objects too. (CPython 3.11 changed the rule Timsort uses to decide which runs to merge, a strategy called powersort, but the main ideas below are the same.) Timsort is a hybrid of merge sort and insertion sort, tuned for real data, which is often partly sorted.
+1. **Find runs.** Walk through the list and find **runs**: pieces that are already ascending, or strictly descending. A descending run is reversed in place (strictly descending, so that reversing does not break stability).
+2. **Make runs long enough.** If a natural run is shorter than a minimum length (minrun, chosen between 32 and 64 based on n), extend it with binary insertion sort.
+3. **Merge runs.** Keep runs on a stack and merge them following balance rules, so that merges are between runs of similar size. This keeps the total cost O(n log n).
+4. **Galloping.** While merging, if one run keeps winning many times in a row, Timsort switches to exponential search to jump over large blocks at once.
+Results: O(n) on already sorted or reversed input, O(n log n) worst case, stable, and fast on real-world data with existing order. Extra memory up to about n/2 items for merging.
+```diagram How Timsort works
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Scan for natural runs
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Reverse descending runs
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Extend short runs with binary insertion sort
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Push runs on a stack
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Merge runs of similar size, with galloping
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 One sorted list
+```
+```
+import time
+n = 1_000_000
+sorted_data = list(range(n))
+shuffled = sorted_data[:]
+import random; random.shuffle(shuffled)
+for name, d in [("already sorted", sorted_data), ("shuffled", shuffled)]:
+    t = time.perf_counter(); sorted(d)
+    print(name, round(time.perf_counter() - t, 3), "s")
+#> already sorted 0.006 s
+#> shuffled 0.45 s
+#- times depend on your machine, but sorted input is always far faster
+```
+### sorted() and list.sort()
+Both accept two keyword-only arguments: `key` and `reverse`. `sorted()` works on any iterable (tuple, set, dict keys, a generator) and returns a new list. `list.sort()` works only on lists and sorts in place.
+```
+print(sorted("python"))
+#> ['h', 'n', 'o', 'p', 't', 'y']
+print(sorted({3: "c", 1: "a", 2: "b"}))  # sorting a dict sorts its keys
+#> [1, 2, 3]
+print(sorted([3, 1, 2], reverse=True))
+#> [3, 2, 1]
+```
+`reverse=True` keeps stability: equal items stay in their original order. It is not the same as sorting and then reversing, which flips equal items.
+### Key functions
+A **key function** takes one item and returns the value to sort by. Python calls it exactly once per item, stores the results, and then compares the keys. This is called the "decorate, sort, undecorate" pattern, done for you.
+```
+words = ["banana", "Kiwi", "apple", "fig"]
+print(sorted(words, key=len))
+#> ['fig', 'Kiwi', 'apple', 'banana']
+print(sorted(words, key=str.lower))
+#> ['apple', 'banana', 'fig', 'Kiwi']
+
+students = [{"name": "Asha", "marks": 91}, {"name": "Ravi", "marks": 78}, {"name": "Om", "marks": 91}]
+best_first = sorted(students, key=lambda s: (-s["marks"], s["name"]))
+print([s["name"] for s in best_first])
+#> ['Asha', 'Om', 'Ravi']
+```
+The tuple key `(-marks, name)` means: higher marks first (the minus sign flips the order), and for equal marks, names A to Z. Tuples compare item by item, left to right.
+### operator.itemgetter and attrgetter
+The `operator` module gives fast ready-made key functions.
+```
+from operator import itemgetter, attrgetter
+rows = [("Delhi", 2021, 3.2), ("Agra", 2019, 1.1), ("Delhi", 2019, 2.5)]
+print(sorted(rows, key=itemgetter(0, 1)))  # by city, then year
+#> [('Agra', 2019, 1.1), ('Delhi', 2019, 2.5), ('Delhi', 2021, 3.2)]
+
+class Job:
+    def __init__(self, name, pri):
+        self.name, self.pri = name, pri
+    def __repr__(self):
+        return f"Job({self.name!r}, {self.pri})"
+jobs = [Job("train", 2), Job("eval", 1), Job("deploy", 3)]
+print(sorted(jobs, key=attrgetter("pri")))
+#> [Job('eval', 1), Job('train', 2), Job('deploy', 3)]
+```
+### Sorting by many keys in mixed directions
+If one key is a string and you want it in descending order, you cannot put a minus sign in front of a string. Use stability: sort by the secondary key first, then by the primary key.
+```
+data = [("Asha", "B"), ("Ravi", "A"), ("Om", "B"), ("Zoya", "A")]
+data.sort(key=lambda r: r[0], reverse=True)  # secondary: name Z to A
+data.sort(key=lambda r: r[1])  # primary: grade A to B
+print(data)
+#> [('Zoya', 'A'), ('Ravi', 'A'), ('Om', 'B'), ('Asha', 'B')]
+```
+### Custom comparators with functools.cmp_to_key
+Sometimes the order is defined by comparing two items together, not by a key of one item. Python 3 removed the old `cmp` argument, but `functools.cmp_to_key` turns a comparison function into a key. The comparison function returns a negative number if a should come first, positive if b should come first, and 0 if they are equal.
+Classic interview problem, **largest number**: arrange non-negative integers so that, written side by side, they form the largest number. Rule: put a before b if the string a + b is bigger than b + a.
+```
+from functools import cmp_to_key
+def largest_number(nums):
+    s = [str(x) for x in nums]
+    def cmp(a, b):
+        if a + b > b + a:
+            return -1  # a goes first
+        if a + b < b + a:
+            return 1
+        return 0
+    s.sort(key=cmp_to_key(cmp))
+    out = "".join(s)
+    return "0" if out[0] == "0" else out  # all zeros case
+
+print(largest_number([3, 30, 34, 5, 9]))
+#> 9534330
+print(largest_number([0, 0]))
+#> 0
+```
+A comparator must be consistent: if a comes before b and b before c, then a must come before c. An inconsistent comparator gives an order that depends on the algorithm's details. The "a + b versus b + a" rule can be proved to be consistent.
+### Making objects sortable
+Define `__lt__` on a class, and `sorted()` will use it. `functools.total_ordering` fills in the other comparison methods. Data classes can generate ordering for you with `@dataclass(order=True)`, which compares fields in order.
+```
+from dataclasses import dataclass, field
+@dataclass(order=True)
+class Task:
+    priority: int
+    name: str = field(compare=False)  # not used for ordering
+tasks = [Task(3, "write"), Task(1, "read"), Task(2, "test")]
+print([t.name for t in sorted(tasks)])
+#> ['read', 'test', 'write']
+```
+### Sorting gotchas in Python
+- Mixed types: `sorted([3, "a"])` raises TypeError in Python 3, because int and str cannot be compared.
+- `float("nan")` breaks sorting: every comparison with NaN is False, so the result can be partly unsorted. Remove NaNs first, or use a key like `(x != x, x)` to send them to the end.
+- `None` values: use a key such as `lambda x: (x is None, x)` to put them last.
+```
+vals = [3.0, None, 1.0, 2.0]
+print(sorted(vals, key=lambda x: (x is None, x if x is not None else 0)))
+#> [1.0, 2.0, 3.0, None]
+```
+### Where it is used in AI work
+- Ranking: `sorted(zip(scores, labels), reverse=True)[:5]` gives the top 5 predictions.
+- For large arrays of numbers, NumPy's `np.sort` and `np.argsort` (argsort returns the indexes that would sort the array) are much faster than Python lists. `np.argsort` with `kind="stable"` gives a stable sort.
+- Sorting a dataset by timestamp before a time-based train and test split.
+### C++ and Java note
+In C++, `std::sort(v.begin(), v.end(), cmp)` takes a comparator that must return true when a should come before b, and it must be a strict weak ordering. Writing `<=` instead of `<` there is a classic bug that can crash the program. In Java, use `list.sort(Comparator.comparing(Person::getAge).thenComparing(Person::getName))`. Avoid writing comparators as `a - b` for ints in Java, because the subtraction can overflow; use `Integer.compare(a, b)`.
+### Practice
+1. Sort a list of file names like "file10.txt", "file2.txt", "file1.txt" in natural order. Hint: key that splits text and numbers, using `re.split(r"(\d+)", name)` and converting digit parts to int.
+2. Sort a dictionary of word counts by count descending, then word ascending. Hint: `sorted(d.items(), key=lambda kv: (-kv[1], kv[0]))`.
+3. Write a comparator that sorts strings by length, and for equal length in reverse alphabetical order. Then do the same with a key only. Hint: for the key, sort twice using stability.
+4. Explain why `sorted(nums, reverse=True)` and `sorted(nums)[::-1]` can differ for records with equal keys.
+Q Which two algorithms does Timsort combine? | Merge sort and insertion sort | Quick sort and heap sort | Radix sort and counting sort | Bubble sort and selection sort | Timsort extends runs with binary insertion sort and merges them like merge sort. | E
+Q How many times does Python call the key function for a list of n items? | Exactly n times | n log n times | n² times | Twice per comparison | Python computes each key once and stores it before sorting. | M
+Q What is Timsort's time on an already sorted list? | O(n) | O(n log n) | O(n²) | O(log n) | The whole list is one natural run, so no merging is needed. | M
+Q Which tool turns a two-argument comparison function into a key for sorted()? | functools.cmp_to_key | operator.itemgetter | functools.reduce | heapq.merge | cmp_to_key wraps the comparator in an object that sorted() can compare. | E
+Q For the largest number problem, a should come before b when | the string a + b is greater than b + a | a is greater than b as a number | a is longer than b | a has the larger first digit only | Comparing both concatenations decides which order gives a bigger number. | H
+Q In Java, why should a comparator avoid returning a - b for ints? | The subtraction can overflow and give the wrong sign | It is slower | It is not stable | Java forbids it | For large values a - b can overflow int, flipping the sign. | M
+## Classic sorting interview problems
+Many interview problems are not "write a sort". They are problems that become simple once you sort, or problems that reuse a sorting idea such as partition or merge. This lesson solves the most famous ones fully: merge intervals, k-th largest, sort colours, and a few more.
+### How to spot a sorting problem
+- The input is a set of intervals, meetings or events with start and end times.
+- You need the k largest, k smallest, a median, or "top k".
+- You need to group equal items, find duplicates, or find pairs or triplets with a sum.
+- The answer depends only on the relative order of items, not their positions.
+If sorting costs O(n log n) and the rest is O(n), the whole solution is O(n log n), which is usually fine for n up to about 10 lakh.
+### Problem 1: merge overlapping intervals
+Problem: you are given a list of intervals [start, end]. Merge every group of overlapping intervals and return the result.
+Approach: sort the intervals by start. Then walk through them. Keep the last merged interval. If the next one starts at or before the last one's end, they overlap: extend the end to the larger of the two ends. Otherwise, start a new merged interval. Sorting guarantees that any interval that can overlap the current group comes right after it.
+```diagram Dry run on [[1,3],[8,10],[2,6],[15,18]] after sorting by start
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 70 32 Interval
+text 203 32 Last merged
+text 367 32 Overlap?
+text 543 32 Merged list
+line 10 10 628 10
+text 70 66 1 3
+text 203 66 none
+text 367 66 -
+text 543 66 [1,3]
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 70 100 2 6
+text 203 100 [1,3]
+text 367 100 Yes, 2 is at most 3
+text 543 100 [1,6]
+line 10 78 628 78
+text 70 134 8 10
+text 203 134 [1,6]
+text 367 134 No
+text 543 134 [1,6] [8,10]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 70 168 15 18
+text 203 168 [8,10]
+text 367 168 No
+text 543 168 [1,6] [8,10] [15,18]
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 129 10 129 180
+line 277 10 277 180
+line 457 10 457 180
+line 628 10 628 180
+```
+```
+def merge_intervals(intervals):
+    intervals = sorted(intervals, key=lambda iv: iv[0])
+    merged = []
+    for s, e in intervals:
+        if merged and s <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], e)  # extend the last group
+        else:
+            merged.append([s, e])
+    return merged
+
+print(merge_intervals([[1, 3], [8, 10], [2, 6], [15, 18]]))
+#> [[1, 6], [8, 10], [15, 18]]
+print(merge_intervals([[1, 4], [4, 5]]))
+#> [[1, 5]]
+print(merge_intervals([[1, 10], [2, 3]]))
+#> [[1, 10]]
+```
+Time O(n log n) for the sort plus O(n) for the walk. Space O(n) for the output. Edge cases: empty list, touching intervals like [1,4] and [4,5] (decide whether they merge; here they do), and an interval fully inside another, which is why we take the max of the two ends rather than just e.
+Related problems: insert a new interval into a sorted list of intervals; find the minimum number of meeting rooms (sort start and end times separately and sweep with two pointers); remove the fewest intervals so that the rest do not overlap (sort by end and pick greedily).
+```
+def meeting_rooms(intervals):
+    starts = sorted(s for s, _ in intervals)
+    ends = sorted(e for _, e in intervals)
+    rooms = best = j = 0
+    for s in starts:
+        while j < len(ends) and ends[j] <= s:  # meetings that have finished
+            rooms -= 1; j += 1
+        rooms += 1
+        best = max(best, rooms)
+    return best
+print(meeting_rooms([[0, 30], [5, 10], [15, 20]]))
+#> 2
+```
+### Problem 2: k-th largest item
+Problem: return the k-th largest number in an unsorted array (k = 1 means the largest).
+There are three standard approaches, and an interviewer wants to hear all three with their costs.
+```diagram Three ways to find the k-th largest
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 80 32 Approach
+text 204 32 Time
+text 307 32 Extra space
+text 492 32 Notes
+line 10 10 628 10
+text 80 66 Sort, then index
+text 204 66 O(n log n)
+text 307 66 O(n) or O(1)
+text 492 66 Simplest, fine for most uses
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 80 100 Min-heap of size k
+text 204 100 O(n log k)
+text 307 100 O(k)
+text 492 100 Best when k is small or data is a stream
+line 10 78 628 78
+text 80 134 Quickselect
+text 204 134 O(n) average
+text 307 134 O(1)
+text 492 134 Fastest on average, O(n²) worst case
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 150 10 150 146
+line 257 10 257 146
+line 356 10 356 146
+line 628 10 628 146
+```
+```
+import heapq, random
+
+def kth_largest_sort(a, k):
+    return sorted(a, reverse=True)[k - 1]
+
+def kth_largest_heap(a, k):
+    h = []
+    for x in a:
+        heapq.heappush(h, x)
+        if len(h) > k:
+            heapq.heappop(h)  # drop the smallest, keep the k largest
+    return h[0]  # smallest of the k largest
+
+def kth_largest_select(a, k):
+    target = len(a) - k  # index in ascending order
+    a = a[:]
+    lo, hi = 0, len(a) - 1
+    while True:
+        r = random.randint(lo, hi)
+        a[r], a[hi] = a[hi], a[r]
+        pivot, i = a[hi], lo
+        for j in range(lo, hi):
+            if a[j] < pivot:
+                a[i], a[j] = a[j], a[i]; i += 1
+        a[i], a[hi] = a[hi], a[i]
+        if i == target:
+            return a[i]
+        if i < target:
+            lo = i + 1
+        else:
+            hi = i - 1
+
+data = [3, 2, 1, 5, 6, 4]
+print(kth_largest_sort(data, 2), kth_largest_heap(data, 2), kth_largest_select(data, 2))
+#> 5 5 5
+```
+Why does the heap keep the k largest? Whenever the heap has more than k items, we remove its smallest. An item that is removed has at least k items bigger than or equal to it, so it can never be the answer. At the end the heap holds exactly the k largest, and its root is the smallest of them: the k-th largest.
+In AI work this is the top-k step: picking the k most likely tokens for top-k sampling in a language model, or the k nearest neighbours in a search system. NumPy offers `np.partition` and `np.argpartition`, which use a selection algorithm to do this in linear time on arrays.
+### Problem 3: sort colours (Dutch national flag)
+Problem: an array has only the values 0, 1 and 2 (think red, white and blue). Sort it in place, in one pass, without a library sort.
+Approach: three pointers. `low` marks the end of the 0s, `high` marks the start of the 2s, and `mid` scans. The region between `low` and `mid` holds 1s. This is the three-way partition of quick sort with pivot 1. Edsger Dijkstra described this problem using the Dutch flag's three colours.
+- If a[mid] is 0: swap it with a[low], move both low and mid forward.
+- If a[mid] is 1: just move mid forward.
+- If a[mid] is 2: swap it with a[high] and move high back. Do not move mid, because the item that came from high has not been checked yet.
+```diagram Dry run on [2, 0, 2, 1, 1, 0]
+size 258
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 81 32 low mid high
+text 201 32 a[mid]
+text 375 32 Action
+text 563 32 Array after
+line 10 10 627 10
+text 81 66 0 0 5
+text 201 66 2
+text 375 66 swap with a[5], high = 4
+text 563 66 0 0 2 1 1 2
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 81 100 0 0 4
+text 201 100 0
+text 375 100 swap with a[0], low = 1, mid = 1
+text 563 100 0 0 2 1 1 2
+line 10 78 627 78
+text 81 134 1 1 4
+text 201 134 0
+text 375 134 swap with a[1], low = 2, mid = 2
+text 563 134 0 0 2 1 1 2
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 81 168 2 2 4
+text 201 168 2
+text 375 168 swap with a[4], high = 3
+text 563 168 0 0 1 1 2 2
+line 10 146 627 146
+text 81 202 2 2 3
+text 201 202 1
+text 375 202 mid = 3
+text 563 202 0 0 1 1 2 2
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 81 236 2 3 3
+text 201 236 1
+text 375 236 mid = 4, loop ends
+text 563 236 0 0 1 1 2 2
+line 10 214 627 214
+line 10 248 627 248
+line 10 10 10 248
+line 151 10 151 248
+line 251 10 251 248
+line 499 10 499 248
+line 627 10 627 248
+```
+```
+def sort_colours(a):
+    low, mid, high = 0, 0, len(a) - 1
+    while mid <= high:
+        if a[mid] == 0:
+            a[low], a[mid] = a[mid], a[low]
+            low += 1; mid += 1
+        elif a[mid] == 1:
+            mid += 1
+        else:
+            a[mid], a[high] = a[high], a[mid]
+            high -= 1  # mid stays: the swapped in value is unchecked
+    return a
+
+print(sort_colours([2, 0, 2, 1, 1, 0]))
+#> [0, 0, 1, 1, 2, 2]
+print(sort_colours([2, 0, 1]))
+#> [0, 1, 2]
+```
+Time O(n), one pass. Space O(1). A two-pass counting sort (count 0s, 1s and 2s, then rewrite) is also O(n) and perfectly valid; the one-pass version is what interviewers usually ask for as a follow-up.
+### Problem 4: three numbers that sum to zero
+Problem: find all unique triplets in an array that add up to zero. Approach: sort, then fix the first number and run two pointers on the rest. Sorting also makes skipping duplicates easy.
+```
+def three_sum(a):
+    a = sorted(a)
+    res = []
+    for i in range(len(a) - 2):
+        if i > 0 and a[i] == a[i - 1]:
+            continue  # skip duplicate first numbers
+        lo, hi = i + 1, len(a) - 1
+        while lo < hi:
+            s = a[i] + a[lo] + a[hi]
+            if s < 0:
+                lo += 1
+            elif s > 0:
+                hi -= 1
+            else:
+                res.append([a[i], a[lo], a[hi]])
+                while lo < hi and a[lo] == a[lo + 1]:
+                    lo += 1
+                while lo < hi and a[hi] == a[hi - 1]:
+                    hi -= 1
+                lo += 1; hi -= 1
+    return res
+print(three_sum([-1, 0, 1, 2, -1, -4]))
+#> [[-1, -1, 2], [-1, 0, 1]]
+```
+Time O(n²): the sort is O(n log n) and the double loop dominates. Space O(1) beyond the output (O(n) for the sorted copy).
+### Problem 5: group anagrams
+Problem: group words that are anagrams of each other (same letters in a different order). Approach: sorting the letters of each word gives a canonical key: "eat", "tea" and "ate" all become "aet".
+```
+from collections import defaultdict
+def group_anagrams(words):
+    groups = defaultdict(list)
+    for w in words:
+        groups["".join(sorted(w))].append(w)
+    return list(groups.values())
+print(group_anagrams(["eat", "tea", "tan", "ate", "nat", "bat"]))
+#> [['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]
+```
+Time O(n times L log L) for n words of length L. Using a letter-count tuple as the key instead gives O(n times L).
+### Problem 6: minimum number of arrows or platforms (greedy after sorting)
+Many greedy problems start with "sort by end time". Example: find the largest number of non-overlapping activities you can attend. Sort by finishing time, then always pick the activity that ends earliest among those that start after the last chosen one ends.
+```
+def max_activities(acts):
+    count, last_end = 0, float("-inf")
+    for s, e in sorted(acts, key=lambda x: x[1]):
+        if s >= last_end:
+            count += 1; last_end = e
+    return count
+print(max_activities([[1, 2], [3, 4], [0, 6], [5, 7], [8, 9], [5, 9]]))
+#> 4
+```
+### Common mistakes
+- In merge intervals, sorting by end instead of start, or forgetting `max` when one interval contains another.
+- In sort colours, moving `mid` forward after swapping with `high`.
+- In k-th largest with a heap, using a max-heap of all n items: correct, but O(n + k log n) and O(n) space; the size-k min-heap is the expected answer for streams.
+- In three sum, forgetting to skip duplicates and returning repeated triplets.
+### Practice
+1. Insert the interval [4, 8] into [[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]] and merge. Answer: [[1, 2], [3, 10], [12, 16]].
+2. Find the k closest points to the origin. Hint: sort by x² + y², or use a heap of size k.
+3. Sort an array of 0s and 1s in one pass with two pointers.
+4. Given two arrays, find their intersection with duplicates. Hint: sort both and walk with two pointers.
+5. Find the minimum number of platforms needed at a railway station given arrival and departure times. Hint: the same sweep as meeting rooms.
+Q What is the first step in the merge intervals solution? | Sort the intervals by their start | Sort the intervals by their length | Build a heap of end times | Count overlaps in pairs | After sorting by start, overlapping intervals are always next to each other. | E
+Q In the Dutch national flag algorithm, after swapping a[mid] with a[high], what happens to mid? | It stays the same | It moves forward by one | It moves back by one | It jumps to low | The value brought from high has not been examined yet. | M
+Q Using a min-heap of size k to find the k-th largest of n items costs | O(n log k) | O(n log n) | O(k log n) | O(nk) | Each of n pushes and pops works on a heap of at most k + 1 items. | M
+Q What is the time complexity of the sort plus two pointers solution for three sum? | O(n²) | O(n log n) | O(n³) | O(n) | For each fixed first item, the two pointers scan the rest in O(n). | M
+Q Why does sorting the letters of a word help group anagrams? | All anagrams produce the same sorted string | It makes the words shorter | It removes duplicate letters | It sorts the groups by size | Sorted letters form a canonical key shared by all anagrams. | E
+Q For selecting the most non-overlapping activities greedily, sort by | Ending time | Starting time | Duration | Input order | Finishing earliest leaves the most room for later activities. | M
+## Mini project: a sorting lab
+In this project you build a small command-line "sorting lab". It runs every sort from this module on different kinds of input, checks that each result is correct, counts comparisons, and measures time. You will see with your own eyes the facts you learned: insertion sort flies on sorted data, quick sort with a bad pivot crawls, and Timsort beats them all in Python.
+### What the lab does
+```diagram Sorting lab pipeline
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 59 Make test
+text 58 80 inputs
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 48 Run each
+text 188 69 sort on a
+text 188 90 copy
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 38 Check the
+text 318 59 result
+text 318 80 against
+text 318 101 sorted()
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 48 Count
+text 448 69 comparisons
+text 448 90 and time
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 59 Print a
+text 578 80 report table
+line 499 64 527 64 thick arrow
+```
+### Step 1: count comparisons without changing the sorts
+Wrap each number in a small class whose `__lt__` and `__gt__` methods increase a global counter. All our sorts use `<` or `>`, so they count automatically. (Our merge uses `<=`, so we define `__le__` as well.)
+```
+class Counted:
+    count = 0
+    __slots__ = ("v",)
+    def __init__(self, v):
+        self.v = v
+    def __lt__(self, other):
+        Counted.count += 1
+        return self.v < other.v
+    def __gt__(self, other):
+        Counted.count += 1
+        return self.v > other.v
+    def __le__(self, other):
+        Counted.count += 1
+        return self.v <= other.v
+    def __eq__(self, other):
+        return self.v == other.v
+```
+### Step 2: the sorts
+Paste in `bubble_sort`, `insertion_sort`, `merge_sort` (with its `merge`), `quick_sort` (Lomuto, last item pivot), `quick_sort_random` (with `lomuto`), and `heap_sort` (with `sift_down`) from the earlier lessons. Add the built-in sort as a baseline.
+```
+def builtin(a):
+    return sorted(a)
+
+SORTS = {
+    "bubble": bubble_sort,
+    "insertion": insertion_sort,
+    "merge": merge_sort,
+    "quick (last pivot)": quick_sort,
+    "quick (random)": quick_sort_random,
+    "heap": heap_sort,
+    "built-in": builtin,
+}
+```
+### Step 3: the inputs
+```
+import random
+def make_inputs(n):
+    base = list(range(n))
+    shuffled = base[:]
+    random.shuffle(shuffled)
+    nearly = base[:]
+    for _ in range(n // 50):  # a few random swaps
+        i, j = random.randrange(n), random.randrange(n)
+        nearly[i], nearly[j] = nearly[j], nearly[i]
+    return {
+        "random": shuffled,
+        "sorted": base,
+        "reversed": base[::-1],
+        "nearly sorted": nearly,
+        "few unique": [random.randint(0, 4) for _ in range(n)],
+    }
+```
+### Step 4: run, check, report
+```
+import sys, time
+sys.setrecursionlimit(10_000)  # the bad quick sort recurses n levels deep
+
+def run_lab(n=1500):
+    inputs = make_inputs(n)
+    print(f"{'sort':20}{'input':15}{'comparisons':>12}{'ms':>9}")
+    for sname, fn in SORTS.items():
+        for iname, data in inputs.items():
+            items = [Counted(x) for x in data]
+            Counted.count = 0
+            t = time.perf_counter()
+            out = fn(items)
+            ms = (time.perf_counter() - t) * 1000
+            assert [c.v for c in out] == sorted(data), (sname, iname)
+            print(f"{sname:20}{iname:15}{Counted.count:>12}{ms:>9.1f}")
+
+run_lab()
+```
+A run prints one row per sort and input. Times depend on your machine, but the comparison counts follow the theory closely. Some rows you should see, for n = 1500:
+```
+#> sort                input           comparisons       ms
+#> bubble              random              1118034    124.6
+#> bubble              sorted                 1499      0.2
+#> bubble              reversed            1124250    130.9
+#> insertion           random               558077     60.5
+#> insertion           sorted                 1499      0.2
+#> insertion           nearly sorted         21779      2.5
+#> merge               random                13919      2.1
+#> quick (last pivot)  random                17733      2.0
+#> quick (last pivot)  sorted              1124250    124.3
+#> quick (last pivot)  few unique           227358     21.9
+#> quick (random)      sorted                16702      2.1
+#> quick (random)      few unique           227362     22.2
+#> heap                random                27161      3.5
+#> built-in            random                13906      1.3
+#> built-in            sorted                 1499      0.1
+#> built-in            reversed               1499      0.2
+#- this is a selection of rows from one run; counts on random inputs and all times vary
+```
+Read the numbers against the theory. n(n - 1)/2 for n = 1500 is 1,124,250. Bubble sort and quick sort with a last-item pivot hit exactly that on reversed or sorted input: the O(n²) worst case. Insertion sort on random input makes about half of it, because a random list has about n²/4 inversions. Insertion sort on nearly sorted input is about 50 times faster than on random input: it is adaptive. Merge sort and the built-in sort make about n log₂ n, roughly 14,000 comparisons. Heap sort makes about twice as many, which is one reason it is slower in practice. The built-in sort makes only n - 1 comparisons on sorted and on reversed input, because the whole list is one natural run (a descending run is simply reversed). Finally, look at "few unique" (only the values 0 to 4): both Lomuto quick sorts slow down badly, even with a random pivot, because equal keys all go to one side. That is the problem three-way partition solves.
+### Step 5: check stability
+Add a test that sorts pairs (key, original position) by key only and checks that positions with equal keys stay increasing.
+```
+def is_stable(fn):
+    data = [(random.randint(0, 5), i) for i in range(300)]
+    class K:
+        __slots__ = ("k", "i")
+        def __init__(self, p):
+            self.k, self.i = p
+        def __lt__(self, o): return self.k < o.k
+        def __gt__(self, o): return self.k > o.k
+        def __le__(self, o): return self.k <= o.k
+    out = fn([K(p) for p in data])
+    return all(not (a.k == b.k and a.i > b.i) for a, b in zip(out, out[1:]))
+
+for name, fn in SORTS.items():
+    print(f"{name:20} stable: {is_stable(fn)}")
+#> bubble               stable: True
+#> insertion            stable: True
+#> merge                stable: True
+#> quick (last pivot)   stable: False
+#> quick (random)       stable: False
+#> heap                 stable: False
+#> built-in             stable: True
+```
+An unstable sort can pass this test by luck on a tiny input, but with 300 items and only 6 keys it almost always shows the problem.
+### Ideas to extend the lab
+- Add counting sort and radix sort for the integer inputs and compare their times with the built-in sort for n = 1,00,000.
+- Plot comparisons against n for each sort with matplotlib (a later AI module covers plotting), and see the n² and n log n curves.
+- Add a "median of three" quick sort and compare it with the random pivot on sorted input.
+- Record the number of swaps or writes, not just comparisons, and find which sort writes the least (selection sort should win).
+### What you learned in this module
+```diagram Module summary: which sort to pick
+size 452
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 108 32 Situation
+text 318 32 Good choice
+text 530 32 Why
+line 10 10 629 10
+text 108 77 General use in Python
+text 318 77 sorted() or list.sort()
+text 530 66 Timsort is stable, adaptive
+text 530 87 and written in C
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 108 132 Small or nearly sorted data
+text 318 132 Insertion sort
+text 530 121 O(n + inversions), tiny
+text 530 142 overhead
+line 10 99 629 99
+text 108 176 Need guaranteed O(n log n)
+text 108 197 and stability
+text 318 187 Merge sort
+text 530 187 Same cost for every input
+line 10 154 629 154
+curve cream fill M10,209 L629,209 L629,264 L10,264 Z
+text 108 231 In-place arrays, speed
+text 108 252 matters
+text 318 231 Quick sort with random or
+text 318 252 median of three pivot
+text 530 231 Small constants, cache
+text 530 252 friendly
+line 10 209 629 209
+text 108 286 O(1) memory with a worst
+text 108 307 case guarantee
+text 318 297 Heap sort
+text 530 297 In-place and always O(n log n)
+line 10 264 629 264
+curve cream fill M10,319 L629,319 L629,353 L10,353 Z
+text 108 341 Small integer keys
+text 318 341 Counting sort
+text 530 341 O(n + k), no comparisons
+line 10 319 629 319
+text 108 375 Fixed-width integers or
+text 108 396 strings
+text 318 386 Radix sort
+text 530 386 O(d(n + b))
+line 10 353 629 353
+curve cream fill M10,408 L629,408 L629,442 L10,442 Z
+text 108 430 Only the k-th or top k items
+text 318 430 Quickselect or a heap of size k
+text 530 430 No full sort needed
+line 10 408 629 408
+line 10 442 629 442
+line 10 10 10 442
+line 205 10 205 442
+line 430 10 430 442
+line 629 10 629 442
+```
+### Practice
+1. Run the lab with n = 3000 and confirm that the bubble sort comparisons on reversed input equal n(n - 1)/2.
+2. Add selection sort to the lab and to the stability check. Predict the results first.
+3. Make the lab print the ratio "comparisons divided by n log₂ n" for the fast sorts. It should stay roughly constant as n grows.
+4. Find the smallest n where merge sort becomes faster than insertion sort on random data on your machine. This is why library sorts switch to insertion sort for small pieces.
+Q In the lab, how many comparisons does the built-in sort make on already sorted input of n items? | n - 1 | n log n | n(n - 1)/2 | 0 | Timsort detects one natural run by comparing each neighbour pair once. | M
+Q Quick sort with the last item as pivot on sorted input of 1500 items makes how many comparisons? | 1124250 | 1500 | About 16000 | 2250000 | Each partition compares every remaining item, giving n(n - 1)/2 = 1500 x 1499 / 2. | H
+Q Why does the lab raise the recursion limit? | The bad quick sort can recurse about n levels deep | Merge sort needs it | Python sorts are recursive | To speed up the program | A last-item pivot on sorted data makes the recursion depth equal to n. | M
+Q Which sort makes the fewest writes to the array among the simple O(n²) sorts? | Selection sort | Bubble sort | Insertion sort | Cocktail sort | Selection sort makes at most n - 1 swaps. | M
+Q For finding only the top 10 scores among 1 crore items, the best choice is | A heap of size 10 or quickselect | A full merge sort | Bubble sort for 10 passes | Counting sort on the scores always | Selecting the top k avoids sorting the whole list. | E

@@ -1,0 +1,2168 @@
+# dsa11 | Binary search trees and balanced trees
+## What a binary search tree is and why we want one
+In module 10 you met binary trees: every node has at most two children, a left one and a right one. A plain binary tree puts no rule on where a value goes, so to find a value you may have to visit every node. That is O(n), no better than a list.
+A **binary search tree** (BST) adds one rule, and that single rule changes everything.
+### The BST property
+For **every** node in the tree:
+- every key in its **left subtree** is **smaller** than the node's key, and
+- every key in its **right subtree** is **larger** than the node's key.
+Read the word "every" carefully. It is not enough that the left child is smaller and the right child is larger. The whole left subtree, down to the deepest leaf, must be smaller. Many wrong answers in interviews come from checking only the children. We will see this trap again in the validation lesson.
+A **key** is the value we compare on. Often a node also carries extra data, called the **value** or **payload**. For example, a BST of students may use roll number as the key and store the name and marks as the value. When the key and value are stored together, the tree works like an ordered dictionary.
+```diagram A binary search tree built from 50, 30, 70, 20, 40, 60, 80
+size 230
+line 320 40 180 110
+line 320 40 460 110
+line 180 110 110 180
+line 180 110 250 180
+line 460 110 390 180
+line 460 110 530 180
+circle 320 40 20 pale fill
+circle 320 40 20
+text 320 45 50
+circle 180 110 20 pale fill
+circle 180 110 20
+text 180 115 30
+circle 460 110 20 pale fill
+circle 460 110 20
+text 460 115 70
+circle 110 180 20 pale fill
+circle 110 180 20
+text 110 185 20
+circle 250 180 20 pale fill
+circle 250 180 20
+text 250 185 40
+circle 390 180 20 pale fill
+circle 390 180 20
+text 390 185 60
+circle 530 180 20 pale fill
+circle 530 180 20
+text 530 185 80
+text 120 40 start muted left subtree: all smaller
+text 520 40 end muted right subtree: all larger
+```
+Look at the root 50. Everything on its left (30, 20, 40) is smaller than 50. Everything on its right (70, 60, 80) is larger. Now look at 30: its left subtree has 20 and its right subtree has 40. The rule holds at every node.
+### Why the rule helps: it is binary search on a tree
+In module 5 you used binary search on a sorted array. At each step you looked at the middle and threw away half of the array. A BST does the same job with links instead of indices. At each node you compare once and then go left or right. The other side is never visited.
+If the tree is "bushy", each level holds about twice as many nodes as the one above. A tree of height h can hold up to 2^h - 1 nodes. So a tree with 10 lakh (one million) nodes can have height about 20, and a search needs at most about 20 comparisons. That is the power of O(log n).
+The catch is the word "if". A BST does not promise to stay bushy. Later lessons show how it can become a long chain, and how AVL and red-black trees fix that.
+### Terms you need
+- **Height of a node**: the number of nodes on the longest path from that node down to a leaf. In this module we count nodes, so a single leaf has height 1 and an empty tree has height 0. Some books count edges instead (leaf height 0). Both are fine; just be consistent.
+- **Depth of a node**: how many edges from the root down to it. The root has depth 0.
+- **Balanced tree**: a tree whose height stays O(log n) as keys are added and removed.
+- **Inorder successor** of a key: the next larger key in the tree.
+- **Inorder predecessor**: the next smaller key.
+- **Duplicate keys**: the basic BST stores each key once. If you need duplicates, either keep a count in the node or decide that equal keys always go to one side (for example, the right). We use the "unique keys" version unless we say otherwise.
+### Why not just use a sorted list or a dict?
+```diagram Choosing a structure for a set of keys
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 90 32 Need
+text 251 32 Sorted Python list
+text 418 32 dict or set
+text 566 32 Balanced BST
+line 10 10 628 10
+text 90 66 Find a key
+text 251 66 O(log n) with bisect
+text 418 66 O(1) average
+text 566 66 O(log n)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 90 100 Insert or delete
+text 251 100 O(n), items shift
+text 418 100 O(1) average
+text 566 100 O(log n)
+line 10 78 628 78
+text 90 134 Smallest or largest
+text 251 134 O(1)
+text 418 134 O(n)
+text 566 134 O(log n)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 90 168 Next larger key
+text 251 168 O(log n)
+text 418 168 O(n)
+text 566 168 O(log n)
+line 10 146 628 146
+text 90 202 All keys in order
+text 251 202 O(n)
+text 418 202 O(n log n), must sort
+text 566 202 O(n)
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 90 236 Keys in a range
+text 251 236 O(log n + k)
+text 418 236 O(n)
+text 566 236 O(log n + k)
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 169 10 169 248
+line 333 10 333 248
+line 503 10 503 248
+line 628 10 628 248
+```
+A dict is faster for plain lookups, but it knows nothing about order. A sorted list knows order, but inserting in the middle shifts every later item. A balanced BST is the middle path: everything is O(log n), and order questions are cheap. That is why C++ `std::map` and `std::set`, and Java `TreeMap` and `TreeSet`, are built on balanced BSTs (red-black trees in the common implementations).
+### The node class
+```
+class Node:
+    def __init__(self, key):
+        self.key = key
+        self.left = None    # subtree with smaller keys
+        self.right = None   # subtree with larger keys
+
+    def __repr__(self):
+        return f"Node({self.key})"
+
+root = Node(50)
+root.left = Node(30)
+root.right = Node(70)
+print(root, root.left, root.right)
+#> Node(50) Node(30) Node(70)
+```
+We usually keep the root in a variable, or wrap it in a small `BST` class so the user never touches nodes directly. We will build that class step by step and finish it in the mini project.
+### Where you meet BSTs in real work
+- **Databases** keep indexes in B-trees, a wide cousin of the BST (lesson 9). When you write `WHERE marks BETWEEN 60 AND 80`, the index walks a tree.
+- **Ordered maps** in C++ and Java, used for leaderboards, event schedulers and interval bookings.
+- **In AI work**, k-d trees and ball trees (used by nearest-neighbour search in libraries such as scikit-learn) are space-splitting trees built on the same "go left or right by comparing" idea. A decision tree in machine learning also asks one question per node and goes left or right, though it is not a BST: it learns its questions from data.
+### Common mistakes
+- Checking only children instead of whole subtrees when reasoning about the property.
+- Forgetting that the BST shape depends on insertion order. The same keys can make a bushy tree or a chain.
+- Assuming O(log n) without balance. A plain BST is O(h), where h is the height, and h can be n.
+### Practice
+1. Draw the BST you get by inserting 8, 3, 10, 1, 6, 14, 4, 7, 13 in that order. Hint: 8 is the root; 6 goes left of 8 and right of 3.
+2. Is this a BST? Root 10, left child 5, right child 15, and 15 has a left child 6. Answer: no. 6 is in the right subtree of 10 but is smaller than 10.
+3. What is the largest number of nodes in a tree of height 4 (counting nodes)? Answer: 2^4 - 1 = 15.
+4. List three questions a BST answers faster than a hash set. Answer: smallest key, next larger key, all keys between two values.
+Q In a binary search tree, which statement must hold for every node? | All keys in its left subtree are smaller and all keys in its right subtree are larger | Only its left child is smaller and its right child is larger | Its key is the average of its children | Leaves must be at the same depth | The rule is about entire subtrees, not only direct children. | E
+Q A BST of height h answers a search in how many comparisons at most? | About h | About log n always | About n squared | Exactly 1 | Search walks one root-to-leaf path, so the cost is O(h); h is log n only if the tree is balanced. | E
+Q Which operation is much faster in a balanced BST than in a Python set? | Finding the next larger key than x | Checking if x is present | Adding a new key on average | Counting all keys | A set has no order, so the next larger key needs a full scan; a BST finds it in O(log n). | M
+Q Root 10 has left child 5 and right child 15; 15 has left child 6. Why is this not a BST? | 6 lies in the right subtree of 10 but is smaller than 10 | 15 is larger than 10 | 5 has no children | A BST cannot have height 3 | Every key in the right subtree of 10 must be larger than 10, and 6 breaks that. | M
+Q C++ std::map and Java TreeMap are usually built on which structure? | Red-black trees | Hash tables | Sorted arrays | Linked lists | Both libraries keep keys ordered with a self-balancing BST, typically red-black. | M
+## Search and insert
+Searching and inserting are the two operations everything else builds on. Both walk down one path from the root, so both take O(h) time.
+### Search: the idea
+Start at the root. Compare the target with the node's key:
+- equal: found it;
+- smaller: the target can only be on the left, so go left;
+- larger: go right.
+If you fall off the tree (reach `None`), the key is not present.
+```diagram Searching for 60: compare at 50 (go right), at 70 (go left), found at 60
+size 230
+line 320 40 180 110
+line 320 40 460 110
+line 180 110 110 180
+line 180 110 250 180
+line 460 110 390 180
+line 460 110 530 180
+circle 320 40 20 cream fill
+circle 320 40 20
+text 320 45 50
+circle 180 110 20 pale fill
+circle 180 110 20
+text 180 115 30
+circle 460 110 20 cream fill
+circle 460 110 20
+text 460 115 70
+circle 110 180 20 pale fill
+circle 110 180 20
+text 110 185 20
+circle 250 180 20 pale fill
+circle 250 180 20
+text 250 185 40
+circle 390 180 20 mint fill
+circle 390 180 20
+text 390 185 60
+circle 530 180 20 pale fill
+circle 530 180 20
+text 530 185 80
+text 400 70 start red 60 > 50, go right
+text 440 160 end red 60 < 70, go left
+```
+### Search: recursive and iterative code
+```
+def search(node, key):
+    if node is None or node.key == key:
+        return node
+    if key < node.key:
+        return search(node.left, key)
+    return search(node.right, key)
+
+def search_iter(node, key):
+    while node is not None and node.key != key:
+        node = node.left if key < node.key else node.right
+    return node
+```
+The iterative version uses O(1) extra space. The recursive one uses O(h) stack space, which matters in Python because the default recursion limit is about 1000 frames. On a chain-shaped tree with 5000 nodes, the recursive search would crash with `RecursionError`. Prefer loops for search in Python.
+### Insert: the idea
+Insertion is a search that fails. Walk down as if searching for the new key. When you fall off the tree, that empty spot is exactly where the new key belongs. Attach a new leaf there. Existing nodes never move.
+### Dry run: inserting 50, 30, 70, 20, 40, 60, 80, 65
+```diagram Each insert walks down from the root
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 79 32 Key
+text 281 32 Path taken
+text 522 32 Placed as
+line 10 10 629 10
+text 79 66 50
+text 281 66 tree empty
+text 522 66 root
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 79 100 30
+text 281 100 50 left
+text 522 100 left child of 50
+line 10 78 629 78
+text 79 134 70
+text 281 134 50 right
+text 522 134 right child of 50
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 79 168 20
+text 281 168 50 left, 30 left
+text 522 168 left child of 30
+line 10 146 629 146
+text 79 202 40
+text 281 202 50 left, 30 right
+text 522 202 right child of 30
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 79 236 60
+text 281 236 50 right, 70 left
+text 522 236 left child of 70
+line 10 214 629 214
+text 79 270 80
+text 281 270 50 right, 70 right
+text 522 270 right child of 70
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 79 304 65
+text 281 304 50 right, 70 left, 60 right
+text 522 304 right child of 60
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 147 10 147 316
+line 415 10 415 316
+line 629 10 629 316
+```
+### Insert code
+The recursive version is short. It returns the (possibly new) root of the subtree, and the caller re-links it. This "return the subtree root" style is worth learning, because delete and AVL insert use the same pattern.
+```
+def insert(node, key):
+    if node is None:
+        return Node(key)                  # empty spot found
+    if key < node.key:
+        node.left = insert(node.left, key)
+    elif key > node.key:
+        node.right = insert(node.right, key)
+    return node                           # equal key: ignore duplicate
+
+root = None
+for k in [50, 30, 70, 20, 40, 60, 80, 65]:
+    root = insert(root, k)
+
+def inorder(node, out):
+    if node:
+        inorder(node.left, out)
+        out.append(node.key)
+        inorder(node.right, out)
+    return out
+
+print(inorder(root, []))
+#> [20, 30, 40, 50, 60, 65, 70, 80]
+```
+The iterative version avoids recursion and keeps a pointer to the parent:
+```
+def insert_iter(root, key):
+    new = Node(key)
+    if root is None:
+        return new
+    parent, cur = None, root
+    while cur:
+        parent = cur
+        if key < cur.key:
+            cur = cur.left
+        elif key > cur.key:
+            cur = cur.right
+        else:
+            return root                   # already present
+    if key < parent.key:
+        parent.left = new
+    else:
+        parent.right = new
+    return root
+```
+### Minimum and maximum
+The smallest key is the leftmost node: keep going left until there is no left child. The largest is the rightmost node.
+```
+def min_node(node):
+    while node.left:
+        node = node.left
+    return node
+
+def max_node(node):
+    while node.right:
+        node = node.right
+    return node
+
+print(min_node(root).key, max_node(root).key)
+#> 20 80
+```
+### Complexity
+```diagram Cost of the basic operations
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 81 32 Operation
+text 211 32 Balanced tree
+text 346 32 Worst case (chain)
+text 524 32 Extra space
+line 10 10 628 10
+text 81 66 search
+text 211 66 O(log n)
+text 346 66 O(n)
+text 524 66 O(1) iterative
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 81 100 insert
+text 211 100 O(log n)
+text 346 100 O(n)
+text 524 100 O(1) iterative, O(h) recursive
+line 10 78 628 78
+text 81 134 min or max
+text 211 134 O(log n)
+text 346 134 O(n)
+text 524 134 O(1)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 81 168 build from n keys
+text 211 168 O(n log n)
+text 346 168 O(n squared)
+text 524 168 O(n) for nodes
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 151 10 151 180
+line 271 10 271 180
+line 420 10 420 180
+line 628 10 628 180
+```
+### Edge cases
+- Empty tree: search returns `None`, insert returns the new root. Always write `root = insert(root, key)` so the first insert is not lost.
+- Duplicates: decide a policy and document it. Ignoring is simplest. A count field works well for multisets.
+- Keys of mixed types (`3` and `"3"`) cannot be compared in Python 3 and raise `TypeError`.
+### Interview problem: search in a BST, return the subtree
+**Problem.** Given the root of a BST and a value, return the node holding that value (so the caller gets its whole subtree), or nothing if absent.
+**Approach.** This is exactly `search_iter`. Mention to the interviewer that you use the BST property to skip half the tree at each step, and that cost is O(h).
+### Interview problem: insert into a BST
+**Problem.** Insert a value that is guaranteed not to be present and return the root.
+**Approach.** Walk down; attach a leaf at the first empty spot. Any valid BST is accepted, and the leaf approach never restructures. Time O(h), space O(1) with the loop.
+### C++ and Java notes
+In C++ you write the node with raw or smart pointers; `std::set<int>` gives you `insert`, `find`, `erase`, `begin()` (minimum) and `rbegin()` (maximum) already balanced. In Java, `TreeSet<Integer>` gives `add`, `contains`, `remove`, `first()` and `last()`. In an interview, if the question is about using an ordered set rather than building one, reach for these.
+### Practice
+1. Write `contains(root, key)` that returns True or False using the iterative search.
+2. Insert 15, 10, 20, 8, 12, 17, 25 and print the inorder list. Expected: [8, 10, 12, 15, 17, 20, 25].
+3. Write `count_nodes(root)` and check it equals the length of the inorder list.
+4. Why must the recursive insert return the node? Hint: when the subtree is empty, the new node has to be linked into its parent, and only the caller knows the parent.
+Q Where does a new key get inserted in a plain BST? | At the empty spot where an unsuccessful search for it ends | Always at the root | Always as the rightmost node | In the middle level | Insertion follows the search path and attaches a new leaf where the search falls off the tree. | E
+Q Why can a recursive BST search fail in Python on a large skewed tree? | The recursion depth can exceed Python's default limit of about 1000 | Python cannot compare integers recursively | Recursion uses O(1) space | Skewed trees cannot be searched | A chain of thousands of nodes needs thousands of stack frames, raising RecursionError. | M
+Q How do you find the minimum key in a BST? | Follow left children from the root until there is none | Follow right children from the root | Check the root only | Do a level order traversal and take the last node | The smallest key is the leftmost node. | E
+Q What is the worst-case time to build a plain BST by inserting n keys one by one? | O(n squared) | O(n log n) | O(n) | O(log n) | Sorted input makes a chain, and the i-th insert walks i nodes, giving 1 + 2 + ... + n. | M
+Q In the pattern node.left = insert(node.left, key), what does insert return? | The root of the updated subtree | The new key | True or False | The parent node | Returning the subtree root lets the caller relink the subtree, which is needed when it was empty. | M
+## Delete: all three cases
+Deletion is the operation most students get wrong, because removing a node must keep the BST property for everything that remains. There are three cases, decided by how many children the node has.
+### Case 1: the node is a leaf
+Just remove it. Its parent's link becomes `None`. Example: deleting 20 from our tree removes the left child of 30. Nothing else changes.
+### Case 2: the node has one child
+Replace the node with its only child. The child's whole subtree moves up one level. Why is this safe? Every key in that subtree was already on the correct side of every ancestor, because it lived under the deleted node. Example: in the tree from the last lesson, 60 has only a right child 65. Deleting 60 makes 65 the new left child of 70.
+### Case 3: the node has two children
+We cannot simply remove it, because two subtrees would need one parent slot. The trick: find a key that can sit in this position without breaking the rule. Two keys work:
+- the **inorder successor**: the smallest key in the right subtree (go right once, then left as far as possible), or
+- the **inorder predecessor**: the largest key in the left subtree.
+Take the successor. It is larger than everything on the left (it came from the right side) and smaller than everything else on the right (it is the smallest there). So copy its key into the node, then delete the successor from the right subtree. The successor has no left child (otherwise that child would be smaller), so deleting it is always case 1 or case 2. The process ends after one extra step.
+```diagram Deleting 50 (two children): copy the inorder successor 60 into the root, then delete 60 from the right subtree
+size 230
+line 320 40 180 110
+line 320 40 460 110
+line 180 110 110 180
+line 180 110 250 180
+line 460 110 390 180
+line 460 110 530 180
+circle 320 40 20 mint fill
+circle 320 40 20
+text 320 45 60
+circle 180 110 20 pale fill
+circle 180 110 20
+text 180 115 30
+circle 460 110 20 pale fill
+circle 460 110 20
+text 460 115 70
+circle 110 180 20 pale fill
+circle 110 180 20
+text 110 185 20
+circle 250 180 20 pale fill
+circle 250 180 20
+text 250 185 40
+circle 390 180 20 cream fill
+circle 390 180 20
+text 390 185 65
+circle 530 180 20 pale fill
+circle 530 180 20
+text 530 185 80
+text 560 40 end muted 60 was the smallest key on the right
+```
+### Delete code
+```
+def delete(node, key):
+    if node is None:
+        return None                         # key not found
+    if key < node.key:
+        node.left = delete(node.left, key)
+    elif key > node.key:
+        node.right = delete(node.right, key)
+    else:
+        if node.left is None:               # case 1 and case 2 (right child only)
+            return node.right
+        if node.right is None:              # case 2 (left child only)
+            return node.left
+        succ = node.right                   # case 3
+        while succ.left:
+            succ = succ.left
+        node.key = succ.key                 # copy successor's key
+        node.right = delete(node.right, succ.key)
+    return node
+
+root = None
+for k in [50, 30, 70, 20, 40, 60, 80, 65]:
+    root = insert(root, k)
+root = delete(root, 20); print(inorder(root, []))
+#> [30, 40, 50, 60, 65, 70, 80]
+root = delete(root, 60); print(inorder(root, []))
+#> [30, 40, 50, 65, 70, 80]
+root = delete(root, 50); print(inorder(root, []), root.key)
+#> [30, 40, 65, 70, 80] 65
+```
+Notice the last result. When we deleted 50, its successor was 65 (60 was already gone), so 65 became the root.
+### Dry run of case 3
+```diagram Deleting 50 from the tree 50, 30, 70, 20, 40, 60, 80, 65
+size 266
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 35 32 Step
+text 223 32 What happens
+text 508 32 Tree after the step
+line 10 10 629 10
+text 35 66 1
+text 223 66 50 found at root, it has two children
+text 508 66 unchanged
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 35 100 2
+text 223 100 Go right to 70, then left to 60; 60 has no left child
+text 508 100 successor is 60
+line 10 78 629 78
+text 35 134 3
+text 223 134 Copy 60 into the root
+text 508 134 root shows 60, old 60 still below
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,201 L10,201 Z
+text 35 179 4
+text 223 168 Delete 60 from the right subtree; it has one child
+text 223 189 65
+text 508 179 70's left becomes 65
+line 10 146 629 146
+text 35 234 5
+text 223 234 Done
+text 508 223 60 root, 30 and 70 below, 65 under
+text 508 244 70
+line 10 201 629 201
+line 10 256 629 256
+line 10 10 10 256
+line 59 10 59 256
+line 386 10 386 256
+line 629 10 629 256
+```
+### If you store values, copy them too
+When nodes hold a key and a value, copy both from the successor. Some implementations instead relink the successor node itself into the deleted node's place. That is more code but keeps node identity, which matters if other parts of a program keep references to nodes.
+### Complexity and edge cases
+Time is O(h): one walk down to find the node, plus at most one walk down the right subtree to find the successor. Space is O(h) for this recursive version.
+Edge cases: deleting a key that is absent (the code just returns the tree unchanged), deleting the root, deleting the only node (returns `None`, so always write `root = delete(root, key)`), and deleting from an empty tree.
+### Common mistakes
+- Forgetting to assign the result: `delete(root, k)` without `root =` loses the change when the root itself is deleted.
+- Copying the successor but then deleting the original key again instead of the successor's key, which loops or deletes the wrong node.
+- Using the predecessor on one call and the successor on another without care. Both are correct, but always picking the successor can slowly lean a tree to the left after many deletes. Some textbooks alternate for this reason. A balanced tree removes the worry.
+### Interview problem: delete a node and return the root
+**Problem.** A well-known problem gives a BST and a key and asks you to remove the key and return the root.
+**Approach.** The code above. Say the three cases out loud before coding; interviewers look for that. Complexity O(h) time, O(h) stack.
+### Interview problem: trim a BST to a range
+**Problem.** Remove every node whose key is outside [low, high] and return the new root.
+**Approach.** If a node is below `low`, it and its whole left subtree are too small, so the answer is the trimmed right subtree. If it is above `high`, the answer is the trimmed left subtree. Otherwise trim both children and keep the node.
+```
+def trim(node, low, high):
+    if node is None:
+        return None
+    if node.key < low:
+        return trim(node.right, low, high)
+    if node.key > high:
+        return trim(node.left, low, high)
+    node.left = trim(node.left, low, high)
+    node.right = trim(node.right, low, high)
+    return node
+
+root = None
+for k in [50, 30, 70, 20, 40, 60, 80]:
+    root = insert(root, k)
+print(inorder(trim(root, 35, 65), []))
+#> [40, 50, 60]
+```
+Each node is visited at most once: O(n) time, O(h) stack.
+### Practice
+1. Delete 30 from the tree 50, 30, 70, 20, 40. Which key replaces 30? Answer: 40, the smallest key in its right subtree.
+2. Rewrite `delete` to use the inorder predecessor instead. Hint: go left once, then right as far as possible.
+3. Write `delete_min(root)` that removes the smallest key. Hint: the leftmost node has no left child, so replace it with its right child.
+4. Delete every key of a 7-node tree one by one in random order, printing the inorder list each time, to check nothing breaks.
+Q When deleting a node with two children, which key can replace it? | The smallest key in its right subtree | The largest key in its right subtree | Its parent's key | Any leaf key | The inorder successor is larger than every left key and smaller than every other right key, so the BST property holds. | M
+Q Why does the inorder successor of a node with two children never have a left child? | A left child would be even smaller and so would be the successor instead | Successors are always leaves by definition | BSTs never have left children at depth 2 | The successor is always the root | The successor is the leftmost node in the right subtree, so it cannot have a left child. | H
+Q Deleting a node with exactly one child is done by | linking its parent directly to that child | swapping it with the root | deleting the child too | rebuilding the whole tree | The single child's subtree already satisfies all ancestor constraints, so it can move up. | E
+Q What is the time complexity of deleting a key from a BST of height h? | O(h) | O(1) | O(n log n) | O(h squared) | One walk to find the node and at most one more walk to find the successor. | E
+Q What bug happens if you call delete(root, k) without assigning the result to root? | Deleting the root node is lost because the caller keeps the old root | The tree becomes unsorted | Python raises TypeError | Nothing, it is always fine | When the root changes, only the returned value holds the new root. | M
+## Inorder traversal gives sorted order, and validating a BST
+### Why inorder is sorted
+Inorder traversal visits left subtree, then the node, then the right subtree. In a BST, the left subtree holds exactly the smaller keys and the right subtree the larger ones. So inorder prints all smaller keys, then this key, then all larger keys. Apply the same argument inside each subtree (this is a proof by induction on the size of the tree) and you get the whole list in increasing order.
+This simple fact gives you two tools:
+- **Tree sort**: insert n keys, then read them inorder. O(n log n) on a balanced tree.
+- **A test for "is this a BST"**: a binary tree is a BST (with unique keys) exactly when its inorder sequence is strictly increasing.
+### Inorder with a generator
+A generator lets you walk the tree lazily and stop early. Python's `yield from` makes the recursive form neat. The iterative form with an explicit stack avoids the recursion limit.
+```
+def inorder_gen(node):
+    if node:
+        yield from inorder_gen(node.left)
+        yield node.key
+        yield from inorder_gen(node.right)
+
+def inorder_iter(root):
+    stack, node = [], root
+    while stack or node:
+        while node:                      # go as far left as possible
+            stack.append(node)
+            node = node.left
+        node = stack.pop()               # smallest unvisited key
+        yield node.key
+        node = node.right                # then its right subtree
+
+root = None
+for k in [50, 30, 70, 20, 40, 60, 80]:
+    root = insert(root, k)
+print(list(inorder_gen(root)))
+#> [20, 30, 40, 50, 60, 70, 80]
+print(list(inorder_iter(root)))
+#> [20, 30, 40, 50, 60, 70, 80]
+```
+### Dry run of the iterative inorder
+```diagram Stack contents while walking the tree 50, 30, 70, 20, 40, 60, 80
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 38 32 Step
+text 186 32 Action
+text 387 32 Stack (bottom to top)
+text 548 32 Output so far
+line 10 10 628 10
+text 38 66 1
+text 186 66 push 50, 30, 20 going left
+text 387 66 50 30 20
+text 548 66 none
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 38 100 2
+text 186 100 pop 20, no right child
+text 387 100 50 30
+text 548 100 20
+line 10 78 628 78
+text 38 134 3
+text 186 134 pop 30, go to its right 40, push 40
+text 387 134 50 40
+text 548 134 20 30
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 38 168 4
+text 186 168 pop 40
+text 387 168 50
+text 548 168 20 30 40
+line 10 146 628 146
+text 38 202 5
+text 186 202 pop 50, go right to 70, push 70, 60
+text 387 202 70 60
+text 548 202 20 30 40 50
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 38 236 6
+text 186 236 pop 60, then pop 70, push 80
+text 387 236 80
+text 548 236 20 30 40 50 60 70
+line 10 214 628 214
+text 38 270 7
+text 186 270 pop 80, stack empty
+text 387 270 empty
+text 548 270 20 30 40 50 60 70 80
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 66 10 66 282
+line 306 10 306 282
+line 468 10 468 282
+line 628 10 628 282
+```
+Each node is pushed once and popped once, so the whole walk is O(n) time. The stack never holds more than h nodes, so space is O(h).
+### Validating a BST: the wrong way
+The tempting check is: for every node, left child smaller, right child larger.
+```
+def wrong_is_bst(node):
+    if node is None:
+        return True
+    if node.left and node.left.key >= node.key:
+        return False
+    if node.right and node.right.key <= node.key:
+        return False
+    return wrong_is_bst(node.left) and wrong_is_bst(node.right)
+
+bad = Node(10)
+bad.left, bad.right = Node(5), Node(15)
+bad.right.left = Node(6)                 # 6 is in 10's right subtree!
+print(wrong_is_bst(bad))
+#> True
+```
+It says True, but 6 sits in the right subtree of 10 while being smaller than 10. Searching for 6 would go left at 10 and never find it.
+### Validating a BST: the range method
+Pass down the allowed range (low, high) for each node. The root may be anything. Going left, the current key becomes the new upper limit. Going right, it becomes the new lower limit.
+```
+def is_bst(node, low=float('-inf'), high=float('inf')):
+    if node is None:
+        return True
+    if not (low < node.key < high):
+        return False
+    return (is_bst(node.left, low, node.key) and
+            is_bst(node.right, node.key, high))
+
+print(is_bst(bad))
+#> False
+print(is_bst(root))
+#> True
+```
+At node 6 the allowed range is (10, 15), because we went right at 10 and left at 15. Since 6 is not above 10, it fails.
+Using `float('-inf')` and `float('inf')` works for numbers. For other key types, pass `None` to mean "no limit" and check `low is not None and node.key <= low`.
+### Validating a BST: the inorder method
+Walk inorder and remember the previous key. If any key is not greater than the previous one, it is not a BST. This version stops at the first problem.
+```
+def is_bst_inorder(root):
+    prev = None
+    for key in inorder_iter(root):
+        if prev is not None and key <= prev:
+            return False
+        prev = key
+    return True
+
+print(is_bst_inorder(bad), is_bst_inorder(root))
+#> False True
+```
+Both methods are O(n) time. The range method uses O(h) stack; the inorder method uses O(h) for its explicit stack.
+### C++ and Java note: the integer limit trap
+In C++ or Java, people often write the range check with `INT_MIN` and `INT_MAX` as starting limits. If the tree contains the value `INT_MIN` or `INT_MAX` itself, a strict check wrongly rejects it. Use `long` limits (`LLONG_MIN`, `Long.MIN_VALUE`) or nullable bounds. Python integers have no fixed size, so this trap does not exist there, but mention it in an interview to show care.
+### Interview problem: recover a BST with two swapped keys
+**Problem.** Exactly two keys of a BST were swapped by mistake. Fix the tree without changing its shape.
+**Approach.** The inorder sequence of a BST is sorted. Swapping two keys creates one "drop" (if they were neighbours in order) or two drops. Record the first node where `prev > current` as `first`, and the current node of the last drop as `second`. Swap their keys back.
+```
+def recover(root):
+    first = second = prev = None
+    stack, node = [], root
+    while stack or node:
+        while node:
+            stack.append(node)
+            node = node.left
+        node = stack.pop()
+        if prev and prev.key > node.key:
+            if first is None:
+                first = prev              # first drop: the larger key
+            second = node                 # last drop: the smaller key
+        prev = node
+        node = node.right
+    first.key, second.key = second.key, first.key
+
+t = None
+for k in [50, 30, 70, 20, 40, 60, 80]:
+    t = insert(t, k)
+t.left.key, t.right.key = 70, 30          # swap 30 and 70 by mistake
+print(list(inorder_iter(t)))
+#> [20, 70, 40, 50, 60, 30, 80]
+recover(t)
+print(list(inorder_iter(t)))
+#> [20, 30, 40, 50, 60, 70, 80]
+```
+Time O(n), space O(h).
+### Common mistakes
+- Comparing with children only (shown above).
+- Using `<=` where `<` is needed. With unique keys, an equal key anywhere means the tree is invalid.
+- Starting limits that are real values (0, or `INT_MAX` in C++) instead of "no limit".
+### Practice
+1. Write `tree_sort(nums)` that inserts all numbers into a BST and returns the inorder list. Test it on [5, 1, 4, 2, 3]. Expected [1, 2, 3, 4, 5].
+2. Modify `is_bst` to allow duplicates on the right (left keys strictly smaller, right keys greater or equal).
+3. Prove to yourself that the range method rejects the tree 10, 5, 15 with 15's left child 6. Write the range at each node.
+4. In `recover`, why do we keep updating `second` but set `first` only once? Hint: with two drops, the wrong small key is at the second drop.
+Q Why does an inorder traversal of a BST give sorted keys? | It visits all smaller keys, then the node, then all larger keys, recursively | Because the root is the median | Because leaves are visited first | It sorts the keys internally | Left subtree keys are smaller and right subtree keys larger, so left-node-right order is ascending. | E
+Q What does the range method pass down when it moves to a right child? | The current key becomes the new lower limit | The current key becomes the new upper limit | Both limits reset to infinity | The limits are swapped | Everything in the right subtree must be larger than the current key. | M
+Q In C++, why can starting the range with INT_MIN and INT_MAX give a wrong answer? | A node whose key equals INT_MIN or INT_MAX fails the strict check | Those constants are negative | INT_MAX overflows to zero always | C++ cannot compare integers | The strict comparison rejects a valid tree containing the extreme value; use long or nullable bounds. | H
+Q What is the space used by iterative inorder traversal of a BST of height h? | O(h) | O(1) | O(n squared) | O(log h) | The stack holds at most one path from root to leaf. | M
+Q If two keys in a BST are swapped, how many places in the inorder sequence can show a drop where a key is larger than the next one? | One or two | Exactly three | Always zero | Exactly n minus 1 | Adjacent swapped keys make one drop; far-apart keys make two. | H
+## Order queries: kth smallest, floor, ceiling, successor
+Because a BST keeps keys in order, it can answer questions a hash table cannot. These come up again and again in interviews and in real systems such as booking calendars ("the next free slot after 3 pm").
+### Kth smallest key
+**Idea 1: inorder and count.** Walk inorder and stop at the kth key. O(h + k) time, which is O(n) in the worst case but very fast when k is small.
+```
+def kth_smallest(root, k):
+    stack, node = [], root
+    while stack or node:
+        while node:
+            stack.append(node)
+            node = node.left
+        node = stack.pop()
+        k -= 1
+        if k == 0:
+            return node.key
+        node = node.right
+    return None                          # k larger than the tree size
+
+root = None
+for x in [50, 30, 70, 20, 40, 60, 80]:
+    root = insert(root, x)
+print([kth_smallest(root, i) for i in range(1, 8)])
+#> [20, 30, 40, 50, 60, 70, 80]
+print(kth_smallest(root, 8))
+#> None
+```
+**Idea 2: store subtree sizes.** If each node keeps `size` (the number of nodes in its subtree), you can find the kth key in O(h) without walking k nodes. Let `L` be the size of the left subtree. If `k == L + 1`, the current node is the answer. If `k <= L`, go left. Otherwise go right looking for the `(k - L - 1)`th key. This is called an **order-statistic tree**. The cost is that insert and delete must update `size` along the path. Interviewers like this follow-up: "What if the tree is modified often and we ask kth smallest often?"
+```
+class SNode:
+    def __init__(self, key):
+        self.key, self.left, self.right, self.size = key, None, None, 1
+
+def size(n):
+    return n.size if n else 0
+
+def s_insert(node, key):
+    if node is None:
+        return SNode(key)
+    if key < node.key:
+        node.left = s_insert(node.left, key)
+    elif key > node.key:
+        node.right = s_insert(node.right, key)
+    node.size = 1 + size(node.left) + size(node.right)
+    return node
+
+def kth(node, k):
+    while node:
+        left = size(node.left)
+        if k == left + 1:
+            return node.key
+        if k <= left:
+            node = node.left
+        else:
+            k -= left + 1
+            node = node.right
+    return None
+
+s = None
+for x in [50, 30, 70, 20, 40, 60, 80]:
+    s = s_insert(s, x)
+print(kth(s, 3), kth(s, 6))
+#> 40 70
+```
+The same `size` field also gives **rank** (how many keys are smaller than x) in O(h): add up `size(left) + 1` every time you go right.
+### Floor and ceiling
+- **floor(x)**: the largest key that is less than or equal to x.
+- **ceil(x)**: the smallest key that is greater than or equal to x.
+For floor, walk down. When the node's key is at most x, it is a candidate; remember it and go right to look for a bigger candidate. When the key is too big, go left.
+```
+def floor_key(node, x):
+    ans = None
+    while node:
+        if node.key == x:
+            return x
+        if node.key < x:
+            ans = node.key                # candidate, try for a larger one
+            node = node.right
+        else:
+            node = node.left
+    return ans
+
+def ceil_key(node, x):
+    ans = None
+    while node:
+        if node.key == x:
+            return x
+        if node.key > x:
+            ans = node.key                # candidate, try for a smaller one
+            node = node.left
+        else:
+            node = node.right
+    return ans
+
+print(floor_key(root, 45), ceil_key(root, 45))
+#> 40 50
+print(floor_key(root, 10), ceil_key(root, 90))
+#> None None
+```
+### Dry run: floor(45)
+```diagram Finding the largest key at most 45
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 73 32 Node
+text 209 32 Compare
+text 361 32 Candidate
+text 533 32 Move
+line 10 10 628 10
+text 73 66 50
+text 209 66 50 > 45
+text 361 66 none
+text 533 66 left
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 73 100 30
+text 209 100 30 < 45
+text 361 100 30
+text 533 100 right
+line 10 78 628 78
+text 73 134 40
+text 209 134 40 < 45
+text 361 134 40
+text 533 134 right
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 73 168 None
+text 209 168 fell off
+text 361 168 40
+text 533 168 stop, answer 40
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 135 10 135 180
+line 283 10 283 180
+line 438 10 438 180
+line 628 10 628 180
+```
+### Inorder successor and predecessor
+The **successor** of x is the smallest key strictly greater than x. It is like ceiling but with "strictly". There are two ways to find it.
+**With parent links or from the node:** if the node has a right subtree, the successor is the minimum of that subtree. Otherwise it is the nearest ancestor for which the node lies in the left subtree.
+**From the root, without parent links:** walk down; every time you go left, the current node is a candidate.
+```
+def successor(node, x):
+    ans = None
+    while node:
+        if node.key > x:
+            ans = node.key
+            node = node.left
+        else:
+            node = node.right
+    return ans
+
+def predecessor(node, x):
+    ans = None
+    while node:
+        if node.key < x:
+            ans = node.key
+            node = node.right
+        else:
+            node = node.left
+    return ans
+
+print(successor(root, 40), successor(root, 80))
+#> 50 None
+print(predecessor(root, 60), predecessor(root, 20))
+#> 50 None
+print(successor(root, 45))
+#> 50
+```
+The last line shows a nice property: x does not even need to be in the tree.
+All four functions run in O(h) time and O(1) space.
+### Range query: all keys between low and high
+Walk the tree but skip subtrees that cannot contain answers. If the node's key is greater than low, the left subtree may have answers. If it is less than high, the right subtree may have answers.
+```
+def keys_in_range(node, low, high, out):
+    if node is None:
+        return out
+    if low < node.key:
+        keys_in_range(node.left, low, high, out)
+    if low <= node.key <= high:
+        out.append(node.key)
+    if node.key < high:
+        keys_in_range(node.right, low, high, out)
+    return out
+
+print(keys_in_range(root, 35, 65, []))
+#> [40, 50, 60]
+```
+Cost O(h + k) where k is the number of keys reported. A database range scan works the same way.
+### Interview problem: range sum of a BST
+**Problem.** Return the sum of all keys between low and high inclusive.
+**Approach.** Same pruning as above, adding instead of collecting. O(h + k) time.
+```
+def range_sum(node, low, high):
+    if node is None:
+        return 0
+    if node.key < low:
+        return range_sum(node.right, low, high)
+    if node.key > high:
+        return range_sum(node.left, low, high)
+    return node.key + range_sum(node.left, low, high) + range_sum(node.right, low, high)
+
+print(range_sum(root, 35, 65))
+#> 150
+```
+### Practice
+1. Write `rank(root, x)`: how many keys are strictly smaller than x, using the plain tree. Hint: inorder count; then do it in O(h) with sizes.
+2. Find the kth largest key. Hint: reverse inorder (right, node, left).
+3. A meeting room has bookings starting at 9, 11, 14, 16 (stored in a BST). For a request at 13, which booking starts next? Answer: ceil(13) = 14.
+4. Write `closest(root, x)` that returns the key nearest to x. Hint: compare floor and ceil, or track the best while walking down.
+Q What is floor(x) in a BST? | The largest key less than or equal to x | The smallest key greater than x | The key at the root | The number of keys below x | Floor rounds down to the nearest key present in the tree. | E
+Q While searching for the successor of x from the root, when do you record a candidate? | When the current key is greater than x, before going left | When the current key is less than x, before going right | Only at leaves | Only at the root | A key greater than x might be the answer; a smaller one could exist to the left. | M
+Q With a size field in every node, what is the time to find the kth smallest key? | O(h) | O(k) | O(n log n) | O(n) always | Sizes let you decide left, here or right at each level, like binary search. | M
+Q What is the cost of reporting all k keys in a range from a balanced BST? | O(log n + k) | O(n) always | O(k squared) | O(1) | You walk one or two paths of length log n and touch only the reported keys besides. | M
+Q Does the successor query need x to be present in the BST? | No, the same walk returns the smallest key greater than x | Yes, otherwise it raises an error | Only if x is a leaf | Only if x is the root | The walk compares with x at each node and works for any x. | E
+## Classic BST interview problems
+This lesson solves four problems that appear often in product-company interviews. Each one uses the BST property in a different way. For each, say the brute force first, then show how order helps.
+### Problem 1: lowest common ancestor in a BST
+**Problem.** Given two keys p and q present in a BST, find their lowest common ancestor (LCA): the deepest node that has both in its subtree (a node counts as its own ancestor).
+**Brute force.** The general binary-tree LCA from module 10 works in O(n). But a BST lets us do better.
+**Approach.** Start at the root. If both keys are smaller than the node, the LCA is on the left. If both are larger, it is on the right. Otherwise the keys split here (or one of them is this node), so this node is the LCA.
+```
+def lca(node, p, q):
+    while node:
+        if p < node.key and q < node.key:
+            node = node.left
+        elif p > node.key and q > node.key:
+            node = node.right
+        else:
+            return node.key
+    return None
+
+root = None
+for k in [50, 30, 70, 20, 40, 60, 80]:
+    root = insert(root, k)
+print(lca(root, 20, 40), lca(root, 20, 80), lca(root, 60, 70))
+#> 30 50 70
+```
+**Complexity.** O(h) time, O(1) space.
+### Problem 2: sorted array to a balanced BST
+**Problem.** Build a height-balanced BST from a sorted list.
+**Approach.** The middle element must be the root, so that half the keys go left and half go right. Recurse on the two halves. Passing indices instead of slices avoids copying.
+```
+def from_sorted(a, lo=0, hi=None):
+    if hi is None:
+        hi = len(a) - 1
+    if lo > hi:
+        return None
+    mid = (lo + hi) // 2
+    node = Node(a[mid])
+    node.left = from_sorted(a, lo, mid - 1)
+    node.right = from_sorted(a, mid + 1, hi)
+    return node
+
+def height(node):
+    return 0 if node is None else 1 + max(height(node.left), height(node.right))
+
+t = from_sorted(list(range(1, 16)))
+print(t.key, height(t), list(inorder_iter(t))[:5])
+#> 8 4 [1, 2, 3, 4, 5]
+```
+Fifteen keys give height 4, the minimum possible. **Complexity:** each key becomes one node, O(n) time; recursion depth O(log n).
+This is also how you **rebalance** any BST: read it inorder into a list (O(n)), then rebuild with `from_sorted` (O(n)). Some simple trees (called scapegoat trees) rebuild a subtree this way whenever it becomes too lopsided.
+### Problem 3: BST iterator and two-sum in a BST
+**Problem A.** Design an iterator over a BST with `next()` returning the next smallest key and `has_next()`, each in O(1) average time and O(h) memory.
+**Approach.** It is the iterative inorder, paused between steps. Keep the stack of "left spine" nodes. Each node is pushed and popped once over the whole run, so n calls cost O(n) in total: O(1) amortised per call.
+```
+class BSTIterator:
+    def __init__(self, root):
+        self.stack = []
+        self._push_left(root)
+
+    def _push_left(self, node):
+        while node:
+            self.stack.append(node)
+            node = node.left
+
+    def has_next(self):
+        return bool(self.stack)
+
+    def next(self):
+        node = self.stack.pop()
+        self._push_left(node.right)
+        return node.key
+
+it = BSTIterator(root)
+out = []
+while it.has_next():
+    out.append(it.next())
+print(out)
+#> [20, 30, 40, 50, 60, 70, 80]
+```
+**Problem B.** Is there a pair of keys in a BST that adds up to a target?
+**Approaches.** (1) Walk the tree with a set of seen keys, like the classic two-sum: O(n) time, O(n) space. (2) Two pointers on the sorted order without building the list: one forward iterator from the smallest key and one backward iterator from the largest. That uses only O(h) space.
+```
+class ReverseIterator:
+    def __init__(self, root):
+        self.stack = []
+        self._push_right(root)
+
+    def _push_right(self, node):
+        while node:
+            self.stack.append(node)
+            node = node.right
+
+    def has_next(self):
+        return bool(self.stack)
+
+    def next(self):
+        node = self.stack.pop()
+        self._push_right(node.left)
+        return node.key
+
+def two_sum_bst(root, target):
+    lo_it, hi_it = BSTIterator(root), ReverseIterator(root)
+    a, b = lo_it.next(), hi_it.next()
+    while a < b:
+        s = a + b
+        if s == target:
+            return a, b
+        if s < target:
+            a = lo_it.next()
+        else:
+            b = hi_it.next()
+    return None
+
+print(two_sum_bst(root, 110), two_sum_bst(root, 41))
+#> (30, 80) None
+```
+The loop stops when the pointers meet, so neither iterator is called after it is empty. Time O(n), space O(h).
+### Problem 4: build a BST from its preorder sequence
+**Problem.** Given the preorder list of a BST (root, left, right), rebuild the tree.
+**Brute force.** Insert the keys one by one: O(n^2) on a chain-like input.
+**Approach in O(n).** Use the range idea from validation. Read keys left to right with a shared index. A key belongs to the current subtree only if it fits the allowed upper bound. The first key is the root; keys smaller than it build the left subtree (bound = root key); the rest build the right subtree.
+```
+def from_preorder(pre):
+    i = 0
+    def build(bound):
+        nonlocal i
+        if i == len(pre) or pre[i] > bound:
+            return None
+        node = Node(pre[i])
+        i += 1
+        node.left = build(node.key)
+        node.right = build(bound)
+        return node
+    return build(float('inf'))
+
+t = from_preorder([50, 30, 20, 40, 70, 60, 80])
+print(list(inorder_iter(t)), t.left.right.key)
+#> [20, 30, 40, 50, 60, 70, 80] 40
+```
+Each key is read once: O(n) time, O(h) stack.
+### Common mistakes in these problems
+- In LCA, forgetting the case where p or q equals the current node; the "else" branch handles it.
+- In `from_sorted`, using `a[:mid]` slices, which copies lists and makes it O(n log n) time and extra memory.
+- In two-sum, using `a <= b` lets a key pair with itself.
+### Practice
+1. Find the LCA of 60 and 80 in the tree above. Answer: 70.
+2. Convert a BST into a "greater sum tree" where each key is replaced by the sum of all keys greater than or equal to it. Hint: reverse inorder with a running total.
+3. Count the number of keys in the range [low, high] using the BST iterator idea starting at ceil(low).
+4. Given a sorted singly linked list, build a balanced BST. Hint: find the middle with slow and fast pointers, or copy to a list first.
+Q How does the BST version of lowest common ancestor decide to move left? | Both keys are smaller than the current key | Either key is smaller than the current key | The current node is a leaf | The left subtree is taller | If both keys are smaller, both lie in the left subtree, so their LCA does too. | E
+Q Why is the middle element chosen as the root when building a BST from a sorted array? | It splits the remaining keys into two halves, keeping the height minimal | It is always the largest key | It makes the tree a chain | Python requires it | Equal halves on both sides give height about log n. | E
+Q What is the amortised time of next() in the stack-based BST iterator? | O(1) | O(log n) every call | O(n) every call | O(h squared) | Each node is pushed and popped once over all calls, so n calls cost O(n). | M
+Q The two-sum-in-BST method with a forward and a reverse iterator uses how much extra space? | O(h) | O(n) | O(1) | O(n log n) | Each iterator keeps at most one root-to-leaf path in its stack. | M
+Q Building a BST from preorder with an upper bound and a shared index takes | O(n) time | O(n squared) time always | O(n log n) time always | O(log n) time | Every key is read and placed exactly once. | H
+## Why balance matters
+### The same keys, two very different trees
+A BST's shape is decided by insertion order. Insert 40, 20, 60, 10, 30, 50, 70 and you get a perfect tree of height 3. Insert the same keys in sorted order 10, 20, 30, 40, 50, 60, 70 and every new key goes to the right of the last one. The tree becomes a chain, really a linked list with extra pointers.
+```diagram Inserting 10, 20, 30, 40, 50 in sorted order gives a chain of height 5
+size 290
+line 120 40 220 90
+line 220 90 320 140
+line 320 140 420 190
+line 420 190 520 240
+circle 120 40 20 pink fill
+circle 120 40 20
+text 120 45 10
+circle 220 90 20 pink fill
+circle 220 90 20
+text 220 95 20
+circle 320 140 20 pink fill
+circle 320 140 20
+text 320 145 30
+circle 420 190 20 pink fill
+circle 420 190 20
+text 420 195 40
+circle 520 240 20 pink fill
+circle 520 240 20
+text 520 245 50
+text 40 200 start muted Every left child is empty.
+text 40 222 start muted Search for 50 visits all 5 nodes.
+```
+```
+import random
+
+def build(keys):
+    r = None
+    for k in keys:
+        r = insert_iter(r, k)           # iterative insert, no recursion limit
+    return r
+
+def height_iter(root):                  # level-order height, safe for deep trees
+    if root is None:
+        return 0
+    level, h = [root], 0
+    while level:
+        h += 1
+        level = [c for n in level for c in (n.left, n.right) if c]
+    return h
+
+n = 2000
+print(height_iter(build(range(n))))
+#> 2000
+random.seed(7)
+keys = list(range(n))
+random.shuffle(keys)
+print(height_iter(build(keys)) < 40)
+#> True
+```
+Sorted input of 2000 keys gives height 2000. Random order gives a height in the low twenties for this size (the exact number depends on the shuffle). Theory says a BST built from a random order has expected height about 4.3 times ln n, and the average depth of a node is about 1.39 log2 n, so random input is usually fine.
+### Why real data is not random
+Real keys often arrive sorted or nearly sorted: order ids that only increase, timestamps, roll numbers, auto-increment database ids, words read from a dictionary file. These are exactly the inputs that make a plain BST degenerate. An attacker can also send sorted keys on purpose to slow down a server. You cannot rely on luck.
+```diagram Height and search cost for n = 10 lakh keys
+size 253
+curve sky fill M10,10 L628,10 L628,65 L10,65 Z
+text 85 43 Tree shape
+text 217 43 Height
+text 359 32 Comparisons for one
+text 359 53 search
+text 536 43 Time for 10 lakh searches
+line 10 10 628 10
+text 85 87 Perfectly balanced
+text 217 87 20
+text 359 87 at most 20
+text 536 87 about 2 crore comparisons
+line 10 65 628 65
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 85 132 AVL tree
+text 217 121 at most about
+text 217 142 29
+text 359 132 at most about 29
+text 536 132 under 3 crore comparisons
+line 10 99 628 99
+text 85 176 Red-black tree
+text 217 176 at most 40
+text 359 176 at most 40
+text 536 176 under 4 crore comparisons
+line 10 154 628 154
+curve cream fill M10,188 L628,188 L628,243 L10,243 Z
+text 85 210 Chain from sorted
+text 85 231 input
+text 217 221 10 lakh
+text 359 221 up to 10 lakh
+text 536 210 up to 1 lakh crore
+text 536 231 comparisons
+line 10 188 628 188
+line 10 243 628 243
+line 10 10 10 243
+line 160 10 160 243
+line 273 10 273 243
+line 444 10 444 243
+line 628 10 628 243
+```
+The bounds in the table come from the height limits we derive in the next two lessons. The last row is the difference between a program that answers in a second and one that never finishes.
+### What "balanced" means formally
+A family of trees is **balanced** if its height is always O(log n). There are several ways to guarantee this, each with a different rule:
+- **AVL trees**: at every node, the heights of the two subtrees differ by at most 1.
+- **Red-black trees**: nodes are coloured and every root-to-empty path has the same number of black nodes.
+- **B-trees**: nodes hold many keys and all leaves are at the same depth.
+- **Treaps and skip lists**: use random numbers so that the expected height is O(log n) whatever the input order.
+- **Splay trees**: no strict balance, but every accessed node is moved to the root, giving O(log n) amortised cost.
+All of them restore balance with a small local operation called a **rotation** (for binary trees) or a **split and merge** (for B-trees), done along the path of the insert or delete. Because only O(log n) nodes on that path change, the fix-up costs O(log n) too.
+### The rotation: a move that keeps order
+A rotation changes the shape of three links while keeping the inorder sequence unchanged. Take node y with left child x. A **right rotation at y** makes x the new subtree root, y becomes x's right child, and x's old right subtree (call it T2) becomes y's new left subtree.
+Why is it still a BST? T2 held keys between x and y. After the rotation T2 sits to the right of x and to the left of y, which is exactly the range (x, y). Inorder before: T1, x, T2, y, T3. Inorder after: T1, x, T2, y, T3. Same order, different shape. A **left rotation** is the mirror image.
+```diagram Right rotation at 30: the left child 20 moves up, 30 moves down to the right
+size 200
+line 120 40 70 100
+line 70 100 30 160
+line 480 40 420 110
+line 480 40 540 110
+circle 120 40 20 pink fill
+circle 120 40 20
+text 120 45 30
+circle 70 100 20 pale fill
+circle 70 100 20
+text 70 105 20
+circle 30 160 20 pale fill
+circle 30 160 20
+text 30 165 10
+circle 480 40 20 mint fill
+circle 480 40 20
+text 480 45 20 
+circle 420 110 20 pale fill
+circle 420 110 20
+text 420 115 10 
+circle 540 110 20 pale fill
+circle 540 110 20
+text 540 115 30 
+line 220 100 380 100 thick arrow
+text 300 90 rotate right at 30
+text 120 190 muted balance factor of 30 is +2
+text 480 190 muted every node balanced
+```
+```
+def rotate_right(y):
+    x = y.left
+    t2 = x.right
+    x.right = y
+    y.left = t2
+    return x                           # new root of this subtree
+
+def rotate_left(x):
+    y = x.right
+    t2 = y.left
+    y.left = x
+    x.right = t2
+    return y
+
+r = build([30, 20, 10])                # a left chain
+r = rotate_right(r)
+print(r.key, r.left.key, r.right.key)
+#> 20 10 30
+```
+A rotation touches a constant number of links, so it is O(1).
+### Practice
+1. Insert 1 to 7 in the order 4, 2, 6, 1, 3, 5, 7 and in the order 1, 2, 3, 4, 5, 6, 7. Write the heights. Answer: 3 and 7.
+2. Do a left rotation at the root of the chain 10, 20, 30 (all right children). What is the new root? Answer: 20.
+3. Prove that a rotation keeps the inorder sequence by writing the inorder before and after with T1, T2, T3.
+4. Why can shuffling the keys before inserting not be used when keys arrive one at a time from users? Hint: you do not have them all in advance.
+Q What does inserting keys in sorted order into a plain BST produce? | A chain whose height equals the number of keys | A perfectly balanced tree | A tree of height log n | An error | Each new key is larger than all earlier ones and becomes the right child of the last node. | E
+Q What does a rotation preserve? | The inorder sequence of keys | The height of every node | The root key | The number of leaves on each side | A rotation changes shape but leaves the sorted order intact, so the BST property holds. | M
+Q What is the time cost of one rotation? | O(1) | O(log n) | O(n) | O(h squared) | It only changes a fixed number of links. | E
+Q Which structure keeps its expected height O(log n) by using random priorities? | Treap | AVL tree | B-tree | Plain BST | A treap gives each node a random priority and keeps heap order on them, so the shape is random whatever the input. | H
+Q Why are real-world keys often a bad case for a plain BST? | They often arrive sorted or nearly sorted, such as increasing ids or timestamps | They are always random | Real keys cannot be compared | Real data has no duplicates | Sorted arrival builds a chain, making operations O(n). | M
+## AVL trees: rotations worked step by step
+The AVL tree, named after its inventors Adelson-Velsky and Landis (1962), was the first self-balancing BST. It is strict about balance, which makes searches fast and the rules easy to reason about.
+### The rule
+Each node stores its **height**. The **balance factor** of a node is `height(left) - height(right)`. In an AVL tree every node has balance factor -1, 0 or +1. After an insert or delete, we walk back up the path, update heights, and if some node reaches +2 or -2 we fix it with one or two rotations.
+### Why the height stays O(log n)
+Let N(h) be the fewest nodes an AVL tree of height h can have. The sparsest such tree has one subtree of height h-1 and one of height h-2, so N(h) = 1 + N(h-1) + N(h-2), with N(1) = 1 and N(2) = 2. This grows like the Fibonacci numbers, which grow by a factor of about 1.618 per step. Turning that around, height is at most about 1.44 log2 n. For 10 lakh keys that is under 30 levels.
+### The four cases
+Let z be the lowest node that became unbalanced after inserting a key. Look at the path from z towards the new key: the first step and the second step.
+```diagram Which rotation fixes which case
+size 253
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 56 32 Case
+text 146 32 Balance of z
+text 248 32 New key went
+text 467 32 Fix
+line 10 10 628 10
+text 56 66 Left-Left
+text 146 66 +2
+text 248 66 left, then left
+text 467 66 right rotation at z
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 56 111 Right-Right
+text 146 111 -2
+text 248 100 right, then
+text 248 121 right
+text 467 111 left rotation at z
+line 10 78 628 78
+text 56 166 Left-Right
+text 146 166 +2
+text 248 166 left, then right
+text 467 155 left rotation at z's left child, then right rotation at
+text 467 176 z
+line 10 133 628 133
+curve cream fill M10,188 L628,188 L628,243 L10,243 Z
+text 56 221 Right-Left
+text 146 221 -2
+text 248 221 right, then left
+text 467 210 right rotation at z's right child, then left rotation
+text 467 231 at z
+line 10 188 628 188
+line 10 243 628 243
+line 10 10 10 243
+line 101 10 101 243
+line 191 10 191 243
+line 305 10 305 243
+line 628 10 628 243
+```
+The straight cases (LL, RR) need one rotation. The bent cases (LR, RL) need two: the first rotation straightens the bend into a straight case, the second fixes it.
+```diagram Left-right case: rotate left at 10, then rotate right at 30
+size 200
+line 70 40 30 100
+line 30 100 70 160
+line 300 40 260 100
+line 260 100 220 160
+line 530 40 470 110
+line 530 40 590 110
+circle 70 40 20 pink fill
+circle 70 40 20
+text 70 45 30
+circle 30 100 20 pale fill
+circle 30 100 20
+text 30 105 10
+circle 70 160 20 pale fill
+circle 70 160 20
+text 70 165 20
+circle 300 40 20 pale fill
+circle 300 40 20
+text 300 45 30 
+circle 260 100 20 pale fill
+circle 260 100 20
+text 260 105 20 
+circle 220 160 20 pale fill
+circle 220 160 20
+text 220 165 10 
+circle 530 40 20 mint fill
+circle 530 40 20
+text 530 45 20  
+circle 470 110 20 pale fill
+circle 470 110 20
+text 470 115 10  
+circle 590 110 20 pale fill
+circle 590 110 20
+text 590 115 30  
+line 110 100 190 100 thick arrow
+text 150 88 left at 10
+line 340 100 430 100 thick arrow
+text 385 88 right at 30
+```
+### Worked example: insert 10, 20, 30, 40, 50, 25
+Balance factors (bf) are written after each step. Heights count nodes.
+```diagram AVL insertions traced
+size 363
+curve sky fill M10,10 L626,10 L626,65 L10,65 Z
+text 38 43 Insert
+text 120 43 Before fix
+text 246 43 Problem
+text 420 43 Fix
+text 573 32 Tree after
+text 573 53 (preorder)
+line 10 10 626 10
+text 38 87 10
+text 120 87 10
+text 246 87 none
+text 420 87 none
+text 573 87 10
+line 10 65 626 65
+curve cream fill M10,99 L626,99 L626,154 L10,154 Z
+text 38 132 20
+text 120 121 10 with right
+text 120 142 child 20
+text 246 132 none, bf(10) = -1
+text 420 132 none
+text 573 132 10, 20
+line 10 99 626 99
+text 38 187 30
+text 120 176 chain 10, 20,
+text 120 197 30
+text 246 176 bf(10) = -2, path
+text 246 197 right-right
+text 420 187 left rotation at 10
+text 573 187 20, 10, 30
+line 10 154 626 154
+curve cream fill M10,209 L626,209 L626,243 L10,243 Z
+text 38 231 40
+text 120 231 40 under 30
+text 246 231 bf(20) = -1, all fine
+text 420 231 none
+text 573 231 20, 10, 30, 40
+line 10 209 626 209
+text 38 276 50
+text 120 276 50 under 40
+text 246 265 bf(30) = -2,
+text 246 286 right-right
+text 420 276 left rotation at 30
+text 573 265 20, 10, 40, 30,
+text 573 286 50
+line 10 243 626 243
+curve cream fill M10,298 L626,298 L626,353 L10,353 Z
+text 38 331 25
+text 120 320 25 under 30
+text 120 341 (left)
+text 246 320 bf(20) = -2, path right
+text 246 341 then left
+text 420 320 right rotation at 40, then left
+text 420 341 rotation at 20
+text 573 320 30, 20, 10, 25,
+text 573 341 40, 50
+line 10 298 626 298
+line 10 353 626 353
+line 10 10 10 353
+line 66 10 66 353
+line 173 10 173 353
+line 319 10 319 353
+line 520 10 520 353
+line 626 10 626 353
+```
+Let us check the last step carefully. Before inserting 25 the tree was 20 at the root, 10 on the left, and 40 on the right with children 30 and 50. 25 goes right at 20, left at 40, left at 30. Walking up: 30 has bf +1, 40 has bf +1 (left height 2, right height 1), 20 has left height 1 and right height 3, so bf -2. The path from 20 goes right (to 40) then left (to 30): Right-Left. Rotate right at 40 so 30 comes up with 40 as its right child and 25 stays as 30's left child. Now 20, 30, 40 is a straight right-right chain; rotate left at 20. 30 becomes the root with 20 (children 10, 25) on the left and 40 (child 50) on the right. Every balance factor is now in -1..+1.
+### AVL insert code
+```
+class AVLNode:
+    def __init__(self, key):
+        self.key = key
+        self.left = None
+        self.right = None
+        self.height = 1                  # a new node is a leaf
+
+def h(node):
+    return node.height if node else 0
+
+def update(node):
+    node.height = 1 + max(h(node.left), h(node.right))
+
+def bf(node):
+    return h(node.left) - h(node.right)
+
+def rot_right(y):
+    x = y.left
+    y.left = x.right
+    x.right = y
+    update(y)                            # y is now lower, update it first
+    update(x)
+    return x
+
+def rot_left(x):
+    y = x.right
+    x.right = y.left
+    y.left = x
+    update(x)
+    update(y)
+    return y
+
+def rebalance(node):
+    update(node)
+    b = bf(node)
+    if b > 1:                            # left heavy
+        if bf(node.left) < 0:            # left-right: straighten first
+            node.left = rot_left(node.left)
+        return rot_right(node)
+    if b < -1:                           # right heavy
+        if bf(node.right) > 0:           # right-left: straighten first
+            node.right = rot_right(node.right)
+        return rot_left(node)
+    return node
+
+def avl_insert(node, key):
+    if node is None:
+        return AVLNode(key)
+    if key < node.key:
+        node.left = avl_insert(node.left, key)
+    elif key > node.key:
+        node.right = avl_insert(node.right, key)
+    else:
+        return node                      # duplicate
+    return rebalance(node)
+
+def preorder(n, out):
+    if n:
+        out.append(n.key)
+        preorder(n.left, out)
+        preorder(n.right, out)
+    return out
+
+t = None
+for k in [10, 20, 30, 40, 50, 25]:
+    t = avl_insert(t, k)
+print(preorder(t, []), t.height)
+#> [30, 20, 10, 25, 40, 50] 3
+```
+The order of `update` calls inside a rotation matters: the node that moves down must be updated before the node that moves up, because the upper node's height depends on it.
+Deciding the case with `bf(child)` instead of comparing the key works for both insert and delete, so one `rebalance` function serves both.
+### AVL delete
+Delete as in a plain BST, then call `rebalance` on every node on the way back up. Unlike insert, a delete may need rotations at several levels (up to O(log n) of them), but each is O(1), so delete stays O(log n).
+```
+def avl_delete(node, key):
+    if node is None:
+        return None
+    if key < node.key:
+        node.left = avl_delete(node.left, key)
+    elif key > node.key:
+        node.right = avl_delete(node.right, key)
+    else:
+        if node.left is None:
+            return node.right
+        if node.right is None:
+            return node.left
+        s = node.right
+        while s.left:
+            s = s.left
+        node.key = s.key
+        node.right = avl_delete(node.right, s.key)
+    return rebalance(node)
+
+t = None
+for k in range(1, 1001):                 # sorted input, the worst case for a plain BST
+    t = avl_insert(t, k)
+print(t.height)
+#> 10
+for k in range(1, 501):
+    t = avl_delete(t, k)
+print(t.height, preorder(t, [])[0] > 500)
+#> 10 True
+```
+A thousand sorted inserts give height 10, the best possible for 1000 nodes (2^10 - 1 = 1023). A plain BST would have height 1000. After deleting the 500 smallest keys the height is still 10: an AVL tree is not always as short as possible (500 keys could fit in 9 levels), it only promises to stay within about 1.44 times the minimum.
+### A checker for your own AVL code
+Bugs in rotation code are easy to make. Write a checker that verifies the BST order, stored heights and balance factors, and run it after random operations.
+```
+import random
+
+def check(node, lo=float('-inf'), hi=float('inf')):
+    if node is None:
+        return 0
+    assert lo < node.key < hi, "order broken"
+    a = check(node.left, lo, node.key)
+    b = check(node.right, node.key, hi)
+    assert node.height == 1 + max(a, b), "stale height"
+    assert abs(a - b) <= 1, "unbalanced"
+    return 1 + max(a, b)
+
+random.seed(3)
+t = None
+keys = random.sample(range(10000), 2000)
+for k in keys:
+    t = avl_insert(t, k)
+    check(t)
+for k in keys[:1500]:
+    t = avl_delete(t, k)
+    check(t)
+print("all checks passed")
+#> all checks passed
+```
+This style of testing (random operations plus an invariant checker) is called **property-based** or **fuzz** testing. It is how real library authors test balanced trees.
+### Complexity
+Search, insert and delete are O(log n) worst case. Each node stores one extra integer. Insert needs at most one single or double rotation; delete may need one per level.
+### Common mistakes
+- Forgetting to update heights after a rotation, or updating in the wrong order.
+- Checking only the root for imbalance; every node on the path must be checked.
+- Mixing "height in nodes" and "height in edges" between functions.
+### Practice
+1. Insert 3, 2, 1 into an empty AVL tree. Which case and which rotation? Answer: Left-Left, right rotation at 3.
+2. Insert 1, 3, 2. Which case? Answer: Right-Left: right rotation at 3, then left rotation at 1. Root becomes 2.
+3. What is the minimum number of nodes in an AVL tree of height 5 (in nodes)? Answer: N(5) = 1 + N(4) + N(3) = 1 + 7 + 4 = 12.
+4. Add a `size` field to `AVLNode` so `kth` from the earlier lesson works in O(log n). Hint: update size inside `update`.
+Q In an AVL tree, what values may a node's balance factor take? | -1, 0 or +1 | Any value from -2 to +2 | Only 0 | Any value as long as the root is 0 | The AVL rule allows subtree heights to differ by at most one at every node. | E
+Q After inserting into the left subtree of z's left child, z has balance factor +2. What fixes it? | A single right rotation at z | A single left rotation at z | A left rotation at z's left child, then a right rotation at z | Recolouring | This is the Left-Left case, fixed by one right rotation. | M
+Q Inserting 1, 3, 2 into an empty AVL tree triggers which case? | Right-Left | Left-Left | Right-Right | No rotation | At 1 the path goes right to 3 then left to 2, a bent right-left shape. | M
+Q Why must the lower node's height be updated before the upper node's in a rotation? | The upper node's height is computed from its children, including the lower node | Python updates variables right to left | Heights are stored in a global list | It does not matter | The new subtree root's height depends on the new child's correct height. | H
+Q The minimum number of nodes in an AVL tree grows like which sequence as its height grows? | Fibonacci numbers | Powers of three | Factorials | Square numbers | N(h) = 1 + N(h-1) + N(h-2) is a Fibonacci-like recurrence, which gives height O(log n). | H
+## Red-black trees: the idea
+Red-black trees are the balanced BST used inside many standard libraries, including the common implementations of C++ `std::map` and `std::set` and Java `TreeMap` and `TreeSet`. They are looser than AVL trees: the height can be up to about twice the minimum, but inserts and deletes need fewer rotations. You are rarely asked to code one in an interview, but you should know the rules and the trade-off.
+### The five rules
+Think of every missing child as a special black "NIL" leaf.
+1. Every node is red or black.
+2. The root is black.
+3. Every NIL leaf is black.
+4. A red node cannot have a red child (no two reds in a row on any path).
+5. Every path from a node down to its NIL leaves has the same number of black nodes. This number is the node's **black height**.
+### Why the height is at most 2 log2(n + 1)
+By rule 5, every root-to-leaf path has the same number of black nodes, say b. By rule 4, reds cannot be consecutive, so a path has at most as many reds as blacks: its length is at most 2b. A subtree with black height b contains at least 2^b - 1 internal nodes (because the black nodes alone form a full tree down to depth b). So n is at least 2^b - 1, giving b at most log2(n + 1) and height at most 2 log2(n + 1).
+### How insert works, in words
+1. Insert as in a plain BST and colour the new node **red**. Red does not change any black height, so rule 5 still holds.
+2. The only rule that can break is rule 4, if the parent is also red. Look at the **uncle** (the parent's sibling).
+3. **Uncle red:** recolour. Parent and uncle become black, grandparent becomes red. The problem may move up to the grandparent, so repeat there.
+4. **Uncle black:** rotate. Like AVL, a straight line (left-left or right-right) needs one rotation at the grandparent, a bent line needs two. Then swap colours so the new top of the subtree is black. This ends the fix-up.
+5. Finally make the root black.
+So an insert does at most two rotations plus O(log n) recolourings. Delete is more involved (it has a "double black" fix-up with several cases), but it also needs at most three rotations.
+```diagram AVL tree compared with red-black tree
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 86 32 Property
+text 280 32 AVL tree
+text 514 32 Red-black tree
+line 10 10 629 10
+text 86 66 Balance rule
+text 280 66 subtree heights differ by at most 1
+text 514 66 colour rules, equal black height
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 86 100 Height bound
+text 280 100 about 1.44 log2 n
+text 514 100 2 log2(n + 1)
+line 10 78 629 78
+text 86 134 Search speed
+text 280 134 slightly faster, shorter tree
+text 514 134 slightly slower
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 86 168 Rotations per insert
+text 280 168 at most 2
+text 514 168 at most 2
+line 10 146 629 146
+text 86 202 Rotations per delete
+text 280 202 up to O(log n)
+text 514 202 at most 3
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 86 236 Extra data per node
+text 280 236 height (an integer)
+text 514 236 colour (one bit)
+line 10 214 629 214
+text 86 270 Typical use
+text 280 270 lookup-heavy indexes
+text 514 270 language libraries, OS schedulers
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 161 10 161 282
+line 399 10 399 282
+line 629 10 629 282
+```
+### Where red-black trees are used
+- Standard ordered containers in C++ and Java, as above.
+- The Linux kernel has a red-black tree library used in many places; the Completely Fair Scheduler kept runnable tasks in one, ordered by how much CPU time each had used.
+- Memory allocators and timer systems that need "next event" queries.
+### Left-leaning red-black trees
+A simpler variant, the **left-leaning red-black tree** (LLRB, introduced by Robert Sedgewick), adds one more rule: red links lean left. This makes the code much shorter, about the size of the AVL code above, and is popular in teaching. If you are asked to implement a red-black tree in a long interview or assignment, the LLRB form is a reasonable choice to mention.
+### Common mistakes
+- Thinking red-black trees are "more balanced" than AVL. They are less strictly balanced; they trade a little height for cheaper updates.
+- Forgetting that new nodes are red. Colouring them black would break rule 5 at once.
+### Practice
+1. Explain why the root's colour can always be changed to black without breaking any rule. Hint: it adds one black node to every path equally.
+2. A red-black tree has black height 4. What is the fewest internal nodes it can have? Answer: 2^4 - 1 = 15.
+3. Can a red-black tree with n nodes be twice as tall as an AVL tree with n nodes? Discuss using the two height bounds.
+4. Read the documentation of Java `TreeMap` and find the sentence that names the structure. (It states it is a red-black tree based implementation.)
+Q What colour is a newly inserted node in a red-black tree before any fix-up? | Red | Black | Its parent's colour | It has no colour until rotation | A red node does not change black heights, so only the no-red-red rule can break. | M
+Q What is the height bound of a red-black tree with n nodes? | At most 2 log2(n + 1) | At most log2 n | At most 1.01 log2 n | At most n over 2 | Equal black height plus no consecutive reds give at most twice the black height. | M
+Q When the new node's parent and uncle are both red, what does the insert fix-up do? | Recolours parent and uncle black and grandparent red, then continues upward | Rotates at the root | Deletes the uncle | Stops at once | The red-uncle case is fixed by recolouring and may push the problem to the grandparent. | H
+Q Compared with an AVL tree, a red-black tree usually has | cheaper updates but a slightly taller tree | a shorter tree and more rotations | no rotations at all | worse worst-case search than O(log n) | Red-black balance is looser, so it rotates less on updates but can be up to about twice as tall. | M
+Q Which rule says every path from a node to its NIL leaves has the same number of black nodes? | The black-height rule | The root rule | The red rule | The NIL rule | Equal black height on all paths is what keeps the tree balanced. | E
+## B-trees: balanced trees for databases and disks
+### Why binary trees are wrong for disks
+Everything so far assumed that following a pointer is cheap. That is true in RAM. It is not true when the tree lives on a disk or SSD. Storage is read in fixed-size **pages** or **blocks** (often a few kilobytes), and one page read is thousands of times slower than a memory access. A balanced binary tree of 10 crore keys has height about 27; if every level is a separate page read, a single lookup costs 27 slow reads.
+The fix: make each node **wide**. If one node holds hundreds of keys and has hundreds of children, the tree becomes very short. With 500 children per node, three levels already reach 500^3 = 12.5 crore keys. A lookup needs about 3 or 4 page reads, and the top levels usually stay cached in memory.
+### The B-tree rules
+A B-tree of **minimum degree t** (t is at least 2) follows these rules:
+- Every node holds its keys in sorted order. A node with k keys has k + 1 children (unless it is a leaf).
+- Every node except the root has at least t - 1 keys; every node has at most 2t - 1 keys.
+- The keys inside a node split the key range for its children, like a BST generalised: child i holds keys between key i-1 and key i.
+- **All leaves are at the same depth.** This is the balance guarantee.
+The height is at most about log base t of n, which for large t is tiny.
+### Search
+At each node, find where the target falls among the node's sorted keys (binary search inside the node, or a simple scan), then go into the matching child. Height h, so O(h) page reads and O(t log n / log t) comparisons in total.
+### Insert by splitting
+Insert always goes into a leaf. If the leaf has room, place the key in sorted position. If it is full (2t - 1 keys), **split** it: the middle key moves up into the parent, and the left and right halves become two nodes. If the parent is now full, it splits too. When the root splits, a new root is made, and the tree grows **one level taller at the top**. That is why all leaves stay at the same depth: the tree never grows downward unevenly.
+```diagram Inserting 1 to 7 into a B-tree where a node holds at most 3 keys (t = 2)
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 52 32 Insert
+text 174 32 Leaf before
+text 331 32 Action
+text 517 32 Tree after
+line 10 10 628 10
+text 52 66 1, 2, 3
+text 174 66 room in the root
+text 331 66 place in order
+text 517 66 [1 2 3]
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 52 100 4
+text 174 100 root [1 2 3] is full
+text 331 100 split: 2 moves up
+text 517 100 [2] with children [1] and [3 4]
+line 10 78 628 78
+text 52 134 5
+text 174 134 leaf [3 4] has room
+text 331 134 place
+text 517 134 [2] with [1] and [3 4 5]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 52 168 6
+text 174 168 leaf [3 4 5] is full
+text 331 168 split: 4 moves up
+text 517 168 [2 4] with [1] [3] [5 6]
+line 10 146 628 146
+text 52 202 7
+text 174 202 leaf [5 6] has room
+text 331 202 place
+text 517 202 [2 4] with [1] [3] [5 6 7]
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 93 10 93 214
+line 255 10 255 214
+line 406 10 406 214
+line 628 10 628 214
+```
+This trace splits a full node when a new key arrives at it. Many textbooks (including the well-known CLRS book) split full nodes on the way down instead, so the parent always has room; the final shapes can differ slightly, but both keep every rule.
+### Delete, in brief
+Delete removes the key from a leaf (an internal key is first swapped with its predecessor or successor, as in a BST). If a node falls below t - 1 keys, it **borrows** a key from a sibling through the parent, or **merges** with a sibling, pulling one key down from the parent. If the root loses its last key, the tree becomes one level shorter.
+### B+ trees: what databases actually use
+Most database indexes and file systems use the **B+ tree** variant:
+- Internal nodes hold only keys for routing; all real records (or row pointers) are in the leaves.
+- Leaves are linked left to right in a list.
+The linked leaves make **range scans** very fast: find the first key with one root-to-leaf walk, then read leaves sideways. A query such as "all orders between 1 and 15 January" is exactly this. MySQL's InnoDB engine stores tables in a B+ tree clustered on the primary key, and PostgreSQL's default index type is a B-tree. SQLite also uses B-trees for its tables and indexes.
+```diagram Binary balanced trees compared with B-trees
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 111 32 Point
+text 304 32 AVL or red-black tree
+text 512 32 B-tree or B+ tree
+line 10 10 628 10
+text 111 66 Keys per node
+text 304 66 1
+text 512 66 many, sized to fill a disk page
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 111 100 Children per node
+text 304 100 at most 2
+text 512 100 up to hundreds
+line 10 78 628 78
+text 111 134 Height for 10 crore keys
+text 304 134 about 27 to 54
+text 512 134 about 3 to 5
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 111 168 Rebalancing
+text 304 168 rotations
+text 512 168 splits and merges
+line 10 146 628 146
+text 111 202 Best home
+text 304 202 RAM
+text 512 202 disk, SSD, database pages
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 111 236 Range scan
+text 304 236 inorder walk
+text 512 236 walk linked leaves (B+ tree)
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 212 10 212 248
+line 396 10 396 248
+line 628 10 628 248
+```
+### Why sequential ids are good for B+ trees
+Recall that sorted input was the worst case for a plain BST. For a B+ tree, inserting increasing keys is the friendliest case: every insert lands in the rightmost leaf, pages fill up neatly, and splits happen only at the right edge. Random keys (such as random UUIDs used as primary keys) scatter inserts over many pages, causing more splits and cache misses. This is a common real-world design point when choosing primary keys.
+### Where this meets AI work
+Feature stores, experiment trackers and most metadata databases used in ML pipelines sit on relational databases with B+ tree indexes. Vector databases for embeddings use different index types (graph-based or clustering-based structures for approximate nearest-neighbour search), but they usually keep ordinary B-tree style indexes for the metadata filters ("only documents from 2025"), so the ideas in this lesson still apply.
+### Practice
+1. With 200 children per node, how many keys can 4 levels reach roughly? Answer: about 200^4 = 160 crore.
+2. Continue the table above by inserting 8 and 9. Hint: inserting 8 splits [5 6 7], sending 6 up to make [2 4 6].
+3. Why does a B-tree grow taller only at the root? Explain in two lines.
+4. Why are B+ tree leaves linked? Answer: so range scans can move to the next leaf without going back up the tree.
+Q Why do databases use B-trees instead of binary search trees for indexes on disk? | Wide nodes make the tree very short, so a lookup needs only a few page reads | B-trees use less CPU per comparison | Binary trees cannot store integers | B-trees never need rebalancing | Disk access is slow and page based; a short wide tree minimises page reads. | M
+Q How does a B-tree keep all leaves at the same depth? | It grows only by splitting the root, adding a level at the top | It rotates nodes like an AVL tree | It deletes extra leaves | It sorts the leaves after every insert | Splits push keys upward, and only a root split increases the height, for every leaf at once. | H
+Q In a B+ tree, where are the actual records or row pointers kept? | In the leaves, which are linked for range scans | In the root only | In every internal node equally | In a separate hash table | Internal nodes only route; the data and the sideways links are at the leaf level. | M
+Q In a B-tree with minimum degree t, what is the most keys a node can hold? | 2t - 1 | t - 1 | t squared | 2t + 1 | Nodes hold between t - 1 and 2t - 1 keys, the root may hold fewer. | H
+Q Which insert pattern is friendliest to a B+ tree index? | Increasing keys, which fill the rightmost leaf | Random keys | Keys inserted in decreasing then increasing order | Keys with many duplicates | Increasing keys keep inserts on one page at the right edge, reducing scattered splits. | M
+## Ordered sets in practice: bisect, sortedcontainers, C++ and Java
+In an interview you should know how to build a BST. In real code you almost never should. Use a tested library. This lesson maps each BST operation to the tools you will actually use.
+### Python has no built-in balanced tree
+The standard library has `dict`, `set`, `heapq` and `bisect`, but no ordered set or ordered map. (Note: `collections.OrderedDict` and the normal `dict` remember **insertion** order, not sorted order. They are not BSTs.)
+### Option 1: a sorted list with bisect
+`bisect` does binary search on a sorted list. `insort` inserts in order. Searches are O(log n), but each insert or delete shifts elements, which is O(n). Because the shift is a fast memory move in C, this is fine up to roughly tens of thousands of updates.
+```
+from bisect import bisect_left, bisect_right, insort
+
+a = []
+for x in [50, 20, 70, 40, 60]:
+    insort(a, x)
+print(a)
+#> [20, 40, 50, 60, 70]
+
+def floor_val(a, x):                     # largest value at most x
+    i = bisect_right(a, x)
+    return a[i - 1] if i else None
+
+def ceil_val(a, x):                      # smallest value at least x
+    i = bisect_left(a, x)
+    return a[i] if i < len(a) else None
+
+print(floor_val(a, 45), ceil_val(a, 45), a[2])
+#> 40 50 50
+print(a[bisect_left(a, 35):bisect_right(a, 65)])
+#> [40, 50, 60]
+```
+`a[k - 1]` is the kth smallest in O(1), and `bisect_left(a, x)` is the rank of x. Deleting is `a.pop(bisect_left(a, x))` after checking the value is there.
+### Option 2: the sortedcontainers package
+`sortedcontainers` is a popular pure-Python third-party package (`pip install sortedcontainers`). Its `SortedList`, `SortedDict` and `SortedSet` are not trees inside: they keep a list of smaller sorted lists, which is very fast in Python in practice. Operations are about O(log n) for practical sizes.
+```
+from sortedcontainers import SortedList
+
+sl = SortedList([50, 20, 70])
+sl.add(40)
+sl.add(60)
+print(list(sl))
+#> [20, 40, 50, 60, 70]
+sl.remove(50)
+print(sl[0], sl[-1], sl[1])              # min, max, 2nd smallest by index
+#> 20 70 40
+print(sl.bisect_left(60))                # rank: how many are smaller than 60
+#> 2
+print(list(sl.irange(30, 65)))           # keys in the range
+#> [40, 60]
+```
+Competitive programming judges and some interview platforms do not have it installed, so do not depend on it there. In your own projects it is the usual choice.
+### Option 3: C++ and Java
+```diagram The same operations in three languages
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 66 32 Operation
+text 215 32 Python (sortedcontainers)
+text 411 32 C++ std::set
+text 571 32 Java TreeSet
+line 10 10 628 10
+text 66 66 insert
+text 215 66 sl.add(x)
+text 411 66 s.insert(x)
+text 571 66 s.add(x)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 66 100 delete
+text 215 100 sl.remove(x)
+text 411 100 s.erase(x)
+text 571 100 s.remove(x)
+line 10 78 628 78
+text 66 134 contains
+text 215 134 x in sl
+text 411 134 s.count(x) or s.find(x)
+text 571 134 s.contains(x)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 66 168 min and max
+text 215 168 sl[0], sl[-1]
+text 411 168 *s.begin(), *s.rbegin()
+text 571 168 s.first(), s.last()
+line 10 146 628 146
+text 66 202 ceil(x)
+text 215 202 sl[sl.bisect_left(x)]
+text 411 202 *s.lower_bound(x)
+text 571 202 s.ceiling(x)
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 66 236 successor of x
+text 215 236 sl[sl.bisect_right(x)]
+text 411 236 *s.upper_bound(x)
+text 571 236 s.higher(x)
+line 10 214 628 214
+text 66 270 floor(x)
+text 215 270 sl[sl.bisect_right(x) - 1]
+text 411 270 step back from upper_bound
+text 571 270 s.floor(x)
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 66 304 kth smallest
+text 215 304 sl[k - 1]
+text 411 304 not built in
+text 571 304 not built in
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 121 10 121 316
+line 309 10 309 316
+line 513 10 513 316
+line 628 10 628 316
+```
+Notes for those languages:
+- C++ `std::map<K, V>` and Java `TreeMap<K, V>` are the ordered-map versions, with the same operations on keys (`lower_bound`, `ceilingKey`, `floorKey`, and so on).
+- For duplicates use `std::multiset` in C++. Java has no multiset; the common trick is `TreeMap<Integer, Integer>` storing counts.
+- `std::set` does not support "kth element" or "rank". In GNU C++ competitive programming, people use the policy-based `tree` from `ext/pb_ds` with `tree_order_statistics_node_update`, which adds `find_by_order` and `order_of_key`.
+- In Java, `s.ceiling(x)` returns `null` if there is no such key; unboxing that `null` into an `int` throws `NullPointerException`. Check for `null` first.
+- In C++, dereferencing `s.end()` (when `lower_bound` finds nothing) is undefined behaviour. Compare with `s.end()` first.
+### Interview problem: contains nearby almost-duplicate
+**Problem.** Given a list of numbers and two limits k and t, decide whether there are two positions i and j with `abs(i - j) <= k` and `abs(a[i] - a[j]) <= t`.
+**Approach.** Slide a window of the last k values kept in an ordered set. For each new x, find the smallest value in the window at least `x - t` (a ceiling query). If it exists and is at most `x + t`, answer yes. Then add x and drop the value that leaves the window. With a balanced tree, O(n log k).
+```
+from bisect import bisect_left, insort
+
+def nearby_almost_duplicate(a, k, t):
+    window = []                          # sorted values of the last k items
+    for i, x in enumerate(a):
+        j = bisect_left(window, x - t)
+        if j < len(window) and window[j] <= x + t:
+            return True
+        insort(window, x)
+        if len(window) > k:
+            window.pop(bisect_left(window, a[i - k]))
+    return False
+
+print(nearby_almost_duplicate([1, 5, 9, 1], 3, 0))
+#> True
+print(nearby_almost_duplicate([1, 5, 9, 13], 2, 3))
+#> False
+```
+With a plain sorted list each insert is O(k), so this version is O(n k) in the worst case; with `SortedList` or a balanced tree it is O(n log k). A bucket-based solution in O(n) also exists; it is a good follow-up to discuss.
+### Interview problem: my calendar (booking without overlaps)
+**Problem.** Accept bookings `[start, end)` one by one and reject any that overlaps an earlier accepted booking.
+**Approach.** Keep accepted starts in an ordered structure. For a new booking, check the booking just before it (its floor) and the one just after (its ceiling). With a balanced tree each booking costs O(log n).
+```
+from bisect import bisect_right
+
+class Calendar:
+    def __init__(self):
+        self.starts, self.ends = [], []   # parallel sorted lists
+
+    def book(self, s, e):
+        i = bisect_right(self.starts, s)
+        if i > 0 and self.ends[i - 1] > s:          # previous one runs into us
+            return False
+        if i < len(self.starts) and self.starts[i] < e:   # next one starts before we end
+            return False
+        self.starts.insert(i, s)
+        self.ends.insert(i, e)
+        return True
+
+c = Calendar()
+print(c.book(10, 20), c.book(15, 25), c.book(20, 30), c.book(5, 10))
+#> True False True True
+```
+### Practice
+1. Using `bisect`, write `count_in_range(a, lo, hi)` for a sorted list. Answer: `bisect_right(a, hi) - bisect_left(a, lo)`.
+2. Rewrite `Calendar` in C++ with `std::map<int, int>` from start to end. Hint: use `upper_bound(s)` and step back for the previous booking.
+3. Why is `OrderedDict` not a replacement for a BST? Answer: it keeps insertion order, not sorted order.
+4. A stream of exam scores arrives. After each, print the median. Which tool from this lesson could do it? Hint: `SortedList` with index `len // 2`; module 12 shows the two-heap method.
+Q What does Python's collections.OrderedDict keep in order? | Insertion order | Sorted order of keys | Sorted order of values | Random order | OrderedDict, like dict since Python 3.7, remembers insertion order; it is not a sorted map. | E
+Q What is the cost of insort on a Python list of size n? | O(log n) to find the spot but O(n) to shift elements | O(1) | O(log n) in total | O(n log n) | Binary search finds the position, but inserting into a list moves later elements. | M
+Q Which Java TreeSet method returns the smallest element greater than or equal to x? | ceiling | higher | floor | lower | ceiling is greater or equal; higher is strictly greater. | M
+Q In C++, what does s.lower_bound(x) on a std::set return? | An iterator to the first element not less than x | The largest element less than x | The number of elements below x | Always s.begin() | lower_bound gives the ceiling position, or s.end() if none exists. | M
+Q Which structure gives the kth smallest element by index in Python? | sortedcontainers SortedList | Python set | heapq used directly | C++ std::set | SortedList supports indexing like sl[k - 1]; a set has no order and std::set has no kth access. | E
+## Mini project: an ordered map and a live leaderboard
+In this project you build `TreeMap`, a small ordered map on top of an AVL tree, and use it for a contest leaderboard. It brings together every idea in the module: BST search, insert, delete with the successor, rotations, subtree sizes for rank and kth queries, and range queries.
+### What we want
+A coding contest site needs, while scores change all the time:
+- update a user's score;
+- show the user ranked k (for example, the top 10);
+- tell a user their current rank;
+- list users whose score is in a range (for example, everyone between 300 and 400 points).
+A dict alone cannot answer rank or range questions quickly. We keep two structures:
+- a dict `score_of[user]` for O(1) lookup of a user's current score, and
+- an ordered map whose key is `(-score, user)`. The minus sign makes higher scores come first, and the user name breaks ties so every key is unique.
+### Step 1: the node and helpers
+Each node stores key, value, height and size.
+```
+class TNode:
+    __slots__ = ("key", "val", "left", "right", "height", "size")
+
+    def __init__(self, key, val):
+        self.key, self.val = key, val
+        self.left = self.right = None
+        self.height = self.size = 1
+
+def _h(n):
+    return n.height if n else 0
+
+def _sz(n):
+    return n.size if n else 0
+
+def _fix(n):
+    n.height = 1 + max(_h(n.left), _h(n.right))
+    n.size = 1 + _sz(n.left) + _sz(n.right)
+
+def _rot_right(y):
+    x = y.left
+    y.left, x.right = x.right, y
+    _fix(y)
+    _fix(x)
+    return x
+
+def _rot_left(x):
+    y = x.right
+    x.right, y.left = y.left, x
+    _fix(x)
+    _fix(y)
+    return y
+
+def _balance(n):
+    _fix(n)
+    b = _h(n.left) - _h(n.right)
+    if b > 1:
+        if _h(n.left.left) < _h(n.left.right):
+            n.left = _rot_left(n.left)
+        return _rot_right(n)
+    if b < -1:
+        if _h(n.right.right) < _h(n.right.left):
+            n.right = _rot_right(n.right)
+        return _rot_left(n)
+    return n
+```
+`__slots__` tells Python the exact attributes, which saves memory per node. That matters when you hold lakhs of nodes.
+### Step 2: the TreeMap class
+```
+class TreeMap:
+    def __init__(self):
+        self.root = None
+
+    def __len__(self):
+        return _sz(self.root)
+
+    def get(self, key, default=None):
+        n = self.root
+        while n:
+            if key == n.key:
+                return n.val
+            n = n.left if key < n.key else n.right
+        return default
+
+    def put(self, key, val):
+        def ins(n):
+            if n is None:
+                return TNode(key, val)
+            if key < n.key:
+                n.left = ins(n.left)
+            elif key > n.key:
+                n.right = ins(n.right)
+            else:
+                n.val = val                  # update existing key
+                return n
+            return _balance(n)
+        self.root = ins(self.root)
+
+    def remove(self, key):
+        def rem(n, key):
+            if n is None:
+                raise KeyError(key)
+            if key < n.key:
+                n.left = rem(n.left, key)
+            elif key > n.key:
+                n.right = rem(n.right, key)
+            else:
+                if n.left is None:
+                    return n.right
+                if n.right is None:
+                    return n.left
+                s = n.right
+                while s.left:
+                    s = s.left
+                n.key, n.val = s.key, s.val  # copy key and value
+                n.right = rem(n.right, s.key)
+            return _balance(n)
+        self.root = rem(self.root, key)
+
+    def kth(self, k):                        # 0-based: kth(0) is the smallest
+        n = self.root
+        while n:
+            left = _sz(n.left)
+            if k < left:
+                n = n.left
+            elif k == left:
+                return n.key, n.val
+            else:
+                k -= left + 1
+                n = n.right
+        raise IndexError("k out of range")
+
+    def rank(self, key):                     # how many keys are smaller
+        n, r = self.root, 0
+        while n:
+            if key <= n.key:
+                n = n.left
+            else:
+                r += _sz(n.left) + 1
+                n = n.right
+        return r
+
+    def items_between(self, lo, hi):         # keys with lo <= key <= hi, in order
+        out = []
+        def walk(n):
+            if n is None:
+                return
+            if lo < n.key:
+                walk(n.left)
+            if lo <= n.key <= hi:
+                out.append((n.key, n.val))
+            if n.key < hi:
+                walk(n.right)
+        walk(self.root)
+        return out
+```
+Notice that `rank` and `kth` are inverses: `kth(rank(key))` returns that key when it is present. Also note `_balance` decides the case from child heights, so it is correct after both insert and delete.
+### Step 3: test it like a library author
+Compare the tree against a simple, obviously correct model (a sorted Python list) after thousands of random operations.
+```
+import random
+
+def test_treemap(ops=3000, seed=11):
+    random.seed(seed)
+    tm, model = TreeMap(), {}
+    for _ in range(ops):
+        k = random.randrange(500)
+        if random.random() < 0.6:
+            tm.put(k, k * 10)
+            model[k] = k * 10
+        elif k in model:
+            tm.remove(k)
+            del model[k]
+        keys = sorted(model)
+        assert len(tm) == len(keys)
+        if keys:
+            i = random.randrange(len(keys))
+            assert tm.kth(i) == (keys[i], model[keys[i]])
+            assert tm.rank(keys[i]) == i
+    assert tm.items_between(100, 200) == [(k, model[k]) for k in keys if 100 <= k <= 200]
+    return len(tm), _h(tm.root)
+
+size_now, height_now = test_treemap()
+print(height_now <= 1.45 * size_now.bit_length())
+#> True
+```
+If any assert fails, Python stops with an `AssertionError` showing the line, which points straight at the broken operation. The last check confirms the height stays within the AVL bound.
+### Step 4: the leaderboard
+```
+class Leaderboard:
+    def __init__(self):
+        self.score_of = {}
+        self.board = TreeMap()               # key (-score, user)
+
+    def update(self, user, score):
+        if user in self.score_of:
+            self.board.remove((-self.score_of[user], user))
+        self.score_of[user] = score
+        self.board.put((-score, user), score)
+
+    def top(self, k):
+        k = min(k, len(self.board))
+        return [(key[1], val) for key, val in (self.board.kth(i) for i in range(k))]
+
+    def rank_of(self, user):                 # 1-based rank
+        return self.board.rank((-self.score_of[user], user)) + 1
+
+    def between(self, low, high):            # scores in [low, high], best first
+        lo_key = (-high, "")
+        hi_key = (-low, chr(0x10FFFF))
+        return [(key[1], val) for key, val in self.board.items_between(lo_key, hi_key)]
+
+lb = Leaderboard()
+for user, s in [("asha", 320), ("ravi", 410), ("meena", 380), ("arjun", 290), ("kabir", 380)]:
+    lb.update(user, s)
+print(lb.top(3))
+#> [('ravi', 410), ('kabir', 380), ('meena', 380)]
+print(lb.rank_of("asha"))
+#> 4
+lb.update("asha", 450)
+print(lb.top(2), lb.rank_of("asha"))
+#> [('asha', 450), ('ravi', 410)] 1
+print(lb.between(300, 400))
+#> [('kabir', 380), ('meena', 380)]
+```
+Each update is two O(log n) tree operations. `top(k)` costs O(k log n), `rank_of` O(log n), and `between` O(log n + m) for m results.
+The range uses two sentinel keys: `(-high, "")` sorts before every real key with score `high` (the empty string is the smallest string), and `(-low, chr(0x10FFFF))` sorts after every real key with score `low` (that character is the largest Unicode code point), as long as user names are ordinary text.
+### Step 5: compare with a sorted list
+Swap `TreeMap` for `sortedcontainers.SortedList` of `(-score, user)` tuples and time both with 1 lakh random updates using `time.perf_counter`. You will likely find the library faster in pure Python because it is built on lists and tuned carefully, while our tree pays for many small Python objects. That is a real lesson: the asymptotic analysis tells you both are O(log n), and the constant factors decide the rest. In C++ or Java you would use the built-in red-black tree containers.
+### Extensions
+1. Add `floor(key)` and `ceiling(key)` methods to `TreeMap`, and a `__contains__` so `key in tm` works.
+2. Add `__iter__` that yields keys in order with an explicit stack (no recursion).
+3. Store users with equal scores in submission-time order instead of by name. Hint: use `(-score, time, user)` keys.
+4. Make the leaderboard keep only the top 1000 users, removing the lowest when it grows larger. Hint: `kth(len - 1)` is the lowest.
+5. Replace the AVL balance with a treap (random priorities) and compare heights on sorted input.
+### What you practised
+BST search and insert, delete with the successor including the value copy, AVL rotations and rebalancing after both insert and delete, subtree sizes for order statistics, pruned range queries, randomised testing against a model, and choosing keys (with negation and tie-breakers) to turn a business question into ordered-set operations.
+### Practice
+1. Why is the key `(-score, user)` and not just `-score`? Answer: two users can have the same score, and keys must be unique.
+2. What does `rank` return for a key larger than every key in the map? Answer: `len(tm)`.
+3. Change `kth` to accept negative k like Python lists (`-1` is the largest). Hint: add `len(self)` when k is negative.
+4. Explain why `update` must remove the old key before inserting the new one.
+Q Why does the leaderboard use (-score, user) as the tree key? | Negating sorts high scores first and the user name makes keys unique | Python cannot sort positive numbers | It saves memory | It makes the tree a chain | Ordering by -score puts the best first, and the tie-breaker avoids duplicate keys. | M
+Q What does a size field in each node let the TreeMap do in O(log n)? | Find the kth key and the rank of a key | Sort all keys | Delete all keys at once | Avoid all rotations | Subtree sizes tell you how many keys lie to the left, like binary search over ranks. | M
+Q How is the TreeMap tested in the project? | Random operations are compared against a simple sorted model after each step | By printing the tree once | By checking only the root | It cannot be tested | Comparing with an obviously correct model catches bugs in rotations and sizes. | E
+Q Why might sortedcontainers be faster than a hand-written AVL tree in pure Python, despite both being about O(log n)? | It is built on lists with lower constant factors than many small node objects | It uses a hash table | It has O(1) worst-case operations for everything | It runs on the GPU | Constant factors and memory layout matter; the list-based design suits Python well. | H
+Q What must happen to a user's old entry when their score changes? | It is removed from the tree before the new key is inserted | Nothing, the tree updates it automatically | The whole tree is rebuilt | The user is deleted from the dict only | The key contains the score, so the old key would otherwise stay in the ranking. | E

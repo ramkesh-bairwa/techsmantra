@@ -1,0 +1,1717 @@
+# aipy14 | Trees, ensembles and other classic models
+
+## k-nearest neighbours: learning by looking at neighbours
+
+### The family of classic models
+In the last module you met linear regression and logistic regression. Both draw straight lines (or flat planes) through the data. Many real problems are not straight. A loan may be safe for low income and low loan amount, risky for low income and high amount, and safe again for high income. A single line cannot capture that.
+
+This module covers the "classic" machine learning models that handle such shapes. They were developed before deep learning, but they are still used every day, especially on tabular data (data in rows and columns, like an Excel sheet or a SQL table). In many industry surveys and competitions on tabular data, tree ensembles such as random forests and gradient boosting are among the strongest choices. You will learn:
+- k-nearest neighbours (kNN): predict from the most similar past examples.
+- Naive Bayes: use probability rules and count evidence.
+- Support vector machines (SVM): find the widest possible gap between classes.
+- Decision trees: ask a chain of yes/no questions.
+- Ensembles: combine many models. Bagging, random forests and boosting.
+
+All of them use the same scikit-learn interface you already know: create the model, call fit(X, y), then predict(X_new) or score(X_test, y_test). Once you know one, swapping to another is a one-line change.
+
+```diagram How the classic models think
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 110 32 Model
+text 349 32 Core idea
+text 558 32 Needs scaling?
+line 10 10 628 10
+text 110 66 k-nearest neighbours
+text 349 66 Copy the answer of similar examples
+text 558 66 Yes
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 110 100 Naive Bayes
+text 349 100 Multiply evidence probabilities
+text 558 100 No
+line 10 78 628 78
+text 110 134 Support vector machine
+text 349 134 Widest gap between classes
+text 558 134 Yes
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 110 168 Decision tree
+text 349 168 Chain of yes/no questions
+text 558 168 No
+line 10 146 628 146
+text 110 202 Random forest
+text 349 202 Many trees vote
+text 558 202 No
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 110 236 Gradient boosting
+text 349 236 Each tree fixes earlier mistakes
+text 558 236 No
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 210 10 210 248
+line 487 10 487 248
+line 628 10 628 248
+```
+
+### The idea of kNN
+Suppose you move to a new colony in Jaipur and want to guess the rent of a flat. A sensible way is to look at the 5 most similar flats nearby and take their average rent. That is exactly k-nearest neighbours.
+
+For a new point, kNN:
+1. Measures the distance from the new point to every training point.
+2. Picks the k closest ones (k is a number you choose, like 3 or 5).
+3. For classification, takes a majority vote of their labels. For regression, takes the average of their values.
+
+kNN does no real work during fit. It just stores the training data. All the work happens at prediction time. Such a model is called a lazy learner or an instance-based model.
+
+The usual distance is Euclidean distance, the straight-line distance you learned in school geometry. For two points (x1, y1) and (x2, y2) it is the square root of (x1 - x2) squared plus (y1 - y2) squared. With many features, you add one squared difference per feature.
+
+### A tiny runnable example
+```
+import numpy as np
+from sklearn.neighbors import KNeighborsClassifier
+
+X = np.array([[1, 1], [1, 2], [2, 1], [4, 3], [6, 6], [6, 7], [7, 6]])
+y = np.array([0, 0, 0, 0, 1, 1, 1])
+
+knn = KNeighborsClassifier(n_neighbors=3)
+knn.fit(X, y)                       # only stores the data
+print(knn.predict([[2, 2], [6, 5]]))
+#> [0 1]
+print(knn.predict_proba([[4.6, 4.4]]))
+#> [[0.33333333 0.66666667]]
+dist, idx = knn.kneighbors([[4.6, 4.4]])
+print(dist.round(2), idx)
+#> [[1.52 2.13 2.88]] [[3 4 6]]
+```
+
+The point (4.6, 4.4) sits between the two groups. Its 3 nearest neighbours are rows 3, 4 and 6. Row 3 has label 0, rows 4 and 6 have label 1. So the vote is 2 to 1 for class 1, and predict_proba reports 1/3 and 2/3. kneighbors lets you see exactly which training rows were used. This makes kNN easy to explain: "we predicted this because these three customers looked similar."
+
+### Why scaling matters so much for kNN
+Distance adds up differences in every feature. If one feature is income in rupees (values like 50000) and another is age in years (values like 30), the income difference will swamp the age difference completely. The model will effectively ignore age. The fix is to put all features on the same scale, usually with StandardScaler, which turns each column into mean 0 and standard deviation 1.
+
+```
+from sklearn.datasets import load_wine
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+X, y = load_wine(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+
+raw = KNeighborsClassifier(n_neighbors=5).fit(X_tr, y_tr)
+print("raw   :", round(raw.score(X_te, y_te), 3))
+#> raw   : 0.778
+scaled = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5)).fit(X_tr, y_tr)
+print("scaled:", round(scaled.score(X_te, y_te), 3))
+#> scaled: 0.933
+```
+
+The wine data has one column (proline) with values in the hundreds and others below 1. Scaling lifts accuracy from about 78 percent to about 93 percent. Same model, same k. Only the units changed. Putting the scaler inside a pipeline also makes sure it learns its mean and standard deviation from the training data only, which avoids data leakage.
+
+### Choosing k
+- Small k (like 1) follows every training point. It is very flexible and overfits noise. One mislabelled neighbour changes the answer.
+- Large k smooths too much. With k equal to the whole dataset, kNN always predicts the most common class. That is underfitting.
+
+Choose k with cross-validation:
+
+```
+from sklearn.model_selection import cross_val_score
+
+for k in [1, 3, 5, 9, 15, 31, 61]:
+    pipe = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))
+    s = cross_val_score(pipe, X, y, cv=5).mean()
+    print(k, round(s, 3))
+#> 1 0.95
+#> 3 0.944
+#> 5 0.949
+#> 9 0.966
+#> 15 0.955
+#> 31 0.966
+#> 61 0.956
+```
+
+On this small, clean dataset many values of k work well. On noisier data the curve has a clearer peak. For two-class problems, an odd k avoids tied votes.
+
+### kNN for regression and distance weighting
+```
+from sklearn.neighbors import KNeighborsRegressor
+
+area = np.array([[500], [650], [800], [1000], [1200], [1500]])   # square feet
+price = np.array([30, 38, 45, 58, 70, 88])                       # lakh rupees
+
+reg = KNeighborsRegressor(n_neighbors=2).fit(area, price)
+print(reg.predict([[900], [1400]]))
+#> [51.5 79. ]
+reg_w = KNeighborsRegressor(n_neighbors=2, weights="distance").fit(area, price)
+print(reg_w.predict([[900], [1400]]).round(2))
+#> [51.5 82. ]
+```
+
+For 1400 square feet the two neighbours are 1500 (88 lakh, distance 100) and 1200 (70 lakh, distance 200). A plain average gives 79. With weights="distance", the closer flat counts twice as much, giving 82. For 900 both neighbours are 100 away, so both methods agree.
+
+### Strengths, weaknesses and real use
+- Strengths: no training time, easy to explain, handles odd-shaped class boundaries, works for classification and regression.
+- Weaknesses: prediction is slow on big data because it compares with every stored point (scikit-learn uses tree structures to speed this up, but it is still costly); it needs scaling; it suffers from the curse of dimensionality. With hundreds of features, all points become roughly equally far apart, so "nearest" loses meaning.
+- Real use: recommendation ("users similar to you bought..."), and above all vector search in modern AI. When a chatbot looks up documents related to your question, it turns text into vectors called embeddings and finds the nearest ones. That is nearest-neighbour search at very large scale, usually with approximate methods.
+
+### Common mistakes
+- Forgetting to scale features.
+- Fitting the scaler on all data before splitting (leakage). Use a pipeline.
+- Using kNN with very many raw features without reducing them first.
+- Using k = 1 and trusting a perfect training score. Training accuracy with k = 1 is always 100 percent when no two identical points have different labels, because each point is its own nearest neighbour.
+
+### Practice
+1. Compute by hand the Euclidean distance between (1, 2) and (4, 6). Hint: differences are 3 and 4, answer 5.
+2. Run the wine example with k = 1 and print training accuracy. Explain why it is 1.0.
+3. Change the house example to n_neighbors=3 and predict 900. Solution: the neighbours are 800 and 1000 (100 away) and 650 (250 away; 1200 is 300 away), so the answer is (45 + 58 + 38) / 3 = 47.
+4. Add a useless random column with values between 0 and 100000 to the wine data and score kNN without scaling. Observe the drop.
+
+Q What does kNN do during fit? | It mainly stores the training data | It learns a weight for each feature | It builds a chain of yes or no questions | It computes class probabilities with Bayes rule | kNN is a lazy learner; the work happens at prediction time. | E
+Q Why must features be scaled for kNN? | Large-valued features would dominate the distance | Scaling makes predictions faster | kNN cannot read negative numbers | Scaling removes outliers | Distance adds raw differences, so a feature in thousands drowns a feature in single digits. | E
+Q What happens with k equal to 1? | The model fits training data perfectly and may overfit noise | The model always predicts the majority class | The model cannot predict | Accuracy becomes 50 percent | Each training point is its own nearest neighbour, so noise is copied exactly. | M
+Q With weights set to distance, which neighbours count more? | The closer ones | The farther ones | All equally | Only the first in the dataset | Weight is the inverse of distance, so near points have more say. | M
+Q Why does kNN struggle with hundreds of raw features? | Distances become similar for all points, so nearest loses meaning | It cannot store that many columns | It always overfits less | Scaling becomes impossible | This is the curse of dimensionality. | H
+
+## Naive Bayes: probability with a simple assumption
+
+### Bayes rule in plain words
+Bayes rule tells you how to update a belief when you see evidence. In classification language:
+
+P(class given features) is proportional to P(features given class) times P(class).
+
+- P(class) is the prior: how common the class is before you look at the email. If 30 of 100 emails are spam, the prior for spam is 0.3.
+- P(features given class) is the likelihood: how typical these words are for spam emails.
+- P(class given features) is the posterior: what we want, the chance the email is spam after reading it.
+
+We compute this for every class and pick the class with the largest value.
+
+### The naive part
+An email has many words. Estimating the probability of an exact combination of 50 words is impossible; you would never see the same combination twice. Naive Bayes makes a bold simplification: it assumes features are independent of each other once you know the class. Then the likelihood is just a product of one probability per word:
+
+P(win, cash, now given spam) = P(win given spam) times P(cash given spam) times P(now given spam).
+
+This assumption is almost never exactly true ("free" and "prize" often come together). Yet the model still ranks classes well surprisingly often, because it only needs the right class to come out on top, not exact probabilities. The probabilities it outputs are often too extreme (too close to 0 or 1), so do not treat them as precise.
+
+### A worked example by counting
+Training data: 3 spam and 3 normal emails, so each prior is 0.5. Suppose the word "free" appears in 2 of the 3 spam emails and 0 of the 3 normal ones. Without care, P(free given normal) = 0, and one zero wipes out the whole product. Laplace smoothing fixes this by adding 1 to every count (the alpha parameter in scikit-learn). With smoothing no word ever has probability exactly zero.
+
+In practice the products of many small numbers become too tiny for the computer (underflow), so libraries add logarithms of probabilities instead of multiplying the probabilities. Log turns products into sums.
+
+### Three flavours in scikit-learn
+```diagram Which Naive Bayes to use
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 86 32 Class
+text 266 32 Features it expects
+text 499 32 Typical use
+line 10 10 628 10
+text 86 66 MultinomialNB
+text 266 66 Counts, like word counts
+text 499 66 Text classification
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 86 100 BernoulliNB
+text 266 100 Yes or no features
+text 499 100 Word present or absent
+line 10 78 628 78
+text 86 134 GaussianNB
+text 266 134 Continuous numbers
+text 499 134 Sensor readings, measurements
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 161 10 161 146
+line 370 10 370 146
+line 628 10 628 146
+```
+
+### Text classification with MultinomialNB
+```
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.naive_bayes import MultinomialNB
+
+texts = ["win cash prize now", "free prize claim now", "cheap loan offer win",
+         "meeting at ten tomorrow", "please send the report", "lunch tomorrow with team"]
+labels = [1, 1, 1, 0, 0, 0]          # 1 = spam, 0 = normal
+
+vec = CountVectorizer()
+X = vec.fit_transform(texts)          # sparse matrix of word counts
+print(X.shape)
+#> (6, 20)
+nb = MultinomialNB(alpha=1.0).fit(X, labels)
+
+new = ["claim your free cash", "report for the team meeting"]
+print(nb.predict(vec.transform(new)))
+#> [1 0]
+print(nb.predict_proba(vec.transform(new)).round(3))
+#> [[0.111 0.889]
+#>  [0.941 0.059]]
+```
+
+CountVectorizer builds a vocabulary of 20 distinct words and turns each email into a row of counts. Words never seen in training, like "your", are simply ignored at prediction time. The first new email contains "claim", "free" and "cash", all spam words, so spam gets about 0.89. The second is clearly normal.
+
+### GaussianNB for numeric features
+For continuous features, GaussianNB assumes each feature follows a bell curve (normal distribution) inside each class. Training is just computing a mean and a variance per feature per class.
+
+```
+from sklearn.datasets import load_iris
+from sklearn.naive_bayes import GaussianNB
+
+X, y = load_iris(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.3, random_state=0, stratify=y)
+gnb = GaussianNB().fit(X_tr, y_tr)
+print(round(gnb.score(X_te, y_te), 3))
+#> 0.978
+print(gnb.theta_.round(2)[0])       # means of the 4 features for class 0
+#> [5.03 3.42 1.43 0.25]
+print(gnb.var_.round(3)[0])         # variances for class 0
+#> [0.148 0.173 0.027 0.01 ]
+```
+
+The whole "model" is that small table of means and variances. That is why Naive Bayes trains in a blink even on millions of rows.
+
+### Strengths, weaknesses and real use
+- Strengths: extremely fast, works with little data, handles thousands of text features, a strong baseline for text.
+- Weaknesses: the independence assumption hurts when features are strongly linked; probabilities are poorly calibrated; GaussianNB struggles when a feature is far from bell-shaped.
+- Real use: early spam filters, quick sentiment or topic classifiers, and as a first baseline before trying bigger models. A baseline is a simple model you build first, so you know how much a fancy model really adds.
+
+### Common mistakes
+- Using GaussianNB on word counts, or MultinomialNB on negative numbers (it needs non-negative counts).
+- Setting alpha to 0 and getting zero probabilities for unseen word-class pairs.
+- Fitting the CountVectorizer on test data. Fit on training texts, only transform test texts.
+
+### Practice
+1. 40 of 200 emails are spam. What is the prior for spam? Answer: 0.2.
+2. Add the email "free cash now" labelled spam to the training data and re-run. Does the probability for the first new email rise? (It should.)
+3. Replace CountVectorizer with TfidfVectorizer and compare predictions. Hint: tf-idf lowers the weight of words that appear everywhere.
+4. Explain in one line why logs are used instead of multiplying probabilities. Answer: products of many small numbers underflow to zero; sums of logs do not.
+
+Q What does the naive assumption in Naive Bayes say? | Features are independent given the class | All classes are equally likely | Features are normally distributed | The data has no noise | Independence lets the likelihood become a simple product of one term per feature. | E
+Q What does Laplace smoothing prevent? | A zero probability wiping out the whole product | Overfitting of trees | Slow training | Negative counts | Adding a small count means unseen word-class pairs never get probability zero. | M
+Q Which Naive Bayes suits word counts? | MultinomialNB | GaussianNB | LinearRegression | KMeans | MultinomialNB models counts of discrete events such as words. | E
+Q What does GaussianNB learn per class? | A mean and variance for each feature | A tree of splits | Support vectors | A list of neighbours | It assumes each feature is bell-shaped inside each class. | M
+Q Why are Naive Bayes probabilities often unreliable even when its predictions are good? | The independence assumption double-counts linked evidence and pushes probabilities to extremes | It cannot output probabilities | It always predicts 0.5 | It uses distance instead of probability | Correlated words are counted as separate evidence, making the model overconfident. | H
+
+## Support vector machines and kernels
+
+### The widest street
+Imagine red and blue points on a sheet of paper that can be separated by a straight line. Usually many lines work. Which one is best? A support vector machine (SVM) chooses the line that leaves the widest empty "street" between the two classes. The width of this street is called the margin. A wide margin means small changes in a new point are less likely to push it to the wrong side, so the model tends to generalise better.
+
+Only the points sitting on the edges of the street decide where the street goes. These points are called support vectors. You could delete every other training point and get the same line. This is why the method has its name.
+
+```diagram How a linear SVM is built
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 59 Plot the two
+text 58 80 classes
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 48 Try every
+text 188 69 separating
+text 188 90 line
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 48 Measure the
+text 318 69 empty street
+text 318 90 around each
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 48 Keep the
+text 448 69 widest
+text 448 90 street
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 38 Points on its
+text 578 59 edges are
+text 578 80 support
+text 578 101 vectors
+line 499 64 527 64 thick arrow
+```
+
+### Seeing the support vectors
+```
+import numpy as np
+from sklearn.svm import SVC
+
+X = np.array([[1, 2], [2, 3], [3, 3], [6, 5], [7, 8], [8, 6]])
+y = np.array([0, 0, 0, 1, 1, 1])
+
+svm = SVC(kernel="linear", C=1000).fit(X, y)
+print(svm.support_vectors_)
+#> [[3. 3.]
+#>  [6. 5.]]
+print(svm.coef_.round(3), svm.intercept_.round(3))
+#> [[0.462 0.308]] [-3.308]
+print(svm.decision_function([[4, 4], [5, 5]]).round(3))
+#> [-0.231  0.538]
+```
+
+Only two points, (3, 3) and (6, 5), are support vectors: the closest pair across the classes. The line is 0.462 x1 + 0.308 x2 - 3.308 = 0. decision_function gives a signed score: negative means class 0, positive means class 1, and the size tells how far from the line the point is (in scaled units). Point (4, 4) is slightly on the class 0 side; (5, 5) is on the class 1 side.
+
+### Soft margin and the C parameter
+Real data is messy. A few points may sit on the wrong side, and insisting on a perfect split would give a narrow, twisted street that overfits. The soft-margin SVM allows some points inside the street or on the wrong side, but charges a penalty for each. The parameter C sets the price:
+- Large C: mistakes are expensive. The model tries hard to classify every training point. Narrow margin, risk of overfitting.
+- Small C: mistakes are cheap. Wider margin, smoother boundary, risk of underfitting.
+
+We used C=1000 above to force a hard, error-free margin on clean toy data. The default is C=1.0.
+
+### The kernel trick
+What if no straight line can separate the classes, for example one class forms a ring around the other? One idea: add new features. If you add x squared plus y squared (the squared distance from the centre), the ring becomes separable by a simple threshold in the new space. A straight cut in a higher-dimensional space becomes a curved boundary in the original space.
+
+Computing many new features is expensive. The kernel trick lets the SVM work as if the features were added, without ever building them. The SVM only needs similarity scores between pairs of points, and a kernel function computes such a score directly.
+
+```diagram Common SVM kernels
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 98 32 Kernel
+text 309 32 Boundary shape
+text 530 32 Main parameters
+line 10 10 628 10
+text 98 66 linear
+text 309 66 Straight line or flat plane
+text 530 66 C
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 98 100 poly
+text 309 100 Polynomial curves
+text 530 100 C, degree
+line 10 78 628 78
+text 98 134 rbf (Gaussian)
+text 309 134 Smooth blobs and curves
+text 530 134 C, gamma
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 185 10 185 146
+line 432 10 432 146
+line 628 10 628 146
+```
+
+The rbf (radial basis function) kernel is the default. Its similarity between two points falls quickly as the distance between them grows. gamma controls how quickly:
+- Large gamma: each point influences only a tiny area. Very wiggly boundary, overfitting.
+- Small gamma: each point influences a wide area. Smooth, almost linear boundary.
+
+### Kernels on curved data
+make_moons creates two interleaving half-moons, a classic non-linear shape.
+
+```
+from sklearn.datasets import make_moons
+
+X, y = make_moons(n_samples=400, noise=0.2, random_state=0)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+for kernel in ["linear", "poly", "rbf"]:
+    m = make_pipeline(StandardScaler(), SVC(kernel=kernel)).fit(X_tr, y_tr)
+    print(kernel, round(m.score(X_te, y_te), 3))
+#> linear 0.9
+#> poly 0.89
+#> rbf 0.94
+```
+
+The rbf kernel bends to follow the moons and wins. The polynomial kernel with its default degree 3 does not help much here. Always compare on held-out data rather than guessing.
+
+### Tuning C and gamma together
+C and gamma interact, so search them together with GridSearchCV. Note the double underscore: "svm__C" means the parameter C of the pipeline step named "svm".
+
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import GridSearchCV
+from sklearn.pipeline import Pipeline
+
+X, y = load_breast_cancer(return_X_y=True)
+pipe = Pipeline([("scale", StandardScaler()), ("svm", SVC(kernel="rbf"))])
+grid = {"svm__C": [0.1, 1, 10, 100], "svm__gamma": [0.001, 0.01, 0.1, 1]}
+search = GridSearchCV(pipe, grid, cv=5).fit(X, y)
+print(search.best_params_)
+#> {'svm__C': 10, 'svm__gamma': 0.01}
+print(round(search.best_score_, 3))
+#> 0.979
+```
+
+Values spaced by factors of 10 are the standard way to search C and gamma, because their effect is multiplicative.
+
+### Probabilities and regression
+- SVC does not give probabilities by default. SVC(probability=True) adds them using an extra internal cross-validation step, which makes training slower. For ranking, decision_function is often enough.
+- SVR is the regression version. It fits a tube around the data and ignores errors smaller than epsilon.
+- LinearSVC is a faster implementation for the linear kernel on large datasets.
+
+### Strengths, weaknesses and real use
+- Strengths: strong on small and medium datasets with many features; the kernel handles curved boundaries; good with text features using a linear kernel.
+- Weaknesses: kernel SVMs scale badly; training time grows roughly between the square and the cube of the number of rows, so hundreds of thousands of rows become slow. Needs scaling and careful tuning. Harder to explain than a tree.
+- Real use: text categorisation, bioinformatics, image features before deep learning took over, and as a strong baseline on small datasets.
+
+### Common mistakes
+- Not scaling features. SVMs, like kNN, depend on distances.
+- Tuning gamma alone with C fixed, or searching on a linear grid like 1, 2, 3.
+- Using a kernel SVM on a million rows. Use LinearSVC, logistic regression or a tree ensemble instead.
+
+### Practice
+1. In the toy example, compute the distance between the two support vectors. Answer: square root of (9 + 4), about 3.61. This is the full width of the street.
+2. Train SVC(kernel="linear", C=0.01) on the toy data and print support_vectors_. Why are there more of them? Hint: a cheap C widens the margin, so more points fall inside it.
+3. On make_moons, try gamma values 0.1, 1, 10 and 100 with C=1, and print train and test scores. At which gamma do you see overfitting?
+4. Explain the kernel trick to a friend in two sentences without formulas.
+
+Q What are support vectors? | Training points on the edge of the margin that define the boundary | All training points | The misclassified test points | The feature columns | Only the points closest to the boundary decide where it goes. | E
+Q What does a large C do in an SVM? | Punishes training mistakes heavily, giving a narrower margin | Always widens the margin | Removes the kernel | Scales the features | A high price on errors makes the model chase every point, risking overfitting. | M
+Q Why does the kernel trick help? | It acts like adding many new features without building them | It removes the need for labels | It makes the model linear always | It speeds up kNN | Kernels compute similarities as if in a higher dimensional space. | M
+Q A large gamma in the rbf kernel tends to give what? | A very wiggly boundary that can overfit | A straight line | A model that predicts one class | Faster training always | Each point influences only a small area, so the boundary bends around single points. | H
+Q Which situation suits a kernel SVM worst? | Several million rows of data | 500 rows with 30 features | Text with a linear kernel | A curved two-class boundary | Kernel SVM training time grows fast with the number of rows. | M
+
+## Decision trees: how a tree chooses its questions
+
+### A tree is a flowchart
+A decision tree predicts by asking a series of yes or no questions about the features, like a game of twenty questions. For a loan: "Is income above 27,500 rupees per month?" If no, predict "will not repay". If yes, ask the next question, maybe about credit score. Each question is a node. The final boxes with answers are leaves. The first question is the root.
+
+Trees are popular because:
+- A person can read and check the logic.
+- They need no feature scaling. A question like "income > 27.5" works whatever the units.
+- They capture non-linear patterns and interactions (income matters differently depending on loan amount).
+
+```diagram Predicting with a decision tree
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 Start at the
+text 58 59 root
+text 58 80 question
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Answer yes
+text 188 59 or no for this
+text 188 80 row
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 Move to the
+text 318 59 matching
+text 318 80 child
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 Repeat until
+text 448 69 a leaf
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 Leaf gives
+text 578 59 the
+text 578 80 prediction
+line 499 53.5 527 53.5 thick arrow
+```
+
+The hard part is learning which questions to ask. The tree is grown greedily, top-down: at each node it tries every feature and every threshold, and keeps the question that makes the two child groups "purest". Pure means a group contains mostly one class.
+
+### Measuring impurity: Gini
+Gini impurity of a group is 1 minus the sum of squared class proportions.
+- A group of 10 with 5 repaid and 5 defaulted: 1 - (0.5 squared + 0.5 squared) = 0.5. That is the worst possible mix for two classes.
+- A group with all 10 repaid: 1 - 1 = 0. Perfectly pure.
+- A group with 4 repaid and 1 defaulted: 1 - (0.8 squared + 0.2 squared) = 1 - 0.68 = 0.32.
+
+You can read Gini as: if you pick two items at random from the group (with replacement), the chance they have different labels.
+
+### Measuring impurity: entropy
+Entropy comes from information theory. It is minus the sum of p times log base 2 of p over the classes. It measures surprise: how many yes/no bits you need, on average, to know the label.
+- 50/50 split: entropy 1.0 bit.
+- Pure group: entropy 0.
+- 4 to 1 split: about 0.722.
+
+Information gain is the drop in entropy from the parent to the weighted average of the children. The tree picks the split with the largest gain. In practice Gini and entropy almost always choose similar splits; Gini is the scikit-learn default and slightly faster since it has no logarithm.
+
+```
+import numpy as np
+
+def gini(labels):
+    _, counts = np.unique(labels, return_counts=True)
+    p = counts / counts.sum()
+    return 1 - np.sum(p ** 2)
+
+def entropy(labels):
+    _, counts = np.unique(labels, return_counts=True)
+    p = counts / counts.sum()
+    return -np.sum(p * np.log2(p))
+
+parent = np.array([1]*5 + [0]*5)
+left = np.array([1, 1, 1, 1, 0])
+right = np.array([1, 0, 0, 0, 0])
+print(round(gini(parent), 3), round(entropy(parent), 3))
+#> 0.5 1.0
+print(round(gini(left), 3), round(entropy(left), 3))
+#> 0.32 0.722
+
+w = len(left) / len(parent)              # share of rows going left
+gain = entropy(parent) - (w * entropy(left) + (1 - w) * entropy(right))
+print("information gain:", round(gain, 3))
+#> information gain: 0.278
+gdrop = gini(parent) - (w * gini(left) + (1 - w) * gini(right))
+print("gini decrease:", round(gdrop, 3))
+#> gini decrease: 0.18
+```
+
+### Finding the best threshold yourself
+For a numeric feature, the candidate thresholds are the midpoints between consecutive sorted values. We score each candidate by the weighted Gini of the two children and keep the lowest.
+
+```
+def gini(y):
+    p = np.bincount(y) / len(y)
+    return 1 - np.sum(p ** 2)
+
+def best_split(x, y):
+    best = (None, 1.0)
+    values = np.sort(np.unique(x))
+    for t in (values[:-1] + values[1:]) / 2:       # midpoints
+        left, right = y[x <= t], y[x > t]
+        score = (len(left) * gini(left) + len(right) * gini(right)) / len(y)
+        if score < best[1]:
+            best = (t, score)
+    return best
+
+income = np.array([12, 18, 25, 30, 42, 55, 60, 75])   # thousand rupees per month
+repaid = np.array([0, 0, 0, 1, 0, 1, 1, 1])
+t, score = best_split(income, repaid)
+print(t, round(score, 3))
+#> 27.5 0.2
+```
+
+At threshold 27.5 the left group (12, 18, 25) is all "not repaid", Gini 0. The right group has 4 repaid and 1 not, Gini 0.32. Weighted: 5/8 times 0.32 = 0.2. A real tree does exactly this for every feature at every node, then repeats the process inside each child. This is the whole learning algorithm, called CART (Classification And Regression Trees), which scikit-learn implements.
+
+```diagram Impurity of a two-class group
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 135 32 Mix of the group
+text 347 32 Gini
+text 531 32 Entropy
+line 10 10 628 10
+text 135 66 10 and 0
+text 347 66 0
+text 531 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 135 100 9 and 1
+text 347 100 0.18
+text 531 100 0.469
+line 10 78 628 78
+text 135 134 8 and 2
+text 347 134 0.32
+text 531 134 0.722
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 135 168 5 and 5
+text 347 168 0.5
+text 531 168 1.0
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 260 10 260 180
+line 433 10 433 180
+line 628 10 628 180
+```
+
+### Regression trees
+For a numeric target, a leaf predicts the average of its training rows, and the split criterion is the drop in squared error (variance) instead of Gini. The prediction is therefore a staircase: constant inside each region.
+
+### Practice
+1. Compute the Gini of a group with 6 of class A and 2 of class B. Answer: 1 - (0.75 squared + 0.25 squared) = 0.375.
+2. Compute the entropy of a group split evenly across three classes. Answer: each p is 1/3, so entropy is log2(3), about 1.585. With more classes the maximum entropy grows above 1.
+3. In the income example, what is the weighted Gini of the split at 48.5? Hint: left has 12, 18, 25, 30, 42 with labels 0, 0, 0, 1, 0; right is all 1. Answer: 5/8 times 0.32 = 0.2, the same score as 27.5. On a tie our loop keeps the first threshold it found, because it uses a strict less-than.
+4. Modify best_split to use entropy and check that it chooses the same threshold.
+
+Q What does a Gini impurity of 0 mean? | The group contains only one class | The group is a perfect 50/50 mix | The tree has no leaves | The feature is useless | Gini is zero when all items share a label. | E
+Q What is the entropy of a 50/50 two-class group? | 1 bit | 0 | 0.5 | 2 bits | An even two-way split needs one full bit of information. | E
+Q How does a tree pick a split? | It tries features and thresholds and keeps the one that most reduces impurity | It picks a random feature always | It uses the feature with the largest values | It asks the user | Greedy search over all candidate splits picks the purest children. | M
+Q Why do decision trees not need feature scaling? | Splits compare a feature with a threshold, which works in any units | They convert features to text | They always use StandardScaler inside | Scaling changes the labels | A threshold question gives the same grouping whatever the units. | M
+Q What does a regression tree leaf predict? | The average target of its training rows | The majority class | A straight line | The median of all data | Each leaf outputs the mean of the rows that reached it, giving a staircase. | M
+
+## Decision trees in scikit-learn: depth, overfitting and pruning
+
+### Your first tree
+```
+from sklearn.datasets import load_iris
+from sklearn.tree import DecisionTreeClassifier, export_text
+
+iris = load_iris()
+tree = DecisionTreeClassifier(max_depth=2, random_state=0)
+tree.fit(iris.data, iris.target)
+print(export_text(tree, feature_names=list(iris.feature_names)))
+#> |--- petal width (cm) <= 0.80
+#> |   |--- class: 0
+#> |--- petal width (cm) >  0.80
+#> |   |--- petal width (cm) <= 1.75
+#> |   |   |--- class: 1
+#> |   |--- petal width (cm) >  1.75
+#> |   |   |--- class: 2
+print(tree.get_depth(), tree.get_n_leaves())
+#> 2 3
+```
+
+export_text prints the learned rules. Anyone can read them: flowers with narrow petals are setosa (class 0); among the rest, petal width 1.75 cm separates versicolor from virginica. For a picture, sklearn.tree.plot_tree(tree) draws the same tree with matplotlib. On iris, petal length and petal width separate setosa equally well, so a different scikit-learn version or random_state may show petal length at the root. That is normal.
+
+Why random_state for a tree? When two splits score exactly the same, the tree breaks the tie using random feature order. Fixing the seed makes results repeatable.
+
+### A fully grown tree memorises
+If you never stop, a tree keeps splitting until every leaf is pure. On training data it is then perfect, but each leaf may hold one or two rows, so the rules reflect noise. Watch train and test accuracy as depth grows on the breast cancer data:
+
+```
+from sklearn.datasets import load_breast_cancer
+
+X, y = load_breast_cancer(return_X_y=True)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=42, stratify=y)
+for depth in [1, 2, 3, 4, 6, 8, None]:
+    t = DecisionTreeClassifier(max_depth=depth, random_state=0).fit(X_tr, y_tr)
+    print(depth, round(t.score(X_tr, y_tr), 3), round(t.score(X_te, y_te), 3), t.get_n_leaves())
+#> 1 0.923 0.923 2
+#> 2 0.958 0.909 4
+#> 3 0.977 0.944 7
+#> 4 0.988 0.951 11
+#> 6 0.998 0.937 17
+#> 8 1.0 0.937 18
+#> None 1.0 0.937 18
+```
+
+```diagram Depth of the tree against accuracy
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 87 32 max_depth
+text 250 32 Train accuracy
+text 420 32 Test accuracy
+text 566 32 Leaves
+line 10 10 629 10
+text 87 66 1
+text 250 66 0.923
+text 420 66 0.923
+text 566 66 2
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 87 100 3
+text 250 100 0.977
+text 420 100 0.944
+text 566 100 7
+line 10 78 629 78
+text 87 134 4
+text 250 134 0.988
+text 420 134 0.951
+text 566 134 11
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 87 168 None
+text 250 168 1.0
+text 420 168 0.937
+text 566 168 18
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 163 10 163 180
+line 336 10 336 180
+line 503 10 503 180
+line 629 10 629 180
+```
+
+Training accuracy rises to 1.0. Test accuracy peaks around depth 4 and then falls. The growing gap between the two columns is overfitting, exactly the pattern from the bias-variance lesson in module 12. A single deep tree has low bias and high variance: train it on a slightly different sample and you get a quite different tree.
+
+### Pre-pruning: stop early
+Pre-pruning means limiting growth with hyperparameters:
+- max_depth: the maximum number of questions on any path.
+- min_samples_split: a node needs at least this many rows before it may split.
+- min_samples_leaf: each leaf must keep at least this many rows. Values like 5 or 20 make leaves statistically meaningful.
+- max_leaf_nodes: cap on the total number of leaves.
+- min_impurity_decrease: a split must reduce impurity by at least this much.
+
+Tune them with cross-validation, for example GridSearchCV over max_depth and min_samples_leaf.
+
+### Post-pruning: grow, then cut back
+Cost-complexity pruning grows the full tree and then removes branches that add little. It minimises error plus ccp_alpha times the number of leaves. Larger ccp_alpha means each extra leaf costs more, so the tree gets smaller. scikit-learn can list every alpha at which the pruned tree changes:
+
+```
+from sklearn.model_selection import cross_val_score
+
+path = DecisionTreeClassifier(random_state=0).cost_complexity_pruning_path(X_tr, y_tr)
+alphas = path.ccp_alphas[:-1]           # the last alpha prunes everything to the root
+print(len(alphas))
+#> 12
+scores = [cross_val_score(DecisionTreeClassifier(ccp_alpha=a, random_state=0),
+                          X_tr, y_tr, cv=5).mean() for a in alphas]
+best = alphas[int(np.argmax(scores))]
+print(round(best, 4), round(max(scores), 3))
+#> 0.0063 0.93
+final = DecisionTreeClassifier(ccp_alpha=best, random_state=0).fit(X_tr, y_tr)
+print(final.get_n_leaves(), round(final.score(X_te, y_te), 3))
+#> 6 0.944
+```
+
+The pruned tree has 6 leaves instead of 18 and scores better on the test set than the full tree. Smaller trees are also easier to explain to a bank manager or a doctor. Note that alpha was chosen with cross-validation on the training set only; the test set was touched once, at the end.
+
+### Regression trees in action
+```
+from sklearn.tree import DecisionTreeRegressor
+
+rng = np.random.default_rng(0)
+X = np.sort(rng.uniform(0, 6, 80)).reshape(-1, 1)
+y = np.sin(X).ravel() + rng.normal(0, 0.1, 80)     # noisy sine wave
+for d in [1, 3, 10]:
+    r = DecisionTreeRegressor(max_depth=d, random_state=0).fit(X, y)
+    print(d, r.get_n_leaves(), r.predict([[1.5], [4.5]]).round(2))
+#> 1 2 [ 0.59 -0.7 ]
+#> 3 8 [ 0.8  -0.81]
+#> 10 72 [ 1.01 -0.83]
+```
+
+The true values are sin(1.5), about 1.0, and sin(4.5), about -0.98. Depth 1 is a crude two-step staircase. Depth 3 is closer. Depth 10 has 72 leaves for 80 points; it nearly memorises every noisy point. If you plot these, depth 10 looks jagged. Also note: a tree cannot extrapolate. Ask any of these trees about x = 8 and it returns the value of the rightmost leaf, because no question can create a value outside the training range of the target.
+
+### Strengths, weaknesses and real use
+- Strengths: readable rules, no scaling, handles mixed feature types and interactions, fast to predict.
+- Weaknesses: high variance (unstable), greedy splits may miss better trees, staircase predictions, no extrapolation, axis-aligned splits struggle with diagonal boundaries.
+- Real use: rule-based credit and insurance decisions where explanations are required, medical triage charts, and above all as the building block of random forests and gradient boosting.
+
+### Common mistakes
+- Trusting a 100 percent training score from a full-depth tree.
+- Reading too much into the exact root question; a small data change can swap it.
+- Scaling features for trees (harmless but useless).
+- Choosing ccp_alpha or max_depth on the test set.
+
+### Practice
+1. Train a tree on iris with max_depth=None and print get_depth() and get_n_leaves().
+2. Use GridSearchCV over max_depth in [2, 3, 4, 5, 6] and min_samples_leaf in [1, 5, 10, 20] on the breast cancer training set. Report the best parameters and test score.
+3. Predict x = 8 with the depth 3 sine tree and explain the answer. Hint: the last leaf's average.
+4. Explain to a non-technical friend why a deeper tree is not always better.
+
+Q A full-depth tree scores 1.0 on training data and 0.93 on test data. What is happening? | Overfitting | Underfitting | Data leakage is impossible here | The tree is too shallow | Perfect training accuracy with a gap to test accuracy is the classic overfitting sign. | E
+Q What does min_samples_leaf control? | The smallest number of rows allowed in a leaf | The number of trees | The depth of the root | The learning rate | Bigger leaves make predictions more stable. | E
+Q What does increasing ccp_alpha do? | Prunes more branches, giving a smaller tree | Grows a deeper tree | Adds more features | Changes Gini to entropy | Each leaf costs alpha, so larger alpha removes weak branches. | M
+Q Why can a regression tree not extrapolate? | Its predictions are averages of training targets in leaves | It needs scaling | It uses a straight line | It only predicts classes | No leaf can output a value outside the range it saw. | M
+Q Why is a single deep tree called high variance? | Small changes in the training data can produce a very different tree | It has high bias | It always predicts the mean | It uses random features | Greedy splits are sensitive to the exact sample. | H
+
+## Bagging and random forests: the wisdom of many trees
+
+### Why averaging helps
+Ask one person to guess the number of sweets in a jar and the guess may be far off. Ask 200 people and average, and the answer is often very close. Individual errors in different directions cancel out. This works only if the guesses are fairly independent. If everyone copies the first person, averaging gains nothing.
+
+Ensemble methods apply this idea to models. A single deep tree has low bias but high variance. If we could train many different deep trees and average them, the variance would fall while the low bias stays. The problem is that we have only one training set.
+
+### Bootstrap samples
+A bootstrap sample is a sample of the same size as the training set, drawn with replacement. Some rows appear twice or more, others not at all. On average about 63.2 percent of the distinct rows appear in each sample:
+
+```
+rng = np.random.default_rng(1)
+n = 1000
+idx = rng.integers(0, n, size=n)          # draw 1000 row numbers with replacement
+print(round(len(np.unique(idx)) / n, 3))
+#> 0.632
+print(round(1 - (1 - 1/n) ** n, 3))         # the theory: about 1 - 1/e
+#> 0.632
+```
+
+The remaining roughly 36.8 percent are called out-of-bag (OOB) rows for that sample. They were not used to train that model, so they can test it for free.
+
+### Bagging
+Bagging (bootstrap aggregating) trains one model per bootstrap sample and combines them: majority vote (or average probability) for classification, average for regression.
+
+```diagram Bagging step by step
+size 107
+curve pale fill M10,10 L139,10 L139,97 L10,97 Z
+curve M10,10 L139,10 L139,97 L10,97 Z
+text 75 38 Draw many
+text 75 59 bootstrap
+text 75 80 samples
+curve cream fill M173,10 L302,10 L302,97 L173,97 Z
+curve M173,10 L302,10 L302,97 L173,97 Z
+text 238 48 Train one deep
+text 238 69 tree on each
+line 142 53.5 170 53.5 thick arrow
+curve mint fill M336,10 L465,10 L465,97 L336,97 Z
+curve M336,10 L465,10 L465,97 L336,97 Z
+text 401 48 Each tree predicts
+text 401 69 the new row
+line 305 53.5 333 53.5 thick arrow
+curve pink fill M499,10 L628,10 L628,97 L499,97 Z
+curve M499,10 L628,10 L628,97 L499,97 Z
+text 564 48 Vote or average
+text 564 69 the answers
+line 468 53.5 496 53.5 thick arrow
+```
+
+### Random forests add a twist
+Trees trained on bootstrap samples are still quite similar, because the strongest feature tends to win the root split in every one of them. Similar trees make similar mistakes, and averaging helps less. A random forest decorrelates the trees: at every split, each tree may choose only from a random subset of the features. The size of the subset is max_features. For classification the scikit-learn default is "sqrt", the square root of the number of features. For regression the default uses all features (1.0), which makes RandomForestRegressor behave like plain bagging unless you lower it.
+
+### Comparing one tree, bagging and a forest
+```
+from sklearn.ensemble import BaggingClassifier, RandomForestClassifier
+
+X, y = load_breast_cancer(return_X_y=True)
+models = {
+    "one tree": DecisionTreeClassifier(random_state=0),
+    "bagging": BaggingClassifier(DecisionTreeClassifier(), n_estimators=100, random_state=0),
+    "forest": RandomForestClassifier(n_estimators=100, random_state=0),
+}
+for name, m in models.items():
+    s = cross_val_score(m, X, y, cv=5)
+    print(f"{name:9s} mean={s.mean():.3f} std={s.std():.3f}")
+#> one tree  mean=0.917 std=0.016
+#> bagging   mean=0.958 std=0.029
+#> forest    mean=0.963 std=0.022
+```
+
+Averaging 100 trees lifts accuracy from about 92 to about 96 percent with no tuning at all. That is why random forests are a famous "works out of the box" model.
+
+### Out-of-bag score
+```
+rf = RandomForestClassifier(n_estimators=200, oob_score=True, random_state=0, n_jobs=-1)
+rf.fit(X, y)
+print(round(rf.oob_score_, 3))
+#> 0.965
+print(len(rf.estimators_))
+#> 200
+```
+
+Each row is scored only by the trees that did not see it. The OOB score is close to the cross-validation score but needs just one fit. n_jobs=-1 trains trees in parallel on all CPU cores; trees are independent, so a forest parallelises perfectly.
+
+### Key hyperparameters
+```diagram Random forest settings that matter
+size 274
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 94 32 Parameter
+text 259 32 What it does
+text 485 32 Typical choice
+line 10 10 629 10
+text 94 77 n_estimators
+text 259 77 Number of trees
+text 485 66 200 to 1000; more never overfits, only costs
+text 485 87 time
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 94 132 max_features
+text 259 132 Features tried per split
+text 485 121 sqrt for classification; try 0.3 to 0.6 for
+text 485 142 regression
+line 10 99 629 99
+text 94 176 max_depth,
+text 94 197 min_samples_leaf
+text 259 187 Size of each tree
+text 485 176 Often left deep; raise min_samples_leaf for
+text 485 197 noisy data
+line 10 154 629 154
+curve cream fill M10,209 L629,209 L629,264 L10,264 Z
+text 94 242 class_weight
+text 259 231 Extra weight for rare
+text 259 252 classes
+text 485 242 balanced for imbalanced labels
+line 10 209 629 209
+line 10 264 629 264
+line 10 10 10 264
+line 178 10 178 264
+line 340 10 340 264
+line 629 10 629 264
+```
+
+Adding more trees does not cause overfitting; the average simply settles down. After a few hundred trees the score usually stops improving. On this dataset max_features barely matters:
+
+```
+for mf in ["sqrt", 0.5, None]:
+    rf = RandomForestClassifier(n_estimators=200, max_features=mf, random_state=0, n_jobs=-1)
+    print(mf, round(cross_val_score(rf, X, y, cv=5).mean(), 3))
+#> sqrt 0.96
+#> 0.5 0.96
+#> None 0.96
+```
+
+On other datasets it can matter a lot, so it is the first parameter worth tuning.
+
+### Strengths, weaknesses and real use
+- Strengths: strong accuracy with little tuning, robust to outliers and irrelevant features, no scaling, built-in OOB estimate, parallel training.
+- Weaknesses: large memory use and slower prediction than one tree; hundreds of trees are not readable; like all trees, no extrapolation; usually slightly behind well-tuned gradient boosting.
+- Real use: fraud detection, credit risk, customer churn, medical risk scores, remote sensing (classifying land use from satellite pixels), and as a quick, reliable baseline on any tabular problem.
+
+### Common mistakes
+- Using a random forest regressor on a trend that continues beyond the training range, like future sales growth.
+- Treating the forest's predict_proba as calibrated probabilities without checking.
+- Leaving class_weight default on heavily imbalanced data, then reporting only accuracy.
+
+### Practice
+1. Use a bootstrap with n = 10 rows several times and count how many distinct rows appear.
+2. Train RandomForestClassifier with n_estimators 1, 10, 50, 200 and plot the cross-validation score. Where does it flatten?
+3. Compare RandomForestRegressor with max_features=1.0 and max_features=0.33 on sklearn's make_friedman1 data.
+4. Explain why random feature subsets make the averaged model better, using the sweets-in-a-jar story.
+
+Q About what share of distinct rows appears in one bootstrap sample of a large dataset? | About 63 percent | About 50 percent | Exactly 100 percent | About 10 percent | The chance a row is picked at least once is about 1 minus 1 over e. | M
+Q What extra trick separates a random forest from plain bagging of trees? | Each split may use only a random subset of features | Each tree is shallow | Trees are trained one after another | It uses Naive Bayes in each leaf | Random feature subsets make the trees less alike, so averaging helps more. | E
+Q What is the out-of-bag score? | Accuracy on rows each tree did not see during its training | Accuracy on the test set | Training accuracy | The number of trees | Rows left out of a bootstrap sample give a free validation estimate. | M
+Q What happens if you increase n_estimators from 300 to 3000? | Training is slower but the forest does not start to overfit | The forest overfits badly | Accuracy always doubles | Each tree gets deeper | Averaging more trees stabilises the result; it only costs time. | M
+Q Why does averaging many trees reduce error? | Their individual errors partly cancel, lowering variance | It raises bias | It removes the need for data | Each tree becomes perfect | Averaging fairly independent noisy guesses reduces variance. | H
+
+## Boosting: AdaBoost and gradient boosting
+
+### Learning from mistakes, one model at a time
+Bagging trains many strong models side by side and averages them to cut variance. Boosting does the opposite: it trains many weak models one after another, and each new model focuses on what the previous ones got wrong. A weak learner is a model only a little better than random guessing, such as a decision stump (a tree with a single split, max_depth=1). Boosting mainly reduces bias: a chain of simple models becomes one strong, flexible model.
+
+Think of a student preparing for an exam. After the first mock test, she studies only the questions she got wrong. After the second, again only the new mistakes. Each round fixes a specific weakness. That is boosting.
+
+```diagram Bagging compared with boosting
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 121 32 Point
+text 343 32 Bagging and random forest
+text 542 32 Boosting
+line 10 10 629 10
+text 121 66 Order of training
+text 343 66 All models in parallel
+text 542 66 One after another
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 121 100 Base model
+text 343 100 Deep, strong trees
+text 542 100 Shallow, weak trees
+line 10 78 629 78
+text 121 134 Main effect
+text 343 134 Lowers variance
+text 542 134 Lowers bias
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 121 168 Risk with too many models
+text 343 168 Almost none
+text 542 168 Can overfit
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 231 10 231 180
+line 455 10 455 180
+line 629 10 629 180
+```
+
+### AdaBoost
+AdaBoost (adaptive boosting) gives every training row a weight. At the start all weights are equal.
+1. Train a stump on the weighted data.
+2. Compute its weighted error rate err.
+3. Give the stump a say, alpha = 0.5 times ln((1 - err) / err). A more accurate stump gets a bigger say.
+4. Increase the weights of misclassified rows and decrease the others, then normalise so they sum to 1.
+5. Repeat. The final prediction is a weighted vote of all stumps, each counted by its alpha.
+
+One round by hand, with labels written as +1 and -1:
+
+```
+y    = np.array([1, 1, -1, -1, 1])
+pred = np.array([1, 1, -1, 1, -1])         # rows 3 and 4 are wrong
+w = np.full(5, 1/5)
+err = w[pred != y].sum()
+alpha = 0.5 * np.log((1 - err) / err)
+w = w * np.exp(-alpha * y * pred)          # y times pred is -1 for mistakes
+w = w / w.sum()
+print(round(err, 2), round(alpha, 3))
+#> 0.4 0.203
+print(w.round(3))
+#> [0.167 0.167 0.167 0.25  0.25 ]
+```
+
+The two wrong rows now carry 0.25 each instead of 0.2, so the next stump pays more attention to them. If err were 0.5 (a coin flip), alpha would be 0 and the stump would get no say at all.
+
+### AdaBoost in scikit-learn
+```
+from sklearn.ensemble import AdaBoostClassifier
+
+X, y = load_breast_cancer(return_X_y=True)
+stump = DecisionTreeClassifier(max_depth=1)
+print("stump", round(cross_val_score(stump, X, y, cv=5).mean(), 3))
+#> stump 0.903
+ada = AdaBoostClassifier(estimator=stump, n_estimators=200, learning_rate=0.5, random_state=0)
+print("ada  ", round(cross_val_score(ada, X, y, cv=5).mean(), 3))
+#> ada   0.975
+```
+
+One stump gets about 90 percent. Two hundred boosted stumps get about 97.5 percent. learning_rate shrinks each stump's say; smaller values need more stumps but usually generalise better. AdaBoost is sensitive to label noise and outliers, because it keeps increasing the weight of rows it cannot fit, even when those rows are simply mislabelled.
+
+### Gradient boosting: fitting the residuals
+Gradient boosting is the more general and more widely used form. For regression with squared error it is easy to picture:
+1. Start with a constant prediction, the mean of y.
+2. Compute the residuals: y minus the current prediction. These are the mistakes.
+3. Fit a small tree to the residuals.
+4. Add a fraction of that tree's output to the prediction. The fraction is the learning rate (also called shrinkage).
+5. Repeat for many rounds.
+
+Why "gradient"? For squared error, the residual is exactly the negative gradient of the loss with respect to the prediction. For other losses (log loss for classification, absolute error, and so on) the algorithm fits trees to the negative gradient of that loss instead. So gradient boosting is gradient descent, from module 13, done in the space of functions: each tree is one step downhill.
+
+```
+import numpy as np
+from sklearn.tree import DecisionTreeRegressor
+
+rng = np.random.default_rng(0)
+X = rng.uniform(0, 10, 200).reshape(-1, 1)
+y = 3 * np.sin(X).ravel() + X.ravel() + rng.normal(0, 0.5, 200)
+
+pred = np.full_like(y, y.mean())          # step 1: constant start
+lr = 0.3
+for step in range(1, 51):
+    residual = y - pred                    # step 2: current mistakes
+    t = DecisionTreeRegressor(max_depth=2).fit(X, residual)   # step 3
+    pred += lr * t.predict(X)              # step 4: small step
+    if step in (1, 5, 20, 50):
+        print(step, round(np.mean((y - pred) ** 2), 3))
+#> 1 6.775
+#> 5 1.182
+#> 20 0.198
+#> 50 0.119
+```
+
+Training error falls round after round. The noise we added has variance 0.25, yet training error has dropped below that. The model is now starting to fit noise. That is the danger of boosting: unlike a random forest, too many rounds do overfit. You control it with the learning rate, the number of rounds, tree depth and early stopping.
+
+```diagram One round of gradient boosting
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Current
+text 58 69 prediction
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 Compute
+text 188 69 residuals
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 Fit a small
+text 318 59 tree to
+text 318 80 residuals
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 Add learning
+text 448 59 rate times
+text 448 80 tree output
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 New
+text 578 69 prediction
+line 499 53.5 527 53.5 thick arrow
+```
+
+### GradientBoostingRegressor and GradientBoostingClassifier
+```
+from sklearn.datasets import make_regression
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.metrics import mean_absolute_error
+
+X, y = make_regression(n_samples=2000, n_features=10, n_informative=6, noise=15, random_state=0)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+gb = GradientBoostingRegressor(n_estimators=300, learning_rate=0.05, max_depth=3,
+                               subsample=0.8, random_state=0)
+gb.fit(X_tr, y_tr)
+print(round(mean_absolute_error(y_te, gb.predict(X_te)), 2))
+#> 23.79
+```
+
+- n_estimators and learning_rate trade off: halve the learning rate and you need roughly twice the trees.
+- max_depth of 3 to 5 is typical for boosting, much shallower than forest trees.
+- subsample below 1.0 trains each tree on a random fraction of rows. This is called stochastic gradient boosting and adds a regularising effect, like bagging.
+- staged_predict(X) yields the prediction after every round, so you can plot test error against the number of trees and see where it stops improving.
+
+### Practice
+1. In the AdaBoost round, what is alpha if err = 0.1? Answer: 0.5 times ln(9), about 1.099.
+2. Change lr to 1.0 in the residual loop and compare the error at step 50. Is a faster fall always good?
+3. Plot test MAE from gb.staged_predict(X_te) against the round number.
+4. Train AdaBoost on breast cancer with learning_rate 1.0 and 0.1, both with 200 stumps, and compare.
+
+Q How does boosting differ from bagging? | Models are trained one after another, each fixing earlier mistakes | Models are trained in parallel on bootstrap samples | Boosting uses only one model | Boosting needs no labels | Boosting is sequential and mainly reduces bias. | E
+Q In AdaBoost, what happens to misclassified rows? | Their weights increase for the next model | They are deleted | Their labels are flipped | Nothing changes | Higher weights make the next stump focus on hard rows. | E
+Q In gradient boosting with squared error, what does each new tree fit? | The residuals of the current prediction | The original labels | Random noise | The feature means | Residuals are the negative gradient of squared error. | M
+Q If you lower the learning rate in gradient boosting, what should you usually do? | Increase the number of trees | Decrease the number of trees | Remove the trees | Increase tree depth to 50 | Smaller steps need more rounds to reach the same fit. | M
+Q Can adding more boosting rounds overfit? | Yes, later rounds can start fitting noise | No, never | Only for AdaBoost with one tree | Only when features are scaled | Unlike random forests, boosting keeps reducing training error and can overfit. | H
+
+## Modern gradient boosting: HistGradientBoosting, XGBoost and LightGBM
+
+### Why the classic version is slow
+Classic GradientBoosting in scikit-learn checks every distinct value of every feature as a possible threshold. With a million rows that is a lot of work per split, repeated for every tree. Modern libraries use a faster idea: histograms.
+
+### The histogram trick
+Before training, each feature is cut into a fixed number of bins (at most 255 in scikit-learn, set by max_bins). Each value is replaced by its bin number. Now a split only has to check up to 255 bin edges per feature, not hundreds of thousands of values. Counting the gradients per bin is fast, and the loss of precision barely hurts accuracy. This idea was popularised by LightGBM and is used by XGBoost's hist method and by scikit-learn's HistGradientBoostingClassifier and HistGradientBoostingRegressor.
+
+### HistGradientBoosting in scikit-learn
+```
+from sklearn.datasets import make_classification
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+X, y = make_classification(n_samples=20000, n_features=20, n_informative=8, random_state=0)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+hgb = HistGradientBoostingClassifier(learning_rate=0.1, max_iter=500, max_leaf_nodes=31,
+                                     early_stopping=True, validation_fraction=0.1,
+                                     n_iter_no_change=10, random_state=0)
+hgb.fit(X_tr, y_tr)
+print(hgb.n_iter_)
+#> 206
+print(round(hgb.score(X_te, y_te), 3))
+#> 0.967
+```
+
+- max_iter is the maximum number of boosting rounds (trees).
+- max_leaf_nodes limits each tree by number of leaves rather than depth. Trees grow leaf-wise: the leaf with the best gain is split next, which is the LightGBM style.
+- early_stopping=True holds back validation_fraction of the training data and stops when the validation score has not improved for n_iter_no_change rounds. Here training stopped at 206 of the allowed 500 rounds. By default early stopping switches on automatically when there are more than 10,000 samples ("auto").
+- l2_regularization adds a penalty on leaf values, similar to Ridge.
+
+### Missing values and categories, built in
+HistGradientBoosting handles NaN values natively: during training, at each split it learns whether rows with a missing value should go left or right. It can also treat columns as categorical without one-hot encoding.
+
+```
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+rng = np.random.default_rng(0)
+n = 1500
+df = pd.DataFrame({
+    "area": rng.uniform(400, 2000, n),
+    "city": pd.Categorical(rng.choice(["Jaipur", "Pune", "Delhi"], n)),
+    "age": rng.integers(0, 30, n).astype(float),
+})
+df.loc[rng.choice(n, 100, replace=False), "age"] = np.nan     # 100 missing ages
+bump = df["city"].map({"Jaipur": 0, "Pune": 15, "Delhi": 30}).astype(float)
+y = 0.05 * df["area"] + bump - 0.4 * df["age"].fillna(10) + rng.normal(0, 5, n)
+
+model = HistGradientBoostingRegressor(categorical_features="from_dtype", random_state=0)
+print(round(cross_val_score(model, df, y, cv=5, scoring="r2").mean(), 3))
+#> 0.958
+```
+
+No imputer, no encoder, no scaler. categorical_features="from_dtype" tells the model to treat pandas category columns as categorical. (In recent scikit-learn versions this is already the default; writing it out makes the intent clear.)
+
+### XGBoost and LightGBM: the ideas
+XGBoost and LightGBM are separate open-source libraries, installed with pip install xgboost and pip install lightgbm. They are very common in industry and in data science competitions on tabular data. Both follow the scikit-learn style, so the code looks familiar:
+
+```
+from xgboost import XGBClassifier
+from lightgbm import LGBMClassifier
+
+xgb = XGBClassifier(n_estimators=500, learning_rate=0.05, max_depth=6, subsample=0.8,
+                    colsample_bytree=0.8)
+lgbm = LGBMClassifier(n_estimators=500, learning_rate=0.05, num_leaves=31)
+xgb.fit(X_tr, y_tr)
+lgbm.fit(X_tr, y_tr)
+print(xgb.score(X_te, y_te), lgbm.score(X_te, y_te))
+```
+
+Key ideas they brought:
+- Regularised objective (XGBoost): the loss includes penalties on the number of leaves and on the size of leaf values (reg_lambda, reg_alpha), which fights overfitting.
+- Second-order steps (XGBoost): each tree uses both the gradient and the curvature (second derivative) of the loss to choose leaf values, like a Newton step rather than a plain gradient step.
+- Histogram splits and leaf-wise growth (LightGBM): very fast training on large data; num_leaves is the main size control.
+- Column subsampling (colsample_bytree in XGBoost): each tree sees a random subset of features, borrowed from random forests.
+- Native handling of missing values, and GPU support.
+
+Parameter names and defaults differ between libraries and change between versions, so check the official documentation of the version you install. scikit-learn's HistGradientBoosting gives you most of the benefit with no extra dependency, which makes it a good default.
+
+```diagram Which boosting implementation to use
+size 232
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 105 32 Tool
+text 311 32 Good for
+text 525 32 Notes
+line 10 10 628 10
+text 105 66 GradientBoosting (sklearn)
+text 311 66 Small data, learning the idea
+text 525 66 Slow on large data
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 105 100 HistGradientBoosting
+text 105 121 (sklearn)
+text 311 100 Default choice up to millions of
+text 311 121 rows
+text 525 111 NaN and categories built in
+line 10 78 628 78
+text 105 155 XGBoost
+text 311 155 Heavy tuning, competitions, GPU
+text 525 155 Separate install
+line 10 133 628 133
+curve cream fill M10,167 L628,167 L628,222 L10,222 Z
+text 105 200 LightGBM
+text 311 200 Very large data, speed
+text 525 189 Separate install; tune
+text 525 210 num_leaves
+line 10 167 628 167
+line 10 222 628 222
+line 10 10 10 222
+line 200 10 200 222
+line 422 10 422 222
+line 628 10 628 222
+```
+
+### Tuning boosted trees: a practical order
+1. Fix a fairly small learning rate (0.05 to 0.1) and use early stopping to choose the number of trees.
+2. Tune tree size: max_leaf_nodes (or max_depth) and min_samples_leaf.
+3. Add regularisation: l2_regularization, and row or column subsampling in XGBoost or LightGBM.
+4. Lower the learning rate further and raise the trees for the final model if time allows.
+
+### Common mistakes
+- Turning early stopping off and using thousands of rounds with a high learning rate.
+- One-hot encoding a column with thousands of categories instead of using native categorical support.
+- Tuning on the test set, or reporting the early-stopping validation score as the final score.
+- Comparing XGBoost and scikit-learn results with different, untuned settings and declaring a winner.
+
+### Practice
+1. Re-run the HistGradientBoostingClassifier with learning_rate=0.3 and print n_iter_. Why does it stop sooner?
+2. In the house example, set some area values to NaN as well and confirm the model still trains.
+3. Change categorical_features to None and convert city to integer codes with df["city"].cat.codes. Does R2 change much? Why might trees cope anyway?
+4. If you can install xgboost, train XGBClassifier on the same data and compare accuracy and training time.
+
+Q What is the histogram trick? | Binning each feature into a limited number of bins so splits check only bin edges | Drawing a chart of the data | Removing rare classes | Sorting rows by label | Binning makes split search much faster on large data. | E
+Q What does early stopping in HistGradientBoosting do? | Stops adding trees when the validation score stops improving | Stops training after one tree | Deletes the worst trees | Lowers the learning rate | It holds back validation data and halts when no improvement is seen. | E
+Q How does HistGradientBoosting treat missing values? | It learns at each split which side missing values should go | It raises an error | It replaces them with zero always | It drops those rows | Native NaN support sends missing values to the side that reduces loss most. | M
+Q What does leaf-wise growth mean? | The leaf with the best gain is split next, wherever it is | All leaves at a level are split together | Trees grow from the leaves to the root | Only one leaf is allowed | LightGBM style trees expand the most useful leaf first. | M
+Q What extra information does XGBoost use to set leaf values? | The second derivative of the loss as well as the gradient | The test labels | The feature names | The number of CPU cores | Second-order information gives a Newton-like step. | H
+
+## Feature importance: what did the model use?
+
+### Why we ask
+After training a forest or a boosted model, people will ask: which features drive the predictions? A bank must explain loan decisions. A doctor wants to know why a patient is flagged. A data scientist wants to find bugs, such as a leaked column that "predicts" too well. Feature importance gives a first answer. There are two common kinds, and they can disagree.
+
+### Impurity-based importance
+Every split in every tree reduces impurity (Gini for classification, squared error for regression). Add up, for each feature, the total impurity decrease from all splits that used it, weighted by how many rows passed through those splits, average over the trees, and normalise so the values sum to 1. This is feature_importances_ in scikit-learn tree models. It is free: it comes from training, with no extra computation.
+
+```
+from sklearn.datasets import load_breast_cancer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+import numpy as np
+
+data = load_breast_cancer()
+X_tr, X_te, y_tr, y_te = train_test_split(data.data, data.target, random_state=0, stratify=data.target)
+rf = RandomForestClassifier(n_estimators=300, random_state=0, n_jobs=-1).fit(X_tr, y_tr)
+
+order = np.argsort(rf.feature_importances_)[::-1][:5]     # top 5, largest first
+for i in order:
+    print(f"{data.feature_names[i]:22s} {rf.feature_importances_[i]:.3f}")
+#> worst perimeter        0.145
+#> worst radius           0.134
+#> worst concave points   0.121
+#> worst area             0.101
+#> mean concave points    0.100
+```
+
+### The two weaknesses of impurity importance
+1. It is measured on the training data, so it reflects what the model used to fit training rows, including noise.
+2. It is biased towards features with many distinct values (high cardinality), like IDs or continuous numbers, because they offer many possible thresholds and can always find some split that looks useful.
+
+A clear demonstration: one real signal and one useless random ID column.
+
+```
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.inspection import permutation_importance
+
+rng = np.random.default_rng(0)
+n = 2000
+signal = rng.normal(size=n)
+noise_id = rng.permutation(n).astype(float)          # a meaningless unique ID
+yn = 3 * signal + rng.normal(0, 1, n)
+Xn = np.column_stack([signal, noise_id])
+Xn_tr, Xn_te, yn_tr, yn_te = Xn[:1500], Xn[1500:], yn[:1500], yn[1500:]
+
+rf_n = RandomForestRegressor(n_estimators=100, random_state=0, n_jobs=-1).fit(Xn_tr, yn_tr)
+print(rf_n.feature_importances_.round(3))
+#> [0.954 0.046]
+p = permutation_importance(rf_n, Xn_te, yn_te, n_repeats=10, random_state=0)
+print(p.importances_mean.round(3))
+#> [ 1.81 -0.  ]
+```
+
+Impurity importance gives the useless ID about 5 percent. Permutation importance on the test set gives it zero, the honest answer.
+
+### Permutation importance
+The idea is simple and works for any model, not only trees:
+1. Score the trained model on held-out data.
+2. Shuffle one column, breaking its link to the target, and score again.
+3. The drop in score is that feature's importance. Repeat the shuffle several times and average.
+
+If shuffling a column does not hurt, the model did not rely on it. If the score collapses, the feature was vital. Values are in units of the score (here R2), not shares that sum to 1.
+
+```diagram Permutation importance for one feature
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 Score the
+text 58 59 model on
+text 58 80 test data
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 Shuffle one
+text 188 69 column
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 59 Score again
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 Importance
+text 448 59 is the drop in
+text 448 80 score
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Repeat and
+text 578 69 average
+line 499 53.5 527 53.5 thick arrow
+```
+
+On the breast cancer forest, permutation importance on the test set looks different from impurity importance:
+
+```
+perm = permutation_importance(rf, X_te, y_te, n_repeats=20, random_state=0, n_jobs=-1)
+order = np.argsort(perm.importances_mean)[::-1][:5]
+for i in order:
+    print(f"{data.feature_names[i]:22s} {perm.importances_mean[i]:.3f} +/- {perm.importances_std[i]:.3f}")
+#> worst area             0.007 +/- 0.005
+#> worst perimeter        0.006 +/- 0.007
+#> mean concave points    0.003 +/- 0.008
+#> mean concavity         0.003 +/- 0.009
+#> worst texture          0.002 +/- 0.003
+```
+
+Here rf, X_te and y_te are the breast cancer forest and test set from the start of this lesson; the demo above used separate names on purpose. The drops are tiny, under 1 percent accuracy, and the standard deviations are as large as the means. Why? Many of these 30 features are strongly correlated: radius, perimeter and area measure nearly the same thing. When you shuffle "worst perimeter", the forest can still use "worst radius" and "worst area", so accuracy barely moves. Correlated features share and hide each other's importance. This is the most important caveat when reading any importance chart.
+
+```diagram Two kinds of feature importance
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 66 32 Point
+text 239 32 Impurity importance
+text 492 32 Permutation importance
+line 10 10 628 10
+text 66 66 Works for
+text 239 66 Tree models only
+text 492 66 Any model
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 66 100 Data used
+text 239 100 Training data
+text 492 100 Usually held-out data
+line 10 78 628 78
+text 66 134 Cost
+text 239 134 Free after training
+text 492 134 Needs many re-scores
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 66 168 Main trap
+text 239 168 Favours many-valued features
+text 492 168 Correlated features hide each other
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 121 10 121 180
+line 356 10 356 180
+line 628 10 628 180
+```
+
+### Practical advice
+- Prefer permutation importance on a validation or test set for decisions.
+- Group correlated features (for example, keep one of radius, perimeter, area) before reading importances, or shuffle the group together.
+- Importance says what the model uses, not what causes the outcome. A model may use "number of hospital visits" to predict illness, but visits do not cause illness.
+- For explanations of single predictions, tools such as SHAP values and partial dependence plots exist (sklearn.inspection has PartialDependenceDisplay). They are beyond this module but build on the same thinking.
+
+### Common mistakes
+- Reading impurity importance of an ID column as a real signal.
+- Dropping a feature because its permutation importance is low, when it is merely correlated with another kept feature.
+- Calling importance "causal".
+
+### Practice
+1. Add a random column to the breast cancer data and check where it ranks with each method.
+2. Compute permutation importance for a scaled logistic regression on the same data. Does the top feature match the forest?
+3. Remove "worst radius" and "worst area" and recompute the permutation importance of "worst perimeter". Explain the change.
+
+Q How is impurity-based importance computed? | By summing the impurity decrease from all splits on a feature | By shuffling a column and measuring the drop | By counting the rows with missing values | By the feature's correlation with the ID | Each split's impurity decrease is credited to the feature it used. | E
+Q What does permutation importance measure? | The drop in score when a feature's values are shuffled | The number of splits on a feature | The variance of a feature | The training time per feature | Shuffling breaks the link to the target; a big drop means the model relied on it. | E
+Q Why can a random ID column get non-zero impurity importance? | High-cardinality features offer many thresholds that fit training noise | IDs are always useful | Forests ignore random columns | Impurity is computed on test data | Impurity importance is biased towards many-valued features. | M
+Q Two features are strongly correlated. What happens to their permutation importance? | Both can look small because the model uses the other when one is shuffled | Both double | It becomes negative always | Only one can be computed | Correlated features cover for each other. | H
+Q A feature has high importance. What can you conclude? | The model relies on it for predictions | It causes the outcome | It should be removed | It has no missing values | Importance describes the model, not cause and effect. | M
+
+## Choosing a model
+
+### No model wins everywhere
+There is a well-known result called the no free lunch theorem: averaged over all possible problems, no learning algorithm beats every other. In practice this means you should try a few sensible models on your data and let honest validation decide. Still, experience gives strong starting points.
+
+### A fair comparison
+A fair comparison uses the same folds, the same metric and proper pipelines for every model, so scaling is learned inside each fold.
+
+```
+from sklearn.model_selection import cross_val_score, StratifiedKFold
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.naive_bayes import GaussianNB
+from sklearn.svm import SVC
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
+
+X, y = load_breast_cancer(return_X_y=True)
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+models = {
+    "logistic": make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+    "knn": make_pipeline(StandardScaler(), KNeighborsClassifier()),
+    "naive bayes": GaussianNB(),
+    "svm rbf": make_pipeline(StandardScaler(), SVC()),
+    "tree": DecisionTreeClassifier(random_state=0),
+    "forest": RandomForestClassifier(random_state=0),
+    "hist gb": HistGradientBoostingClassifier(random_state=0),
+}
+for name, m in models.items():
+    s = cross_val_score(m, X, y, cv=cv)
+    print(f"{name:12s} {s.mean():.3f} +/- {s.std():.3f}")
+#> logistic     0.979 +/- 0.014
+#> knn          0.965 +/- 0.021
+#> naive bayes  0.939 +/- 0.020
+#> svm rbf      0.977 +/- 0.007
+#> tree         0.926 +/- 0.022
+#> forest       0.965 +/- 0.015
+#> hist gb      0.970 +/- 0.012
+```
+
+Surprise: plain scaled logistic regression is at the top. This dataset has fairly linear class boundaries, so the simple model is enough and the complex ones add nothing. Also notice the spread: the differences between logistic, SVM and hist gb (0.979, 0.977, 0.970) are smaller than one standard deviation. They are effectively tied. When models tie, choose the simpler, faster, more explainable one.
+
+### Questions to ask before choosing
+```diagram A starting guide for choosing a model
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 185 32 Situation
+text 495 32 Good first choices
+line 10 10 629 10
+text 185 66 Tabular data, mixed types, thousands of rows or more
+text 495 66 HistGradientBoosting, random forest
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 185 100 Need a clear explanation of every decision
+text 495 100 Logistic regression, a small decision tree
+line 10 78 629 78
+text 185 134 Text with word counts
+text 495 134 Naive Bayes, linear models
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 185 168 Small data with a curved boundary
+text 495 168 SVM with rbf kernel, kNN
+line 10 146 629 146
+text 185 202 Very many rows and you need speed
+text 495 202 Linear models, HistGradientBoosting
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 185 236 Predicting beyond the training range
+text 495 236 Linear models, not trees
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 360 10 360 248
+line 629 10 629 248
+```
+
+Other questions that matter in real projects:
+- How fast must predictions be? kNN and kernel SVMs can be slow at prediction time on big data.
+- How much data is there? With a few hundred rows, simple models and strong regularisation are safer.
+- Are there missing values and categories? HistGradientBoosting handles both natively.
+- Will the model be audited? Regulators in lending and insurance often prefer models whose decisions can be explained.
+- How often will it be retrained? Simpler pipelines are cheaper to maintain.
+
+### A practical workflow
+```diagram A model selection workflow
+size 301
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Build a simple baseline
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Try two or three stronger models
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Compare with the same cross-validation
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Tune the best one or two
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Check once on the test set
+```
+
+1. Baseline: DummyClassifier (always predicts the most common class) and a logistic or linear regression. If a fancy model cannot beat these clearly, something is wrong.
+2. Candidates: a random forest and HistGradientBoosting for tabular data; add SVM or kNN for small data.
+3. Compare with cross-validation and look at mean and spread.
+4. Tune the best one or two with GridSearchCV or RandomizedSearchCV.
+5. Final check on the untouched test set, once.
+
+### Common mistakes
+- Comparing models on different splits or metrics.
+- Declaring a winner from a 0.2 percent difference that is smaller than the noise.
+- Tuning one model for hours and leaving the others at defaults.
+- Skipping the baseline.
+
+### Practice
+1. Add DummyClassifier(strategy="most_frequent") to the comparison. What score does it get, and why? Hint: the share of the majority class.
+2. Repeat the comparison with scoring="roc_auc". Does the ranking change?
+3. Time each model's fit with the time module and add a column for seconds.
+4. For a loan model that must be explained to customers, which two models would you shortlist? Give reasons.
+
+Q What does the no free lunch theorem suggest in practice? | Try several models and validate on your own data | Deep learning always wins | Decision trees always win | Never use simple models | No algorithm is best for every problem. | E
+Q Two models score 0.977 and 0.979 with standard deviation 0.014. What is the sensible conclusion? | They are effectively tied, so prefer the simpler one | The second is clearly better | The first is broken | Use the test set to tune more | The gap is far smaller than the fold-to-fold spread. | M
+Q Which model is usually a strong first choice for large tabular data with missing values? | HistGradientBoosting | kNN without scaling | Naive Bayes on raw numbers | A kernel SVM on millions of rows | It is fast, accurate and handles NaN natively. | E
+Q Why build a DummyClassifier baseline? | To know the score you get with no learning at all | To make the model faster | To scale features | To tune the learning rate | A baseline shows whether a real model adds anything. | M
+Q Which model family should you avoid when predictions must go beyond the training range? | Tree-based models | Linear models | Ridge regression | Linear SVM | Trees predict leaf averages and cannot extrapolate. | H
+
+## Mini project: a loan default model with classic models
+
+### The task
+A small finance company wants to predict which loan applicants will default (fail to repay). It has past applications with income, loan amount, credit score, years employed and city, plus whether the loan defaulted. You will build and compare models, pick one honestly, and explain what drives it. We generate realistic synthetic data so everyone gets the same numbers. In a real job the data would come from the company's database.
+
+### Step 1: create and inspect the data
+```
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(7)
+n = 3000
+df = pd.DataFrame({
+    "income": rng.normal(45, 15, n).clip(8, 150).round(1),            # thousand rupees per month
+    "loan_amount": rng.normal(300, 120, n).clip(20, 900).round(0),    # thousand rupees
+    "credit_score": rng.normal(680, 60, n).clip(350, 850).round(0),
+    "years_employed": rng.integers(0, 30, n),
+    "city": rng.choice(["Jaipur", "Pune", "Delhi", "Patna"], n),
+})
+risk = (-0.04 * df["income"] + 0.006 * df["loan_amount"] - 0.02 * (df["credit_score"] - 680)
+        - 0.05 * df["years_employed"]
+        + df["city"].map({"Jaipur": 0, "Pune": -0.3, "Delhi": 0.2, "Patna": 0.4}))
+p = 1 / (1 + np.exp(-(risk - 0.3)))                  # sigmoid turns risk into a probability
+df["default"] = (rng.uniform(size=n) < p).astype(int)
+
+print(df.shape)
+#> (3000, 6)
+print(round(df["default"].mean(), 3))
+#> 0.345
+print(df.head(3))
+#>    income  loan_amount  credit_score  years_employed    city  default
+#> 0    45.0        333.0         612.0               4   Patna        1
+#> 1    49.5        372.0         691.0               1  Jaipur        0
+#> 2    40.9        356.0         803.0              27   Delhi        0
+```
+
+About 34.5 percent of loans default, so a model that always says "no default" would get about 65.5 percent accuracy. That is our floor. Because the cost of a missed default is high, we will use ROC-AUC (from module 13) as the main metric: it measures how well the model ranks risky applicants above safe ones, whatever threshold is used later.
+
+### Step 2: split and build preprocessing
+```
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+X = df.drop(columns="default")
+y = df["default"]
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+
+num = ["income", "loan_amount", "credit_score", "years_employed"]
+cat = ["city"]
+prep_scaled = ColumnTransformer([("num", StandardScaler(), num),
+                                 ("cat", OneHotEncoder(handle_unknown="ignore"), cat)])
+prep_plain = ColumnTransformer([("num", "passthrough", num),
+                                ("cat", OneHotEncoder(handle_unknown="ignore"), cat)])
+```
+
+Linear models need scaled numbers; trees do not, so the tree pipelines simply pass the numbers through. Both one-hot encode the city. handle_unknown="ignore" means a city never seen in training (say, Lucknow) becomes all zeros instead of crashing the model in production.
+
+### Step 3: compare candidates with cross-validation
+```
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
+
+models = {
+    "logistic": make_pipeline(prep_scaled, LogisticRegression(max_iter=1000)),
+    "forest": make_pipeline(prep_plain, RandomForestClassifier(n_estimators=300,
+                                                               min_samples_leaf=5, random_state=0)),
+    "hist gb": make_pipeline(prep_plain, HistGradientBoostingClassifier(learning_rate=0.05,
+                             max_iter=300, early_stopping=True, random_state=0)),
+}
+cv = StratifiedKFold(5, shuffle=True, random_state=0)
+for name, m in models.items():
+    s = cross_val_score(m, X_tr, y_tr, cv=cv, scoring="roc_auc")
+    print(f"{name:9s} AUC {s.mean():.3f} +/- {s.std():.3f}")
+#> logistic  AUC 0.827 +/- 0.022
+#> forest    AUC 0.808 +/- 0.029
+#> hist gb   AUC 0.801 +/- 0.020
+```
+
+Logistic regression wins. That is no accident: we generated the data from a linear risk score passed through a sigmoid, which is exactly the shape logistic regression assumes. The tree ensembles must approximate smooth slopes with staircases and pay a small price. On real loan data with interactions and odd shapes the ranking is often the other way round. The lesson: do not assume the fancy model wins. Measure.
+
+```diagram Cross-validated AUC on the loan data
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 140 32 Model
+text 365 32 Mean AUC
+text 545 32 Spread
+line 10 10 629 10
+text 140 66 Logistic regression
+text 365 66 0.827
+text 545 66 0.022
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 140 100 Random forest
+text 365 100 0.808
+text 545 100 0.029
+line 10 78 629 78
+text 140 134 HistGradientBoosting
+text 365 134 0.801
+text 545 134 0.020
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 270 10 270 146
+line 460 10 460 146
+line 629 10 629 146
+```
+
+### Step 4: final check and a report on the test set
+```
+from sklearn.metrics import roc_auc_score, classification_report
+from sklearn.inspection import permutation_importance
+
+best = make_pipeline(prep_scaled, LogisticRegression(max_iter=1000)).fit(X_tr, y_tr)
+proba = best.predict_proba(X_te)[:, 1]
+print("test AUC:", round(roc_auc_score(y_te, proba), 3))
+#> test AUC: 0.845
+print(classification_report(y_te, (proba >= 0.5).astype(int), digits=3))
+#>               precision    recall  f1-score   support
+#>
+#>            0      0.786     0.888     0.834       393
+#>            1      0.718     0.541     0.617       207
+#>
+#>     accuracy                          0.768       600
+#>    macro avg      0.752     0.715     0.726       600
+#> weighted avg      0.763     0.768     0.759       600
+```
+
+The test AUC of 0.845 is in line with cross-validation (a little higher, within normal variation). At the default 0.5 threshold, the model catches only 54 percent of real defaults (recall for class 1). If the business says missing a default costs far more than rejecting a good applicant, lower the threshold, for example to 0.35, and recall will rise while precision falls. Choosing the threshold is a business decision, as you saw in module 13.
+
+### Step 5: explain the model
+```
+perm = permutation_importance(best, X_te, y_te, scoring="roc_auc", n_repeats=10, random_state=0)
+for col, m in sorted(zip(X.columns, perm.importances_mean), key=lambda t: -t[1]):
+    print(f"{col:15s} {m:.3f}")
+#> credit_score    0.199
+#> loan_amount     0.080
+#> income          0.053
+#> years_employed  0.022
+#> city            0.010
+```
+
+Because permutation_importance is given the whole pipeline and the raw DataFrame, it shuffles the original columns, so city is treated as one feature even though it became four one-hot columns inside. Credit score matters most: shuffling it drops AUC by about 0.2. This matches how we built the data, which is a good sanity check. In a real project you would also check fairness: is city acting as a stand-in for something that should not affect loan decisions? Using location in credit decisions can be legally and ethically sensitive, so such features need careful review.
+
+### Ideas to extend the project
+1. Add an interaction to the data, such as risk rising sharply only when loan_amount is above 600 and income is below 30, then re-run the comparison. Do the tree models now win?
+2. Tune HistGradientBoosting with GridSearchCV over learning_rate, max_leaf_nodes and min_samples_leaf.
+3. Add an SVM with probability=True and a kNN to the comparison.
+4. Find the threshold that gives at least 75 percent recall for defaults and report precision at that threshold.
+5. Save the final pipeline with joblib.dump and load it back to predict a new applicant.
+
+### Practice
+1. What AUC would a model that ranks applicants randomly get? Answer: about 0.5.
+2. Why did we choose the model with cross-validation on the training set, and use the test set only once?
+3. Replace the logistic model with the forest in step 4 and compare test AUC and the importance ranking.
+4. Write a three-line summary of this model for a bank manager who does not know machine learning.
+
+Q Why was ROC-AUC chosen as the main metric for the loan model? | It measures how well risky applicants are ranked above safe ones, independent of a threshold | It is always higher than accuracy | It ignores the positive class | It needs no labels | AUC scores ranking quality, and the threshold can be set later by the business. | M
+Q Why did logistic regression beat the tree ensembles here? | The data was generated from a linear score through a sigmoid, matching its assumptions | Trees cannot handle numbers | Logistic regression always wins | The trees were given test data | When the true pattern is linear, a linear model fits it directly. | M
+Q What does handle_unknown set to ignore do in OneHotEncoder? | It encodes a category not seen in training as all zeros instead of failing | It drops the column | It removes rare categories from training | It sorts categories | This keeps the model working when a new city appears in production. | E
+Q Recall for defaults is 0.54 at threshold 0.5. How can you catch more defaults? | Lower the decision threshold | Raise the threshold | Remove the credit score | Use fewer training rows | A lower threshold flags more applicants as risky, raising recall at the cost of precision. | E
+Q Why pass the whole pipeline to permutation_importance? | It shuffles the original columns, so each raw feature, like city, is scored as one unit | It makes training faster | It removes the scaler | It is required to get probabilities | Shuffling raw columns before preprocessing gives importances in business terms. | H

@@ -1,0 +1,1952 @@
+# aipy07 | Advanced Python for AI engineers
+## Iterators and the iteration protocol
+### Why this lesson matters
+Up to now you have used `for` loops on lists, strings, dictionaries and files without asking how the loop actually works. In AI work this question becomes important very fast. A training dataset may have ten million rows. A folder may hold two lakh images. A log file may be 40 GB. You cannot load all of that into memory at once. The tools that let Python handle such data one piece at a time are **iterators** and **generators**. Every data loader in PyTorch, every streaming dataset in Hugging Face and every `for line in file` you write depends on the ideas in this lesson.
+### Iterable and iterator: two different words
+An **iterable** is any object you can loop over. Lists, tuples, strings, dictionaries, sets, ranges and open files are all iterables. Technically, an iterable is an object that has an `__iter__` method, which returns an iterator.
+An **iterator** is the object that actually produces the values, one at a time. It remembers where it is. It has a `__next__` method that returns the next value, and it raises the special exception `StopIteration` when nothing is left.
+Think of a book and a bookmark. The book is the iterable. The bookmark is the iterator. You can have many bookmarks in the same book, each at a different page. When a bookmark reaches the last page it is finished, but the book is still there.
+```
+nums = [10, 20, 30]          # iterable
+it = iter(nums)              # ask the list for an iterator
+print(next(it))              # 10
+print(next(it))              # 20
+print(next(it))              # 30
+#- next(it) now raises StopIteration
+print(next(it, "done"))      # done   (a default value avoids the exception)
+```
+The built-in `iter()` calls `__iter__`, and `next()` calls `__next__`. Nothing magical is hidden here.
+### What a for loop really does
+When you write `for x in nums:`, Python does this behind the scenes:
+```
+nums = [10, 20, 30]
+it = iter(nums)
+while True:
+    try:
+        x = next(it)
+    except StopIteration:
+        break
+    print(x)
+#> 10
+#> 20
+#> 30
+```
+This is called the **iteration protocol**: get an iterator with `iter()`, call `next()` again and again, stop at `StopIteration`. Any object that follows this protocol works in a `for` loop, in `list()`, in `sum()`, in `zip()`, in `enumerate()` and in unpacking like `a, b, c = obj`.
+```diagram The iteration protocol inside every for loop
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 59 for x in data
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 iter(data)
+text 188 59 gives an
+text 188 80 iterator
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 next() gives
+text 318 69 one value
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 loop body
+text 448 69 runs
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 StopIteration
+text 578 59 ends the
+text 578 80 loop
+line 499 53.5 527 53.5 thick arrow
+```
+### Writing your own iterator class
+To make your own iterator, write a class with two methods: `__iter__` (which returns `self`) and `__next__` (which returns the next value or raises `StopIteration`).
+```
+class Countdown:
+    def __init__(self, start):
+        self.current = start
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.current <= 0:
+            raise StopIteration
+        value = self.current
+        self.current -= 1
+        return value
+
+for n in Countdown(3):
+    print(n, end=" ")
+#> 3 2 1
+```
+### Common mistake: an iterator is used up
+An iterator can be consumed only once. This surprises many beginners.
+```
+c = Countdown(2)
+print(list(c))   # [2, 1]
+print(list(c))   # []   the iterator is already exhausted
+```
+The same thing happens with `map`, `filter`, `zip` and file objects, because they are all iterators:
+```
+squares = map(lambda x: x * x, [1, 2, 3])
+print(sum(squares))   # 14
+print(sum(squares))   # 0   nothing left
+```
+If you need to loop twice, either convert to a list once (`squares = list(...)`) or make an **iterable** that creates a fresh iterator every time.
+### A reusable iterable: separate the book from the bookmark
+```
+class Batches:
+    """Iterable that yields mini-batches of a list. Can be looped many times."""
+    def __init__(self, data, size):
+        self.data = data
+        self.size = size
+
+    def __iter__(self):
+        return BatchIterator(self.data, self.size)   # a NEW iterator each time
+
+class BatchIterator:
+    def __init__(self, data, size):
+        self.data, self.size, self.pos = data, size, 0
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.pos >= len(self.data):
+            raise StopIteration
+        batch = self.data[self.pos:self.pos + self.size]
+        self.pos += self.size
+        return batch
+
+loader = Batches(list(range(7)), 3)
+for epoch in range(2):
+    print(epoch, list(loader))
+#> 0 [[0, 1, 2], [3, 4, 5], [6]]
+#> 1 [[0, 1, 2], [3, 4, 5], [6]]
+```
+This is exactly why a PyTorch `DataLoader` can be looped once per epoch: the loader is an iterable, and each `for` loop gets a new iterator.
+### Where this is used in AI work
+- `for batch in dataloader:` in every PyTorch training loop.
+- `for line in open("corpus.txt"):` reads a huge text file one line at a time.
+- Streaming datasets that fetch records from disk or the network on demand.
+```diagram Iterable versus iterator
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 88 32 Point
+text 275 32 Iterable
+text 506 32 Iterator
+line 10 10 629 10
+text 88 66 Main method
+text 275 66 __iter__
+text 506 66 __next__ (and __iter__ returning self)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 88 100 Remembers position
+text 275 100 No
+text 506 100 Yes
+line 10 78 629 78
+text 88 134 Can loop many times
+text 275 134 Yes
+text 506 134 No, only once
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 88 168 Examples
+text 275 168 list, str, dict, range, DataLoader
+text 506 168 file object, map, zip, generator
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 166 10 166 180
+line 383 10 383 180
+line 629 10 629 180
+```
+### Practice
+1. Write an iterator class `EvenNumbers(limit)` that yields 0, 2, 4 ... up to but not including `limit`. Hint: keep `self.n`, add 2 in `__next__`.
+2. Explain why `z = zip(a, b); print(list(z)); print(list(z))` prints an empty list the second time. Answer: `zip` returns an iterator, and the first `list()` used it up.
+3. Is `range(5)` an iterable or an iterator? Test with `next(range(5))`. Answer: it is an iterable; `next()` raises `TypeError`, but `iter(range(5))` works.
+4. Rewrite a `for` loop over `"abc"` using only `iter`, `next` and `try/except`.
+Q What does the built-in next() raise when an iterator has no more values? | StopIteration | IndexError | ValueError | EOFError | The iteration protocol signals the end with StopIteration, which a for loop catches silently. | E
+Q Which method must an iterator define to return its next value? | __next__ | __iter__ | __getitem__ | __call__ | next() calls the object's __next__ method. __iter__ only returns the iterator itself. | E
+Q You call sum() twice on the same map object. Why is the second result 0? | A map object is an iterator and was exhausted by the first sum | map objects reset to zero after each use | sum() deletes its input | map works only once per program | Iterators remember their position; once at the end they produce nothing more. | M
+Q Why can a PyTorch DataLoader be looped once per epoch without recreating it? | It is an iterable that returns a fresh iterator on every for loop | It caches all batches as a list | It catches StopIteration and restarts itself | It is a generator function | Each for loop calls iter() on the loader, which builds a new iterator. | M
+Q What does next(it, "done") return when the iterator it is exhausted? | The string done | None | It raises StopIteration | An empty list | The second argument of next() is a default returned instead of raising StopIteration. | E
+## Generators and yield
+### The idea
+Writing an iterator class takes a lot of code: a class, `__iter__`, `__next__`, saved state and a manual `StopIteration`. A **generator function** does all of that for you. It is a normal function that uses the keyword `yield` instead of (or along with) `return`.
+When you call a generator function, its body does **not** run. Instead you get a **generator object**, which is an iterator. Each `next()` runs the body until the next `yield`, hands out that value, and **pauses**, keeping all local variables alive. The next `next()` continues from exactly that point.
+```
+def countdown(n):
+    while n > 0:
+        yield n
+        n -= 1
+
+gen = countdown(3)
+print(type(gen))      # <class 'generator'>
+print(next(gen))      # 3
+print(list(gen))      # [2, 1]
+```
+Compare this with the 15-line `Countdown` class from the last lesson. Same behaviour, four lines.
+### Seeing the pause
+```
+def steps():
+    print("start")
+    yield 1
+    print("after first yield")
+    yield 2
+    print("end")
+
+g = steps()
+print(next(g))
+#> start
+#> 1
+print(next(g))
+#> after first yield
+#> 2
+print(next(g, None))
+#> end
+#> None
+```
+When the function body finishes (or hits `return`), the generator raises `StopIteration` automatically.
+### Why generators save memory
+A list holds every value at once. A generator holds only its current state.
+```
+import sys
+big_list = [x * x for x in range(1_000_000)]
+big_gen = (x * x for x in range(1_000_000))
+print(sys.getsizeof(big_list))   # about 8 million bytes
+print(sys.getsizeof(big_gen))    # a few hundred bytes (exact value depends on the Python version)
+print(sum(big_gen) == sum(big_list))   # True
+```
+The second line uses a **generator expression**: like a list comprehension but with round brackets. Use it when you only need to loop once, for example inside `sum()`, `max()` or `any()`. You can even drop the extra brackets: `sum(x * x for x in range(10))`.
+The trade-off: a generator cannot be indexed (`big_gen[5]` fails), has no `len()`, and can be looped only once.
+### Generator pipelines for data cleaning
+The real power of generators is chaining them into a **pipeline**. Each stage takes an iterator and yields processed items. Data flows through one item at a time, so even a huge file never sits fully in memory.
+```
+import io
+
+raw = io.StringIO("""id,text,label
+1, Great movie ,pos
+
+2,  Boring plot,neg
+3,Loved it ,pos
+""")   # pretend this is a 10 GB CSV file
+
+def read_lines(f):
+    for line in f:
+        yield line.rstrip("\n")
+
+def skip_blank(lines):
+    for line in lines:
+        if line.strip():
+            yield line
+
+def parse(lines):
+    header = next(lines).split(",")         # first line is the header
+    for line in lines:
+        values = [v.strip() for v in line.split(",")]
+        yield dict(zip(header, values))
+
+records = parse(skip_blank(read_lines(raw)))
+for r in records:
+    print(r)
+#> {'id': '1', 'text': 'Great movie', 'label': 'pos'}
+#> {'id': '2', 'text': 'Boring plot', 'label': 'neg'}
+#> {'id': '3', 'text': 'Loved it', 'label': 'pos'}
+```
+Nothing is read until the final `for` loop asks for a record. This is called **lazy evaluation**.
+```diagram A lazy generator pipeline
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 69 file
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 69 read_lines
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 69 skip_blank
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 69 parse
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 38 training loop
+text 578 59 asks for one
+text 578 80 record at a
+text 578 101 time
+line 499 64 527 64 thick arrow
+```
+### yield from
+`yield from other_iterable` yields every item of another iterable. It is a short form of a loop with `yield` inside.
+```
+def all_tokens(sentences):
+    for s in sentences:
+        yield from s.split()
+
+print(list(all_tokens(["I love AI", "Python rocks"])))
+#> ['I', 'love', 'AI', 'Python', 'rocks']
+```
+### Infinite generators
+A generator may never end. This is fine as long as the consumer stops it.
+```
+def lr_schedule(start, decay):
+    lr = start
+    while True:
+        yield lr
+        lr *= decay
+
+sched = lr_schedule(0.1, 0.5)
+print([round(next(sched), 4) for _ in range(4)])
+#> [0.1, 0.05, 0.025, 0.0125]
+```
+Never call `list()` on an infinite generator. Your program will hang and eat memory.
+### A mini-batch generator for training
+```
+import random
+
+def minibatches(X, y, batch_size, shuffle=True, seed=0):
+    idx = list(range(len(X)))
+    if shuffle:
+        random.Random(seed).shuffle(idx)
+    for start in range(0, len(idx), batch_size):
+        chunk = idx[start:start + batch_size]
+        yield [X[i] for i in chunk], [y[i] for i in chunk]
+
+X = [[1], [2], [3], [4], [5]]
+y = [0, 1, 0, 1, 0]
+for xb, yb in minibatches(X, y, 2, shuffle=False):
+    print(xb, yb)
+#> [[1], [2]] [0, 1]
+#> [[3], [4]] [0, 1]
+#> [[5]] [0]
+```
+### Common mistakes
+- Calling the generator function and expecting the body to run. `countdown(3)` alone prints nothing and computes nothing.
+- Looping a generator twice. The second loop gets nothing. Call the function again for a fresh generator.
+- Using `return value` and expecting it in the loop. A returned value ends the generator; a `for` loop does not see it.
+- Writing `[x for x in gen]` everywhere, which destroys the memory benefit.
+### Practice
+1. Write a generator `read_chunks(text, n)` that yields pieces of a string of length `n`. Hint: `for i in range(0, len(text), n): yield text[i:i+n]`.
+2. Write a generator `fib()` that yields Fibonacci numbers forever. Print the first 8 using `next()` in a loop. Answer: 0 1 1 2 3 5 8 13.
+3. Add a stage `lowercase(records)` to the CSV pipeline that lowercases the `text` field.
+4. Replace `sum([len(w) for w in words])` with a version that does not build a list. Answer: `sum(len(w) for w in words)`.
+Q What does calling a generator function return? | A generator object; the body has not run yet | The first yielded value | A list of all yielded values | None until next() is called | Calling a generator function only creates the generator object. The body runs on the first next(). | E
+Q What happens to local variables at a yield statement? | They are kept, and execution resumes from that point on the next call | They are reset to their initial values | They are deleted | They become global variables | A generator pauses at yield with its whole local state saved. | M
+Q Which expression creates a generator expression? | (x * 2 for x in data) | [x * 2 for x in data] | {x * 2 for x in data} | x * 2 for x in data | Round brackets make a generator expression; square brackets make a list and curly brackets make a set. | E
+Q Why are generator pipelines suited to very large files? | Items flow through one at a time, so the whole file never sits in memory | Generators read files faster than the disk can | They compress the data automatically | They run each stage on a separate CPU core | Lazy evaluation processes one item at a time, so memory use stays small and constant. | M
+Q What does yield from s.split() do inside a generator? | Yields every word of the split list one by one | Yields the whole list as a single value | Returns the list and ends the generator | Raises an error because yield from needs another generator | yield from works with any iterable and yields each of its items. | M
+Q What is wrong with list(lr_schedule(0.1, 0.5)) if lr_schedule is an infinite generator? | It never finishes and keeps using more memory | It returns an empty list | It returns only the first value | It raises StopIteration immediately | list() keeps calling next() until StopIteration, which an infinite generator never raises. | H
+## itertools: the iterator toolbox
+### The idea
+The standard-library module `itertools` contains fast, memory-friendly building blocks for working with iterators. They are written in C, they are lazy (they return iterators, not lists), and they replace many hand-written nested loops. Experienced Python engineers reach for `itertools` before writing their own loop logic, because the result is shorter, faster and has fewer bugs.
+Because these functions return iterators, we wrap them in `list()` below only to print the result.
+### Infinite iterators: count, cycle, repeat
+```
+from itertools import count, cycle, repeat, islice
+
+print(list(islice(count(10, 5), 3)))           # [10, 15, 20]
+print(list(islice(cycle(["train", "val"]), 5))) # ['train', 'val', 'train', 'val', 'train']
+print(list(repeat("pad", 3)))                  # ['pad', 'pad', 'pad']
+```
+`islice(iterable, stop)` or `islice(iterable, start, stop, step)` is slicing for any iterator. It is the safe way to take a few items from an infinite or huge iterator. For example, `islice(open("big.txt"), 5)` gives the first five lines of a file without reading the rest.
+### Joining and splitting streams: chain, zip_longest, batched
+```
+from itertools import chain, zip_longest, batched
+
+train_files = ["a.txt", "b.txt"]
+extra_files = ["c.txt"]
+print(list(chain(train_files, extra_files)))           # ['a.txt', 'b.txt', 'c.txt']
+print(list(chain.from_iterable([[1, 2], [3, 4]])))     # [1, 2, 3, 4]   flattens one level
+
+print(list(zip_longest("ab", "xyz", fillvalue="-")))
+#> [('a', 'x'), ('b', 'y'), ('-', 'z')]
+
+print(list(batched(range(7), 3)))                      # [(0, 1, 2), (3, 4, 5), (6,)]
+```
+`zip` stops at the shortest input; `zip_longest` keeps going and fills the gaps. `batched` was added in Python 3.12 and is perfect for sending items to a model or an API in groups. On older Python versions you write a small generator with `islice` instead.
+### Combinatorics: product, combinations, permutations
+These three are used constantly for **hyperparameter search** and **feature engineering**.
+```
+from itertools import product, combinations, permutations
+
+learning_rates = [0.01, 0.1]
+batch_sizes = [16, 32]
+for lr, bs in product(learning_rates, batch_sizes):
+    print(lr, bs)
+#> 0.01 16
+#> 0.01 32
+#> 0.1 16
+#> 0.1 32
+
+features = ["age", "income", "city"]
+print(list(combinations(features, 2)))
+#> [('age', 'income'), ('age', 'city'), ('income', 'city')]
+
+print(len(list(permutations(features, 2))))   # 6, because order matters here
+```
+`product` is the same as nested `for` loops; this is how a simple **grid search** works (scikit-learn's `ParameterGrid` uses the same idea). `combinations` gives every pair of features, which is useful when you want to create interaction features such as `age * income`. With `combinations` order does not matter; with `permutations` it does.
+### Running totals and neighbours: accumulate and pairwise
+```
+from itertools import accumulate, pairwise
+
+daily_sales = [3, 1, 4, 1, 5]
+print(list(accumulate(daily_sales)))          # [3, 4, 8, 9, 14]   running total
+print(list(accumulate(daily_sales, max)))     # [3, 3, 4, 4, 5]    running maximum
+
+losses = [2.0, 1.5, 1.2, 1.1]
+print([round(b - a, 2) for a, b in pairwise(losses)])   # [-0.5, -0.3, -0.1]
+```
+A running maximum of validation accuracy tells you the best score so far at each epoch. `pairwise` (Python 3.10+) gives each item with its neighbour, handy for computing changes between steps.
+### Grouping: groupby
+`groupby` groups **consecutive** items that share a key. The data must already be sorted by that key, otherwise the same key appears in several groups. This is the single most common `itertools` bug.
+```
+from itertools import groupby
+
+rows = [("pos", "good"), ("neg", "bad"), ("pos", "great"), ("neg", "awful")]
+rows.sort(key=lambda r: r[0])                 # sort first!
+for label, group in groupby(rows, key=lambda r: r[0]):
+    print(label, [text for _, text in group])
+#> neg ['bad', 'awful']
+#> pos ['good', 'great']
+```
+### Filtering: takewhile, dropwhile, compress, filterfalse
+```
+from itertools import takewhile, dropwhile, compress, filterfalse
+
+losses = [0.9, 0.5, 0.3, 0.08, 0.05]
+print(list(takewhile(lambda l: l > 0.1, losses)))   # [0.9, 0.5, 0.3]
+print(list(dropwhile(lambda l: l > 0.1, losses)))   # [0.08, 0.05]
+print(list(compress("ABCD", [1, 0, 1, 0])))         # ['A', 'C']
+print(list(filterfalse(str.isdigit, ["a", "1", "b"])))  # ['a', 'b']
+```
+`takewhile` stops at the first item that fails the test; it does not skip and continue. That is the difference from `filter`.
+```diagram Most useful itertools functions
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 74 32 Function
+text 264 32 What it gives
+text 509 32 Typical AI use
+line 10 10 628 10
+text 74 66 islice
+text 264 66 slice of any iterator
+text 509 66 first N rows of a huge file
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 74 100 chain
+text 264 100 several iterables joined
+text 509 100 combine data shards
+line 10 78 628 78
+text 74 134 batched
+text 264 134 fixed-size tuples
+text 509 134 send texts to a model in groups
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 74 168 product
+text 264 168 every combination of several lists
+text 509 168 hyperparameter grid search
+line 10 146 628 146
+text 74 202 combinations
+text 264 202 unordered pairs or triples
+text 509 202 interaction features
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 74 236 accumulate
+text 264 236 running totals or maximum
+text 509 236 best score so far
+line 10 214 628 214
+text 74 270 groupby
+text 264 270 runs of equal keys (sorted input)
+text 509 270 group samples by label
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 138 10 138 282
+line 389 10 389 282
+line 628 10 628 282
+```
+### Common mistakes
+- Using `groupby` on unsorted data.
+- Forgetting that the results are iterators and can be used once.
+- Calling `list(count())` or `list(cycle(...))`, which never ends.
+- Creating huge grids with `product`: 5 parameters with 10 values each is already 100,000 runs. Count before you search.
+### Practice
+1. Use `product` to print every combination of `optimizer` in `["sgd", "adam"]` and `dropout` in `[0.1, 0.3, 0.5]`. How many are there? Answer: 6.
+2. Use `combinations(range(5), 2)` and count the pairs. Answer: 10, which is 5 choose 2.
+3. Given `scores = [0.61, 0.65, 0.63, 0.70, 0.68]`, print the best score so far after each epoch. Answer: `list(accumulate(scores, max))` gives `[0.61, 0.65, 0.65, 0.7, 0.7]`.
+4. Group the words `["apple", "avocado", "banana", "blueberry", "cherry"]` by first letter using `groupby`.
+Q Why must data usually be sorted before using itertools.groupby? | groupby only groups consecutive items with the same key | groupby sorts the data in reverse otherwise | groupby raises an error on unsorted input | Sorting makes groupby run in parallel | Without sorting, the same key can appear in several separate groups. | M
+Q Which function gives every combination of values from several lists, like nested for loops? | product | combinations | chain | zip_longest | itertools.product is the Cartesian product, the basis of a simple grid search. | E
+Q What does list(takewhile(lambda x: x < 3, [1, 2, 5, 1])) return? | [1, 2] | [1, 2, 1] | [5] | [1, 2, 5] | takewhile stops at the first item that fails the test and ignores the rest. | M
+Q How many items does combinations(["a", "b", "c", "d"], 2) produce? | 6 | 4 | 12 | 16 | Four items taken two at a time without order gives 4 choose 2, which is 6. | M
+Q Which itertools function safely takes the first five lines of a huge file? | islice | cycle | repeat | accumulate | islice slices any iterator lazily, so only five lines are read. | E
+## Closures and decorators
+### Functions are objects
+In Python a function is an object, just like a number or a list. You can store it in a variable, put it in a list, pass it to another function and return it from a function. Functions that take or return functions are called **higher-order functions**. `sorted(words, key=len)` is a familiar example: you pass the function `len` as an argument.
+```
+def shout(text):
+    return text.upper() + "!"
+
+speak = shout              # no brackets: we refer to the function, we do not call it
+print(speak("hello"))      # HELLO!
+print([f(3) for f in (abs, str, float)])   # [3, '3', 3.0]
+```
+### Scope: where Python looks for a name
+When Python sees a name, it searches four places in order, known as **LEGB**: **L**ocal (inside the current function), **E**nclosing (inside any outer function), **G**lobal (the module) and **B**uilt-in (names like `len` and `print`).
+### Closures
+A **closure** is an inner function that remembers variables from the enclosing function, even after the outer function has finished running.
+```
+def make_scaler(factor):
+    def scale(x):
+        return x * factor     # factor comes from the enclosing scope
+    return scale
+
+double = make_scaler(2)
+to_percent = make_scaler(100)
+print(double(7))          # 14
+print(to_percent(0.83))   # 83.0
+```
+`make_scaler` has returned, yet `double` still knows `factor = 2`. That remembered variable lives in the closure. Closures let you create small configured functions without writing a class.
+To **change** an enclosing variable (not just read it), declare it `nonlocal`:
+```
+def make_counter():
+    count = 0
+    def step():
+        nonlocal count
+        count += 1
+        return count
+    return step
+
+c = make_counter()
+print(c(), c(), c())   # 1 2 3
+```
+Without `nonlocal`, `count += 1` raises `UnboundLocalError`, because Python treats `count` as a new local variable.
+### The late-binding trap
+Closures remember the **variable**, not its value at creation time.
+```
+funcs = [lambda x: x * i for i in range(3)]
+print([f(10) for f in funcs])     # [20, 20, 20]  not [0, 10, 20]!
+
+funcs = [lambda x, i=i: x * i for i in range(3)]   # fix: freeze i as a default
+print([f(10) for f in funcs])     # [0, 10, 20]
+```
+All three lambdas look up `i` when called, and by then the loop has finished with `i = 2`.
+### Decorators
+A **decorator** is a function that takes a function and returns a new function that usually adds some behaviour before or after the original. It is a closure used for wrapping.
+```
+import time
+
+def timer(func):
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        print(f"{func.__name__} took {elapsed:.3f}s")
+        return result
+    return wrapper
+
+@timer
+def train(epochs):
+    time.sleep(0.1 * epochs)     # pretend to train
+    return "model"
+
+m = train(3)
+#> train took 0.300s   (approximately)
+print(m)   # model
+```
+The line `@timer` above `def train` is just a short form of `train = timer(train)`. `*args, **kwargs` lets the wrapper accept any arguments and pass them on unchanged.
+```diagram How @timer wraps a function
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 59 call train(3)
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 wrapper
+text 188 59 starts the
+text 188 80 clock
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 original train
+text 318 69 runs
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 wrapper
+text 448 59 prints the
+text 448 80 time
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 result
+text 578 59 returned to
+text 578 80 caller
+line 499 53.5 527 53.5 thick arrow
+```
+### Keep the function's identity with functools.wraps
+Without care, the wrapped function loses its name and docstring: `train.__name__` becomes `"wrapper"`. This breaks debugging, logging and tools such as pytest and FastAPI that inspect functions. Always use `functools.wraps`:
+```
+import functools
+
+def log_calls(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        print(f"calling {func.__name__} with {args} {kwargs}")
+        return func(*args, **kwargs)
+    return wrapper
+
+@log_calls
+def predict(x, threshold=0.5):
+    """Return 1 if x passes the threshold."""
+    return int(x > threshold)
+
+print(predict(0.7, threshold=0.6))
+#> calling predict with (0.7,) {'threshold': 0.6}
+#> 1
+print(predict.__name__, "|", predict.__doc__)
+#> predict | Return 1 if x passes the threshold.
+```
+### Decorators that take arguments
+To write `@retry(times=3)`, you need one more level: a function that takes the arguments and returns the actual decorator. This is very useful for calling unreliable network APIs, such as a model server.
+```
+import functools, random
+
+def retry(times):
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            for attempt in range(1, times + 1):
+                try:
+                    return func(*args, **kwargs)
+                except ConnectionError as e:
+                    print(f"attempt {attempt} failed: {e}")
+            raise RuntimeError(f"{func.__name__} failed {times} times")
+        return wrapper
+    return decorator
+
+rng = random.Random(1)
+
+@retry(times=3)
+def call_model_api():
+    if rng.random() < 0.6:
+        raise ConnectionError("timeout")
+    return "ok"
+
+print(call_model_api())
+```
+The output depends on the random draws; you will see zero or more "attempt failed" lines and then `ok`, or a `RuntimeError` after three failures. In real code, also wait a little between attempts (this is called **backoff**).
+### Stacking decorators
+```
+@timer
+@log_calls
+def f(): ...
+```
+is the same as `f = timer(log_calls(f))`. The decorator closest to `def` is applied first, and the outer one runs first when you call `f`.
+### Decorators you will meet in AI code
+- `@torch.no_grad()` turns off gradient tracking during inference.
+- `@app.get("/predict")` in FastAPI registers a web route.
+- `@pytest.fixture` and `@pytest.mark.parametrize` in tests.
+- `@functools.lru_cache` and `@dataclass`, which you will see soon.
+- `@property`, `@staticmethod` and `@classmethod` in classes.
+### Practice
+1. Write `make_adder(n)` that returns a function adding `n`. Check `make_adder(5)(10) == 15`.
+2. Write a decorator `count_calls` that stores the number of calls in `wrapper.calls`. Hint: set `wrapper.calls = 0` before returning the wrapper and increase it inside.
+3. Write a decorator `validate_positive` that raises `ValueError` if the first argument is negative.
+4. Explain the output of `[lambda: i for i in range(3)]` when each is called. Answer: all return 2 because of late binding.
+Q What is a closure in Python? | An inner function that remembers variables from its enclosing function | A function that closes open files | A function with no arguments | A function defined at module level | A closure keeps access to enclosing variables even after the outer function returns. | E
+Q The line @timer above def train is equivalent to which statement? | train = timer(train) | timer = train(timer) | train = timer | timer(train()) | Decorator syntax passes the function to the decorator and rebinds the name to the result. | E
+Q Why should a decorator use functools.wraps? | It keeps the original function's name and docstring on the wrapper | It makes the wrapper run faster | It caches the results | It is required for the decorator to run at all | Without wraps, __name__ and __doc__ show the wrapper, which confuses logs and tools. | M
+Q What keyword lets an inner function change a variable of its enclosing function? | nonlocal | global | static | outer | nonlocal rebinds a name in the nearest enclosing function scope. | M
+Q What does [f(10) for f in [lambda x: x * i for i in range(3)]] give? | [20, 20, 20] | [0, 10, 20] | [0, 0, 0] | It raises NameError | The lambdas look up i when called, after the loop ended with i equal to 2. | H
+Q How many levels of nested functions does a decorator with arguments, such as @retry(times=3), usually need? | Three: the argument function, the decorator and the wrapper | One | Two | Four | retry(times) returns the decorator, which returns the wrapper. | H
+## functools: caching, partial and friends
+### The idea
+The `functools` module holds tools that work **on functions**. Three of them appear in almost every serious Python codebase: `lru_cache` (remember results), `partial` (fix some arguments in advance) and `wraps` (which you met in the decorator lesson). We will also look at `reduce`, `cache`, `cached_property` and `singledispatch`.
+### Memoisation with lru_cache
+**Memoisation** means storing the result of a function call so that the next call with the same arguments returns the stored answer instead of computing again. `lru_cache` does this with one line. **LRU** stands for **Least Recently Used**: when the cache is full, the entry that was used longest ago is thrown away.
+The classic example is the recursive Fibonacci function, which without a cache computes the same values again and again (the number of calls grows exponentially).
+```
+from functools import lru_cache
+
+@lru_cache(maxsize=None)        # None means no size limit
+def fib(n):
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+
+print(fib(30))            # 832040
+print(fib.cache_info())   # CacheInfo(hits=28, misses=31, maxsize=None, currsize=31)
+```
+Only 31 real computations were needed (one per value from 0 to 30). Without the cache, `fib(30)` makes more than a million calls. `functools.cache` is a simpler name for `lru_cache(maxsize=None)`.
+With a size limit, old entries are evicted:
+```
+from functools import lru_cache
+
+@lru_cache(maxsize=2)
+def square(x):
+    return x * x
+
+square(1); square(2); square(1); square(3); square(2)
+print(square.cache_info())   # CacheInfo(hits=1, misses=4, maxsize=2, currsize=2)
+```
+Step by step: 1 is a miss, 2 is a miss, 1 is a hit, 3 is a miss and evicts 2 (least recently used), so the final 2 is a miss again. Use `square.cache_clear()` to empty the cache.
+### When caching helps in AI work
+- Loading a tokenizer, a config file or a model once and reusing it: `@cache def get_model(): ...`.
+- Expensive feature lookups for repeated IDs, for example the embedding of the same product name.
+- Dynamic programming problems such as edit distance between two words.
+### Caching mistakes
+- **Arguments must be hashable.** Lists, dicts and NumPy arrays are not. `square([1, 2])` with a cache raises `TypeError: unhashable type: 'list'`. Pass a tuple instead.
+- **Do not cache functions with side effects or randomness.** A cached `random_batch()` would return the same batch forever.
+- **Do not cache functions whose results depend on time or changing files**, unless you clear the cache.
+- A large unbounded cache can use a lot of memory. Set `maxsize`.
+- `lru_cache` on a method also keeps `self` alive; for per-object caching prefer `cached_property`.
+### partial: pre-filling arguments
+`partial(func, *args, **kwargs)` returns a new function with some arguments already fixed.
+```
+from functools import partial
+
+def scale(x, factor, offset=0):
+    return x * factor + offset
+
+to_percent = partial(scale, factor=100)
+print(to_percent(0.42))              # 42.0
+print(list(map(partial(scale, factor=2, offset=1), [1, 2, 3])))   # [3, 5, 7]
+```
+This is cleaner than writing many small lambdas. In AI code you will see `partial` used to configure a function before handing it to a library: a data transform with fixed parameters, a loss function with a fixed weight, or a `collate_fn` for a PyTorch `DataLoader` with a fixed padding value.
+```
+from functools import partial
+
+def pad_batch(batch, pad_value, max_len):
+    return [seq[:max_len] + [pad_value] * (max_len - len(seq[:max_len])) for seq in batch]
+
+collate = partial(pad_batch, pad_value=0, max_len=4)
+print(collate([[5, 6], [7, 8, 9, 10, 11]]))   # [[5, 6, 0, 0], [7, 8, 9, 10]]
+```
+Unlike a lambda, a `partial` object can be **pickled** when the underlying function is defined at module level, which matters when work is sent to other processes (see the concurrency lesson).
+### reduce: folding a list into one value
+`reduce(func, iterable, initial)` applies a two-argument function cumulatively.
+```
+from functools import reduce
+
+print(reduce(lambda a, b: a * b, [1, 2, 3, 4]))   # 24
+```
+For sums and products prefer the clearer built-ins `sum()` and `math.prod()`. `reduce` is useful for things like merging a list of dictionaries or combining many tensors with a custom rule.
+### cached_property
+```
+from functools import cached_property
+import statistics
+
+class Dataset:
+    def __init__(self, values):
+        self.values = values
+
+    @cached_property
+    def stats(self):
+        print("computing stats...")
+        return statistics.mean(self.values), statistics.pstdev(self.values)
+
+d = Dataset([2, 4, 4, 4, 5, 5, 7, 9])
+print(d.stats)   # computing stats...  then (5, 2.0)
+print(d.stats)   # (5, 2.0)   no recomputation
+```
+The value is computed on first access and stored on the object.
+### singledispatch: one name, behaviour by type
+```
+from functools import singledispatch
+
+@singledispatch
+def describe(x):
+    return f"object {x!r}"
+
+@describe.register
+def _(x: int):
+    return f"integer {x}"
+
+@describe.register
+def _(x: list):
+    return f"list of {len(x)} items"
+
+print(describe(5), "/", describe([1, 2]), "/", describe("hi"))
+#> integer 5 / list of 2 items / object 'hi'
+```
+### Practice
+1. Decorate a recursive `ways(n)` function (number of ways to climb `n` stairs taking 1 or 2 steps) with `@cache`. Check `ways(10) == 89`.
+2. Use `partial` to make `int_from_binary = partial(int, base=2)`. What is `int_from_binary("1011")`? Answer: 11.
+3. Why does `@lru_cache` fail on `def total(nums: list)`? Fix it. Answer: lists are unhashable; accept a tuple and call `total(tuple(nums))`.
+4. Use `reduce` to merge `[{"a": 1}, {"b": 2}, {"a": 3}]` into one dict where later keys win. Answer: `reduce(lambda x, y: x | y, dicts)` gives `{'a': 3, 'b': 2}`.
+Q What does LRU in lru_cache stand for? | Least Recently Used | Last Result Updated | Linear Runtime Usage | Lazy Return Unit | When the cache is full, the least recently used entry is discarded. | E
+Q Why does an lru_cache decorated function fail when called with a list argument? | Cache keys must be hashable and lists are not | Lists are too large to cache | lru_cache accepts only integers | Lists are converted to strings and lose data | The cache stores arguments as dictionary keys, which must be hashable. | M
+Q What does partial(pow, exp=2) create? | A new function that squares its base | The number 2 | A generator of powers | A function that ignores its argument | partial fixes the exp keyword, so the new function only needs the base. | M
+Q Which function should NOT be cached with lru_cache? | A function that returns a random training batch | A function that loads a fixed config file | A pure function computing Fibonacci numbers | A function returning a tokenizer for a fixed name | Caching would return the same random batch every time, which is wrong. | M
+Q With lru_cache(maxsize=2), calls go 1, 2, 1, 3, 2. How many cache hits occur? | 1 | 0 | 2 | 3 | Only the second call with 1 is a hit; 3 evicts 2, so the last call with 2 is a miss. | H
+## Type hints and mypy basics
+### The idea
+Python is **dynamically typed**: a variable can hold any type, and errors such as passing a string where a number is expected appear only when that line runs, sometimes after a three-hour training job. **Type hints** let you write down the types you expect. Python itself ignores them at runtime, but tools read them:
+- your editor (VS Code, PyCharm) gives better autocomplete and warnings,
+- a **static type checker** such as **mypy** finds bugs before you run anything,
+- libraries such as FastAPI and Pydantic use hints to validate data at runtime.
+### Basic syntax
+```
+def mean(values: list[float]) -> float:
+    return sum(values) / len(values)
+
+name: str = "bert"
+epochs: int = 10
+scores: dict[str, float] = {"train": 0.91, "val": 0.87}
+shape: tuple[int, int] = (28, 28)
+```
+After a parameter write `: type`; after the brackets write `-> return_type`. Since Python 3.9 you can use the built-in names `list[int]`, `dict[str, int]`, `tuple[int, ...]` and `set[str]` directly.
+### Optional values and unions
+```
+def find_label(labels: dict[str, int], name: str) -> int | None:
+    return labels.get(name)        # may return None
+
+def to_float(x: int | float | str) -> float:
+    return float(x)
+```
+`int | None` (Python 3.10+) means "an int or None". Older code writes `Optional[int]` or `Union[int, None]` from the `typing` module; they mean the same thing.
+### Hints are not checks at runtime
+```
+def double(x: int) -> int:
+    return x * 2
+
+print(double("ab"))   # abab   Python runs it anyway!
+```
+This is the most important thing to understand: hints are documentation that tools can check. To catch this, run mypy.
+### Running mypy
+Install it with `pip install mypy`, then save this as `stats.py`:
+```
+def mean(values: list[float]) -> float:
+    return sum(values) / len(values)
+
+ages = ["21", "35"]          # oops: strings read from a CSV
+print(mean(ages))
+```
+Run `mypy stats.py` in the terminal. The report looks like this (exact wording can differ between mypy versions):
+```
+stats.py:5: error: Argument 1 to "mean" has incompatible type "list[str]"; expected "list[float]"  [arg-type]
+Found 1 error in 1 file (checked 1 source file)
+```
+mypy found the bug without running the code. Note that mypy accepts an `int` where a `float` is expected, because integers are allowed wherever floats are.
+### More useful types
+```
+from typing import Callable, Literal, TypedDict, Any
+from collections.abc import Iterator, Iterable
+
+Metric = Callable[[list[int], list[int]], float]     # a type alias
+
+def accuracy(y_true: list[int], y_pred: list[int]) -> float:
+    return sum(t == p for t, p in zip(y_true, y_pred)) / len(y_true)
+
+def evaluate(metric: Metric, y_true: list[int], y_pred: list[int]) -> float:
+    return metric(y_true, y_pred)
+
+def read_ids(lines: Iterable[str]) -> Iterator[int]:   # a generator's type
+    for line in lines:
+        yield int(line)
+
+Split = Literal["train", "val", "test"]                # only these strings allowed
+
+class Sample(TypedDict):
+    text: str
+    label: int
+
+s: Sample = {"text": "great", "label": 1}
+print(evaluate(accuracy, [1, 0, 1], [1, 1, 1]))   # 0.6666666666666666
+```
+- `Callable[[arg types], return type]` describes a function you pass in.
+- `Iterator[int]` is the return type of a generator that yields ints.
+- `Literal` restricts a value to fixed choices; mypy flags `split = "tset"` typos.
+- `TypedDict` describes the keys of a dictionary, common for JSON records.
+- `Any` turns checking off for a value. Use it rarely.
+### Generic functions
+A **generic** function works for many types while keeping the link between input and output types. Python 3.12 added a short syntax:
+```
+def first[T](items: list[T]) -> T:
+    return items[0]
+
+x = first([3, 4])        # mypy knows x is int
+y = first(["a", "b"])    # mypy knows y is str
+```
+On older versions you write `T = TypeVar("T")` from `typing` and then `def first(items: list[T]) -> T`.
+### Dataclasses: typed records for configs
+```
+from dataclasses import dataclass, field
+
+@dataclass
+class TrainConfig:
+    model: str = "resnet18"
+    lr: float = 1e-3
+    epochs: int = 10
+    tags: list[str] = field(default_factory=list)   # never use a bare [] default
+
+cfg = TrainConfig(lr=3e-4)
+print(cfg)
+#> TrainConfig(model='resnet18', lr=0.0003, epochs=10, tags=[])
+```
+`@dataclass` reads the type hints and writes `__init__`, `__repr__` and `__eq__` for you. Almost every modern training script keeps its settings in a dataclass or a Pydantic model.
+```diagram Type hint cheat sheet
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 153 32 You want
+text 462 32 Write
+line 10 10 629 10
+text 153 66 list of ints
+text 462 66 list[int]
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 153 100 dict from str to float
+text 462 100 dict[str, float]
+line 10 78 629 78
+text 153 134 value or None
+text 462 134 Optional[int], or int|None in 3.10+
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 153 168 function argument
+text 462 168 Callable[[int], str]
+line 10 146 629 146
+text 153 202 generator of str
+text 462 202 Iterator[str]
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 153 236 fixed choices
+text 462 236 Literal["a", "b"]
+line 10 214 629 214
+text 153 270 any type, same in and out
+text 462 270 def f[T](x: T) -> T
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 295 10 295 282
+line 629 10 629 282
+```
+### Common mistakes
+- Believing hints protect you at runtime. They do not; run mypy (or use Pydantic when you need runtime validation, for example for API input).
+- Writing `list` with no item type everywhere. `list[float]` tells the reader far more.
+- Using a mutable default in a dataclass (`tags: list[str] = []`), which raises `ValueError`; use `field(default_factory=list)`.
+- Over-typing small scripts. Start by typing function signatures in shared code; that gives most of the benefit.
+### Where this is used in real AI work
+Large libraries such as PyTorch, transformers and scikit-learn ship type hints. FastAPI turns `def predict(text: str, top_k: int = 5)` into a validated web API using only hints. Teams run mypy in continuous integration so a wrong type in a data pipeline is caught at code review, not in production.
+### Practice
+1. Add hints to `def normalize(xs, eps=1e-8): ...` that takes a list of floats and returns a list of floats. Answer: `def normalize(xs: list[float], eps: float = 1e-8) -> list[float]:`.
+2. Write a `TypedDict` called `Prediction` with keys `label: str` and `score: float`.
+3. Write a dataclass `ModelCard` with `name: str`, `accuracy: float` and `languages: list[str]` (default empty).
+4. Run mypy on a function `def area(r: float) -> float: return "big"`. What does it report? Answer: an incompatible return value type error.
+Q What does Python do at runtime when a function hinted x: int receives a string? | Runs normally, because hints are not enforced at runtime | Raises TypeError immediately | Converts the string to int | Prints a warning | Type hints are read by tools like mypy, not checked by the interpreter. | E
+Q Which annotation from the typing module means a value can be an int or None? | Optional[int] | Union[int] | Maybe[int] | Nullable[int] | Optional[int] means int or None; Python 3.10+ also allows the bar union syntax with None. | M
+Q What is the correct return type of a generator function that yields strings? | Iterator[str] | list[str] | str | Callable[[str], None] | A generator returns an iterator, so Iterator[str] from collections.abc is used. | M
+Q Why is field(default_factory=list) used in a dataclass? | To give each object its own new list instead of one shared mutable default | To make the list immutable | To speed up attribute access | To allow any type in the list | Mutable defaults would be shared; dataclasses forbid a bare list default. | M
+Q What tool reads type hints to find bugs without running the code? | mypy | pip | pytest | cProfile | mypy is a static type checker that analyses the source code. | E
+## Writing your own context managers
+### The idea
+You already use `with open("data.csv") as f:`. The `with` statement guarantees that clean-up code runs when the block ends, **even if an exception happens inside**. The file is closed whether your code finishes normally or crashes halfway.
+An object that works with `with` is a **context manager**. Many resources need the "set up, use, always tear down" pattern:
+- files, database connections and network sessions (open, then close),
+- locks in threaded code (acquire, then release),
+- temporary settings such as a random seed, a working directory or gradient tracking (change, then restore),
+- timers (start, then stop and report).
+### The protocol: __enter__ and __exit__
+```
+import time
+
+class Timer:
+    def __init__(self, label):
+        self.label = label
+
+    def __enter__(self):
+        self.start = time.perf_counter()
+        return self                      # this becomes the "as" variable
+
+    def __exit__(self, exc_type, exc, tb):
+        self.elapsed = time.perf_counter() - self.start
+        print(f"{self.label}: {self.elapsed:.3f}s")
+        return False                     # do not hide exceptions
+
+with Timer("data loading") as t:
+    data = [i ** 2 for i in range(1_000_000)]
+#> data loading: 0.05s   (your time will differ)
+print(round(t.elapsed, 1) >= 0)   # True, the object is usable after the block
+```
+`__exit__` receives three arguments describing any exception: its type, the exception object and the traceback. If no exception occurred, all three are `None`. If `__exit__` returns `True`, the exception is swallowed; returning `False` (or `None`) lets it propagate. Swallowing exceptions by accident is a serious bug, so return `True` only on purpose.
+```diagram What a with block does
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 48 call __enter__
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 run the
+text 188 59 block
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 exception or
+text 318 59 not
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 38 call __exit__
+text 448 59 always
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 continue or
+text 578 59 re-raise
+line 499 43 527 43 thick arrow
+```
+### The easy way: contextlib.contextmanager
+Writing a class is often more than you need. The `contextmanager` decorator turns a generator with a single `yield` into a context manager. Code before `yield` is the set-up; code after it is the clean-up. Always put the `yield` inside `try/finally` so the clean-up runs even on errors.
+```
+from contextlib import contextmanager
+import time
+
+@contextmanager
+def timer(label):
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        print(f"{label}: {time.perf_counter() - start:.3f}s")
+
+with timer("feature engineering"):
+    total = sum(range(10_000_000))
+#> feature engineering: 0.1s   (approximately)
+```
+This joins two ideas from this module: generators and decorators.
+### A real AI example: a temporary random seed
+Reproducibility matters in machine learning. Sometimes you want one block of code to be deterministic without disturbing the random state of the rest of the program.
+```
+from contextlib import contextmanager
+import random
+
+@contextmanager
+def temp_seed(seed):
+    state = random.getstate()      # save
+    random.seed(seed)
+    try:
+        yield
+    finally:
+        random.setstate(state)     # restore, even after an error
+
+with temp_seed(42):
+    a = [random.randint(1, 100) for _ in range(3)]
+with temp_seed(42):
+    b = [random.randint(1, 100) for _ in range(3)]
+print(a == b)    # True: same seed, same numbers
+```
+The NumPy version uses `np.random.get_state()` and `np.random.set_state(state)` in the same way. For new NumPy code, the recommended style is to pass an explicit generator, `rng = np.random.default_rng(42)`, instead of using global state at all.
+### Temporarily changing a directory or an environment variable
+```
+from contextlib import contextmanager
+import os
+
+@contextmanager
+def env_var(name, value):
+    old = os.environ.get(name)
+    os.environ[name] = value
+    try:
+        yield
+    finally:
+        if old is None:
+            del os.environ[name]
+        else:
+            os.environ[name] = old
+
+with env_var("MODEL_MODE", "debug"):
+    print(os.environ["MODEL_MODE"])     # debug
+print(os.environ.get("MODEL_MODE"))     # None (if it was not set before)
+```
+Python 3.11 added `contextlib.chdir(path)` for changing the working directory temporarily.
+### Useful ready-made context managers
+```
+from contextlib import suppress, ExitStack
+import os
+
+with suppress(FileNotFoundError):       # ignore just this one error type
+    os.remove("old_checkpoint.pt")
+
+files = ["a.txt", "b.txt"]
+for name in files:                       # create two small files for the demo
+    with open(name, "w") as f:
+        f.write(name)
+
+with ExitStack() as stack:               # open a variable number of files safely
+    handles = [stack.enter_context(open(n)) for n in files]
+    print([h.read() for h in handles])   # ['a.txt', 'b.txt']
+#- every file is closed here
+```
+In PyTorch, `with torch.no_grad():` is a context manager that switches off gradient tracking for inference and switches it back on afterwards. `torch.autocast(...)` for mixed precision works the same way. Now you know what is happening inside them.
+### Common mistakes
+- Forgetting `try/finally` around `yield`, so the clean-up is skipped when an error happens.
+- Yielding more than once in a `@contextmanager` generator, which raises `RuntimeError`.
+- Returning `True` from `__exit__` without meaning to, which silently hides every error in the block.
+- Using a resource after the `with` block when it has already been closed: reading `f` after the block raises `ValueError: I/O operation on closed file`.
+### Practice
+1. Write a class-based context manager `Indent` that prints "enter" and "exit". Check that "exit" prints even when the block raises an error (catch the error outside).
+2. Write `@contextmanager def working_dir(path)` that changes into `path` and returns to the old directory afterwards. Hint: `os.getcwd()` and `os.chdir()`.
+3. Use `suppress(ZeroDivisionError)` around `1 / 0` and print "continued" after the block.
+4. What does `__exit__` receive when no exception occurred? Answer: `None, None, None`.
+Q When does the __exit__ method of a context manager run? | Always when the with block ends, whether or not an exception occurred | Only when no exception occurred | Only when an exception occurred | Only if the user calls close() | Guaranteed clean-up is the whole point of the with statement. | E
+Q What happens if __exit__ returns True after an exception in the block? | The exception is suppressed and the program continues | The exception is raised twice | The block runs again | Python raises RuntimeError | A truthy return value from __exit__ tells Python the exception was handled. | M
+Q In a function decorated with contextlib.contextmanager, which part is the clean-up? | The code after the yield | The code before the yield | The yield expression itself | The return statement | Set-up goes before yield; clean-up goes after it, ideally inside finally. | E
+Q Why wrap the yield in try/finally inside a contextmanager generator? | So the clean-up runs even if the with block raises an exception | So the generator can yield twice | To make the code faster | Because yield is not allowed outside try | Without finally, an exception thrown at the yield would skip the restore code. | M
+Q Which PyTorch construct is a context manager that disables gradient tracking? | torch.no_grad() | torch.manual_seed() | torch.tensor() | torch.save() | Used in a with statement, torch.no_grad() turns off autograd and restores it afterwards. | E
+## Regular expressions for text data
+### The idea
+A **regular expression** (regex) is a small pattern language for finding and changing text. Instead of writing many `if` and `find()` calls, you describe the shape of what you want: "one or more digits", "an email address", "a date like 2024-07-15". Python's built-in `re` module runs these patterns.
+In AI work, regex is everywhere in the messy first step: cleaning text for NLP models, removing URLs and HTML from scraped data, pulling numbers out of training logs, checking phone numbers and PIN codes in forms, and splitting text into rough tokens.
+### Always use raw strings
+Patterns use backslashes a lot (`\d`, `\s`, `\b`). In a normal Python string, a backslash also has meaning (`"\n"` is a newline, `"\b"` is a backspace). Write patterns as **raw strings** with an `r` prefix, `r"\d+"`, so that Python passes the backslashes to `re` unchanged.
+### The building blocks
+```diagram Regex building blocks
+size 462
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 109 32 Pattern
+text 419 32 Matches
+line 10 10 629 10
+text 109 66 .
+text 419 66 any character except newline
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 109 100 \d
+text 419 100 one digit 0-9
+line 10 78 629 78
+text 109 134 \w
+text 419 134 one word character: letter, digit or underscore
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 109 168 \s
+text 419 168 one whitespace: space, tab, newline
+line 10 146 629 146
+text 109 202 [abc]
+text 419 202 one of a, b or c
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 109 236 [^abc]
+text 419 236 one character that is NOT a, b or c
+line 10 214 629 214
+text 109 270 [a-z]
+text 419 270 one lowercase letter
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 109 304 ^ and $
+text 419 304 start and end of the string (or line)
+line 10 282 629 282
+text 109 338 \b
+text 419 338 word boundary
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 109 372 * + ?
+text 419 372 0 or more, 1 or more, 0 or 1 of the previous item
+line 10 350 629 350
+text 109 406 {3} and {2,5}
+text 419 406 exactly 3, or from 2 to 5 repeats
+line 10 384 629 384
+curve cream fill M10,418 L629,418 L629,452 L10,452 Z
+text 109 440 ( )
+text 419 440 group: capture a part
+line 10 418 629 418
+line 10 452 629 452
+line 10 10 10 452
+line 208 10 208 452
+line 629 10 629 452
+```
+Capital versions mean the opposite: `\D` is a non-digit, `\S` a non-space, `\W` a non-word character. The bar character inside a pattern means "or": `cat|dog` matches either word.
+### The main functions
+```
+import re
+
+s = "Order 66 shipped in 3 days"
+print(re.search(r"\d+", s).group())      # 66        first match anywhere
+print(re.findall(r"\d+", s))             # ['66', '3']   all matches as strings
+print(re.match(r"\d+", s))               # None      match only checks the START
+print(re.fullmatch(r"\d{6}", "302001"))  # <re.Match object; span=(0, 6), match='302001'>
+```
+- `re.search` finds the first match anywhere and returns a **Match object** or `None`.
+- `re.match` only matches at the beginning of the string. Beginners often use it by mistake when they want `search`.
+- `re.fullmatch` requires the whole string to match. Use it for **validation**, for example a 6-digit Indian PIN code.
+- `re.findall` returns a list of all matches; `re.finditer` returns an iterator of Match objects, better for long texts.
+- `re.sub` replaces matches; `re.split` splits on a pattern.
+Always check for `None` before calling `.group()`. `re.search(...).group()` on a failed search raises `AttributeError: 'NoneType' object has no attribute 'group'`.
+### Cleaning text for an NLP model
+```
+import re
+
+def clean(text):
+    text = text.lower()
+    text = re.sub(r"https?://\S+", " ", text)     # remove URLs
+    text = re.sub(r"<[^>]+>", " ", text)          # remove HTML tags
+    text = re.sub(r"[^a-z0-9\s]", " ", text)      # keep letters, digits, spaces
+    text = re.sub(r"\s+", " ", text)              # collapse whitespace
+    return text.strip()
+
+print(clean("Loved it!! <br/> See https://example.com/review?id=7   #MustWatch"))
+#> loved it see mustwatch
+```
+Order matters: remove URLs before removing punctuation, or the URL is broken into junk words such as "https example com".
+Be careful with this kind of cleaning for modern transformer models. Their tokenizers handle punctuation and case themselves, and removing them can lose meaning ("not good!" versus "not good?"). Heavy regex cleaning suits classic models such as TF-IDF with logistic regression; for transformers, usually remove only real noise such as HTML and URLs.
+### Groups: extracting parts
+Round brackets **capture** parts of a match. Named groups `(?P<name>...)` make code readable.
+```
+import re
+
+m = re.search(r"(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})", "run_2024-07-15_v2")
+print(m.group("year"))    # 2024
+print(m.groupdict())      # {'year': '2024', 'month': '07', 'day': '15'}
+
+log = """epoch=1 loss=0.532 acc=0.81
+epoch=2 loss=0.401 acc=0.86"""
+pairs = re.findall(r"epoch=(\d+) loss=([\d.]+)", log)
+print([(int(e), float(l)) for e, l in pairs])
+#> [(1, 0.532), (2, 0.401)]
+```
+When the pattern has groups, `findall` returns the groups instead of the whole match. This is how you turn a training log into numbers for a loss curve.
+### Greedy versus lazy
+Quantifiers like `+` and `*` are **greedy**: they grab as much as possible. Add `?` to make them **lazy** (as little as possible).
+```
+import re
+print(re.findall(r"<.+>", "<b>bold</b>"))    # ['<b>bold</b>']   greedy
+print(re.findall(r"<.+?>", "<b>bold</b>"))   # ['<b>', '</b>']   lazy
+```
+### Validation examples for Indian data
+```
+import re
+
+def is_pin(code):
+    return re.fullmatch(r"[1-9]\d{5}", code) is not None     # 6 digits, not starting with 0
+
+def find_mobiles(text):
+    # 10-digit numbers starting 6 to 9, not part of a longer number
+    return re.findall(r"(?<!\d)[6-9]\d{9}(?!\d)", text)
+
+print(is_pin("302001"), is_pin("012345"))          # True False
+print(find_mobiles("Call 9876543210 or 1234567890 or +91 8123456789"))
+#> ['9876543210', '8123456789']
+
+emails = re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "Mail ravi.k@example.com or priya@test.co.in")
+print(emails)   # ['ravi.k@example.com', 'priya@test.co.in']
+```
+`(?<!\d)` and `(?!\d)` are **lookarounds**: they check what is before or after without including it in the match. `(?:...)` is a group that does not capture. A simple email pattern like this one is fine for extraction; fully correct email validation is far more complex, so production systems usually send a confirmation link instead.
+### Flags and compiled patterns
+```
+import re
+pat = re.compile(r"\bai\b", re.IGNORECASE)
+print(pat.findall("AI, ai and Ai but not maid"))   # ['AI', 'ai', 'Ai']
+print(re.split(r"[,;]\s*", "cat, dog;bird ,fish"))  # ['cat', 'dog', 'bird ', 'fish']
+```
+`re.compile` builds the pattern once; reuse it in loops over millions of lines. Common flags: `re.IGNORECASE`, `re.MULTILINE` (makes `^` and `$` work per line) and `re.DOTALL` (lets `.` match newlines). Note in the split output that the space before the comma stayed with "bird"; patterns do exactly what you write, so test them on real samples.
+### Common mistakes
+- Forgetting the `r` prefix, so `"\b"` becomes a backspace character and the pattern silently fails.
+- Using `match` when you meant `search`.
+- Forgetting to escape special characters: to match a literal dot write `\.`; `re.escape(user_text)` escapes everything for you.
+- Greedy `.*` eating far more than intended.
+- Trying to parse full HTML or JSON with regex. Use a real parser (`html.parser`, BeautifulSoup, `json`).
+### Practice
+1. Extract all hashtags from `"Loving #Python and #AI today"`. Answer: `re.findall(r"#\w+", s)` gives `['#Python', '#AI']`.
+2. Replace every run of digits in a sentence with the token `<NUM>`. Hint: `re.sub(r"\d+", "<NUM>", s)`.
+3. Validate a username that is 3 to 16 characters of letters, digits or underscore. Hint: `re.fullmatch(r"\w{3,16}", name)`.
+4. From `"acc=0.81 f1=0.77 acc=0.84"` extract every accuracy as a float. Answer: `[float(x) for x in re.findall(r"acc=([\d.]+)", s)]` gives `[0.81, 0.84]`.
+Q Why are regex patterns usually written as raw strings like r"\d+"? | So backslashes reach the re module unchanged | Raw strings run faster | Raw strings ignore case | re only accepts raw strings | Without r, Python may turn sequences like \b into special characters before re sees them. | E
+Q What does re.match(r"\d+", "Order 66") return? | None, because match only checks the start of the string | A match for 66 | A list with 66 | It raises an error | The string starts with O, so a pattern anchored at the start fails; search would find 66. | M
+Q Which function is best for checking that a whole string is a valid 6-digit PIN? | re.fullmatch | re.findall | re.search | re.split | fullmatch succeeds only if the entire string matches the pattern. | M
+Q What does re.findall(r"<.+?>", "<b>bold</b>") return? | ['<b>', '</b>'] | ['<b>bold</b>'] | ['bold'] | [] | The lazy quantifier +? stops at the first closing angle bracket each time. | H
+Q When a pattern contains capturing groups, what does re.findall return? | The captured groups for each match | Only the first match | Match objects | The number of matches | With groups, findall returns the group text, or tuples of groups when there are several. | M
+Q Which pattern matches one or more whitespace characters? | \s+ | \S+ | \w+ | .+ | \s is whitespace and + means one or more; \S is the opposite. | E
+## Concurrency: threads, processes and asyncio
+### Why concurrency
+Many AI tasks spend most of their time **waiting**: downloading images, calling a model API, reading files from cloud storage, querying a database. Others spend their time **computing**: resizing a million images, tokenizing a corpus, computing features. Doing several things at once can make both kinds of task much faster, but the right tool depends on which kind you have.
+Two words first:
+- **I/O-bound** work waits for input/output (network, disk). The CPU is mostly idle.
+- **CPU-bound** work keeps the processor busy with calculation.
+And two more:
+- **Concurrency** means managing several tasks that make progress in overlapping time, for example while one waits, another runs.
+- **Parallelism** means literally running at the same moment on several CPU cores.
+### The GIL
+The standard Python interpreter (CPython) has a **Global Interpreter Lock (GIL)**: only one thread executes Python bytecode at a time inside one process. Consequences:
+- Threads **do** speed up I/O-bound work, because a thread waiting for the network releases the GIL and others can run.
+- Threads **do not** speed up pure-Python CPU-bound work. Use separate **processes** instead; each process has its own interpreter and its own GIL.
+- NumPy, PyTorch and many other libraries release the GIL inside their heavy C code, so their operations can run in parallel even from threads.
+Python 3.13 introduced an optional, experimental "free-threaded" build without the GIL. It is not the default yet, so write code for the normal interpreter.
+### Threads for I/O-bound work
+`concurrent.futures.ThreadPoolExecutor` is the simplest, safest way to use threads. Here `time.sleep` stands in for a network call.
+```
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+def fetch(url):
+    time.sleep(1)                     # pretend to download for 1 second
+    return f"data from {url}"
+
+urls = [f"https://example.com/img{i}.jpg" for i in range(5)]
+
+start = time.perf_counter()
+results = [fetch(u) for u in urls]
+print(f"sequential: {time.perf_counter() - start:.1f}s")    # sequential: 5.0s
+
+start = time.perf_counter()
+with ThreadPoolExecutor(max_workers=5) as pool:
+    results = list(pool.map(fetch, urls))
+print(f"threads: {time.perf_counter() - start:.1f}s")       # threads: 1.0s
+print(results[0])    # data from https://example.com/img0.jpg
+```
+Five waits overlap, so the total is about one second instead of five. `pool.map` returns results in the same order as the inputs. For results as they finish, use `pool.submit` with `as_completed`:
+```
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+    futures = {pool.submit(fetch, u): u for u in urls}
+    for fut in as_completed(futures):
+        try:
+            print(fut.result())
+        except Exception as e:
+            print("failed:", futures[fut], e)
+```
+A **future** is a placeholder for a result that will exist later. `fut.result()` waits for it and re-raises any exception from the worker, so handle errors there.
+### Shared data and race conditions
+When threads change the same data, the result can depend on timing. This is a **race condition**. Protect shared updates with a `Lock`:
+```
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+counter = 0
+lock = threading.Lock()
+
+def work(_):
+    global counter
+    for _ in range(100_000):
+        with lock:                # the lock is also a context manager
+            counter += 1
+
+with ThreadPoolExecutor(max_workers=4) as pool:
+    list(pool.map(work, range(4)))
+print(counter)    # 400000
+```
+`counter += 1` is a read, an add and a write; without the lock, two threads can read the same old value and one update is lost. The best design avoids shared state: let each worker **return** its result and combine results in the main thread.
+### Processes for CPU-bound work
+`ProcessPoolExecutor` has the same interface but runs work in separate processes, using several CPU cores.
+```
+import time
+from concurrent.futures import ProcessPoolExecutor
+
+def heavy(n):
+    return sum(i * i for i in range(n))      # pure Python, CPU-bound
+
+if __name__ == "__main__":
+    jobs = [5_000_000] * 4
+    start = time.perf_counter()
+    seq = [heavy(n) for n in jobs]
+    print(f"sequential: {time.perf_counter() - start:.1f}s")
+
+    start = time.perf_counter()
+    with ProcessPoolExecutor() as pool:
+        par = list(pool.map(heavy, jobs))
+    print(f"processes: {time.perf_counter() - start:.1f}s")
+    print(seq == par)   # True
+```
+On a 4-core machine the process version is usually close to 3 to 4 times faster; with threads this code would not speed up at all. Rules for processes:
+- Put the start-up code under `if __name__ == "__main__":`. On Windows and macOS new processes import your file again, and without this guard they would start more processes.
+- Functions and arguments are sent to workers by **pickling**, so they must be defined at module level. Lambdas and locally defined functions fail.
+- Starting processes and copying data costs time. Send work in reasonably large chunks (`pool.map(f, items, chunksize=100)`), not millions of tiny tasks.
+PyTorch's `DataLoader(num_workers=4)` uses exactly this idea: several worker processes prepare batches while the GPU trains.
+### asyncio for many network calls
+`asyncio` runs thousands of I/O tasks in **one thread** using an **event loop**. A function defined with `async def` is a **coroutine**. Inside it, `await` marks a point where the task waits and lets other tasks run.
+```
+import asyncio, time
+
+async def call_model(prompt):
+    await asyncio.sleep(1)             # pretend: wait for an API response
+    return f"answer to {prompt!r}"
+
+async def main():
+    prompts = ["hi", "summarise", "translate"]
+    start = time.perf_counter()
+    answers = await asyncio.gather(*(call_model(p) for p in prompts))
+    print(answers)
+    print(f"took {time.perf_counter() - start:.1f}s")
+
+asyncio.run(main())
+#> ["answer to 'hi'", "answer to 'summarise'", "answer to 'translate'"]
+#> took 1.0s
+```
+`asyncio.gather` runs the coroutines concurrently and returns results in order. Real code uses async libraries such as `httpx` or `aiohttp` for HTTP, and many LLM provider SDKs offer async clients (their exact interfaces change over time, so read the current docs).
+APIs have **rate limits**. Use a `Semaphore` to cap how many requests run at once:
+```
+import asyncio
+
+async def limited_call(sem, prompt):
+    async with sem:                    # at most N tasks inside at once
+        await asyncio.sleep(0.5)
+        return prompt.upper()
+
+async def main():
+    sem = asyncio.Semaphore(2)
+    results = await asyncio.gather(*(limited_call(sem, p) for p in ["a", "b", "c", "d"]))
+    print(results)    # ['A', 'B', 'C', 'D']   takes about 1 second
+
+asyncio.run(main())
+```
+The biggest asyncio mistake is calling a blocking function such as `time.sleep()` or `requests.get()` inside a coroutine. It freezes the whole event loop and every task stops. Use `await asyncio.sleep()` and async libraries, or move blocking calls to a thread with `await asyncio.to_thread(func, arg)`.
+```diagram Choosing a concurrency tool
+size 329
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 134 32 Situation
+text 338 32 Best tool
+text 524 32 Why
+line 10 10 628 10
+text 134 66 Many downloads or API calls, simple
+text 134 87 code
+text 338 77 ThreadPoolExecutor
+text 524 77 waiting releases the GIL
+line 10 44 628 44
+curve cream fill M10,99 L628,99 L628,154 L10,154 Z
+text 134 121 Thousands of concurrent network
+text 134 142 calls
+text 338 132 asyncio
+text 524 132 very light tasks in one thread
+line 10 99 628 99
+text 134 176 Pure-Python CPU work on many
+text 134 197 items
+text 338 187 ProcessPoolExecutor
+text 524 187 each process has its own GIL
+line 10 154 628 154
+curve cream fill M10,209 L628,209 L628,264 L10,264 Z
+text 134 242 Big NumPy or PyTorch maths
+text 338 242 vectorise first
+text 524 231 libraries already use many
+text 524 252 cores
+line 10 209 628 209
+text 134 297 Training data loading
+text 338 286 DataLoader
+text 338 307 num_workers
+text 524 286 worker processes prepare
+text 524 307 batches
+line 10 264 628 264
+line 10 319 628 319
+line 10 10 10 319
+line 257 10 257 319
+line 419 10 419 319
+line 628 10 628 319
+```
+### Practice
+1. Use `ThreadPoolExecutor` to "download" 10 URLs with `time.sleep(0.5)` and 5 workers. Predict the total time. Answer: about 1 second (two rounds of five).
+2. Why does `ProcessPoolExecutor().map(lambda x: x * 2, data)` fail? Answer: lambdas cannot be pickled; define a named function at module level.
+3. Convert the thread example to asyncio with `asyncio.sleep(1)` and `gather`.
+4. Rewrite the locked counter so that each worker returns its own count and the main thread sums them. Why is this better? Answer: no shared state, no lock, no race.
+Q Which kind of work do Python threads speed up well under the GIL? | I/O-bound work such as network calls | Pure-Python CPU-bound loops | Only GPU work | No work at all | While a thread waits for I/O it releases the GIL so other threads can run. | E
+Q Which tool fits pure-Python CPU-heavy work across several cores? | ProcessPoolExecutor | ThreadPoolExecutor | asyncio.gather | A Lock | Separate processes each have their own interpreter and GIL, so they run truly in parallel. | M
+Q What happens if a coroutine calls time.sleep(5) instead of await asyncio.sleep(5)? | The whole event loop blocks and all tasks pause | Only that task pauses | Python converts it automatically | It raises SyntaxError | time.sleep blocks the single thread running the event loop. | H
+Q Why must ProcessPoolExecutor code sit under if __name__ == "__main__" ? | Worker processes may re-import the file and would otherwise start new pools | It makes processes run faster | It is needed for threads too | It prevents pickling | On spawn-based platforms the main module is imported again in every worker. | H
+Q What is a race condition? | A bug where the result depends on the timing of threads sharing data | A loop that runs too fast | A thread that never starts | An error from asyncio.gather | Unsynchronised updates to shared data can be lost depending on timing. | M
+Q What does asyncio.Semaphore(2) do in an async program? | Allows at most two tasks inside the protected block at a time | Runs exactly two tasks and cancels the rest | Creates two event loops | Doubles the speed | A semaphore limits concurrency, useful for API rate limits. | M
+## Performance: measure, profile, vectorise
+### The golden rule
+"Make it work, make it right, make it fast", in that order. And never guess where the time goes; **measure**. Programmers are famously bad at guessing which line is slow. A data pipeline might spend 90% of its time in one innocent-looking function, and speeding up everything else would change nothing.
+### Timing small pieces with timeit
+`timeit` runs a statement many times and reports the time, which removes random noise.
+```
+import timeit
+
+setup = "data = list(range(10_000))"
+t_loop = timeit.timeit("s = 0\nfor x in data: s += x", setup=setup, number=1000)
+t_sum = timeit.timeit("sum(data)", setup=setup, number=1000)
+print(f"loop {t_loop:.3f}s, sum {t_sum:.3f}s")
+#> loop 0.25s, sum 0.05s   (your numbers will differ; the built-in is several times faster)
+```
+In Jupyter you can write `%timeit sum(data)` instead. For timing a whole step in a script, use `time.perf_counter()` (or the `timer` context manager you wrote earlier). Do not use `time.time()` for short measurements; `perf_counter` is the high-resolution clock meant for this.
+### Profiling a whole program with cProfile
+A **profiler** records how much time each function takes. `cProfile` is built in.
+```
+import cProfile, pstats
+
+def load():
+    return [str(i) for i in range(200_000)]
+
+def parse(rows):
+    return [int(r) for r in rows]
+
+def features(nums):
+    return [x ** 0.5 + x % 7 for x in nums]
+
+def pipeline():
+    return features(parse(load()))
+
+cProfile.run("pipeline()", "prof.out")
+stats = pstats.Stats("prof.out")
+stats.sort_stats("cumulative").print_stats(5)
+```
+The report lists each function with columns such as `ncalls` (number of calls), `tottime` (time inside the function itself) and `cumtime` (time including the functions it calls). Sort by `cumulative` to find the slow branch of your program, then by `tottime` to find the exact function. From the terminal you can profile any script with `python -m cProfile -s cumulative train.py`. Third-party tools such as `line_profiler` (time per line) and `py-spy` (attach to a running program) are popular next steps.
+```diagram The optimisation loop
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 48 measure
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 find the hot
+text 188 59 spot
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 improve that
+text 318 59 one part
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 38 measure
+text 448 59 again
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 stop when
+text 578 59 fast enough
+line 499 43 527 43 thick arrow
+```
+### Vectorise instead of looping
+For numerical work the single biggest speed-up is **vectorisation**: replacing a Python loop over numbers with one NumPy operation that runs the loop in compiled C code. A Python loop handles each number as a full Python object; NumPy works on a packed block of raw numbers.
+```
+import numpy as np, time
+
+rng = np.random.default_rng(0)
+x = rng.random(1_000_000)
+
+start = time.perf_counter()
+out_loop = [v * 2 + 1 for v in x]
+t1 = time.perf_counter() - start
+
+start = time.perf_counter()
+out_vec = x * 2 + 1
+t2 = time.perf_counter() - start
+
+print(np.allclose(out_loop, out_vec))   # True
+print(f"loop {t1:.3f}s, numpy {t2:.4f}s")
+#> loop 0.15s, numpy 0.002s   (typical: tens to hundreds of times faster)
+```
+Vectorising conditions uses `np.where` and boolean masks instead of `if` inside a loop:
+```
+import numpy as np
+scores = np.array([0.2, 0.7, 0.55, 0.9])
+labels = np.where(scores >= 0.5, 1, 0)
+print(labels)                  # [0 1 1 1]
+print(scores[scores > 0.6])    # [0.7 0.9]
+```
+And many loops over pairs become **broadcasting**. Here are the distances from every point to every centre (the core of k-means), with no Python loop:
+```
+import numpy as np
+points = np.array([[0.0, 0.0], [3.0, 4.0], [6.0, 8.0]])     # shape (3, 2)
+centres = np.array([[0.0, 0.0], [6.0, 8.0]])                # shape (2, 2)
+d = np.linalg.norm(points[:, None, :] - centres[None, :, :], axis=2)   # shape (3, 2)
+print(d)
+#> [[ 0. 10.]
+#>  [ 5.  5.]
+#>  [10.  0.]]
+print(d.argmin(axis=1))   # [0 0 1]   nearest centre for each point
+```
+### pandas: avoid row-by-row loops
+```
+import pandas as pd, numpy as np
+df = pd.DataFrame({"price": [100, 250, 80], "qty": [2, 1, 5]})
+
+#- slow pattern on big data: df.apply(lambda r: r.price * r.qty, axis=1) or iterrows()
+df["total"] = df["price"] * df["qty"]                  # fast, vectorised
+df["big"] = np.where(df["total"] > 300, "yes", "no")
+print(df)
+#>    price  qty  total  big
+#> 0    100    2    200   no
+#> 1    250    1    250   no
+#> 2     80    5    400  yes
+```
+`iterrows()` and `apply(axis=1)` call Python code once per row; on a million rows that is very slow compared with column operations.
+### Pure-Python speed tips
+- Use the right data structure: `x in my_set` is fast (hashing); `x in my_list` checks every item.
+- Build strings with `"".join(parts)`, not `s += part` in a loop.
+- Prefer built-ins (`sum`, `max`, `sorted`, `any`) and comprehensions over manual loops.
+- Move work out of loops: compile a regex once, look up an attribute once.
+- Cache repeated expensive calls with `functools.cache`.
+- Process data lazily with generators so memory stays small.
+```
+import timeit
+setup = "items = list(range(100_000)); s = set(items)"
+print(timeit.timeit("99_999 in items", setup=setup, number=1000))   # slow: scans the list
+print(timeit.timeit("99_999 in s", setup=setup, number=1000))       # very fast
+```
+```diagram Where speed usually comes from
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 150 32 Problem
+text 459 32 Fix
+line 10 10 629 10
+text 150 66 loop over numbers
+text 459 66 NumPy vectorisation and broadcasting
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 150 100 loop over DataFrame rows
+text 459 100 column operations, np.where
+line 10 78 629 78
+text 150 134 repeated membership tests
+text 459 134 use a set or dict
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 150 168 same expensive call repeated
+text 459 168 functools.cache
+line 10 146 629 146
+text 150 202 waiting for network
+text 459 202 threads or asyncio
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 150 236 pure-Python CPU work
+text 459 236 processes, or move it into NumPy
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 289 10 289 248
+line 629 10 629 248
+```
+### Common mistakes
+- Optimising before measuring.
+- Timing only once, or timing the first run that includes imports and warm-up.
+- Converting NumPy arrays back to Python lists inside a loop, losing the benefit.
+- Using `df.apply` for something pandas already does with a single column expression.
+### Practice
+1. Use `timeit` to compare `[x * x for x in range(10_000)]` with `list(map(lambda x: x * x, range(10_000)))`.
+2. Vectorise: `result = [1 if v > 0 else -1 for v in arr]`. Answer: `np.where(arr > 0, 1, -1)`.
+3. Profile the `pipeline()` example and find the function with the largest `tottime`.
+4. Compute the mean of each row of a `(1000, 50)` NumPy array without a loop. Answer: `arr.mean(axis=1)`.
+Q What is the first step before optimising slow code? | Measure or profile to find where the time goes | Rewrite everything in C | Add more threads | Convert all lists to tuples | Guessing is unreliable; profiling shows the real hot spot. | E
+Q In cProfile output, what does cumtime mean? | Time in the function including the functions it calls | Time spent only on the first call | Number of calls | Time spent waiting for input | cumtime is cumulative; tottime excludes sub-calls. | M
+Q Why is x * 2 + 1 on a NumPy array much faster than a list comprehension over it? | The loop runs in compiled C code on packed numbers | NumPy uses the GPU automatically | Python skips half the elements | NumPy caches the answer | Vectorised operations avoid per-element Python object overhead. | M
+Q Which is the fast way to create a total column from price and qty in pandas? | df["price"] * df["qty"] | A for loop over df.iterrows() | df.apply with axis=1 | Appending to a list row by row | Column-wise operations are vectorised; row loops call Python once per row. | E
+Q Why is checking membership in a set faster than in a list? | Sets use hashing, while a list may check every item | Sets are sorted | Sets store fewer items | Lists are compressed | A hash lookup takes roughly constant time; a list search grows with its length. | M
+## Testing with pytest
+### Why AI engineers write tests
+A model can train without errors and still be wrong. A preprocessing function that silently drops a column, a tokenizer that mishandles empty strings, or a metric that divides by the wrong number will not crash; it will just give bad results. **Automated tests** are small programs that check your code gives the expected answers. They run in seconds, catch bugs when you change code later (**regressions**), and document how your functions are meant to behave.
+**pytest** is the most widely used Python testing tool. Install it with `pip install pytest`.
+### Your first test
+Put the code in `metrics.py`:
+```
+def accuracy(y_true, y_pred):
+    if len(y_true) != len(y_pred):
+        raise ValueError("length mismatch")
+    if not y_true:
+        raise ValueError("empty input")
+    correct = sum(t == p for t, p in zip(y_true, y_pred))
+    return correct / len(y_true)
+```
+And the tests in `test_metrics.py`:
+```
+import pytest
+from metrics import accuracy
+
+def test_perfect():
+    assert accuracy([1, 0, 1], [1, 0, 1]) == 1.0
+
+def test_half():
+    assert accuracy([1, 1, 0, 0], [1, 0, 1, 0]) == 0.5
+
+def test_float_result():
+    assert accuracy([1, 1, 1], [1, 0, 1]) == pytest.approx(0.6667, abs=1e-4)
+
+def test_length_mismatch():
+    with pytest.raises(ValueError, match="length"):
+        accuracy([1, 0], [1])
+```
+Run `pytest` in that folder. pytest finds files named `test_*.py` and functions named `test_*`, runs them, and prints a summary such as:
+```
+collected 4 items
+
+test_metrics.py ....                                     [100%]
+
+4 passed in 0.01s
+```
+Each dot is a passing test. A failure prints an `F` and then a detailed report showing the values on both sides of the failed `assert`. That is the magic of pytest: you write a plain `assert`, and it explains what went wrong.
+### Comparing floats
+Never compare floating-point results with `==`. `0.1 + 0.2 == 0.3` is `False` in Python because of rounding. Use `pytest.approx` for numbers and lists, and `np.testing.assert_allclose(actual, expected, rtol=1e-6)` for NumPy arrays.
+### Testing errors
+`with pytest.raises(ValueError):` passes only if the block raises that exception. The optional `match=` checks the message with a regex. Testing bad input is as important as testing good input.
+### Parametrize: many cases, one test
+```
+import pytest
+from metrics import accuracy
+
+@pytest.mark.parametrize("y_true, y_pred, expected", [
+    ([1], [1], 1.0),
+    ([1], [0], 0.0),
+    ([1, 0, 1, 0], [1, 0, 0, 0], 0.75),
+])
+def test_accuracy_cases(y_true, y_pred, expected):
+    assert accuracy(y_true, y_pred) == pytest.approx(expected)
+```
+pytest runs this as three separate tests and reports each one.
+### Fixtures: shared set-up
+A **fixture** is a function that prepares something tests need, such as sample data, a temporary folder or a small model. A test asks for it simply by naming it as a parameter.
+```
+import pytest
+
+@pytest.fixture
+def sample_texts():
+    return ["Great movie", "", "  Bad  plot "]
+
+def test_no_crash_on_empty(sample_texts):
+    cleaned = [t.strip().lower() for t in sample_texts]
+    assert cleaned == ["great movie", "", "bad  plot"]
+
+def test_save_and_load(tmp_path):            # built-in fixture: a fresh temp folder
+    f = tmp_path / "vocab.txt"
+    f.write_text("hello\nworld")
+    assert f.read_text().splitlines() == ["hello", "world"]
+```
+`tmp_path` is a built-in fixture; you never leave junk files behind. Fixtures can be shared across many test files by putting them in a file called `conftest.py`.
+```diagram How pytest runs a test
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 find test_
+text 58 69 files
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 find test_
+text 188 69 functions
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 build the
+text 318 59 fixtures they
+text 318 80 ask for
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 59 run the body
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 report pass
+text 578 69 or fail
+line 499 53.5 527 53.5 thick arrow
+```
+### What to test in ML code
+You cannot assert "the model is good" in a unit test, but you can test a lot:
+- **Shapes and types:** a feature function returns `(n_samples, n_features)`.
+- **Known small cases:** a metric on a hand-checked example.
+- **Edge cases:** empty input, one sample, missing values, unseen categories.
+- **Invariants:** probabilities sum to 1; normalised data has mean close to 0.
+- **Determinism:** with the same seed, the same output.
+- **Overfit a tiny batch:** a correct training loop drives the loss near zero on 10 samples. If it cannot, something is broken.
+```
+import numpy as np
+
+def standardize(X):
+    return (X - X.mean(axis=0)) / (X.std(axis=0) + 1e-8)
+
+def test_standardize_shape_and_stats():
+    rng = np.random.default_rng(0)
+    X = rng.normal(5, 3, size=(100, 4))
+    Z = standardize(X)
+    assert Z.shape == (100, 4)
+    np.testing.assert_allclose(Z.mean(axis=0), 0, atol=1e-7)
+    np.testing.assert_allclose(Z.std(axis=0), 1, atol=1e-6)
+
+def softmax(z):
+    e = np.exp(z - z.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-1, keepdims=True)
+
+def test_softmax_rows_sum_to_one():
+    p = softmax(np.array([[1.0, 2.0, 3.0], [1000.0, 1000.0, 1000.0]]))
+    np.testing.assert_allclose(p.sum(axis=1), [1.0, 1.0])
+    assert not np.isnan(p).any()    # subtracting the max keeps large inputs stable
+```
+### Useful pytest commands
+- `pytest -q` quiet output; `pytest -v` shows each test name.
+- `pytest -k softmax` runs only tests whose names contain "softmax".
+- `pytest -x` stops at the first failure.
+- `pytest --lf` reruns only the tests that failed last time.
+### Common mistakes
+- Comparing floats with `==`.
+- Tests that depend on each other or on the order they run in. Each test should set up its own data.
+- Tests that use real network calls or huge files; they become slow and flaky. Use small generated data and, for external services, fakes via the built-in `monkeypatch` fixture.
+- Testing only the happy path and never the bad inputs.
+### Practice
+1. Write a function `f1(precision, recall)` and three tests, including the case where both are 0 (decide what it should return, then test it).
+2. Parametrize a test for a `clean()` text function with five input and output pairs.
+3. Write a fixture `tiny_df` that returns a small pandas DataFrame and use it in two tests.
+4. Make a test fail on purpose and read pytest's report. What extra information does it show? Answer: the values on both sides of the failing `assert`.
+Q How does pytest find tests by default? | Files named test_*.py and functions named test_* | Any function with an assert | Functions decorated with @test | Only files inside a tests.json list | pytest uses naming conventions to discover tests automatically. | E
+Q Why use pytest.approx when checking 0.1 + 0.2? | Floating-point rounding makes exact equality unreliable | approx makes tests run faster | == is not allowed in pytest | approx converts numbers to integers | 0.1 + 0.2 is not exactly 0.3 in binary floating point. | E
+Q What does @pytest.mark.parametrize do? | Runs the same test function with several sets of arguments | Runs tests in parallel | Marks a test to be skipped | Creates a fixture | Each parameter set becomes its own reported test case. | M
+Q What is tmp_path in pytest? | A built-in fixture giving each test a fresh temporary directory | A setting for the output folder of reports | A path to the Python interpreter | A function that deletes files | Tests can write files safely there without leaving junk behind. | M
+Q Which is a sensible unit test for a training loop? | It can drive the loss close to zero on a tiny batch | The model beats a published benchmark | Training takes exactly one hour | The GPU temperature stays low | Overfitting a tiny batch is a quick check that gradients and updates work. | H
+## Mini project: a fast, tested text-preprocessing toolkit
+### The goal
+You will build a small but professional toolkit that prepares raw review text for a sentiment model. It brings together every idea of this module:
+- a **generator pipeline** that streams records lazily,
+- **regex** cleaning,
+- **itertools.batched** for batches,
+- a **decorator** that times each stage, and a **context manager** for the whole run,
+- **lru_cache** for a repeated expensive lookup,
+- **type hints** on every function, checked with mypy,
+- a **thread pool** to "fetch" several data shards at once,
+- a **pytest** test file.
+Create a folder `textkit/` with two files: `textkit.py` and `test_textkit.py`.
+### Step 1: types, timing and a cached lookup
+```
+import re, time, functools
+from collections.abc import Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from itertools import batched, chain
+from typing import TypedDict
+
+class Record(TypedDict):
+    text: str
+    label: int
+
+def timed(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        print(f"[{func.__name__}] {time.perf_counter() - start:.3f}s")
+        return result
+    return wrapper
+
+@contextmanager
+def run_timer(label: str) -> Iterator[None]:
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        print(f"== {label} finished in {time.perf_counter() - start:.3f}s ==")
+
+STOPWORDS = frozenset({"a", "an", "the", "is", "it", "and", "of", "to"})
+
+@functools.lru_cache(maxsize=10_000)
+def normalise_word(word: str) -> str:
+    """Pretend this is expensive, e.g. a lemmatiser call."""
+    return word[:-1] if word.endswith("s") and len(word) > 3 else word
+```
+`timed` and `run_timer` give us measurements for free. `normalise_word` is a crude stand-in for a real lemmatiser; because the same words repeat thousands of times in real text, the cache saves most of the work. Words are strings, which are hashable, so caching is safe.
+### Step 2: regex cleaning and the generator stages
+```
+URL = re.compile(r"https?://\S+")
+TAG = re.compile(r"<[^>]+>")
+NON_ALNUM = re.compile(r"[^a-z0-9\s]")
+SPACES = re.compile(r"\s+")
+
+def clean(text: str) -> str:
+    text = text.lower()
+    text = URL.sub(" ", text)
+    text = TAG.sub(" ", text)
+    text = NON_ALNUM.sub(" ", text)
+    return SPACES.sub(" ", text).strip()
+
+def tokenize(text: str) -> list[str]:
+    return [normalise_word(w) for w in clean(text).split() if w not in STOPWORDS]
+
+def parse_lines(lines: Iterable[str]) -> Iterator[Record]:
+    for line in lines:
+        line = line.strip()
+        if not line or "\t" not in line:
+            continue                                  # skip blank or broken lines
+        label, text = line.split("\t", 1)
+        if label in {"0", "1"}:
+            yield {"text": text, "label": int(label)}
+
+def to_tokens(records: Iterable[Record]) -> Iterator[tuple[list[str], int]]:
+    for r in records:
+        tokens = tokenize(r["text"])
+        if tokens:
+            yield tokens, r["label"]
+```
+The patterns are compiled once at module level, not inside the loop. Every stage is a generator, so the pipeline works the same on ten lines or ten crore lines.
+### Step 3: fetching shards concurrently
+```
+SHARDS = {
+    "shard_a": "1\tLoved it!! <br/> Great acting\n0\tBoring plot, the ending is bad\n\n",
+    "shard_b": "1\tWatch https://example.com now, amazing songs\nx\tbroken line\n",
+    "shard_c": "0\tWorst film of the year\n1\tThe actors are superb\n",
+}
+
+def fetch_shard(name: str) -> list[str]:
+    time.sleep(0.2)                   # pretend network delay
+    return SHARDS[name].splitlines()
+
+@timed
+def fetch_all(names: list[str]) -> list[list[str]]:
+    with ThreadPoolExecutor(max_workers=len(names)) as pool:
+        return list(pool.map(fetch_shard, names))
+```
+Downloading is I/O-bound, so threads are the right tool. Three shards take about 0.2 seconds in total, not 0.6.
+### Step 4: put it together
+```
+@timed
+def build_batches(shards: list[list[str]], batch_size: int) -> list[tuple[tuple[list[str], int], ...]]:
+    stream = to_tokens(parse_lines(chain.from_iterable(shards)))
+    return list(batched(stream, batch_size))
+
+def main() -> None:
+    with run_timer("preprocessing"):
+        shards = fetch_all(list(SHARDS))
+        batches = build_batches(shards, batch_size=2)
+    for i, batch in enumerate(batches):
+        print(i, batch)
+    print(normalise_word.cache_info())
+
+if __name__ == "__main__":
+    main()
+```
+Running `python textkit.py` prints something like this (times vary):
+```
+[fetch_all] 0.201s
+[build_batches] 0.000s
+== preprocessing finished in 0.202s ==
+0 ((['loved', 'great', 'acting'], 1), (['boring', 'plot', 'ending', 'bad'], 0))
+1 ((['watch', 'now', 'amazing', 'song'], 1), (['worst', 'film', 'year'], 0))
+2 ((['actor', 'are', 'superb'], 1),)
+CacheInfo(hits=0, misses=17, maxsize=10000, currsize=17)
+```
+Look at what happened: the blank line and the broken line were skipped, the URL and HTML were removed, "songs" and "actors" were normalised, stopwords vanished, and the last batch is smaller because 5 is not a multiple of 2. On real data with repeated words, the `hits` count in `cache_info` becomes large.
+### Step 5: tests
+```
+import pytest
+from textkit import clean, tokenize, parse_lines, to_tokens
+
+@pytest.mark.parametrize("raw, expected", [
+    ("Hello, World!", "hello world"),
+    ("See https://x.org/a?b=1 now", "see now"),
+    ("<p>Nice</p>", "nice"),
+    ("   ", ""),
+])
+def test_clean(raw, expected):
+    assert clean(raw) == expected
+
+def test_tokenize_removes_stopwords():
+    assert tokenize("The movie is great") == ["movie", "great"]
+
+def test_parse_skips_bad_lines():
+    lines = ["1\tgood", "", "oops", "2\tbad label", "0\tmeh"]
+    assert [r["label"] for r in parse_lines(lines)] == [1, 0]
+
+def test_pipeline_is_lazy():
+    gen = to_tokens(parse_lines(iter(["1\tfine film"])))
+    assert next(gen) == (["fine", "film"], 1)
+    with pytest.raises(StopIteration):
+        next(gen)
+```
+Run `pytest -q` inside the folder; you should see `7 passed` (the parametrized test counts as four). Then run `mypy textkit.py` and fix anything it reports.
+### Extensions
+1. Add a `--workers` option using `argparse` and compare times with 1 and 3 workers.
+2. Rewrite `fetch_all` with `asyncio` and `asyncio.gather`, using `asyncio.sleep` for the delay.
+3. Profile `build_batches` on a generated file of 200,000 lines with `cProfile` and find the slowest function.
+4. Replace the crude `normalise_word` with a dictionary of irregular forms and add tests for it.
+5. Add a decorator `@retry(times=3)` around `fetch_shard` and a test that uses `monkeypatch` to make the first call fail.
+### Practice
+1. Why are the regex patterns compiled at module level? Answer: so they are built once, not once per line.
+2. Why is `normalise_word` safe to cache but a function that shuffles records is not? Answer: the first is pure; the second is random.
+3. Which part of this project would benefit from processes instead of threads, if the data were huge? Answer: the CPU-bound tokenising, for example by giving each process one shard.
+4. What would break if `build_batches` returned the generator instead of a list, and `main` looped over it twice? Answer: the second loop would be empty.
+Q In the toolkit, why are threads used for fetch_all? | Fetching shards is I/O-bound waiting, which threads overlap well | Threads bypass the GIL for CPU work | Threads make regex faster | Processes cannot read strings | Waiting on the network releases the GIL, so threads cut the total time. | E
+Q Why is the last batch smaller in the project output? | Five samples do not divide evenly into batches of two | One sample was lost by a bug | batched always makes the last batch half size | The cache removed one item | itertools.batched yields whatever remains as a final shorter tuple. | E
+Q What makes the parse_lines and to_tokens stages memory friendly? | They are generators that yield one record at a time | They use type hints | They are decorated with timed | They store records in a global list | Lazy generator stages never hold the whole dataset in memory. | M
+Q Why does test_pipeline_is_lazy expect StopIteration on the second next() call? | The generator had only one valid record and is now exhausted | The tokenizer failed | pytest raises it automatically | StopIteration signals a type error | After yielding its single record, the generator finishes and raises StopIteration. | M
+Q Which part of the toolkit benefits from lru_cache and why? | normalise_word, because the same words repeat and the function is pure | parse_lines, because lines repeat | fetch_shard, because network data never changes | clean, because it uses regex | Caching a pure function of a hashable string saves repeated work. | H

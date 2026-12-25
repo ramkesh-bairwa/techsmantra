@@ -1,0 +1,2407 @@
+# dsa07 | Two pointers, sliding window and hashing
+
+## Two pointers from opposite ends
+
+### Why this pattern exists
+Many array problems ask you to look at pairs of elements. The simple way is two nested loops: for every i, try every j. That costs O(n^2) time. For n = 100,000 that is ten billion steps, which is far too slow.
+
+The **two-pointer technique** keeps two indexes (called pointers here, although in Python they are plain integers) and moves them in a smart way so that every step throws away many pairs at once. The result is usually O(n) time.
+
+The first and most common form is **opposite ends**: one pointer `left` starts at index 0, one pointer `right` starts at the last index, and they walk towards each other until they meet.
+
+This works when the array has some order we can use, most often when it is **sorted**. Sorting gives us a rule: moving `left` to the right makes the left value bigger, and moving `right` to the left makes the right value smaller. So we always know which pointer to move.
+
+### Pair with a given sum in a sorted array
+Problem: given a sorted list of integers and a target, find two different positions whose values add up to the target.
+
+Intuition: look at `a[left] + a[right]`.
+- If the sum is too small, the only way to make it bigger is to move `left` right. Moving `right` left would make it even smaller.
+- If the sum is too big, move `right` left.
+- If it is equal, we are done.
+
+Why is it safe to throw away a value? Suppose the sum is too small. Then `a[left]` plus the largest remaining value is still too small, so `a[left]` cannot pair with anything. It can be discarded for ever. Each step removes one element, so there are at most n steps.
+
+```
+def pair_sum_sorted(a, target):
+    left, right = 0, len(a) - 1
+    while left < right:
+        s = a[left] + a[right]
+        if s == target:
+            return left, right
+        if s < target:
+            left += 1  # need a bigger sum
+        else:
+            right -= 1  # need a smaller sum
+    return None
+
+print(pair_sum_sorted([1, 3, 4, 6, 8, 11], 10))
+#> (2, 3)
+print(pair_sum_sorted([1, 2, 3], 7))
+#> None
+```
+
+### Dry run
+Array `[1, 3, 4, 6, 8, 11]`, target 10.
+
+```diagram Dry run of pair sum on a sorted array, target 10
+size 224
+curve sky fill M10,10 L626,10 L626,44 L10,44 Z
+text 56 32 step
+text 145 32 left
+text 236 32 right
+text 367 32 a[left] + a[right]
+text 538 32 action
+line 10 10 626 10
+text 56 66 1
+text 145 66 0
+text 236 66 5
+text 367 66 1 + 11 = 12
+text 538 66 too big, right -= 1
+line 10 44 626 44
+curve cream fill M10,78 L626,78 L626,112 L10,112 Z
+text 56 100 2
+text 145 100 0
+text 236 100 4
+text 367 100 1 + 8 = 9
+text 538 100 too small, left += 1
+line 10 78 626 78
+text 56 134 3
+text 145 134 1
+text 236 134 4
+text 367 134 3 + 8 = 11
+text 538 134 too big, right -= 1
+line 10 112 626 112
+curve cream fill M10,146 L626,146 L626,180 L10,180 Z
+text 56 168 4
+text 145 168 1
+text 236 168 3
+text 367 168 3 + 6 = 9
+text 538 168 too small, left += 1
+line 10 146 626 146
+text 56 202 5
+text 145 202 2
+text 236 202 3
+text 367 202 4 + 6 = 10
+text 538 202 found (2, 3)
+line 10 180 626 180
+line 10 214 626 214
+line 10 10 10 214
+line 102 10 102 214
+line 188 10 188 214
+line 284 10 284 214
+line 449 10 449 214
+line 626 10 626 214
+```
+
+Complexity: O(n) time, because each loop step moves one pointer by one place and they can move at most n places in total. O(1) extra space.
+
+If the array is not sorted, you can sort it first (O(n log n)), but then the original positions are lost. Keep pairs of (value, index) if you need them, or use a hash map instead (covered later in this module).
+
+### Edge cases
+- Empty list or one element: `left < right` is false at once, so we return None. Good.
+- Duplicates: `[5, 5]` with target 10 works because the two pointers are at different positions.
+- Negative numbers: the logic still holds, it only needs sorted order.
+
+### Reverse a list in place
+Opposite-end pointers also swap things. Reversing a list means swapping the first and last, then the second and second-last, and so on.
+
+```
+def reverse_in_place(a):
+    i, j = 0, len(a) - 1
+    while i < j:
+        a[i], a[j] = a[j], a[i]
+        i += 1
+        j -= 1
+    return a
+
+print(reverse_in_place([1, 2, 3, 4, 5]))
+#> [5, 4, 3, 2, 1]
+```
+
+Python has `a.reverse()` and `a[::-1]`, but interviewers often ask you to write it yourself, and the same swap loop appears inside many bigger algorithms (for example, the "next permutation" problem).
+
+### Valid palindrome with skipping
+A **palindrome** reads the same forwards and backwards, like "racecar". A common interview version ignores case and anything that is not a letter or digit, so "A man, a plan, a canal: Panama" counts.
+
+Approach: two pointers from both ends. Skip characters that are not alphanumeric. Compare lowercased characters.
+
+```
+def is_palindrome(s):
+    i, j = 0, len(s) - 1
+    while i < j:
+        if not s[i].isalnum():
+            i += 1
+        elif not s[j].isalnum():
+            j -= 1
+        elif s[i].lower() != s[j].lower():
+            return False
+        else:
+            i += 1
+            j -= 1
+    return True
+
+print(is_palindrome("A man, a plan, a canal: Panama"))
+#> True
+print(is_palindrome("race a car"))
+#> False
+```
+
+Time O(n), space O(1). A tempting shortcut is to build a cleaned string and compare it with its reverse. That is also O(n) time, but uses O(n) extra memory. Both are acceptable; know both.
+
+### Container with most water
+This is a well-known interview problem. You get heights of vertical lines placed at positions 0, 1, 2, and so on. Choose two lines; with the x-axis they form a container. The water it holds is `min(h[i], h[j]) * (j - i)`. Find the maximum.
+
+Intuition: start with the widest container (both ends). The area is limited by the shorter line. If we move the taller line inward, the width shrinks and the height cannot go above the shorter line, so the area can only get worse. Therefore the only move that can help is to move the **shorter** line inward.
+
+```
+def max_water(h):
+    i, j = 0, len(h) - 1
+    best = 0
+    while i < j:
+        area = min(h[i], h[j]) * (j - i)
+        best = max(best, area)
+        if h[i] < h[j]:
+            i += 1
+        else:
+            j -= 1
+    return best
+
+print(max_water([1, 8, 6, 2, 5, 4, 8, 3, 7]))
+#> 49
+```
+
+O(n) time, O(1) space. The brute force over all pairs would be O(n^2).
+
+### Three sum: two pointers inside a loop
+Another classic: find all unique triples that add up to zero. Sort the list. Fix the first element `a[k]`, then run the pair-sum two-pointer search on the part to its right for target `-a[k]`. Skip duplicates so each triple appears once.
+
+```
+def three_sum(nums):
+    a = sorted(nums)
+    n = len(a)
+    out = []
+    for k in range(n - 2):
+        if k > 0 and a[k] == a[k - 1]:
+            continue  # same first value as before
+        i, j = k + 1, n - 1
+        while i < j:
+            s = a[k] + a[i] + a[j]
+            if s < 0:
+                i += 1
+            elif s > 0:
+                j -= 1
+            else:
+                out.append((a[k], a[i], a[j]))
+                i += 1
+                j -= 1
+                while i < j and a[i] == a[i - 1]:
+                    i += 1  # skip repeated second values
+    return out
+
+print(three_sum([-1, 0, 1, 2, -1, -4]))
+#> [(-1, -1, 2), (-1, 0, 1)]
+```
+
+Time: sorting is O(n log n), and the loops are O(n) inner work for each of n values of k, so O(n^2) overall. That is the best known simple bound for this problem. Space: O(1) besides the output and the sorted copy.
+
+### C++ and Java note
+In C++ or Java, `a[left] + a[right]` can overflow a 32-bit `int` if values are near 2^31. Use `long long` in C++ or `long` in Java for the sum. Python integers never overflow, so you will not see this bug in Python, but interviewers like to ask about it.
+
+### Common mistakes
+- Using `left <= right` when the two positions must be different. For pairs you need `left < right`.
+- Forgetting that the array must be sorted (or have some monotonic property) for opposite-end pointers to be correct.
+- Moving both pointers when only one should move.
+
+### Where it is used in real work
+Merging sorted results, matching time-stamped events from two logs, and checking symmetric sequences all use this idea. In AI work, two-pointer merges appear when combining sorted lists of document scores from two retrievers.
+
+### Practice
+1. Given a sorted list, count the pairs with sum less than a target. Hint: when `a[i] + a[j] < target`, all pairs (i, i+1..j) work, so add `j - i` and move i.
+2. Square every number of a sorted list (which may contain negatives) and return the squares sorted, in O(n). Hint: the largest square is at one of the two ends; fill the answer from the back.
+3. Move all zeros of a list to the end. (This one uses same-direction pointers; try it now and check in the next lesson.)
+4. Find whether a sorted list has two numbers whose difference is k. Hint: here both pointers move right; see next lesson.
+
+Q In the sorted pair-sum algorithm, what should you do when a[left] + a[right] is smaller than the target? | Move left one step right | Move right one step left | Move both pointers | Stop and return None | Only increasing left can increase the sum in a sorted list | E
+Q What is the time complexity of the opposite-end two-pointer pair search on a sorted list of n items? | O(n) | O(n log n) | O(n^2) | O(log n) | Each step moves one pointer, and together they move at most n places | E
+Q In the container with most water problem, which line should move inward? | The shorter line | The taller line | Both lines | The line with the smaller index | Moving the taller line can never increase the area because height is capped by the shorter line | M
+Q What is the usual time complexity of three sum using sort plus two pointers? | O(n^2) | O(n) | O(n log n) | O(n^3) | For each of n first elements, a linear two-pointer scan runs | M
+Q Why might a[left] + a[right] fail in Java but not in Python? | Java int can overflow, Python int cannot | Python is slower | Java has no arrays | Python sorts automatically | Python integers grow as needed; a 32-bit Java int wraps around | M
+
+## Two pointers in the same direction and fast and slow pointers
+
+### The read pointer and the write pointer
+In the second form, both pointers start at the left and move to the right, but at different speeds. A common pair is:
+- a **read** pointer (or fast pointer) that visits every element, and
+- a **write** pointer (or slow pointer) that marks where the next kept element should go.
+
+This lets you filter or compact a list **in place**, without making a new list.
+
+### Remove duplicates from a sorted list in place
+Given a sorted list, keep only one copy of each value at the front and return how many unique values there are.
+
+```
+def dedupe_sorted(a):
+    if not a:
+        return 0
+    write = 1  # a[0] is always kept
+    for read in range(1, len(a)):
+        if a[read] != a[write - 1]:
+            a[write] = a[read]
+            write += 1
+    return write
+
+nums = [1, 1, 2, 3, 3, 3, 4]
+k = dedupe_sorted(nums)
+print(k, nums[:k])
+#> 4 [1, 2, 3, 4]
+```
+
+```diagram Dry run of dedupe on [1, 1, 2, 3, 3, 3, 4]
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 59 32 read
+text 165 32 a[read]
+text 286 32 a[write-1]
+text 421 32 kept?
+text 560 32 write after
+line 10 10 628 10
+text 59 66 1
+text 165 66 1
+text 286 66 1
+text 421 66 no
+text 560 66 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 59 100 2
+text 165 100 2
+text 286 100 1
+text 421 100 yes, a[1] = 2
+text 560 100 2
+line 10 78 628 78
+text 59 134 3
+text 165 134 3
+text 286 134 2
+text 421 134 yes, a[2] = 3
+text 560 134 3
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 59 168 4
+text 165 168 3
+text 286 168 3
+text 421 168 no
+text 560 168 3
+line 10 146 628 146
+text 59 202 5
+text 165 202 3
+text 286 202 3
+text 421 202 no
+text 560 202 3
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 59 236 6
+text 165 236 4
+text 286 236 3
+text 421 236 yes, a[3] = 4
+text 560 236 4
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 108 10 108 248
+line 222 10 222 248
+line 350 10 350 248
+line 491 10 491 248
+line 628 10 628 248
+```
+
+Time O(n), space O(1). The write pointer never passes the read pointer, so we never overwrite a value we still need to read.
+
+### Move zeros to the end
+Keep the order of the non-zero values and push all zeros to the end.
+
+```
+def move_zeros(a):
+    write = 0
+    for read in range(len(a)):
+        if a[read] != 0:
+            a[write], a[read] = a[read], a[write]
+            write += 1
+    return a
+
+print(move_zeros([0, 1, 0, 3, 12]))
+#> [1, 3, 12, 0, 0]
+```
+
+Swapping (instead of copying and then filling zeros) handles everything in one pass.
+
+### Merge two sorted lists
+Two pointers, one in each list. At each step take the smaller head value. This is the merge step of merge sort, which you saw in the sorting module.
+
+```
+def merge(x, y):
+    i = j = 0
+    out = []
+    while i < len(x) and j < len(y):
+        if x[i] <= y[j]:
+            out.append(x[i])
+            i += 1
+        else:
+            out.append(y[j])
+            j += 1
+    out.extend(x[i:])
+    out.extend(y[j:])
+    return out
+
+print(merge([1, 4, 9], [2, 3, 10, 11]))
+#> [1, 2, 3, 4, 9, 10, 11]
+```
+
+Time O(n + m). Using `<=` keeps the merge **stable**: equal values from the first list come first.
+
+### Pair with difference k
+For a sorted list, find two values whose difference is exactly k (k > 0). Both pointers move right. If `a[j] - a[i]` is too small, move j; if too big, move i.
+
+```
+def pair_diff(a, k):
+    i, j = 0, 1
+    while j < len(a):
+        d = a[j] - a[i]
+        if i != j and d == k:
+            return a[i], a[j]
+        if d < k:
+            j += 1
+        else:
+            i += 1
+            if i == j:
+                j += 1
+    return None
+
+print(pair_diff([1, 3, 5, 8, 12], 4))
+#> (1, 5)
+```
+
+### Fast and slow pointers on a linked list
+On a linked list (from the linked list module) you cannot jump to an index, so you walk node by node. Two pointers moving at speeds 1 and 2 give neat tricks.
+
+**Middle of a list:** when the fast pointer reaches the end, the slow pointer is in the middle.
+
+**Cycle detection (Floyd's algorithm):** if the list has a cycle, the fast pointer enters it and keeps going round. The slow pointer also enters, and from then on the gap between them shrinks by one on every step, so fast must land on slow. If there is no cycle, fast reaches None.
+
+```
+class Node:
+    def __init__(self, val, nxt=None):
+        self.val = val
+        self.next = nxt
+
+def middle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    return slow.val
+
+def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            return True
+    return False
+
+nodes = [Node(v) for v in range(1, 6)]
+for a, b in zip(nodes, nodes[1:]):
+    a.next = b
+print(middle(nodes[0]))
+#> 3
+print(has_cycle(nodes[0]))
+#> False
+nodes[-1].next = nodes[2]  # 5 points back to 3
+print(has_cycle(nodes[0]))
+#> True
+```
+
+```diagram Floyd cycle detection
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 38 slow and fast
+text 75 59 start at head
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 slow moves 1, fast
+text 238 59 moves 2
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 fast hits None
+text 401 59 means no cycle
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 slow meets fast
+text 564 59 means cycle
+line 468 43 496 43 thick arrow
+```
+
+Both run in O(n) time and O(1) space. A set of visited nodes would also detect a cycle, but costs O(n) memory.
+
+**Finding where the cycle starts:** after slow and fast meet, put one pointer back at head and move both one step at a time. They meet at the start of the cycle. The reason: if the distance from head to the cycle start is m, the meeting point is placed so that walking m more steps from it also lands on the cycle start (the extra laps cancel out).
+
+### The same idea on numbers: happy number
+Repeatedly replace a number by the sum of the squares of its digits. If you reach 1, it is called happy; otherwise you loop forever. The sequence of numbers is like a linked list, so Floyd's method detects the loop with no extra memory.
+
+```
+def digit_square_sum(n):
+    total = 0
+    while n:
+        n, d = divmod(n, 10)
+        total += d * d
+    return total
+
+def is_happy(n):
+    slow = fast = n
+    while True:
+        slow = digit_square_sum(slow)
+        fast = digit_square_sum(digit_square_sum(fast))
+        if fast == 1:
+            return True
+        if slow == fast:
+            return False
+
+print(is_happy(19), is_happy(2))
+#> True False
+```
+
+### Common mistakes
+- In fast/slow, checking only `fast.next` and not `fast` first. If `fast` is None, `fast.next` raises an error.
+- In read/write, writing before checking, and so destroying data you still need.
+- Comparing nodes with `==` when you mean identity; use `is` for "same object".
+
+### Where it is used in real work
+Read/write compaction is how data cleaning code removes bad rows from a big buffer without copying it. Merging sorted streams is the core of external sorting and of merging search index segments.
+
+### Practice
+1. Remove every occurrence of a value from a list in place and return the new length. Hint: read/write, keep `a[read] != val`.
+2. Allow each value at most twice in a sorted list. Hint: compare `a[read]` with `a[write - 2]`.
+3. Find the k-th node from the end of a linked list in one pass. Hint: move fast k steps first, then move both together.
+4. Check whether a string is a subsequence of another (letters in order, not necessarily next to each other). Hint: pointer i on the short string moves only on a match; pointer j on the long string always moves.
+
+Q In the read/write pattern, which pointer is never ahead of the other? | The write pointer | The read pointer | Both can be ahead | Neither, they always match | Write only moves when something is kept, so write is less than or equal to read | E
+Q In Floyd's cycle detection, how fast do the two pointers move? | One step and two steps per move | Two steps and three steps | Both one step | One step and n steps | The speed difference of one closes the gap inside the cycle | E
+Q What extra space does Floyd's cycle detection need? | O(1) | O(n) | O(log n) | O(n^2) | It only keeps two pointers | E
+Q When merging two sorted lists, why use a less-than-or-equal comparison? | It keeps the merge stable | It is faster | It avoids index errors | It removes duplicates | Equal items from the first list stay before those from the second | M
+Q To find the k-th node from the end in one pass, what do you do first? | Move the fast pointer k steps ahead | Reverse the list | Count all nodes | Put the nodes in a set | Then moving both together leaves slow k nodes behind the end | M
+
+## Sliding window of fixed size
+
+### What a window is
+A **window** is a contiguous part of a list or string: all items from index `l` to index `r`. A **subarray** (or substring for strings) is exactly such a contiguous block. Many problems ask for the best subarray of some kind.
+
+A **sliding window** keeps track of one window and moves it along, updating a summary (a sum, a count, a set of letters) in O(1) per move instead of recomputing it from scratch.
+
+In the **fixed-size** version the window always has length k. When it slides one place to the right, one item enters on the right and one item leaves on the left.
+
+```diagram Sliding a window of size 3 one place
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 window a[0..2]
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 add a[3] on the
+text 238 59 right
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 remove a[0] on
+text 401 59 the left
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 48 window a[1..3]
+line 468 43 496 43 thick arrow
+```
+
+### Maximum sum of k consecutive items
+Brute force: for every start position, add k items. That is O(n * k).
+
+Sliding window: compute the first window sum. Then for each new position, add the item that enters and subtract the item that leaves.
+
+```
+def max_sum_k(a, k):
+    if k <= 0 or k > len(a):
+        return None
+    window = sum(a[:k])
+    best = window
+    for r in range(k, len(a)):
+        window += a[r] - a[r - k]  # a[r] enters, a[r-k] leaves
+        best = max(best, window)
+    return best
+
+print(max_sum_k([2, 1, 5, 1, 3, 2], 3))
+#> 9
+```
+
+```diagram Dry run, a = [2, 1, 5, 1, 3, 2], k = 3
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 66 32 r
+text 182 32 enters
+text 302 32 leaves
+text 441 32 window sum
+text 574 32 best
+line 10 10 628 10
+text 66 66 start
+text 182 66 -
+text 302 66 -
+text 441 66 2 + 1 + 5 = 8
+text 574 66 8
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 66 100 3
+text 182 100 1
+text 302 100 2
+text 441 100 8 + 1 - 2 = 7
+text 574 100 8
+line 10 78 628 78
+text 66 134 4
+text 182 134 3
+text 302 134 1
+text 441 134 7 + 3 - 1 = 9
+text 574 134 9
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 66 168 5
+text 182 168 2
+text 302 168 5
+text 441 168 9 + 2 - 5 = 6
+text 574 168 9
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 121 10 121 180
+line 242 10 242 180
+line 361 10 361 180
+line 520 10 520 180
+line 628 10 628 180
+```
+
+Time O(n), space O(1). Edge cases: k larger than the list, k equal to zero, negative numbers (the method still works, because we never assume sums only grow).
+
+### Moving average
+A **moving average** of window k is the average of each window. Data scientists use it to smooth noisy time series such as daily sales or training loss curves.
+
+```
+def moving_average(a, k):
+    out = []
+    s = 0
+    for r, x in enumerate(a):
+        s += x
+        if r >= k:
+            s -= a[r - k]
+        if r >= k - 1:
+            out.append(s / k)
+    return out
+
+print(moving_average([10, 20, 30, 40, 50], 2))
+#> [15.0, 25.0, 35.0, 45.0]
+```
+
+When you later plot a smoothed loss curve in a deep learning course, this is the same computation. Libraries such as pandas offer `rolling(k).mean()`, which does this for you.
+
+### Counting things in a fixed window
+The summary does not have to be a sum. Example: for each window of size k in a string, count the vowels and return the largest count.
+
+```
+def max_vowels(s, k):
+    vowels = set("aeiou")
+    count = sum(1 for ch in s[:k] if ch in vowels)
+    best = count
+    for r in range(k, len(s)):
+        count += (s[r] in vowels) - (s[r - k] in vowels)
+        best = max(best, count)
+    return best
+
+print(max_vowels("abciiidef", 3))
+#> 3
+```
+
+A Python detail: `True` behaves as 1 and `False` as 0 in arithmetic, so `(s[r] in vowels)` can be added directly.
+
+### Anagram windows: find all permutations of a pattern in a text
+A well-known interview problem: given a text and a short pattern, list every start index where a window of the text is an anagram (same letters, any order) of the pattern.
+
+Idea: a window of length `len(p)` is an anagram exactly when its letter counts equal the pattern's letter counts. Keep a count array of 26 numbers for the window and update it as it slides.
+
+```
+def find_anagrams(text, p):
+    k = len(p)
+    if k > len(text):
+        return []
+    need = [0] * 26
+    have = [0] * 26
+    for ch in p:
+        need[ord(ch) - 97] += 1
+    out = []
+    for r, ch in enumerate(text):
+        have[ord(ch) - 97] += 1
+        if r >= k:
+            have[ord(text[r - k]) - 97] -= 1  # left char leaves
+        if r >= k - 1 and have == need:
+            out.append(r - k + 1)
+    return out
+
+print(find_anagrams("cbaebabacd", "abc"))
+#> [0, 6]
+```
+
+Comparing two lists of 26 numbers is O(26), a constant, so the total is O(26 n) = O(n). For a larger alphabet, keep a single number `matches` = how many letters have equal counts, and update it when a count changes; then each step is O(1).
+
+### Maximum of every window (preview)
+Finding the maximum of every window of size k cannot be done by adding and subtracting, because removing the old maximum does not tell you the new one. The fast O(n) solution uses a **monotonic deque**, which is taught in the stacks and queues module. Here is the code so you can recognise it:
+
+```
+from collections import deque
+
+def window_max(a, k):
+    dq = deque()  # indexes, values decreasing
+    out = []
+    for r, x in enumerate(a):
+        while dq and a[dq[-1]] <= x:
+            dq.pop()
+        dq.append(r)
+        if dq[0] <= r - k:
+            dq.popleft()  # front fell out of the window
+        if r >= k - 1:
+            out.append(a[dq[0]])
+    return out
+
+print(window_max([1, 3, -1, -3, 5, 3, 6, 7], 3))
+#> [3, 3, 5, 5, 6, 7]
+```
+
+### Common mistakes
+- Off-by-one: the item leaving when the right edge is at `r` is `a[r - k]`, not `a[r - k + 1]`.
+- Recomputing `sum(a[l:r+1])` inside the loop. That brings back O(n * k).
+- Forgetting the first window, or counting it twice.
+
+### Where it is used in real work
+Rolling features (last 7 days of clicks), moving averages of metrics, n-gram counting over tokens, and convolution in signal processing all slide a fixed window. In NLP, splitting a long document into overlapping chunks of k tokens with a stride is also a fixed window.
+
+### Practice
+1. Return the minimum average of any window of size k. Hint: same as max sum, keep the min.
+2. Count windows of size k whose sum is at least a threshold t.
+3. Given a binary string, find the window of size k with the most 1s.
+4. Return True if any window of size k has all distinct values. Hint: keep a dict of counts and a count of distinct keys.
+
+Q In a fixed window of size k, when the right edge is at index r, which item leaves? | a[r - k] | a[r - k + 1] | a[r] | a[k] | The window after the move is a[r-k+1..r], so a[r-k] leaves | E
+Q What is the time complexity of the fixed-size sliding window sum over n items? | O(n) | O(n k) | O(k) | O(n^2) | Each move is O(1) and there are about n moves | E
+Q Why can't the window maximum be maintained by just adding and subtracting? | Removing the maximum does not tell you the next maximum | Max is not defined for lists | It needs sorting each time | Python has no max function | Unlike a sum, a max cannot be undone with one subtraction; a monotonic deque solves this | M
+Q In find_anagrams with a 26-letter count array, what is the total time? | O(n) | O(n^2) | O(n log n) | O(26^n) | Comparing 26 counts is constant work per step | M
+Q What does True + True evaluate to in Python? | 2 | True | 1 | An error | bool is a subclass of int, so True acts as 1 | E
+
+## Sliding window of variable size
+
+### Grow and shrink
+In the **variable-size** window, the window grows on the right and shrinks on the left depending on a condition. The pattern is:
+
+```
+def template(a):
+    left = 0
+    best = 0
+    for right in range(len(a)):
+        pass  # 1. add a[right] to the window state
+        while False:  # 2. while the window is invalid
+            left += 1  #    remove a[left] from the state, then move left
+        best = max(best, right - left + 1)  # 3. window is valid, record it
+    return best
+```
+
+Why is it O(n) even though there is a loop inside a loop? Because `left` only ever moves forward. Over the whole run, `right` moves n times and `left` moves at most n times. So the total work is O(2n) = O(n). This counting style is called **amortised analysis**: one step may be expensive, but the total over all steps is small.
+
+The pattern works when the condition is **monotonic**: if a window is invalid, every bigger window that contains it is also invalid (or the reverse). Positive numbers and "at most k distinct" conditions have this property.
+
+### Smallest subarray with sum at least S (positive numbers)
+Given positive integers and a target S, find the length of the shortest subarray with sum at least S.
+
+```
+def min_len_sum_at_least(a, S):
+    left = 0
+    s = 0
+    best = float("inf")
+    for right, x in enumerate(a):
+        s += x
+        while s >= S:  # valid: try to shrink
+            best = min(best, right - left + 1)
+            s -= a[left]
+            left += 1
+    return 0 if best == float("inf") else best
+
+print(min_len_sum_at_least([2, 3, 1, 2, 4, 3], 7))
+#> 2
+```
+
+```diagram Dry run, a = [2, 3, 1, 2, 4, 3], S = 7
+size 258
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 38 32 right
+text 99 32 added
+text 200 32 sum before shrink
+text 422 32 shrinks
+text 601 32 best
+line 10 10 627 10
+text 38 66 0
+text 99 66 2
+text 200 66 2
+text 422 66 none
+text 601 66 inf
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 38 100 1
+text 99 100 3
+text 200 100 5
+text 422 100 none
+text 601 100 inf
+line 10 78 627 78
+text 38 134 2
+text 99 134 1
+text 200 134 6
+text 422 134 none
+text 601 134 inf
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 38 168 3
+text 99 168 2
+text 200 168 8
+text 422 168 len 4, remove 2, sum 6
+text 601 168 4
+line 10 146 627 146
+text 38 202 4
+text 99 202 4
+text 200 202 10
+text 422 202 len 4, remove 3, sum 7; len 3, remove 1, sum 6
+text 601 202 3
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 38 236 5
+text 99 236 3
+text 200 236 9
+text 422 236 len 3, remove 2, sum 7; len 2, remove 4, sum 3
+text 601 236 2
+line 10 214 627 214
+line 10 248 627 248
+line 10 10 10 248
+line 66 10 66 248
+line 131 10 131 248
+line 269 10 269 248
+line 574 10 574 248
+line 627 10 627 248
+```
+
+Warning: this only works for **positive** numbers. With negatives, shrinking can increase the sum, so the monotonic property breaks. For negatives we use prefix sums with a hash map (a later lesson) or a deque.
+
+### Longest substring with at most k distinct characters
+Keep a dict counting letters in the window. When the dict has more than k keys, shrink from the left, deleting keys whose count reaches zero.
+
+```
+def longest_k_distinct(s, k):
+    count = {}
+    left = 0
+    best = 0
+    for right, ch in enumerate(s):
+        count[ch] = count.get(ch, 0) + 1
+        while len(count) > k:
+            c = s[left]
+            count[c] -= 1
+            if count[c] == 0:
+                del count[c]
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+
+print(longest_k_distinct("eceba", 2))
+#> 3
+print(longest_k_distinct("aaabbcc", 1))
+#> 3
+```
+
+Time O(n) (each character enters and leaves once, and dict operations are O(1) on average). Space O(k).
+
+A popular variant is "fruits into baskets": you walk along a row of trees and may carry only two types of fruit. That is exactly `longest_k_distinct(row, 2)`.
+
+### Longest run of 1s if you may flip at most k zeros
+The window is valid while it contains at most k zeros.
+
+```
+def longest_ones(bits, k):
+    left = zeros = best = 0
+    for right, b in enumerate(bits):
+        zeros += (b == 0)
+        while zeros > k:
+            zeros -= (bits[left] == 0)
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+
+print(longest_ones([1, 1, 0, 0, 1, 1, 1, 0, 1], 1))
+#> 5
+```
+
+### Longest repeating character replacement
+A well-known problem: you may change up to k characters of a string. What is the longest block you can make of one repeated letter? A window is fixable when `window length - count of its most common letter <= k`.
+
+```
+def char_replacement(s, k):
+    count = {}
+    left = 0
+    top = 0  # highest count seen in a window so far
+    best = 0
+    for right, ch in enumerate(s):
+        count[ch] = count.get(ch, 0) + 1
+        top = max(top, count[ch])
+        while (right - left + 1) - top > k:
+            count[s[left]] -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+
+print(char_replacement("AABABBA", 1))
+#> 4
+```
+
+A subtle point: `top` is never decreased when the window shrinks. That is fine, because the answer can only improve when a window has a higher top count than ever before; a stale, too-high `top` only stops the window from shrinking, it never creates a longer wrong answer.
+
+### "Exactly k" via "at most k"
+Counting subarrays with **exactly** k distinct values is hard to do directly with one window, because the condition is not monotonic. The trick:
+
+exactly(k) = atMost(k) - atMost(k - 1)
+
+```
+def count_at_most(a, k):
+    count = {}
+    left = total = 0
+    for right, x in enumerate(a):
+        count[x] = count.get(x, 0) + 1
+        while len(count) > k:
+            count[a[left]] -= 1
+            if count[a[left]] == 0:
+                del count[a[left]]
+            left += 1
+        total += right - left + 1  # all windows ending at right
+    return total
+
+def count_exactly(a, k):
+    return count_at_most(a, k) - count_at_most(a, k - 1)
+
+print(count_exactly([1, 2, 1, 2, 3], 2))
+#> 7
+```
+
+Why `total += right - left + 1`? Every window ending at `right` and starting anywhere from `left` to `right` is valid, and there are `right - left + 1` such starts.
+
+### Common mistakes
+- Using `if` instead of `while` for shrinking; one step of shrinking may not be enough.
+- Forgetting to delete zero-count keys, so `len(count)` stays too large.
+- Applying the positive-numbers window to arrays with negative numbers.
+- Recording the answer before the window has been made valid.
+
+### C++ and Java note
+In C++ use `unordered_map<char,int>` or, for lowercase letters, a plain `int cnt[26]`, which is faster. In Java use `HashMap<Character,Integer>` with `getOrDefault`, or an `int[26]` array. Arrays avoid boxing and hashing costs, so prefer them when the alphabet is small.
+
+### Where it is used in real work
+Rate limiters keep a sliding window of recent request times and reject a user who has made too many requests in the last minute. Streaming analytics compute "unique users in the last hour". Log monitoring finds the shortest time span that contains some number of errors.
+
+### Practice
+1. Count subarrays of positive numbers whose product is less than k. Hint: shrink while product >= k; add `right - left + 1`.
+2. Longest subarray whose values differ by at most 1 from each other. Hint: keep counts; valid while max key minus min key <= 1.
+3. Maximum points you can take from either end of a row of cards, taking exactly k cards. Hint: equivalently, find the minimum-sum middle window of length n - k.
+4. Count subarrays with exactly k odd numbers using the at-most trick.
+
+Q Why is the variable sliding window O(n) despite a nested while loop? | The left pointer only moves forward, so it moves at most n times in total | The while loop runs at most once | Python optimises nested loops | Because the array is sorted | Amortised over the whole run, both pointers move at most n times each | M
+Q For which input does the shortest subarray with sum at least S window method fail? | Arrays containing negative numbers | Arrays of positive numbers | Arrays with duplicates | Arrays of length 1 | With negatives, removing an item from the left can raise the sum, so the window is not monotonic | M
+Q How do you count subarrays with exactly k distinct values using windows? | atMost(k) minus atMost(k - 1) | atMost(k) plus atMost(k - 1) | atMost(k) times 2 | atLeast(k) minus k | Windows with at most k distinct, minus those with at most k-1, leave exactly k | H
+Q When shrinking in longest_k_distinct, why delete a key whose count becomes 0? | So len(count) gives the true number of distinct characters | To save time only | Python requires it | To avoid a KeyError | A key with count 0 would still be counted as distinct | E
+Q After making the window valid ending at right, how many valid subarrays end at right in at-most counting? | right - left + 1 | right - left | left + 1 | 1 | Every start from left to right gives a valid window | M
+## Hashing and hash functions
+
+### The problem hashing solves
+A list lets you find an item by **position** in O(1): `a[5]`. But often you want to find an item by **key**: "what is the phone number of Priya?" or "have I seen the word 'model' before?" Searching a list for a key is O(n). Keeping it sorted and using binary search is O(log n), but insertion becomes O(n).
+
+A **hash table** gives O(1) average time for insert, lookup and delete by key. Python's `dict` and `set` are hash tables.
+
+### The idea
+1. Make an array of m slots, called **buckets**.
+2. Use a **hash function** h that turns any key into an integer, called the **hash code**.
+3. Store the key in bucket number `h(key) % m`.
+
+To look up a key, compute the same bucket number and look only there. If the hash function spreads keys evenly, each bucket holds very few keys, so lookup is fast.
+
+```diagram A hash function maps keys to bucket numbers in an array of 5 slots.
+size 220
+curve thick M40,30 L170,30 L170,190 L40,190 Z
+text 105 60 apple
+text 105 110 mango
+text 105 160 kiwi
+curve thick M440,20 L560,20 L560,200 L440,200 Z
+line 440 56 560 56
+line 440 92 560 92
+line 440 128 560 128
+line 440 164 560 164
+text 600 43 muted 0
+text 600 79 muted 1
+text 600 115 muted 2
+text 600 151 muted 3
+text 600 187 muted 4
+text 500 115 blue apple
+text 500 43 blue mango
+text 500 187 blue kiwi
+line 170 55 440 110 orange arrow
+line 170 110 440 40 orange arrow
+line 170 160 440 182 orange arrow
+text 305 210 muted bucket = h(key) % 5
+```
+
+### What makes a good hash function
+- **Deterministic:** the same key always gives the same hash during a run. Otherwise you could never find what you stored.
+- **Fast:** it runs on every lookup.
+- **Spreads keys evenly:** similar keys ("ab", "ba") should land in different buckets.
+- Equal keys must have equal hashes. This is the one hard rule: if `a == b` then `hash(a) == hash(b)`. The reverse is not required: different keys may share a hash. That is called a **collision**.
+
+### A simple string hash: polynomial rolling hash
+Treat the string as a number written in base B, with each character a digit, and take the result modulo a large prime M:
+
+h(s) = (s[0] * B^(n-1) + s[1] * B^(n-2) + ... + s[n-1]) mod M
+
+Using Horner's method, we compute it left to right with one multiply and one add per character:
+
+```
+def poly_hash(s, B=131, M=1_000_000_007):
+    h = 0
+    for ch in s:
+        h = (h * B + ord(ch)) % M
+    return h
+
+print(poly_hash("ab"), poly_hash("ba"))
+#> 12805 12935
+print(poly_hash("ab") % 8, poly_hash("ba") % 8)
+#> 5 7
+```
+
+The order of characters changes the value, so anagrams such as "ab" and "ba" do not collide (a sum of character codes would make them collide every time).
+
+Why a prime modulus and a base larger than the alphabet? They make patterns in the input less likely to line up with the modulus, which spreads values more evenly. These are rules of thumb, not guarantees.
+
+### Rolling a hash along a text (Rabin-Karp idea)
+The polynomial hash can be updated in O(1) when a window slides: remove the leading character's contribution, shift, and add the new character. This is the **Rabin-Karp** idea for substring search: compare hashes of windows with the pattern's hash, and only compare characters when the hashes match.
+
+```
+def rabin_karp(text, pat, B=131, M=1_000_000_007):
+    n, k = len(text), len(pat)
+    if k == 0 or k > n:
+        return []
+    hp = ht = 0
+    for i in range(k):
+        hp = (hp * B + ord(pat[i])) % M
+        ht = (ht * B + ord(text[i])) % M
+    power = pow(B, k - 1, M)  # B^(k-1) mod M
+    out = []
+    for i in range(n - k + 1):
+        if ht == hp and text[i:i + k] == pat:
+            out.append(i)  # check characters to rule out a collision
+        if i + k < n:
+            ht = (ht - ord(text[i]) * power) % M
+            ht = (ht * B + ord(text[i + k])) % M
+    return out
+
+print(rabin_karp("abracadabra", "abra"))
+#> [0, 7]
+```
+
+Average time O(n + k). The worst case is O(n k) if many hashes collide, which is rare with a good modulus. String algorithms get a full module later; here the point is that a hash can be **rolled** like a sliding window sum.
+
+### Python's built-in hash
+Python gives every hashable object a `hash()` value.
+
+```
+print(hash(42))
+#> 42
+print(hash(True) == hash(1))
+#> True
+print(hash((1, 2)) == hash((1, 2)))
+#> True
+```
+
+Small integers hash to themselves (with a few special cases such as -1). String hashes are **randomised per process** for security: run the same program twice and `hash("cat")` will usually differ. This is called hash randomisation; it stops attackers from crafting many keys that collide on purpose and slow a server down. You can set the environment variable `PYTHONHASHSEED` to fix it, but normally you should not depend on the actual values.
+
+### What can be a key
+Only **hashable** objects can be dict keys or set members. In practice this means **immutable** built-ins: int, float, str, tuple (of hashable items), frozenset, bool, None. Lists, dicts and sets are not hashable, because changing them would change their hash and the table would lose them.
+
+```
+d = {}
+d[(1, 2)] = "ok"
+try:
+    d[[1, 2]] = "no"
+except TypeError as e:
+    print(type(e).__name__)  # the message wording varies by version
+#> TypeError
+```
+
+To use a list as a key, convert it: `tuple(lst)`. To use a set, use `frozenset(s)`.
+
+### Hashing your own objects
+If you define `__eq__` on a class, you must also define `__hash__` consistently, or Python sets `__hash__` to None and the objects become unhashable. A `@dataclass(frozen=True)` creates both for you.
+
+```
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Point:
+    x: int
+    y: int
+
+seen = {Point(1, 2)}
+print(Point(1, 2) in seen)
+#> True
+```
+
+### Common mistakes
+- Using a mutable object as a key and then changing it.
+- Defining `__eq__` that compares fields but a `__hash__` that uses other fields; equal objects must hash equally.
+- Relying on `hash()` of strings being the same across runs (it is not), for example when splitting data into train and test sets by hash. Use a stable hash such as `hashlib.md5(s.encode()).hexdigest()` for that.
+
+### Where it is used in real work
+Feature hashing ("the hashing trick") turns huge vocabularies of words into a fixed-size vector by using `hash(word) % m` as the column index. Deduplication of training data hashes each document and drops repeats. Caches, database indexes, and the token-to-id lookup inside tokenizers are all hash tables.
+
+### Practice
+1. Compute `poly_hash` for "abc" by hand with B = 10 and M = 1000, using ord values 97, 98, 99. Answer: ((97 * 10 + 98) * 10 + 99) mod 1000 = 10779 mod 1000 = 779.
+2. Write a stable function that assigns a user id string to "train" or "test" (80:20) using `hashlib`. Hint: take `int(hexdigest, 16) % 100 < 80`.
+3. Explain why the sum of character codes is a poor string hash. Answer: all anagrams collide.
+4. Use Rabin-Karp to find whether any substring of length k appears twice in a text. Hint: store window hashes in a set.
+
+Q What is the one rule every hash function must follow? | Equal keys must have equal hashes | Different keys must have different hashes | Hashes must be prime | Hashes must be positive | Collisions between different keys are allowed, but equal keys must hash the same | E
+Q Why is a list not allowed as a dict key in Python? | It is mutable, so its hash could change | It is too large | Lists are slow | Lists have no length | A changed key would sit in the wrong bucket and be lost | E
+Q Why does Python randomise string hashes per process? | To defend against attackers crafting many colliding keys | To make dicts faster | To save memory | Because strings are mutable | Hash flooding could make a server's dicts degrade to slow lookups | M
+Q Why is a polynomial hash better than the sum of character codes? | It depends on character order, so anagrams do not always collide | It is always shorter | It never collides | It does not need a modulus | Sums ignore order, so every anagram pair collides | M
+Q In Rabin-Karp, why compare the actual characters when hashes match? | Different strings can share a hash, so a match must be confirmed | Hashes are random | To speed it up | Characters change during the scan | Comparing characters rules out a false match caused by a collision | M
+
+## Collisions: chaining and open addressing
+
+### Collisions cannot be avoided
+There are far more possible keys (all strings) than buckets, so by the **pigeonhole principle** some keys must share a bucket. A hash table needs a plan for collisions. There are two main plans.
+
+### Separate chaining
+Each bucket holds a small list (a **chain**) of (key, value) pairs. To insert, compute the bucket and append to its chain (or update the pair if the key is already there). To look up, scan only that chain.
+
+```diagram Chaining with 5 buckets, h = key % 5
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 135 32 bucket
+text 444 32 chain
+line 10 10 629 10
+text 135 66 0
+text 444 66 (10, a) then (25, b)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 135 100 1
+text 444 100 (6, c)
+line 10 78 629 78
+text 135 134 2
+text 444 134 empty
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 135 168 3
+text 444 168 (13, d) then (3, e) then (8, f)
+line 10 146 629 146
+text 135 202 4
+text 444 202 (4, g)
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 259 10 259 214
+line 629 10 629 214
+```
+
+The **load factor** is alpha = (number of keys) / (number of buckets). With a good hash, the average chain length is alpha. If we keep alpha below a constant (say 1) by **resizing**, every operation is O(1) on average.
+
+### Building a hash map with chaining
+```
+class ChainMap:
+    def __init__(self, cap=8):
+        self.buckets = [[] for _ in range(cap)]
+        self.size = 0
+
+    def _bucket(self, key):
+        return self.buckets[hash(key) % len(self.buckets)]
+
+    def put(self, key, value):
+        b = self._bucket(key)
+        for i, (k, _) in enumerate(b):
+            if k == key:
+                b[i] = (key, value)  # update existing key
+                return
+        b.append((key, value))
+        self.size += 1
+        if self.size > len(self.buckets):  # load factor above 1
+            self._resize()
+
+    def get(self, key, default=None):
+        for k, v in self._bucket(key):
+            if k == key:
+                return v
+        return default
+
+    def remove(self, key):
+        b = self._bucket(key)
+        for i, (k, _) in enumerate(b):
+            if k == key:
+                b.pop(i)
+                self.size -= 1
+                return True
+        return False
+
+    def _resize(self):
+        old = self.buckets
+        self.buckets = [[] for _ in range(2 * len(old))]
+        for b in old:
+            for k, v in b:
+                self._bucket(k).append((k, v))
+
+m = ChainMap()
+for i, w in enumerate(["red", "green", "blue", "red"]):
+    m.put(w, i)
+print(m.get("red"), m.get("blue"), m.get("pink"), m.size)
+#> 3 2 None 3
+print(m.remove("green"), m.get("green"))
+#> True None
+```
+
+### Why resizing keeps O(1)
+Resizing costs O(n) because every key is moved to a new bucket (its bucket number changes because the modulus changed). But we double the size each time, so resizes happen at sizes 8, 16, 32, ... The total cost of all resizes up to n keys is about 8 + 16 + ... + n, which is less than 2n. Spread over n inserts, that is O(1) extra per insert. This is the same **amortised** argument as for Python's list `append`.
+
+### Open addressing
+Here there are no chains. Every key lives directly in the array. If the home bucket is taken, we **probe** other buckets in a fixed order until we find the key or an empty slot.
+
+- **Linear probing:** try h, h+1, h+2, ... (mod m). Simple and cache-friendly, but long runs of filled slots form (called **clustering**), which slows things down.
+- **Quadratic probing:** try h, h+1, h+4, h+9, ... It breaks up those runs.
+- **Double hashing:** step size comes from a second hash function, so different keys follow different probe sequences.
+
+```diagram Linear probing, m = 7, h = key % 7, inserting 10, 17, 24, 5
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 71 32 key
+text 214 32 home slot
+text 383 32 slots tried
+text 549 32 stored at
+line 10 10 628 10
+text 71 66 10
+text 214 66 3
+text 383 66 3
+text 549 66 3
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 71 100 17
+text 214 100 3
+text 383 100 3 taken, 4
+text 549 100 4
+line 10 78 628 78
+text 71 134 24
+text 214 134 3
+text 383 134 3, 4 taken, 5
+text 549 134 5
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 71 168 5
+text 214 168 5
+text 383 168 5 taken, 6
+text 549 168 6
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 132 10 132 180
+line 296 10 296 180
+line 470 10 470 180
+line 628 10 628 180
+```
+
+Deletion is tricky. If you simply empty a slot, a later search may stop at that empty slot and miss a key that was placed beyond it. The fix is a **tombstone**: a special marker meaning "deleted, keep probing past me". Inserts can reuse tombstone slots.
+
+Open addressing must keep the load factor well below 1 (often around two thirds or less), because as the table fills, probe sequences get long very fast.
+
+### Linear probing in code
+```
+EMPTY, DELETED = object(), object()
+
+class ProbeMap:
+    def __init__(self, cap=8):
+        self.keys = [EMPTY] * cap
+        self.vals = [None] * cap
+        self.used = 0  # live keys plus tombstones
+
+    def _slots(self, key):
+        m = len(self.keys)
+        i = hash(key) % m
+        for _ in range(m):
+            yield i
+            i = (i + 1) % m
+
+    def put(self, key, val):
+        if (self.used + 1) * 3 > len(self.keys) * 2:
+            self._resize()  # keep load at most 2/3
+        first_free = None
+        for i in self._slots(key):
+            k = self.keys[i]
+            if k is EMPTY:
+                if first_free is None:
+                    first_free = i
+                    self.used += 1
+                break
+            if k is DELETED:
+                if first_free is None:
+                    first_free = i
+            elif k == key:
+                self.vals[i] = val
+                return
+        self.keys[first_free] = key
+        self.vals[first_free] = val
+
+    def get(self, key, default=None):
+        for i in self._slots(key):
+            k = self.keys[i]
+            if k is EMPTY:
+                return default
+            if k is not DELETED and k == key:
+                return self.vals[i]
+        return default
+
+    def remove(self, key):
+        for i in self._slots(key):
+            k = self.keys[i]
+            if k is EMPTY:
+                return False
+            if k is not DELETED and k == key:
+                self.keys[i] = DELETED  # tombstone
+                self.vals[i] = None
+                return True
+        return False
+
+    def _resize(self):
+        old = [(k, v) for k, v in zip(self.keys, self.vals)
+               if k is not EMPTY and k is not DELETED]
+        self.keys = [EMPTY] * (2 * len(self.keys))
+        self.vals = [None] * len(self.keys)
+        self.used = 0
+        for k, v in old:
+            self.put(k, v)
+
+p = ProbeMap()
+for k in [10, 17, 24, 5]:
+    p.put(k, k * 100)
+p.remove(17)
+print(p.get(24), p.get(17))
+#> 2400 None
+```
+
+Notice that `get(24)` still works after 17 was removed, because the tombstone tells the search to keep going.
+
+### Chaining versus open addressing
+```diagram Comparing the two collision strategies
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 93 32 property
+text 303 32 chaining
+text 529 32 open addressing
+line 10 10 628 10
+text 93 66 storage
+text 303 66 array of lists
+text 529 66 one flat array
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 93 100 max load factor
+text 303 100 can exceed 1
+text 529 100 must stay below 1
+line 10 78 628 78
+text 93 134 deletion
+text 303 134 easy, remove from chain
+text 529 134 needs tombstones
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 93 168 cache use
+text 303 168 pointer chasing, weaker
+text 529 168 contiguous, better
+line 10 146 628 146
+text 93 202 used by
+text 303 202 Java HashMap (with tree bins)
+text 529 202 CPython dict and set
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 176 10 176 214
+line 430 10 430 214
+line 628 10 628 214
+```
+
+### Worst case
+If every key lands in the same bucket, a chain becomes a list of n items and lookups become O(n). This can happen with a bad hash function or with keys chosen by an attacker. Java's `HashMap` turns a very long chain into a balanced tree so the worst case becomes O(log n). In competitive programming, contestants sometimes craft inputs that break `unordered_map` in C++; a common defence is a custom hash with a random seed.
+
+### Common mistakes
+- Forgetting to rehash every key when resizing (bucket numbers depend on the table size).
+- Stopping a probe search at a tombstone.
+- Counting only live keys for the open-addressing load factor; tombstones also make probes longer.
+
+### Practice
+1. Insert 15, 22, 8, 29 into a linear-probing table of size 7 with h = key % 7. Answer: 15 at 1, 22 at 1 taken so 2, 8 at 1, 2 taken so 3, 29 at 1, 2, 3 taken so 4.
+2. Add a `__len__` and `__contains__` to ChainMap.
+3. Why does doubling (not adding 10 slots) matter for amortised O(1)? Hint: with +10, resizes happen every 10 inserts and total cost becomes O(n^2).
+4. Change ChainMap to shrink when the load factor drops below 1/4.
+
+Q What is the load factor of a hash table? | Number of keys divided by number of buckets | Number of collisions | Size of the largest chain | Number of resizes | It measures how full the table is | E
+Q In open addressing, why can't you simply empty a slot on delete? | A later search may stop early and miss keys placed beyond it | It uses too much memory | Python forbids it | The key would be duplicated | A tombstone keeps probe sequences unbroken | M
+Q What is clustering in linear probing? | Long runs of filled consecutive slots that slow probes | Keys sorted together | Many empty buckets | Chains in each bucket | Collisions fill neighbouring slots, so more keys collide with the run | M
+Q Which collision strategy does CPython's dict use? | Open addressing | Separate chaining | Balanced trees | Skip lists | CPython uses open addressing with a perturbed probe sequence | M
+Q Why is resizing by doubling amortised O(1) per insert? | Total moving cost is a geometric series below 2n | Resizing is free | Only one key moves | Hashes are cached | 8 + 16 + ... + n is less than 2n, spread over n inserts | H
+## Inside Python dict and set
+
+### The big picture
+You do not need to know CPython's source code to use dicts well, but knowing the main ideas explains their speed and their rules. The descriptions below are of the general design of CPython (the standard Python interpreter); details change between versions, so treat them as the idea, not as exact numbers.
+
+### A dict is an open-addressing table with an order list
+Since Python 3.7, dicts keep **insertion order** as a language guarantee. CPython achieves this with two arrays:
+- a compact **entries** array that stores (hash, key, value) in the order keys were inserted, and
+- a sparse **index** table, the actual hash table, whose slots hold small integers pointing into the entries array.
+
+A lookup hashes the key, probes the index table, follows the slot to an entry, and compares the stored hash and then the key. Comparing the stored hash first is cheap and rules out most non-matches without calling `__eq__`.
+
+```diagram What happens on d[key]
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 compute
+text 58 69 hash(key)
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 probe index
+text 188 69 table
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 follow slot to
+text 318 69 entry
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 compare
+text 448 59 hash then
+text 448 80 key
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 return value
+text 578 59 or keep
+text 578 80 probing
+line 499 53.5 527 53.5 thick arrow
+```
+
+The probing is not plain linear probing. CPython mixes higher bits of the hash into the step (a "perturbation"), so keys whose low bits agree still spread out.
+
+### Consequences you can use
+- **Average O(1)** for `d[k]`, `d[k] = v`, `k in d`, `del d[k]`. Worst case O(n), rare in practice.
+- **Iteration order** is insertion order. Re-assigning an existing key does not move it; deleting and re-inserting moves it to the end.
+- **Do not change a dict's size while iterating** over it. Python raises `RuntimeError: dictionary changed size during iteration`. Iterate over `list(d)` if you need to delete.
+- **Memory:** dicts trade memory for speed; the table always has empty slots. A list of tuples uses less memory but searches in O(n).
+
+```
+d = {"b": 1, "a": 2}
+d["c"] = 3
+d["b"] = 10  # update keeps position
+print(list(d))
+#> ['b', 'a', 'c']
+del d["b"]
+d["b"] = 5  # re-insert moves to end
+print(list(d))
+#> ['a', 'c', 'b']
+```
+
+### A set is a dict without values
+A `set` is also an open-addressing hash table, but it stores only keys. Sets do **not** promise any order. Set operations have these average costs:
+
+```diagram Average cost of common set and dict operations
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 146 32 operation
+text 351 32 average time
+text 524 32 note
+line 10 10 629 10
+text 146 66 x in s
+text 351 66 O(1)
+text 524 66 hash then probe
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 146 100 s.add(x), s.discard(x)
+text 351 100 O(1)
+text 524 100 discard does not fail if missing
+line 10 78 629 78
+text 146 134 s and t intersection (s & t)
+text 351 134 O(min(len s, len t))
+text 524 134 loops over the smaller set
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 146 168 s union t (written with the bar operator)
+text 351 168 O(len s + len t)
+text 524 168 copies both
+line 10 146 629 146
+text 146 202 d.get(k, default)
+text 351 202 O(1)
+text 524 202 no KeyError
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 146 236 list(d) or iterating
+text 351 236 O(n)
+text 524 236 in insertion order
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 282 10 282 248
+line 419 10 419 248
+line 629 10 629 248
+```
+
+Why is `x in list` slow but `x in set` fast? `in` on a list compares x with every element one by one (O(n)). On a set it hashes x and checks a slot or two.
+
+```
+import time
+
+nums = list(range(200_000))
+as_set = set(nums)
+t = time.perf_counter()
+for q in range(0, 200_000, 1000):
+    _ = q in nums
+list_time = time.perf_counter() - t
+t = time.perf_counter()
+for q in range(0, 200_000, 1000):
+    _ = q in as_set
+set_time = time.perf_counter() - t
+print(set_time < list_time)
+#> True
+```
+
+The exact times depend on your computer, so we only print the comparison.
+
+### Useful tools in the collections module
+- `Counter`: a dict that counts. `Counter("banana")` gives counts of each letter. It has `most_common(k)` and supports `+` and `-` between counters.
+- `defaultdict(list)`: a dict that creates a default value for a missing key, so `d[k].append(x)` works without checking first.
+- `OrderedDict`: still useful for `move_to_end`, which makes an LRU cache easy.
+
+```
+from collections import Counter, defaultdict
+
+c = Counter("mississippi")
+print(c.most_common(2))
+#> [('i', 4), ('s', 4)]
+print(c["z"])
+#> 0
+
+groups = defaultdict(list)
+for word in ["ant", "bee", "ape", "bat"]:
+    groups[word[0]].append(word)
+print(dict(groups))
+#> {'a': ['ant', 'ape'], 'b': ['bee', 'bat']}
+```
+
+`Counter` returns 0 for missing keys, unlike a normal dict, which raises `KeyError`. Note that `most_common` breaks ties by the order in which elements were first seen, which is why 'i' comes before 's' above.
+
+### Equality and hashing surprises
+- `1`, `1.0` and `True` are equal and hash the same, so they count as the same key: `{1: "a", True: "b"}` has one key.
+- `float("nan")` is not equal to itself, which can create odd sets. Avoid NaN keys.
+
+```
+print({1: "a", True: "b", 1.0: "c"})
+#> {1: 'c'}
+```
+
+### C++ and Java equivalents
+```diagram Hash containers in other languages
+size 266
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 91 32 Python
+text 274 32 C++
+text 503 32 Java
+line 10 10 629 10
+text 91 66 dict
+text 274 66 unordered_map
+text 503 66 HashMap
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 91 100 set
+text 274 100 unordered_set
+text 503 100 HashSet
+line 10 78 629 78
+text 91 134 dict keeping order
+text 274 134 no direct one
+text 503 134 LinkedHashMap
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,201 L10,201 Z
+text 91 179 Counter
+text 274 168 unordered_map with int
+text 274 189 values
+text 503 168 HashMap with merge(k, 1,
+text 503 189 Integer::sum)
+line 10 146 629 146
+text 91 223 sorted keys (not a
+text 91 244 hash)
+text 274 234 map, set (red-black tree)
+text 503 234 TreeMap, TreeSet
+line 10 201 629 201
+line 10 256 629 256
+line 10 10 10 256
+line 172 10 172 256
+line 376 10 376 256
+line 629 10 629 256
+```
+
+C++ `map` and Java `TreeMap` are balanced binary search trees: O(log n) operations, but keys stay sorted, which allows "smallest key above x" queries. Choose the hash version for speed and the tree version when you need order.
+
+### Where it is used in real work
+Vocabulary tables in tokenizers (token string to id), caching embeddings by text, counting labels to check class balance before training, and de-duplicating URLs in a web crawler are all dict and set work.
+
+### Practice
+1. Predict `len({0, 0.0, False, ""})`. Answer: 2, because 0, 0.0 and False are equal; "" is different.
+2. Write an LRU cache of capacity k with `OrderedDict`: on get, `move_to_end`; on put beyond capacity, `popitem(last=False)`.
+3. Delete all keys with value 0 from a dict safely. Hint: `for k in list(d): ...` or a dict comprehension.
+4. Use `Counter` subtraction to check whether a ransom note can be built from the letters of a magazine. Hint: `not (Counter(note) - Counter(mag))`.
+
+Q Since which Python version is dict insertion order a language guarantee? | 3.7 | 2.7 | 3.0 | 3.12 | It became official in 3.7 after being an implementation detail in CPython 3.6 | M
+Q What is the average time of x in s for a Python set? | O(1) | O(n) | O(log n) | O(n log n) | It hashes x and checks a few slots | E
+Q What does Counter("abc")["z"] return? | 0 | None | KeyError | An empty string | Counter returns 0 for missing keys | E
+Q How many keys does {1: "a", True: "b"} have? | 1 | 2 | 0 | It raises an error | 1 and True are equal and hash the same, so the second assignment updates the first key | M
+Q Which C++ container matches a Python dict most closely? | unordered_map | map | vector | deque | Both are hash tables with average O(1) lookups; map is a tree | E
+
+## Frequency counting
+
+### The pattern
+Many problems become easy once you count how often each value appears. Build a count table in one pass, O(n), then answer questions about it.
+
+### Valid anagram
+Two strings are anagrams if they have the same letter counts.
+
+```
+from collections import Counter
+
+def is_anagram(s, t):
+    return len(s) == len(t) and Counter(s) == Counter(t)
+
+print(is_anagram("listen", "silent"), is_anagram("rat", "car"))
+#> True False
+```
+
+Alternatives: `sorted(s) == sorted(t)` costs O(n log n). A 26-length count array costs O(n) with tiny constants, for lowercase English only.
+
+### First unique character
+Find the index of the first character that appears exactly once. Two passes: count, then scan in order.
+
+```
+from collections import Counter
+
+def first_unique(s):
+    c = Counter(s)
+    for i, ch in enumerate(s):
+        if c[ch] == 1:
+            return i
+    return -1
+
+print(first_unique("loveleetcode"))
+#> 2
+```
+
+### Majority element
+A value that appears more than n/2 times. The counting answer is O(n) time and O(n) space. There is also the beautiful **Boyer-Moore voting algorithm** with O(1) space: keep a candidate and a counter; a different value cancels one vote. Because the majority has more votes than all others combined, it survives.
+
+```
+def majority(a):
+    cand, votes = None, 0
+    for x in a:
+        if votes == 0:
+            cand = x
+        votes += 1 if x == cand else -1
+    return cand  # correct only if a majority exists
+
+print(majority([2, 2, 1, 1, 1, 2, 2]))
+#> 2
+```
+
+If a majority might not exist, make a second pass to check that `a.count(cand) > len(a) // 2`.
+
+### Top k frequent values
+Count, then pick the k largest counts. `Counter.most_common(k)` uses a heap internally for small k. Another O(n) way is **bucket sort by frequency**: make a list of buckets indexed by count (a count is at most n).
+
+```
+from collections import Counter
+
+def top_k(a, k):
+    c = Counter(a)
+    buckets = [[] for _ in range(len(a) + 1)]
+    for val, f in c.items():
+        buckets[f].append(val)
+    out = []
+    for f in range(len(a), 0, -1):
+        for val in buckets[f]:
+            out.append(val)
+            if len(out) == k:
+                return out
+    return out
+
+print(top_k([1, 1, 1, 2, 2, 3], 2))
+#> [1, 2]
+```
+
+### Longest consecutive sequence
+A well-known problem: given an unsorted list, find the length of the longest run of consecutive integers (like 1, 2, 3, 4), in O(n). Sorting would be O(n log n).
+
+Approach: put all numbers in a set. A number x **starts** a run only if x - 1 is not in the set. From each start, count up while x + 1 is in the set. Each number is visited by at most one counting loop, so the total is O(n).
+
+```
+def longest_consecutive(nums):
+    s = set(nums)
+    best = 0
+    for x in s:
+        if x - 1 not in s:  # x starts a run
+            length = 1
+            while x + length in s:
+                length += 1
+            best = max(best, length)
+    return best
+
+print(longest_consecutive([100, 4, 200, 1, 3, 2]))
+#> 4
+```
+
+### Contains duplicate within distance k
+Is there a value that appears twice with indexes at most k apart? Remember the last index of each value in a dict.
+
+```
+def near_duplicate(a, k):
+    last = {}
+    for i, x in enumerate(a):
+        if x in last and i - last[x] <= k:
+            return True
+        last[x] = i
+    return False
+
+print(near_duplicate([1, 2, 3, 1], 3), near_duplicate([1, 2, 3, 1, 2, 3], 2))
+#> True False
+```
+
+### Isomorphic strings and word patterns
+Two strings are **isomorphic** if the letters of one can be replaced to get the other, with a one-to-one mapping ("egg" and "add" yes; "foo" and "bar" no). Keep two dicts, one for each direction, so no two letters map to the same letter.
+
+```
+def isomorphic(s, t):
+    if len(s) != len(t):
+        return False
+    fwd, back = {}, {}
+    for a, b in zip(s, t):
+        if fwd.get(a, b) != b or back.get(b, a) != a:
+            return False
+        fwd[a] = b
+        back[b] = a
+    return True
+
+print(isomorphic("egg", "add"), isomorphic("foo", "bar"), isomorphic("ab", "aa"))
+#> True False False
+```
+
+### Common mistakes
+- Using `list.count(x)` inside a loop: that is O(n) each time, O(n^2) total.
+- Checking the mapping in one direction only in the isomorphic problem ("ab" and "aa" would wrongly pass).
+- Forgetting that Boyer-Moore needs a verification pass when a majority is not guaranteed.
+
+### Where it is used in real work
+Checking label balance in a classification dataset, building word frequency tables for TF-IDF, finding the most common errors in logs, and choosing a vocabulary of the top k tokens all start with frequency counting.
+
+### Practice
+1. Find the single number that appears once while every other appears twice. Hint: XOR of all values (or a Counter); XOR is O(1) space.
+2. Sort characters of a string by decreasing frequency. Hint: Counter plus most_common.
+3. Return all values that appear more than n/3 times. Hint: at most two such values; extended Boyer-Moore with two candidates.
+4. Given a list of words, find the word with the most distinct letters, breaking ties by first appearance.
+
+Q What is the time cost of calling list.count(x) for every x in a list of n items? | O(n^2) | O(n) | O(n log n) | O(1) | Each count scans the whole list | E
+Q What extra space does Boyer-Moore majority voting use? | O(1) | O(n) | O(log n) | O(k) | It keeps only a candidate and a counter | M
+Q In longest consecutive sequence, when do we start counting from x? | When x - 1 is not in the set | When x + 1 is not in the set | For every x | When x is even | Starting only at run beginnings keeps the total work O(n) | M
+Q Why do isomorphic strings need two dictionaries? | To make sure the mapping is one-to-one in both directions | To save time | Because dicts cannot store chars | To sort the letters | One dict alone would allow two letters to map to the same letter | M
+Q What is the time of top k frequent using bucket sort by frequency? | O(n) | O(n log n) | O(k log n) | O(n^2) | Counts are at most n, so buckets indexed by count give linear time | H
+## Prefix sums with a hash map: subarray sum equals k
+
+### Prefix sums recap
+The **prefix sum** P[i] is the sum of the first i items: P[0] = 0, P[i] = a[0] + ... + a[i-1]. Then the sum of the subarray a[l..r] is P[r+1] - P[l]. You met this idea in the arrays module.
+
+### The problem
+A well-known interview problem: count the subarrays whose sum is exactly k. The numbers may be **negative**, so the sliding window from earlier does not work.
+
+Brute force: try every (l, r) pair, O(n^2) with running sums.
+
+### The key insight
+A subarray ending at index r has sum k exactly when there is an earlier prefix sum equal to `current - k`:
+
+P[r+1] - P[l] = k  means  P[l] = P[r+1] - k
+
+So walk through the list, keep the running sum, and keep a dict `seen` that counts how many times each prefix sum has appeared so far. At each step, add `seen[current - k]` to the answer.
+
+We start with `seen = {0: 1}`, because the empty prefix (sum 0) exists before any item. That lets a subarray starting at index 0 be counted.
+
+```
+def subarray_sum_k(a, k):
+    seen = {0: 1}  # empty prefix
+    cur = 0
+    count = 0
+    for x in a:
+        cur += x
+        count += seen.get(cur - k, 0)
+        seen[cur] = seen.get(cur, 0) + 1
+    return count
+
+print(subarray_sum_k([1, 2, 3], 3))
+#> 2
+print(subarray_sum_k([1, -1, 1, -1], 0))
+#> 4
+```
+
+### Dry run
+```diagram Dry run, a = [1, 2, 3], k = 3
+size 190
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 53 32 x
+text 134 32 cur
+text 219 32 cur - k
+text 332 32 seen[cur - k]
+text 444 32 count
+text 558 32 seen after
+line 10 10 627 10
+text 53 66 start
+text 134 66 0
+text 219 66 -
+text 332 66 -
+text 444 66 0
+text 558 66 0:1
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 53 100 1
+text 134 100 1
+text 219 100 -2
+text 332 100 0
+text 444 100 0
+text 558 100 0:1, 1:1
+line 10 78 627 78
+text 53 134 2
+text 134 134 3
+text 219 134 0
+text 332 134 1
+text 444 134 1
+text 558 134 0:1, 1:1, 3:1
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 53 168 3
+text 134 168 6
+text 219 168 3
+text 332 168 1
+text 444 168 2
+text 558 168 0:1, 1:1, 3:1, 6:1
+line 10 146 627 146
+line 10 180 627 180
+line 10 10 10 180
+line 96 10 96 180
+line 172 10 172 180
+line 266 10 266 180
+line 398 10 398 180
+line 489 10 489 180
+line 627 10 627 180
+```
+
+The two subarrays are [1, 2] (found when cur = 3) and [3] (found when cur = 6).
+
+Time O(n), space O(n). Order matters: look up `cur - k` **before** adding `cur` to `seen`; otherwise when k = 0 you would count an empty subarray.
+
+### Variant: longest subarray with sum k
+Instead of counting, store the **first index** where each prefix sum appeared. The longest subarray ending at r uses the earliest matching start.
+
+```
+def longest_sum_k(a, k):
+    first = {0: -1}  # prefix sum 0 before index 0
+    cur = best = 0
+    for i, x in enumerate(a):
+        cur += x
+        if cur - k in first:
+            best = max(best, i - first[cur - k])
+        if cur not in first:
+            first[cur] = i  # keep earliest only
+    return best
+
+print(longest_sum_k([1, -1, 5, -2, 3], 3))
+#> 4
+```
+
+### Variant: equal zeros and ones
+Find the longest subarray with as many 0s as 1s. Replace each 0 by -1. Then the question becomes "longest subarray with sum 0", the variant above with k = 0.
+
+```
+def longest_balanced(bits):
+    return longest_sum_k([1 if b else -1 for b in bits], 0)
+
+print(longest_balanced([0, 1, 0, 0, 1, 1, 0]))
+#> 6
+```
+
+### Variant: sum divisible by k
+Count subarrays whose sum is divisible by k. Two prefix sums give a divisible difference exactly when they have the same remainder mod k. So count remainders.
+
+```
+def count_divisible(a, k):
+    seen = {0: 1}
+    cur = count = 0
+    for x in a:
+        cur = (cur + x) % k  # Python % is never negative for k > 0
+        count += seen.get(cur, 0)
+        seen[cur] = seen.get(cur, 0) + 1
+    return count
+
+print(count_divisible([4, 5, 0, -2, -3, 1], 5))
+#> 7
+```
+
+### C++ and Java note
+In C++ and Java, `%` of a negative number can be negative (for example, -7 % 5 is -2). Normalise with `((x % k) + k) % k`. Python's `%` already returns a value in 0..k-1 for positive k. Also, prefix sums of many large values can overflow 32-bit integers, so use `long long` or `long`.
+
+### Common mistakes
+- Forgetting the initial `{0: 1}` (or `{0: -1}` for lengths), which misses subarrays that start at index 0.
+- Using a sliding window when numbers can be negative.
+- In the longest variant, overwriting the first index with a later one.
+
+### Where it is used in real work
+Analytics teams ask "in how many time ranges did net user growth equal exactly k?" or "the longest period with balanced buy and sell orders". The prefix-sum plus hash map pattern answers these in one pass over the data.
+
+### Practice
+1. Count subarrays with an equal number of 'a' and 'b' in a string of a and b.
+2. Does any subarray of length at least 2 have a sum that is a multiple of k? Hint: store the first index of each remainder; check `i - first[r] >= 2`.
+3. Count submatrices with sum k in a small grid. Hint: fix a pair of rows, compress columns into sums, then use this lesson's 1-D method; O(rows^2 * cols).
+4. Count subarrays with exactly k odd numbers using prefix counts of odd numbers.
+
+Q Why does subarray_sum_k start with seen = {0: 1}? | So subarrays starting at index 0 are counted | To avoid division by zero | Because dicts cannot be empty | To make k positive | The empty prefix has sum 0 and must be available as a start | M
+Q Why can't a sliding window count subarrays with sum k when values can be negative? | Shrinking can raise the sum, so the window condition is not monotonic | Windows only work on strings | Negative numbers cannot be added | It would need O(n^3) time | With negatives, growing or shrinking does not move the sum in a known direction | M
+Q In the longest subarray with sum k, which index do we store for each prefix sum? | The first index where it appears | The last index | Every index | The middle index | The earliest start gives the longest subarray | M
+Q How do you find the longest subarray with equal 0s and 1s? | Replace 0 with -1 and find the longest subarray with sum 0 | Sort the array | Count 1s only | Use binary search | Equal counts mean the +1 and -1 values cancel | M
+Q In Java, what is -7 % 5? | -2 | 3 | 2 | -3 | Java keeps the sign of the dividend, so normalise with ((x % k) + k) % k | H
+
+## Classic hashing interview problems
+
+### Two sum (unsorted, return indexes)
+A very well-known problem: given a list and a target, return the indexes of two different elements that add up to the target. Assume exactly one answer exists.
+
+Approach: walk once. For each value x at index i, the partner we need is `target - x`. If we have already seen it, we are done. Otherwise remember x and its index.
+
+```
+def two_sum(nums, target):
+    pos = {}  # value to index
+    for i, x in enumerate(nums):
+        need = target - x
+        if need in pos:
+            return pos[need], i
+        pos[x] = i
+    return None
+
+print(two_sum([2, 7, 11, 15], 9))
+#> (0, 1)
+print(two_sum([3, 3], 6))
+#> (0, 1)
+```
+
+```diagram Dry run, nums = [2, 7, 11, 15], target = 9
+size 122
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 57 32 i
+text 151 32 x
+text 256 32 need
+text 393 32 in pos?
+text 551 32 pos after
+line 10 10 629 10
+text 57 66 0
+text 151 66 2
+text 256 66 7
+text 393 66 no
+text 551 66 2:0
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 57 100 1
+text 151 100 7
+text 256 100 2
+text 393 100 yes, index 0
+text 551 100 return (0, 1)
+line 10 78 629 78
+line 10 112 629 112
+line 10 10 10 112
+line 104 10 104 112
+line 197 10 197 112
+line 314 10 314 112
+line 472 10 472 112
+line 629 10 629 112
+```
+
+Time O(n), space O(n). Checking before inserting handles `[3, 3]` correctly and prevents using the same element twice. Compare with the earlier lesson: on a **sorted** list, two pointers solve it in O(1) space.
+
+### Longest substring without repeating characters
+Another well-known problem: find the length of the longest substring with all different characters.
+
+This combines a variable window with a hash map. Store the **last index** of each character. When the new character was seen inside the current window, jump `left` to one past its last index.
+
+```
+def longest_unique(s):
+    last = {}
+    left = best = 0
+    for right, ch in enumerate(s):
+        if ch in last and last[ch] >= left:
+            left = last[ch] + 1  # jump past the repeat
+        last[ch] = right
+        best = max(best, right - left + 1)
+    return best
+
+print(longest_unique("abcabcbb"), longest_unique("bbbbb"), longest_unique("pwwkew"), longest_unique(""))
+#> 3 1 3 0
+```
+
+```diagram Dry run, s = "abcabcbb"
+size 326
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 58 32 right
+text 145 32 ch
+text 261 32 last[ch] before
+text 381 32 left
+text 480 32 window
+text 582 32 best
+line 10 10 627 10
+text 58 66 0
+text 145 66 a
+text 261 66 none
+text 381 66 0
+text 480 66 a
+text 582 66 1
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 58 100 1
+text 145 100 b
+text 261 100 none
+text 381 100 0
+text 480 100 ab
+text 582 100 2
+line 10 78 627 78
+text 58 134 2
+text 145 134 c
+text 261 134 none
+text 381 134 0
+text 480 134 abc
+text 582 134 3
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 58 168 3
+text 145 168 a
+text 261 168 0
+text 381 168 1
+text 480 168 bca
+text 582 168 3
+line 10 146 627 146
+text 58 202 4
+text 145 202 b
+text 261 202 1
+text 381 202 2
+text 480 202 cab
+text 582 202 3
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 58 236 5
+text 145 236 c
+text 261 236 2
+text 381 236 3
+text 480 236 abc
+text 582 236 3
+line 10 214 627 214
+text 58 270 6
+text 145 270 b
+text 261 270 4
+text 381 270 5
+text 480 270 cb
+text 582 270 3
+line 10 248 627 248
+curve cream fill M10,282 L627,282 L627,316 L10,316 Z
+text 58 304 7
+text 145 304 b
+text 261 304 6
+text 381 304 7
+text 480 304 b
+text 582 304 3
+line 10 282 627 282
+line 10 316 627 316
+line 10 10 10 316
+line 105 10 105 316
+line 184 10 184 316
+line 338 10 338 316
+line 423 10 423 316
+line 536 10 536 316
+line 627 10 627 316
+```
+
+The check `last[ch] >= left` matters. In "abba", when the second 'a' arrives, its last index 0 is outside the window (left is 2), so left must not jump back.
+
+Time O(n), space O(alphabet size).
+
+### Group anagrams
+Given a list of words, group the anagrams together. Words are anagrams when they have the same **signature**. Two common signatures:
+- the sorted letters, `"".join(sorted(w))`, cost O(L log L) per word of length L;
+- a tuple of 26 letter counts, cost O(L) per word.
+
+```
+from collections import defaultdict
+
+def group_anagrams(words):
+    groups = defaultdict(list)
+    for w in words:
+        counts = [0] * 26
+        for ch in w:
+            counts[ord(ch) - 97] += 1
+        groups[tuple(counts)].append(w)  # tuple is hashable
+    return list(groups.values())
+
+print(group_anagrams(["eat", "tea", "tan", "ate", "nat", "bat"]))
+#> [['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]
+```
+
+The list of counts must become a tuple, because lists cannot be keys. Total time O(N * L) for N words.
+
+### Four sum count (meet in the middle with hashing)
+Given four lists A, B, C, D of equal length n, count tuples with A[i] + B[j] + C[k] + D[l] == 0. Brute force is O(n^4). Count all sums a + b in a Counter (O(n^2)), then for every c + d add the count of -(c + d).
+
+```
+from collections import Counter
+
+def four_sum_count(A, B, C, D):
+    ab = Counter(a + b for a in A for b in B)
+    return sum(ab[-(c + d)] for c in C for d in D)
+
+print(four_sum_count([1, 2], [-2, -1], [-1, 2], [0, 2]))
+#> 2
+```
+
+Time O(n^2), space O(n^2). Splitting a search into two halves and joining them with a hash map is called **meet in the middle**.
+
+### Common mistakes
+- In two sum, inserting before checking, which can pair an element with itself.
+- In longest unique substring, letting `left` move backwards.
+- Using a list as a dict key in group anagrams.
+
+### Where it is used in real work
+Group anagrams is a toy version of **blocking** in record linkage: compute a cheap signature (normalised name, sorted tokens) and only compare records with the same signature. Near-duplicate detection for training data uses signatures such as MinHash in the same spirit.
+
+### Practice
+1. Return all pairs (as values) with sum target, without duplicates, from an unsorted list. Hint: set of seen values and a set of found pairs stored as sorted tuples.
+2. Find the longest substring with all different characters and return the substring itself, not only its length.
+3. Group strings that are rotations of each other ("abc", "bca", "cab"). Hint: signature = the smallest rotation.
+4. Given a list, count pairs (i < j) with a[i] - a[j] == i - j. Hint: rewrite as a[i] - i == a[j] - j and count values of a[x] - x.
+
+Q In the hash map two sum, why check for target - x before storing x? | So an element is never paired with itself | It is faster to store later | Dicts require it | To keep keys sorted | Checking first means only earlier elements can be partners | E
+Q For s = "abba", what is the longest substring without repeats? | 2 | 3 | 4 | 1 | "ab" and "ba" have length 2; left must not move back when the second a arrives | M
+Q Which group anagrams key costs O(L) per word? | A tuple of 26 letter counts | The sorted word | The word itself | The word reversed | Counting letters is linear; sorting is L log L | M
+Q What is the time of four sum count with meet in the middle? | O(n^2) | O(n^4) | O(n^3) | O(n log n) | Both halves enumerate n^2 sums, joined by a hash map | H
+Q Why must the count list become a tuple before using it as a key? | Lists are unhashable | Tuples are shorter | Tuples are sorted | Lists are slower to count | Only immutable hashable objects can be dict keys | E
+
+## Minimum window substring
+
+### The problem
+A classic hard interview problem: given a text s and a pattern t, find the shortest substring of s that contains every character of t, counting repeats (if t has two 'a', the window needs at least two 'a'). Return "" if none exists.
+
+### Idea
+Use a variable window with two count tables:
+- `need`: the counts of each character of t;
+- `have`: the counts inside the current window.
+
+Keep one number `formed` = how many distinct characters already have enough copies in the window. The window is valid when `formed == len(need)`.
+
+1. Move `right`, add the character. If its count just reached the needed amount, `formed += 1`.
+2. While the window is valid, record it if it is the shortest so far, then remove `s[left]`. If that drops a needed count below its target, `formed -= 1`. Move `left`.
+
+```diagram Minimum window loop
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 38 expand right until
+text 75 59 valid
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 shrink left while
+text 238 59 valid, record best
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 window becomes
+text 401 59 invalid
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 48 expand again
+line 468 43 496 43 thick arrow
+```
+
+### Code
+```
+from collections import Counter
+
+def min_window(s, t):
+    if not t or not s:
+        return ""
+    need = Counter(t)
+    have = {}
+    formed = 0
+    left = 0
+    best_len, best_l = float("inf"), 0
+    for right, ch in enumerate(s):
+        have[ch] = have.get(ch, 0) + 1
+        if ch in need and have[ch] == need[ch]:
+            formed += 1
+        while formed == len(need):
+            if right - left + 1 < best_len:
+                best_len, best_l = right - left + 1, left
+            c = s[left]
+            have[c] -= 1
+            if c in need and have[c] < need[c]:
+                formed -= 1
+            left += 1
+    return "" if best_len == float("inf") else s[best_l:best_l + best_len]
+
+print(min_window("ADOBECODEBANC", "ABC"))
+#> BANC
+print(min_window("a", "aa"))
+#> 
+print(min_window("aa", "aa"))
+#> aa
+```
+
+### Dry run (key moments)
+```diagram Key steps for s = ADOBECODEBANC, t = ABC
+size 232
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 35 32 right
+text 84 32 char
+text 184 32 window
+text 293 32 formed
+text 477 32 action
+line 10 10 627 10
+text 35 66 5
+text 84 66 C
+text 184 66 ADOBEC
+text 293 66 3
+text 477 66 valid, best ADOBEC (6); remove A, formed 2
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,133 L10,133 Z
+text 35 111 10
+text 84 111 A
+text 184 111 DOBECODEBA
+text 293 111 3
+text 477 100 valid; shrink past D, O, B, E; best stays 6;
+text 477 121 removing C drops formed
+line 10 78 627 78
+text 35 166 12
+text 84 166 C
+text 184 155 ODEBANC grows then
+text 184 176 shrinks
+text 293 166 3
+text 477 166 shrink to BANC, best 4
+line 10 133 627 133
+curve cream fill M10,188 L627,188 L627,222 L10,222 Z
+text 35 210 end
+text 84 210 -
+text 184 210 -
+text 293 210 -
+text 477 210 answer BANC
+line 10 188 627 188
+line 10 222 627 222
+line 10 10 10 222
+line 60 10 60 222
+line 107 10 107 222
+line 260 10 260 222
+line 326 10 326 222
+line 627 10 627 222
+```
+
+### Complexity
+Each index enters the window once and leaves once, so the main loops do O(|s|) steps. Building `need` costs O(|t|). Total O(|s| + |t|) time and O(alphabet) space.
+
+An optimisation for very long texts with few useful characters: first filter s to a list of (index, char) pairs whose char is in t, and slide over that shorter list.
+
+### Edge cases
+- t longer than s: no window, return "".
+- t with repeated characters: handled by counts, not a set.
+- Several shortest windows: this code returns the first (leftmost) one, because it only updates on a strictly shorter length.
+
+### Related problems
+- **Smallest window containing all distinct characters of s itself**: set t to the set of characters of s.
+- **Permutation in a string**: is any window of s an anagram of t? That is the fixed-size window from the earlier lesson, because the window length must equal len(t).
+
+### Common mistakes
+- Using a set for t, which ignores repeated characters.
+- Incrementing `formed` every time a needed character appears, instead of only when its count reaches exactly the needed amount.
+- Returning the length when the string is asked for, or the other way round.
+
+### Where it is used in real work
+Search engines show **snippets**: the shortest part of a document containing all query words. This is the same problem with words instead of characters.
+
+### Practice
+1. Modify `min_window` to work on lists of words: find the shortest span of a document (list of words) that contains all query words.
+2. Find the smallest window of s that contains all distinct characters of s.
+3. Return the number of windows that are valid (contain all of t) rather than the shortest. Hint: when valid at `right`, every start from 0..left is also valid; count carefully.
+4. Explain why `formed` makes the validity check O(1) instead of O(alphabet).
+
+Q What does the formed counter in minimum window track? | How many distinct needed characters have enough copies | The window length | The number of characters in t | The index of the best window | When formed equals the number of distinct needed characters, the window is valid | M
+Q Why must t be stored as counts and not as a set? | t may contain repeated characters that all must be covered | Sets are slow | Counter is required by Python | Sets cannot store letters | If t is "aa", one a in the window is not enough | E
+Q What is the time complexity of the minimum window algorithm? | O(length of s plus length of t) | O(length of s squared) | O(length of s times length of t) | O(log of length of s) | Each index enters and leaves the window once | M
+Q Checking whether any window of s is an anagram of t uses which kind of window? | A fixed-size window of length len(t) | A variable window | No window | Two pointers from opposite ends | An anagram has exactly the same length as t | E
+## Mini project: a log analyser with windows and hashing
+
+### Goal
+Build a small tool that reads web server log lines and answers four questions, each with a pattern from this module:
+1. Which pages are visited most? (frequency counting)
+2. Which users made more than a limit of requests in any 60-second window? (variable sliding window per user, a simple rate limiter)
+3. What is the busiest 60-second period overall? (two pointers on sorted times)
+4. Are there duplicate log lines? (hashing)
+
+Each log line is `timestamp user page`, with the timestamp in seconds. In a real system you would read a file; here we use a list so the example is self-contained.
+
+### The code
+```
+from collections import Counter, defaultdict, deque
+import hashlib
+
+LOGS = """\
+100 asha /home
+105 ravi /home
+110 asha /search
+112 asha /search
+115 asha /cart
+118 ravi /home
+130 asha /pay
+150 meena /home
+160 ravi /search
+161 ravi /search
+161 ravi /search
+175 asha /home
+230 meena /cart
+"""
+
+def parse(text):
+    rows = []
+    for line in text.strip().splitlines():
+        ts, user, page = line.split()
+        rows.append((int(ts), user, page))
+    rows.sort()  # make sure times are in order
+    return rows
+
+def top_pages(rows, k=3):
+    return Counter(page for _, _, page in rows).most_common(k)
+
+def rate_limited(rows, limit, span=60):
+    windows = defaultdict(deque)  # user to recent times
+    flagged = set()
+    for ts, user, _ in rows:
+        q = windows[user]
+        q.append(ts)
+        while q[0] <= ts - span:
+            q.popleft()  # drop times older than the window
+        if len(q) > limit:
+            flagged.add(user)
+    return sorted(flagged)
+
+def busiest_period(rows, span=60):
+    times = [ts for ts, _, _ in rows]
+    best, best_start = 0, None
+    left = 0
+    for right in range(len(times)):
+        while times[right] - times[left] >= span:
+            left += 1
+        if right - left + 1 > best:
+            best, best_start = right - left + 1, times[left]
+    return best, best_start
+
+def duplicate_lines(text):
+    seen = {}
+    dups = []
+    for n, line in enumerate(text.strip().splitlines(), start=1):
+        key = hashlib.sha1(line.encode()).hexdigest()  # stable across runs
+        if key in seen:
+            dups.append((seen[key], n))
+        else:
+            seen[key] = n
+    return dups
+
+rows = parse(LOGS)
+print(top_pages(rows))
+#> [('/home', 5), ('/search', 5), ('/cart', 2)]
+print(rate_limited(rows, limit=4))
+#> ['asha', 'ravi']
+print(busiest_period(rows))
+#> (10, 105)
+print(duplicate_lines(LOGS))
+#> [(10, 11)]
+```
+
+### How each part works
+- **top_pages** builds a Counter of pages in O(n) and asks for the k most common.
+- **rate_limited** keeps one deque of recent timestamps per user, in a dict. Each timestamp is added once and removed once, so the total work is O(n). Asha made 5 requests between time 100 and 130, and Ravi made 5 between 105 and 161. Both are more than 4 inside 60 seconds, so both are flagged. Meena made only 2.
+- **busiest_period** is a variable window over sorted times: the window is valid while the span is under 60 seconds. It is O(n) after sorting. Here the busiest stretch starts at time 105 and holds 10 requests (105 to 161).
+- **duplicate_lines** hashes each line with SHA-1 from `hashlib`, which gives the same value on every run (unlike the built-in `hash` of a string). For this small input, storing the line itself in a set would work just as well; hashing helps when lines are long and you want to store a fixed-size fingerprint.
+
+### Complexity summary
+```diagram Patterns used in the log analyser
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 81 32 task
+text 281 32 pattern
+text 519 32 time
+line 10 10 629 10
+text 81 66 top pages
+text 281 66 frequency counting
+text 519 66 O(n)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 81 100 rate limiting
+text 281 100 sliding window per user with a deque
+text 519 100 O(n)
+line 10 78 629 78
+text 81 134 busiest 60 seconds
+text 281 134 variable window, two pointers
+text 519 134 O(n log n) for sorting, then O(n)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 81 168 duplicates
+text 281 168 hashing with a dict
+text 519 168 O(n) times line length
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 152 10 152 180
+line 409 10 409 180
+line 629 10 629 180
+```
+
+### Extensions to try
+1. Report the busiest window's end time and the users in it.
+2. Find, for each user, the longest stretch of visits with no repeated page in a row (longest substring without repeats, on a list of pages).
+3. Find the shortest time span that contains visits to all of a given set of pages (minimum window, using timestamps for the length).
+4. Count, for each user, the number of 60-second windows with exactly 3 requests using the at-most trick.
+5. Stream the log from a real file line by line so memory stays small, keeping only the deques and counters.
+
+### Where this is used
+Every web company runs log analysis like this, usually with big data tools. Rate limiters with sliding windows protect public AI model APIs from overload. The same patterns (counting, windows, hashing for deduplication) are the first steps of cleaning text data before training a language model.
+
+### Practice
+1. Change `rate_limited` to report the first timestamp at which each user crossed the limit.
+2. What happens to `busiest_period` if the logs are not sorted? Answer: the window logic breaks; that is why `parse` sorts.
+3. Replace the deque in `rate_limited` with a list and `pop(0)`. What is the new worst-case time? Answer: `pop(0)` is O(n), so it can become O(n^2).
+4. Make `top_pages` ignore case and trailing slashes in page names.
+
+Q Why does duplicate_lines use hashlib instead of the built-in hash? | hashlib gives the same value on every run | hash is not defined for strings | hashlib is always faster | hash returns strings | String hash() is randomised per process, while SHA-1 is stable | M
+Q In rate_limited, why is the total time O(n) even with a while loop? | Each timestamp is appended once and popped once | The while loop never runs | Deques are sorted | Users are few | Amortised over the run, every element enters and leaves once | M
+Q Why must the log rows be sorted before busiest_period? | The window logic assumes times increase from left to right | Counter needs sorted input | Python cannot compare tuples otherwise | Sorting removes duplicates | Two pointers rely on the monotonic order of times | E
+Q What is the cost of list.pop(0) on a Python list of n items? | O(n) | O(1) | O(log n) | O(n^2) | All later items shift left by one place; deque.popleft is O(1) | E

@@ -1,0 +1,1921 @@
+# dsa16 | Dynamic programming 1: foundations
+## What dynamic programming is
+Dynamic programming, or **DP**, is a way of solving a big problem by solving smaller versions of the same problem, saving each small answer, and reusing it instead of computing it again. The name sounds scary, but the idea is simple: **never solve the same subproblem twice**.
+
+You already know recursion from module 4. Recursion breaks a problem into smaller pieces. DP is recursion plus a memory. When the same smaller piece appears again and again, DP looks the answer up instead of recomputing it. That one change can turn an algorithm that takes years into one that takes a millisecond.
+### A first look: Fibonacci the slow way
+The Fibonacci numbers are 0, 1, 1, 2, 3, 5, 8, 13, ... Each number is the sum of the two before it. So F(0) = 0, F(1) = 1 and F(n) = F(n-1) + F(n-2) for n of 2 or more. The rule translates directly into recursive code.
+```
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+print(fib(10))  #> 55
+print(fib(25))  #> 75025
+```
+This works, but try fib(40) and you will wait many seconds. Why? Draw the calls for fib(5).
+```diagram Call tree of the naive fib(5). The same subproblems appear many times.
+size 250
+circle 320 30 20 sky fill
+circle 320 30 20
+text 320 36 f5
+circle 180 90 20 cream fill
+circle 180 90 20
+text 180 96 f4
+circle 460 90 20 pink fill
+circle 460 90 20
+text 460 96 f3
+line 305 43 195 77
+line 335 43 445 77
+circle 110 150 20 pink fill
+circle 110 150 20
+text 110 156 f3
+circle 250 150 20 mint fill
+circle 250 150 20
+text 250 156 f2
+line 168 105 122 135
+line 192 105 238 135
+circle 410 150 20 mint fill
+circle 410 150 20
+text 410 156 f2
+circle 510 150 20
+text 510 156 f1
+line 450 106 418 132
+line 470 106 502 132
+circle 70 210 20 mint fill
+circle 70 210 20
+text 70 216 f2
+circle 150 210 20
+text 150 216 f1
+line 102 167 78 192
+line 118 167 142 192
+circle 220 210 20
+text 220 216 f1
+circle 280 210 20
+text 280 216 f0
+line 243 168 227 192
+line 257 168 273 192
+circle 380 210 20
+text 380 216 f1
+circle 440 210 20
+text 440 216 f0
+line 403 168 387 192
+line 417 168 433 192
+```
+f3 is computed twice and f2 three times. For fib(n) the number of calls grows roughly like 1.6 to the power n. For n = 40 that is hundreds of millions of calls. But there are only n + 1 **different** subproblems: f0, f1, ..., fn. The slowness is pure repetition.
+### The two properties that make DP work
+A problem is a good fit for DP when it has both of these properties.
+- **Overlapping subproblems.** The recursion asks the same smaller question many times. Fibonacci asks for f2 again and again. Merge sort, by contrast, splits an array into halves that never overlap, so saving answers gives no benefit there. That is why merge sort is "divide and conquer" and not DP.
+- **Optimal substructure.** The best answer to the big problem can be built from the best answers to smaller problems. For example, the cheapest path from A to C through B uses the cheapest path from A to B. If the best answer to the whole could need a non-best answer to a part, DP gives wrong results.
+
+For counting problems ("how many ways") the second property is really "the count for the big problem is a sum of counts for smaller problems, with no double counting". The spirit is the same: the big answer is a simple combination of small answers.
+### The fix in three lines
+Keep a dictionary. Before computing f(n), check the dictionary. After computing it, store it.
+```
+memo = {}
+
+def fib(n):
+    if n < 2:
+        return n
+    if n in memo:
+        return memo[n]  # already solved, reuse
+    memo[n] = fib(n - 1) + fib(n - 2)
+    return memo[n]
+
+print(fib(40))   #> 102334155
+print(fib(90))   #> 2880067194370816120
+```
+Now every f(k) is computed once. Each call does O(1) work apart from its recursive calls, and there are n + 1 states, so the time is **O(n)**. The memo dictionary and the recursion stack use **O(n)** space. From exponential to linear, just by remembering.
+### The DP vocabulary
+These words come up in every DP problem, so learn them now.
+```diagram DP words and what they mean
+size 266
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 64 32 Term
+text 301 32 Meaning
+text 557 32 In Fibonacci
+line 10 10 629 10
+text 64 77 State
+text 301 66 The small question we answer, described by a few
+text 301 87 numbers
+text 557 77 f(i), one number i
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,133 L10,133 Z
+text 64 121 Transition
+text 301 121 The rule that builds a state from smaller states
+text 557 121 f(i) = f(i-1) + f(i-2)
+line 10 99 629 99
+text 64 155 Base case
+text 301 155 A state whose answer we know directly
+text 557 155 f(0) = 0, f(1) = 1
+line 10 133 629 133
+curve cream fill M10,167 L629,167 L629,201 L10,201 Z
+text 64 189 Answer
+text 301 189 Which state holds the final result
+text 557 189 f(n)
+line 10 167 629 167
+text 64 234 Memo or table
+text 301 234 Where saved answers live
+text 557 223 dict or list of size
+text 557 244 n+1
+line 10 201 629 201
+line 10 256 629 256
+line 10 10 10 256
+line 118 10 118 256
+line 484 10 484 256
+line 629 10 629 256
+```
+### Where DP is used in real work
+DP is not only an interview topic. Spell checkers use edit distance (a DP) to suggest words. Speech recognition and old part-of-speech taggers use the Viterbi algorithm, a DP over time steps. Reinforcement learning, the area of AI that trains game-playing agents, is built on the **Bellman equation**, which is exactly a DP recurrence: the value of a state is the best reward now plus the value of the next state. Bioinformatics aligns DNA sequences with DP. Routers and map apps use shortest-path algorithms with the same "best of smaller answers" structure.
+### Common mistakes
+- Using DP when subproblems do not overlap. You add memory cost for nothing.
+- Forgetting that Python integers never overflow, but C++ and Java ones do. fib(90) above does not fit in a 32-bit int. In C++ use `long long`; in Java use `long`. Beyond about fib(92) even 64 bits overflow, which is why many problems ask for the answer modulo 10^9 + 7.
+- Thinking DP means "a table". The table is a tool. The real work is choosing the state.
+### Practice
+1. Count how many times the naive fib(6) calls fib(2). Hint: draw the tree; the answer is 5.
+2. Does binary search have overlapping subproblems? Hint: no, each call goes to one half only and never revisits.
+3. Write a memoised function for T(n) = T(n-1) + T(n-2) + T(n-3) with T(0) = 0, T(1) = 1, T(2) = 1. Check that T(10) = 149.
+4. Explain in one sentence why the memoised fib is O(n) and not O(2^n). Hint: number of distinct states times work per state.
+Q What are the two properties a problem needs for dynamic programming to help? | Overlapping subproblems and optimal substructure | Sorted input and unique keys | A greedy choice and a heap | Recursion depth under 1000 and small numbers | DP saves answers of repeated subproblems and builds the best answer from best sub-answers | E
+Q Why is the naive recursive Fibonacci slow? | It recomputes the same subproblems many times | Addition is slow in Python | It uses too much memory for the list | Recursion in Python is always exponential | The call tree repeats f(n-2), f(n-3) and so on many times, which makes the count of calls exponential | E
+Q What is the time complexity of Fibonacci with a memo dictionary? | O(n) | O(log n) | O(n^2) | O(2^n) | There are n+1 states and each is solved once with constant extra work | E
+Q Merge sort is not usually called DP because | its subproblems do not overlap | it does not use recursion | it has no base case | it is too slow | The two halves are disjoint so saving answers gives no reuse | M
+Q In C++, which type should hold fib(90) without overflow? | long long | int | short | char | fib(90) is about 2.9 times 10^18, which needs 64 bits; int is usually 32 bits | M
+## Memoisation: top-down DP
+There are two standard ways to write a DP. The first is **memoisation**, also called **top-down DP**. You write the natural recursive solution and add a cache. The recursion starts from the big problem (the top) and goes down to the base cases, saving every answer on the way back up.
+### The recipe
+1. Write a plain recursive function that solves the problem correctly, even if slowly.
+2. Make sure the function's result depends only on its arguments (no hidden global state that changes).
+3. Add a cache keyed by the arguments. Check it first; store the result before returning.
+### Using functools.cache
+Python's standard library gives you a ready cache. `functools.cache` (Python 3.9 and later) wraps a function and remembers the result for each set of arguments. `functools.lru_cache(maxsize=None)` does the same thing and works on older versions too.
+```
+from functools import cache
+
+@cache
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+print(fib(100))  #> 354224848179261915075
+print(fib.cache_info().currsize)  #> 101
+```
+The cache holds 101 entries: one for each n from 0 to 100. That confirms each state was solved once.
+### Rules for the arguments
+The cache uses the arguments as dictionary keys, so they must be **hashable**. Integers, strings and tuples are fine. Lists and dicts are not. If you need a list as part of the state, pass an index into it instead, and keep the list itself outside the cached function (it does not change, so it is not part of the state).
+```
+from functools import cache
+
+def min_cost_climb(cost):
+    n = len(cost)
+
+    @cache
+    def best(i):  # min cost to stand on step i
+        if i <= 1:
+            return 0  # you may start on step 0 or 1 free
+        return min(best(i - 1) + cost[i - 1], best(i - 2) + cost[i - 2])
+
+    return best(n)  # step n is the top, past the last stair
+
+print(min_cost_climb([10, 15, 20]))  #> 15
+print(min_cost_climb([1, 100, 1, 1, 1, 100, 1, 1, 100, 1]))  #> 6
+```
+Defining `best` inside `min_cost_climb` gives each call a fresh cache. If you put a cached function at module level and call it with different input lists, old cached answers would be wrong for the new list. This is one of the most common memoisation bugs.
+### The recursion limit
+Python stops recursion at about 1000 levels by default. A memoised function on n = 5000 will raise `RecursionError`. You have three options.
+- Raise the limit with `sys.setrecursionlimit(10**6)`. This works for moderate depths, but very deep recursion can still crash the interpreter because the real C stack runs out.
+- Warm the cache bottom-up: call `f(0), f(1), ..., f(n)` in a loop first, so each call only goes one level deep.
+- Rewrite as tabulation (next lesson). This is the safest choice for large inputs.
+```
+import sys
+from functools import cache
+sys.setrecursionlimit(10000)
+
+@cache
+def ways(n):  # ways to climb n stairs with steps of 1 or 2
+    if n <= 1:
+        return 1
+    return ways(n - 1) + ways(n - 2)
+
+for k in range(0, 5001, 500):  #- warm the cache in steps
+    ways(k)
+print(len(str(ways(5000))))  #> 1045 (digits)
+print(ways(5000) % (10**9 + 7))  #> 419609281
+```
+### Dry run of memoised fib(5)
+Watch the order in which states get stored.
+```diagram Memoised fib(5): order of events
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 61 32 Step
+text 241 32 Call
+text 440 32 Memo hit?
+text 569 32 Stored
+line 10 10 628 10
+text 61 66 1
+text 241 66 fib(5) calls fib(4)
+text 440 66 no
+text 569 66 -
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 61 100 2
+text 241 100 fib(4) calls fib(3)
+text 440 100 no
+text 569 100 -
+line 10 78 628 78
+text 61 134 3
+text 241 134 fib(3) calls fib(2)
+text 440 134 no
+text 569 134 -
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 61 168 4
+text 241 168 fib(2) uses fib(1)=1 and fib(0)=0
+text 440 168 base
+text 569 168 fib(2)=1
+line 10 146 628 146
+text 61 202 5
+text 241 202 fib(3) calls fib(1)=1
+text 440 202 base
+text 569 202 fib(3)=2
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 61 236 6
+text 241 236 fib(4) calls fib(2)
+text 440 236 yes, 1
+text 569 236 fib(4)=3
+line 10 214 628 214
+text 61 270 7
+text 241 270 fib(5) calls fib(3)
+text 440 270 yes, 2
+text 569 270 fib(5)=5
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 111 10 111 282
+line 370 10 370 282
+line 509 10 509 282
+line 628 10 628 282
+```
+Only the left edge of the tree is expanded. Every right branch is a cache hit.
+### Pros and cons of top-down
+- Easy to write: it is just the recursion you already understand.
+- Solves only the states that are actually reached. In some problems that is a small fraction of all possible states.
+- Has function-call overhead and recursion depth limits.
+- Harder to optimise memory, because you do not control the order of solving.
+### C++ and Java notes
+C++ has no built-in cache decorator. Use a `vector<long long> memo(n + 1, -1)` and check `memo[i] != -1`. Java uses `long[] memo` filled with -1 via `Arrays.fill`, or a `HashMap<Integer, Long>` when states are sparse. Using -1 as "not computed" only works if -1 can never be a real answer; otherwise keep a separate boolean array.
+### Practice
+1. Memoise a function `grid(r, c)` that counts paths from the top-left to cell (r, c) moving only right or down. Check grid(2, 2) = 6. Hint: grid(r, c) = grid(r-1, c) + grid(r, c-1), with 1 on the first row and column.
+2. Why can a cached function not take a list argument? Hint: lists are mutable and not hashable.
+3. Write a memoised `count_decodings(s)` where "1" to "26" map to letters, using an index i as the state. "226" has 3 decodings.
+4. Print `cache_info()` after Practice 1 for grid(10, 10) and explain the number of misses.
+Q What does functools.cache do? | Remembers a function's result for each set of arguments | Makes a function run in parallel | Stores the function on disk | Removes the recursion limit | It is a memo dictionary keyed by the arguments | E
+Q Why must arguments to a cached function be hashable? | They are used as dictionary keys | Python cannot pass lists to functions | It makes recursion faster | Hashable values use less memory | The cache is a dictionary and dictionary keys must be hashable | E
+Q A cached function at module level is reused for a different input list without clearing. What can go wrong? | It returns stale answers computed for the old list | It always raises an error | It becomes exponential again | Nothing, the cache detects the change | The cache key is only the index, so answers from the old list are reused | M
+Q Memoised recursion on n = 100000 fails with RecursionError. What is the most robust fix? | Rewrite it as bottom-up tabulation | Use a bigger computer | Remove the base case | Use a global variable | Tabulation uses a loop, so there is no recursion depth at all | M
+Q One advantage of top-down over bottom-up DP is | it computes only the states that are actually reached | it always uses less memory | it never needs a base case | it has no function call overhead | Recursion visits only the states the answer depends on, which can be fewer than all states | H
+## Tabulation: bottom-up DP
+The second way to write a DP is **tabulation**, also called **bottom-up DP**. Instead of starting from the big problem and recursing down, you start from the base cases and fill a table upward, in an order where every state you need is already filled when you reach it. There is no recursion at all, just loops.
+### Fibonacci with a table
+```
+def fib(n):
+    if n < 2:
+        return n
+    dp = [0] * (n + 1)  # dp[i] will hold F(i)
+    dp[1] = 1
+    for i in range(2, n + 1):
+        dp[i] = dp[i - 1] + dp[i - 2]
+    return dp
+
+print(fib(10))  #> [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55]
+```
+Here the function returns the whole table so you can see it; normally you return `dp[n]`. Time is O(n): one loop with constant work per step. Space is O(n) for the list, and there is no recursion stack.
+### The key question: fill order
+In tabulation you must choose an order. The rule is: **a state must be filled after all the states it depends on**. For Fibonacci, dp[i] depends on dp[i-1] and dp[i-2], so we go from small i to large i. Later you will meet states that depend on larger indices (for example "best from position i to the end"), and then you loop from the end backwards. Getting the order wrong silently reads zeros from unfilled cells and gives wrong answers.
+```diagram Turning a recurrence into a table
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Write the state and its meaning
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Write the base cases
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Find what each state depends on
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Pick a loop order so dependencies come first
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Fill the table
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Read the answer cell
+```
+### Top-down versus bottom-up
+```diagram Memoisation versus tabulation
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 92 32 Point
+text 283 32 Top-down (memo)
+text 511 32 Bottom-up (table)
+line 10 10 629 10
+text 92 66 Style
+text 283 66 Recursion plus cache
+text 511 66 Loops over a table
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 92 100 States solved
+text 283 100 Only those reached
+text 511 100 All states in the table
+line 10 78 629 78
+text 92 134 Recursion depth
+text 283 134 Can hit the limit
+text 511 134 None
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 92 168 Speed in Python
+text 283 168 Slower, call overhead
+text 511 168 Usually faster
+line 10 146 629 146
+text 92 202 Space saving
+text 283 202 Hard
+text 511 202 Easy, keep only needed rows
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 92 236 Ease of writing
+text 283 236 Easiest from a recurrence
+text 511 236 Must think about order
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 173 10 173 248
+line 393 10 393 248
+line 629 10 629 248
+```
+A practical habit: first write the recurrence, then the memoised version to check it on small inputs, then the tabulated version if you need speed or large n. Both versions must give the same answers; comparing them on random inputs is an excellent test.
+### Dry run: tabulating min cost climbing
+Recall the stairs problem from the last lesson: `cost[i]` is the price of stepping on stair i, you may start on stair 0 or 1 for free, from a stair you climb 1 or 2 steps, and you want the cheapest way to reach the top (index n). State: `dp[i]` = cheapest cost to stand on position i. Transition: `dp[i] = min(dp[i-1] + cost[i-1], dp[i-2] + cost[i-2])`. Base: dp[0] = dp[1] = 0.
+```diagram Min cost climbing with cost = [10, 15, 20]
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 66 32 i
+text 216 32 from i-1
+text 403 32 from i-2
+text 562 32 dp[i]
+line 10 10 628 10
+text 66 66 0
+text 216 66 -
+text 403 66 -
+text 562 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 66 100 1
+text 216 100 -
+text 403 100 -
+text 562 100 0
+line 10 78 628 78
+text 66 134 2
+text 216 134 dp1 + 15 = 15
+text 403 134 dp0 + 10 = 10
+text 562 134 10
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 66 168 3
+text 216 168 dp2 + 20 = 30
+text 403 168 dp1 + 15 = 15
+text 562 168 15
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 122 10 122 180
+line 310 10 310 180
+line 495 10 495 180
+line 628 10 628 180
+```
+The answer is dp[3] = 15: start on stair 1, pay 15, jump two steps to the top.
+```
+def min_cost_climb(cost):
+    n = len(cost)
+    dp = [0] * (n + 1)
+    for i in range(2, n + 1):
+        dp[i] = min(dp[i - 1] + cost[i - 1], dp[i - 2] + cost[i - 2])
+    return dp[n]
+
+print(min_cost_climb([10, 15, 20]))  #> 15
+print(min_cost_climb([1, 100, 1, 1, 1, 100, 1, 1, 100, 1]))  #> 6
+```
+### Testing memo against table
+```
+import random
+from functools import cache
+
+def by_memo(cost):
+    @cache
+    def best(i):
+        if i <= 1:
+            return 0
+        return min(best(i - 1) + cost[i - 1], best(i - 2) + cost[i - 2])
+    return best(len(cost))
+
+def by_table(cost):
+    dp = [0] * (len(cost) + 1)
+    for i in range(2, len(cost) + 1):
+        dp[i] = min(dp[i - 1] + cost[i - 1], dp[i - 2] + cost[i - 2])
+    return dp[-1]
+
+for _ in range(1000):
+    c = [random.randint(0, 50) for _ in range(random.randint(2, 12))]
+    assert by_memo(c) == by_table(c)
+print("all agree")  #> all agree
+```
+This style of **stress testing** catches off-by-one mistakes quickly. You will use it in contests and while preparing for interviews.
+### Common mistakes
+- Table one too small. If the answer is dp[n], the table needs n + 1 cells.
+- Wrong initial values. For "minimum" problems, unreachable states should start at infinity (`float('inf')`), not 0. For "count" problems they start at 0. For "is it possible" problems they start at False.
+- Reading a cell before it is filled because the loop runs the wrong way.
+### Where it is used
+Tabulation is how DP is written in production code and in libraries, because loops are fast and predictable in memory. The Viterbi decoder in speech and sequence models fills a table of time steps by states, one column at a time, exactly like this.
+### Practice
+1. Tabulate the Tribonacci numbers T(0)=0, T(1)=1, T(2)=1, T(n)=T(n-1)+T(n-2)+T(n-3). Check T(25) = 1389537.
+2. Write a stress test comparing your memoised and tabulated Tribonacci for n from 0 to 30.
+3. For a problem where dp[i] = cost[i] + min(dp[i+1], dp[i+2]), in which direction must the loop run? Hint: from the end backwards.
+4. Why does the table approach have no recursion limit problem? Hint: no function calls inside the loop.
+Q In tabulation, the order of filling the table must ensure that | every state is filled after the states it depends on | the largest state is filled first always | states are filled in random order | only base cases are filled | A cell can only be computed from cells that already hold their final values | E
+Q If the answer of a DP is dp[n], how many cells does the table need at least? | n + 1 | n | n - 1 | 2n | Indices go from 0 to n inclusive | E
+Q For a minimum-cost DP, unreachable states should usually start as | infinity | zero | minus one | None of the cells need starting values | Starting at infinity means min() never picks an impossible state by mistake | M
+Q Which statement about bottom-up DP is true? | It has no recursion depth problem | It always solves fewer states than top-down | It cannot be space optimised | It needs functools.cache | It uses loops, so the call stack does not grow | E
+Q Why compare a memoised and a tabulated version on random inputs? | To catch bugs, since both must give the same answer | To make the program faster | Because Python requires it | To reduce memory use | Agreement on many random cases gives confidence; a mismatch points to a bug | M
+## State, transition and how to find the recurrence
+Most learners find DP hard not because of code but because they cannot see the recurrence. This lesson gives a repeatable method. Use it on every new problem until it becomes a habit.
+### Step 1: describe a brute force as a sequence of choices
+Almost every DP problem can be seen as making a sequence of decisions. At each stair: take 1 step or 2. At each house: rob it or skip it. At each coin: use it or not. At each grid cell: go right or go down. Write a sentence like "I walk through the input from left to right and at each item I choose ...".
+### Step 2: ask what you must remember to continue
+Imagine you have made some choices already. What is the smallest amount of information about the past that you need to make the remaining choices correctly and to know the score? That information is the **state**.
+- Climbing stairs: only "which stair am I on". The path taken to get there does not matter for the future.
+- House robber: "which house am I at", and maybe "did I rob the previous house".
+- Grid: "which cell (row, column) am I in".
+If the future depends on something you did not include, the state is too small and the answer will be wrong. If you include things the future does not need, the state is too big and the solution is slow. Choosing the right state is the heart of DP.
+### Step 3: write the meaning in words
+Write one precise sentence: "dp[i] = the number of ways to reach stair i" or "dp[i] = the maximum money I can rob from houses 0..i". A vague meaning leads to a wrong transition. Many experienced programmers say this sentence out loud before writing any code.
+### Step 4: the transition from the last choice
+Look at the **last** decision that leads into state i. List every option. For each option, the rest of the problem is a smaller state. Combine the options with the right operation.
+```diagram How to combine options
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 105 32 Question asked
+text 287 32 Combine with
+text 502 32 Empty or impossible value
+line 10 10 628 10
+text 105 66 How many ways
+text 287 66 sum
+text 502 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 105 100 Minimum cost
+text 287 100 min
+text 502 100 infinity
+line 10 78 628 78
+text 105 134 Maximum value
+text 287 134 max
+text 502 134 minus infinity
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 105 168 Is it possible
+text 287 168 any (or)
+text 502 168 False
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 199 10 199 180
+line 375 10 375 180
+line 628 10 628 180
+```
+### Step 5: base cases and answer
+Base cases are the smallest states, where no choice is left. Check them by hand. Then say which state holds the final answer: often dp[n], sometimes dp[0], sometimes the max over all states.
+### Step 6: complexity
+**Time = number of states × work per transition.** **Space = number of states** (before optimisation). For n stairs with 2 options, that is O(n) time and O(n) space. For an m by n grid with 2 options, O(mn) time and space. This formula lets you check whether a DP is fast enough before you code it. With about 10^8 simple steps per second in C++ and around 10^7 in Python, a DP with 10^6 states and constant work is fine in both.
+### Worked example: tiling a 2 by n board
+Problem: count ways to tile a 2 by n board with 1 by 2 dominoes (which can be placed upright or flat).
+- Choices: look at the leftmost column that is not covered yet.
+- Last choice into width n: either the last column is one upright domino (leaving width n-1), or the last two columns are two flat dominoes stacked (leaving width n-2). No other shape fits the last column.
+- State: dp[n] = ways to tile width n.
+- Transition: dp[n] = dp[n-1] + dp[n-2]. Combine with sum because we count.
+- Base: dp[0] = 1 (one way to tile nothing: place nothing), dp[1] = 1.
+```
+def tilings(n):
+    a, b = 1, 1  # dp[0], dp[1]
+    for _ in range(n - 1):
+        a, b = b, a + b
+    return b if n >= 1 else 1
+
+print([tilings(n) for n in range(7)])  #> [1, 1, 2, 3, 5, 8, 13]
+```
+It is Fibonacci again. Many problems are Fibonacci in disguise, which is why we study it first.
+### Why dp[0] = 1 in counting problems
+Beginners often write dp[0] = 0 "because there is nothing". But in counting, the empty arrangement is one arrangement. If dp[0] were 0, then dp[2] = dp[1] + dp[0] would be 1, missing the two-flat-dominoes tiling. Always check base cases against a hand count for n = 1, 2, 3.
+### Worked example: decode ways
+A message of digits is encoded with "1" to "26" standing for letters A to Z. Count the ways to decode a digit string. For "226" the decodings are 2,2,6 and 22,6 and 2,26, so 3.
+- State: dp[i] = ways to decode the first i characters.
+- Last choice: the last letter used either one digit s[i-1] (valid if it is not "0") or two digits s[i-2:i] (valid if between 10 and 26).
+- Transition: dp[i] = (dp[i-1] if s[i-1] != "0") + (dp[i-2] if 10 <= int(s[i-2:i]) <= 26).
+- Base: dp[0] = 1.
+```
+def num_decodings(s):
+    n = len(s)
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    for i in range(1, n + 1):
+        if s[i - 1] != "0":
+            dp[i] += dp[i - 1]
+        if i >= 2 and 10 <= int(s[i - 2:i]) <= 26:
+            dp[i] += dp[i - 2]
+    return dp[n]
+
+print(num_decodings("226"))   #> 3
+print(num_decodings("06"))    #> 0
+print(num_decodings("11106")) #> 2
+```
+"06" gives 0 because "0" alone is not a letter and "06" is not between 10 and 26. Edge cases like zeros are where interviewers test you.
+```diagram Dry run of decode ways on "226"
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 68 32 i
+text 216 32 one digit
+text 400 32 two digits
+text 562 32 dp[i]
+line 10 10 629 10
+text 68 66 0
+text 216 66 -
+text 400 66 -
+text 562 66 1
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 68 100 1
+text 216 100 "2" ok, +dp0
+text 400 100 -
+text 562 100 1
+line 10 78 629 78
+text 68 134 2
+text 216 134 "2" ok, +dp1
+text 400 134 "22" ok, +dp0
+text 562 134 2
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 68 168 3
+text 216 168 "6" ok, +dp2
+text 400 168 "26" ok, +dp1
+text 562 168 3
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 125 10 125 180
+line 306 10 306 180
+line 494 10 494 180
+line 629 10 629 180
+```
+### Common mistakes
+- Choosing a state that forgets something the future needs (for example forgetting "previous house robbed").
+- Double counting: in counting problems, make sure each arrangement is produced by exactly one sequence of last choices.
+- Writing the transition from the first choice in one place and the last choice in another. Pick one view and stick to it.
+### Practice
+1. Count ways to tile a 3 by n board? Hint: harder; first try a 1 by n board with tiles of length 1 and 2, which is Fibonacci.
+2. State and transition for "number of binary strings of length n with no two 1s next to each other". Hint: dp[n] = dp[n-1] + dp[n-2], with dp[0]=1, dp[1]=2.
+3. Find the complexity of a DP with states (i, j) for 0 ≤ i, j < n and O(n) work per state. Answer: O(n^3).
+4. Decode "2101" by hand and check with the code. Answer: 1.
+Q In the 6-step method, what is the state? | The smallest information about the past needed to finish the problem correctly | The full list of choices made so far | The final answer | The input array | A state should capture exactly what the future depends on, nothing more | M
+Q For a counting DP, how are the options for the last choice combined? | By summing them | By taking the minimum | By taking the maximum | By multiplying them | Each option leads to a distinct set of arrangements, so the counts add | E
+Q What is the usual time complexity formula for a DP? | Number of states times work per transition | Number of base cases squared | Size of the answer | Depth of recursion only | Each state is solved once and its transition does a fixed amount of work | E
+Q In the domino tiling problem, why is dp[0] equal to 1? | The empty board has exactly one tiling, placing nothing | Because Fibonacci starts with 1 | To avoid division by zero | It should be 0 | Counting DP treats the empty arrangement as one way, which makes dp[2] = 2 correct | M
+Q How many ways can "06" be decoded? | 0 | 1 | 2 | 6 | A lone 0 is not a letter and 06 is not a valid two-digit code | M
+Q A DP has states (i, j) with i, j below n and does O(n) work per state. Its time is | O(n^3) | O(n^2) | O(n) | O(2^n) | n squared states times n work each | E
+## Climbing stairs and Fibonacci variants
+The climbing stairs family is the "hello world" of DP. The problems look different but share one structure: a one-dimensional state (a position) and a transition that looks back a few positions. Master this family and you have the template for all 1D DP.
+### Problem 1: climbing stairs
+A well-known interview problem: you are at the bottom of a staircase with n steps. Each move climbs 1 step or 2 steps. In how many different orders can you reach the top?
+
+**Intuition.** Think about your last move onto step n. Either it was a 1-step move from step n-1, or a 2-step move from step n-2. Every way to reach n is one of these, and the two groups do not overlap because their last move differs. So ways(n) = ways(n-1) + ways(n-2).
+
+**State:** dp[i] = number of ways to stand on step i. **Base:** dp[0] = 1 (standing at the bottom without moving), dp[1] = 1.
+```diagram Dry run for n = 5
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 77 32 i
+text 226 32 dp[i-1]
+text 391 32 dp[i-2]
+text 551 32 dp[i]
+line 10 10 628 10
+text 77 66 0
+text 226 66 -
+text 391 66 -
+text 551 66 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 77 100 1
+text 226 100 -
+text 391 100 -
+text 551 100 1
+line 10 78 628 78
+text 77 134 2
+text 226 134 1
+text 391 134 1
+text 551 134 2
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 77 168 3
+text 226 168 2
+text 391 168 1
+text 551 168 3
+line 10 146 628 146
+text 77 202 4
+text 226 202 3
+text 391 202 2
+text 551 202 5
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 77 236 5
+text 226 236 5
+text 391 236 3
+text 551 236 8
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 144 10 144 248
+line 308 10 308 248
+line 473 10 473 248
+line 628 10 628 248
+```
+```
+def climb_stairs(n):
+    if n <= 1:
+        return 1
+    prev2, prev1 = 1, 1  # dp[0], dp[1]
+    for _ in range(2, n + 1):
+        prev2, prev1 = prev1, prev1 + prev2
+    return prev1
+
+print([climb_stairs(n) for n in range(1, 8)])  #> [1, 2, 3, 5, 8, 13, 21]
+```
+Time O(n), space O(1), because each state needs only the previous two. We will study this space trick in detail in a later lesson.
+
+**Edge cases:** n = 0 (answer 1 by our definition, though some problems say n ≥ 1), n = 1, very large n where the answer must be taken modulo a prime.
+### Problem 2: steps from a set
+Generalise: allowed step sizes come from a list, for example [1, 3, 5]. Now the last move could be any allowed size s, from step i-s, provided i-s ≥ 0.
+```
+def climb_with_steps(n, steps):
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    for i in range(1, n + 1):
+        for s in steps:
+            if i - s >= 0:
+                dp[i] += dp[i - s]
+    return dp[n]
+
+print(climb_with_steps(5, [1, 2]))     #> 8
+print(climb_with_steps(5, [1, 3, 5]))  #> 5
+print(climb_with_steps(7, [2, 4]))     #> 0
+```
+Check the middle line by hand: the orders that sum to 5 with parts 1, 3, 5 are 1+1+1+1+1, 1+1+3, 1+3+1, 3+1+1 and 5. That is 5. Time is O(n × k) for k step sizes; space O(n). Notice that order matters here: 1+3+1 and 3+1+1 are different. Keep this in mind, because in the coin change lesson we will see how to count when order does **not** matter.
+### Problem 3: min cost climbing (revisited) and the "pay to leave" version
+Some versions charge cost[i] when you **leave** stair i rather than when you step on it. The state meaning changes, and with it the transition: let dp[i] = min total cost to reach stair i, where you pay cost[j] when you jump from j. Then dp[i] = min(dp[i-1] + cost[i-1], dp[i-2] + cost[i-2]). This is the same formula as before. Different words, same DP; writing the meaning sentence is how you notice that.
+### Problem 4: Tribonacci and k-bonacci
+"Steps of 1, 2 or 3" gives dp[i] = dp[i-1] + dp[i-2] + dp[i-3], the Tribonacci recurrence. In general, steps 1..k give the k-bonacci recurrence. A naive loop costs O(nk). A neat trick uses a running window sum: dp[i] = window, then the window adds dp[i] and drops dp[i-k].
+```
+def k_steps(n, k):
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    window = 1  # sum of dp[i-k .. i-1]
+    for i in range(1, n + 1):
+        dp[i] = window
+        window += dp[i]
+        if i - k >= 0:
+            window -= dp[i - k]
+    return dp[n]
+
+print(k_steps(5, 2))  #> 8
+print(k_steps(5, 3))  #> 13
+print(k_steps(10, 10)) #> 512
+```
+With k ≥ n every composition of n is allowed, and there are 2^(n-1) of them, which is 512 for n = 10. That is a nice self-check. Time O(n), independent of k.
+### Problem 5: climbing with broken steps
+Variation: some steps are broken and cannot be stood on. Simply force dp[b] = 0 for each broken step b. The zero then flows forward and removes every path through b. This "set impossible states to the neutral value" idea is used all over DP.
+```
+def climb_avoiding(n, broken, mod=10**9 + 7):
+    bad = set(broken)
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    for i in range(1, n + 1):
+        if i in bad:
+            continue  # stays 0
+        dp[i] = dp[i - 1]
+        if i >= 2:
+            dp[i] += dp[i - 2]
+        dp[i] %= mod
+    return dp[n]
+
+print(climb_avoiding(6, [3]))     #> 4
+print(climb_avoiding(6, [3, 4]))  #> 0
+```
+For the first line, every path must jump over step 3, so it goes through step 2 and then to 4: 2 ways to reach 2, times 2 ways from 4 to 6, equals 4. With 3 and 4 both broken no 2-step jump can cross, so 0.
+### Modulo arithmetic in counting DP
+Counts grow exponentially. Problems ask for answers "modulo 10^9 + 7". Take the modulo after each addition, as in the code above. In Python this keeps numbers small and fast. In C++ and Java it prevents overflow: two values below 10^9 + 7 sum to less than 2^31 only just; to be safe use `long long` (C++) or `long` (Java) for sums, and always for products.
+### Common mistakes
+- Forgetting `i - s >= 0`, which in Python silently reads dp[-1] (the last cell) instead of raising an error. Negative indices are a classic Python DP bug.
+- Mixing up "order matters" and "order does not matter".
+- Applying the modulo only at the end in C++ or Java, after the overflow has already happened.
+### Where it is used
+Counting paths with steps is the same maths as counting the ways a sequence model can align input and output steps, and as computing probabilities over sequences in hidden Markov models (where sums of products replace sums of counts).
+### Practice
+1. Count ways to climb 10 stairs with steps 1, 2, 3. Answer: 274.
+2. Return one actual cheapest path (list of stairs) for min cost climbing. Hint: store which option gave the min, then walk back from n.
+3. Modify climb_with_steps so that you may never take two 2-steps in a row. Hint: the state needs the last step size, so use dp[i][last].
+4. Prove that the number of ways with steps 1..k for k ≥ n is 2^(n-1). Hint: each of the n-1 gaps between unit pieces is either cut or not.
+Q In climbing stairs with steps 1 or 2, why do the two groups of paths into step n not overlap? | Their last moves are different | They start at different steps | Python removes duplicates | They have different lengths always | Every path ends with exactly one last move, so each path is in exactly one group | M
+Q How many ways are there to reach step 5 with steps from [1, 3, 5] where order matters? | 5 | 3 | 4 | 8 | 11111, 113, 131, 311 and 5 | M
+Q In Python, dp[i - s] with i - s negative will | silently read a cell from the end of the list | raise IndexError | return 0 | return None | Negative indices count from the end in Python, which hides the bug | M
+Q How do you handle a broken step b in the stairs DP? | Keep dp[b] at 0 so no path passes through it | Set dp[b] to 1 | Skip the base case | Double dp[b+1] | Zero is the neutral value for counting, so paths through b are removed | E
+Q With the window-sum trick, k-step stairs runs in | O(n) time regardless of k | O(nk) time | O(k) time | O(n log k) time | Each step adds one value and removes one value from the running sum | H
+## House robber and the take-or-skip pattern
+The house robber family teaches the most common 1D DP pattern of all: at each item, **take it** or **skip it**, with a rule that restricts which items you can take together.
+### Problem 1: house robber
+A well-known interview problem: houses stand in a row, house i holds nums[i] rupees. A thief cannot rob two adjacent houses (the alarms are linked). What is the most money he can take?
+
+**Why greedy fails.** "Take the biggest house first" fails on [2, 7, 9, 3, 1]? Biggest is 9, then you cannot take 7 or 3, leaving 2 and 1: total 12, which happens to be correct. But on [5, 6, 5] biggest-first takes 6 and gets 6, while 5 + 5 = 10 is better. "Take every other house" fails on [2, 1, 1, 2]: alternates give 3, but houses 0 and 3 give 4. We need to consider all options, and DP does that efficiently.
+
+**State:** dp[i] = the most money from houses 0..i. **Last choice:** at house i, either skip it (then the best is dp[i-1]) or rob it (then house i-1 is off limits, and the best is nums[i] + dp[i-2]). **Transition:** dp[i] = max(dp[i-1], nums[i] + dp[i-2]). **Base:** dp[0] = nums[0], dp[1] = max(nums[0], nums[1]).
+```diagram House robber dry run, nums = [2, 7, 9, 3, 1]
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 47 32 i
+text 141 32 nums[i]
+text 268 32 skip = dp[i-1]
+text 436 32 rob = nums[i]+dp[i-2]
+text 581 32 dp[i]
+line 10 10 628 10
+text 47 66 0
+text 141 66 2
+text 268 66 -
+text 436 66 -
+text 581 66 2
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 47 100 1
+text 141 100 7
+text 268 100 2
+text 436 100 7
+text 581 100 7
+line 10 78 628 78
+text 47 134 2
+text 141 134 9
+text 268 134 7
+text 436 134 9+2 = 11
+text 581 134 11
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 47 168 3
+text 141 168 3
+text 268 168 11
+text 436 168 3+7 = 10
+text 581 168 11
+line 10 146 628 146
+text 47 202 4
+text 141 202 1
+text 268 202 11
+text 436 202 1+11 = 12
+text 581 202 12
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 84 10 84 214
+line 197 10 197 214
+line 338 10 338 214
+line 534 10 534 214
+line 628 10 628 214
+```
+```
+def rob(nums):
+    prev2, prev1 = 0, 0  # best up to i-2, best up to i-1
+    for x in nums:
+        prev2, prev1 = prev1, max(prev1, x + prev2)
+    return prev1
+
+print(rob([2, 7, 9, 3, 1]))  #> 12
+print(rob([5, 6, 5]))        #> 10
+print(rob([2, 1, 1, 2]))     #> 4
+print(rob([]))               #> 0
+```
+Starting both values at 0 handles the empty list and the base cases without special code: think of two imaginary empty houses before the street. Time O(n), space O(1).
+### Recovering which houses were robbed
+Interviewers often follow up: "which houses?" Keep the full dp list, then walk backwards. At house i, if dp[i] equals dp[i-1], house i was skipped; otherwise it was robbed and we jump to i-2.
+```
+def rob_with_choice(nums):
+    n = len(nums)
+    dp = [0] * (n + 2)  # dp[k+2] = best for houses 0..k; dp[0]=dp[1]=0
+    for i, x in enumerate(nums):
+        dp[i + 2] = max(dp[i + 1], x + dp[i])
+    picked, i = [], n - 1
+    while i >= 0:
+        if dp[i + 2] == dp[i + 1]:
+            i -= 1  # skipped house i
+        else:
+            picked.append(i)
+            i -= 2  # robbed house i
+    return dp[n + 1], picked[::-1]
+
+print(rob_with_choice([2, 7, 9, 3, 1]))  #> (12, [0, 2, 4])
+```
+Shifting the index by 2 gives the two "empty houses" a home in the list and avoids negative indices.
+### Problem 2: houses in a circle
+Variation: the houses form a circle, so the first and last are neighbours. You cannot rob both. Split into two straight problems: rob houses 0..n-2 (last excluded) or rob houses 1..n-1 (first excluded). Every valid plan avoids at least one of the two ends, so the answer is the better of the two.
+```
+def rob_circle(nums):
+    if len(nums) == 1:
+        return nums[0]
+    return max(rob(nums[:-1]), rob(nums[1:]))
+
+print(rob_circle([2, 3, 2]))     #> 3
+print(rob_circle([1, 2, 3, 1]))  #> 4
+print(rob_circle([7]))           #> 7
+```
+The single-house case is special: both slices would be empty, but robbing the one house alone is allowed. Time O(n), space O(n) for the slices (O(1) if you pass index ranges instead).
+### Problem 3: delete and earn
+A well-known problem: you have a list of numbers. Picking a value v earns v points, but then you must delete every v-1 and v+1. You may pick any copy of v as often as it appears. Maximise points.
+
+**Reduction.** Taking value v gives v × count(v). Taking v forbids v-1 and v+1, exactly like adjacent houses. So build an array `gain[v] = v * count(v)` over the value range and run house robber on it.
+```
+from collections import Counter
+
+def delete_and_earn(nums):
+    if not nums:
+        return 0
+    cnt = Counter(nums)
+    gain = [v * cnt[v] for v in range(max(nums) + 1)]
+    return rob(gain)
+
+print(delete_and_earn([3, 4, 2]))           #> 6
+print(delete_and_earn([2, 2, 3, 3, 3, 4]))  #> 9
+```
+In the second case take all three 3s for 9 points; taking 2s and 4s gives 4 + 4 = 8. Time O(n + V) where V is the largest value. If values are huge but few, sort the distinct values and treat a gap of more than 1 as "not adjacent".
+
+Recognising that a new problem is an old one in disguise is one of the most valuable DP skills.
+### Problem 4: maximum sum of non-adjacent elements with negatives
+If values can be negative, the same code still works: robbing nothing gives 0, and max() never chooses a negative gain. If the problem forces you to pick at least one element, return max(nums) when all are negative.
+### C++ and Java note
+In C++ the same loop is `long long a = 0, b = 0; for (int x : nums) { long long c = max(b, x + a); a = b; b = c; }`. Use 64-bit types when the sum of values can exceed about 2.1 × 10^9.
+### Where it is used
+Take-or-skip with conflicts appears in scheduling (choose non-overlapping jobs for the most profit), in selecting non-overlapping text spans in information extraction, and in picking features under a "no two correlated neighbours" rule.
+### Practice
+1. Solve house robber for [1, 2, 3, 1]. Answer: 4 (houses 0 and 2).
+2. Write rob_circle without slicing, using a helper rob_range(nums, lo, hi).
+3. A thief cannot rob two houses within distance 2 (i and i+1, or i and i+2). Write the transition. Hint: dp[i] = max(dp[i-1], nums[i] + dp[i-3]).
+4. Delete and earn on [1, 1, 1, 2, 4, 5, 5, 5, 6]. Answer: 18. Hint: gain = [0, 3, 2, 0, 4, 15, 6]; robbing it takes the three 1s (3) and the three 5s (15).
+Q What is the house robber transition? | dp[i] = max(dp[i-1], nums[i] + dp[i-2]) | dp[i] = dp[i-1] + dp[i-2] | dp[i] = nums[i] + dp[i-1] | dp[i] = max(nums) | Either skip house i or rob it and add the best up to i-2 | E
+Q Why does greedy (take the biggest house first) fail for house robber? | A big house can block two neighbours whose sum is bigger | Greedy is always too slow | It cannot handle zeros | It works, there is no failure | On [5, 6, 5] greedy takes 6 but 5 + 5 = 10 | M
+Q How is the circular house robber reduced to the straight version? | Take the best of excluding the first house and excluding the last house | Rob every other house | Double the array | Run robber on the reversed array | Any valid plan skips at least one of the two ends | M
+Q Delete and earn becomes house robber because | taking value v forbids v-1 and v+1 like adjacent houses | the numbers are sorted | it uses a heap | each value appears once | Gains per value form an array where neighbours conflict | H
+Q What is the space used by the two-variable house robber? | O(1) | O(n) | O(n^2) | O(log n) | Each step needs only the best up to i-1 and i-2 | E
+## Coin change: minimum coins
+Coin change is the classic DP that every interviewer knows. It comes in two flavours: the fewest coins to make an amount, and the number of ways to make it. This lesson covers the first; the next lesson covers counting.
+### The problem
+A well-known interview problem: you have coin denominations, for example [1, 2, 5], and an unlimited supply of each. Find the fewest coins that add up exactly to an amount, or report -1 if it cannot be made.
+### Why greedy is not enough
+With Indian coins and notes (1, 2, 5, 10, 20, 50, 100, ...) greedy works: always take the largest coin that fits. Such systems are called **canonical**. But for arbitrary coins greedy can fail. With coins [1, 3, 4] and amount 6, greedy takes 4 + 1 + 1 (three coins), while 3 + 3 needs only two. Worse, greedy can fail to find any answer at all: with coins [2, 5] and amount 6, greedy takes 5 and then cannot make 1, while 2 + 2 + 2 works. Greedy cannot undo a bad early choice. DP tries every last coin.
+### Building the recurrence
+- State: dp[a] = fewest coins that make amount a exactly (infinity if impossible).
+- Last choice: the last coin used is some c with c ≤ a. Before it we had amount a - c, made with dp[a - c] coins.
+- Transition: dp[a] = 1 + min over coins c ≤ a of dp[a - c].
+- Base: dp[0] = 0 (zero coins make zero).
+- Answer: dp[amount], or -1 if it is still infinity.
+```diagram Min coins for coins [1, 3, 4], amounts 0 to 6
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 55 32 a
+text 169 32 via 1
+text 308 32 via 3
+text 447 32 via 4
+text 572 32 dp[a]
+line 10 10 628 10
+text 55 66 0
+text 169 66 -
+text 308 66 -
+text 447 66 -
+text 572 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 55 100 1
+text 169 100 dp0+1 = 1
+text 308 100 -
+text 447 100 -
+text 572 100 1
+line 10 78 628 78
+text 55 134 2
+text 169 134 dp1+1 = 2
+text 308 134 -
+text 447 134 -
+text 572 134 2
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 55 168 3
+text 169 168 dp2+1 = 3
+text 308 168 dp0+1 = 1
+text 447 168 -
+text 572 168 1
+line 10 146 628 146
+text 55 202 4
+text 169 202 dp3+1 = 2
+text 308 202 dp1+1 = 2
+text 447 202 dp0+1 = 1
+text 572 202 1
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 55 236 5
+text 169 236 dp4+1 = 2
+text 308 236 dp2+1 = 3
+text 447 236 dp1+1 = 2
+text 572 236 2
+line 10 214 628 214
+text 55 270 6
+text 169 270 dp5+1 = 3
+text 308 270 dp3+1 = 2
+text 447 270 dp2+1 = 3
+text 572 270 2
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 99 10 99 282
+line 238 10 238 282
+line 377 10 377 282
+line 516 10 516 282
+line 628 10 628 282
+```
+### Code
+```
+def min_coins(coins, amount):
+    INF = float("inf")
+    dp = [0] + [INF] * amount
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a and dp[a - c] + 1 < dp[a]:
+                dp[a] = dp[a - c] + 1
+    return dp[amount] if dp[amount] != INF else -1
+
+print(min_coins([1, 3, 4], 6))   #> 2
+print(min_coins([1, 2, 5], 11))  #> 3
+print(min_coins([2], 3))         #> -1
+print(min_coins([2, 5], 6))      #> 3
+print(min_coins([7], 0))         #> 0
+```
+**Complexity.** There are amount + 1 states and each tries k coins, so time O(amount × k). Space O(amount). This is called **pseudo-polynomial**: polynomial in the numeric value of amount, not in the number of digits used to write it. If amount were 10^12 this DP would be hopeless, and you would need a different idea.
+### Recovering the coins used
+Store, for each amount, the coin that gave the best value. Then repeatedly subtract that coin from the amount.
+```
+def min_coins_list(coins, amount):
+    INF = float("inf")
+    dp = [0] + [INF] * amount
+    last = [0] * (amount + 1)
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a and dp[a - c] + 1 < dp[a]:
+                dp[a] = dp[a - c] + 1
+                last[a] = c
+    if dp[amount] == INF:
+        return None
+    used, a = [], amount
+    while a > 0:
+        used.append(last[a])
+        a -= last[a]
+    return used
+
+print(min_coins_list([1, 3, 4], 6))   #> [3, 3]
+print(min_coins_list([1, 2, 5], 11))  #> [1, 5, 5]
+```
+This "store the choice, walk back" technique works for every optimisation DP. It is called **reconstruction** or **backtracking the DP**.
+### The same problem top-down
+```
+from functools import cache
+
+def min_coins_memo(coins, amount):
+    @cache
+    def f(a):
+        if a == 0:
+            return 0
+        best = float("inf")
+        for c in coins:
+            if c <= a:
+                best = min(best, f(a - c) + 1)
+        return best
+    ans = f(amount)
+    return -1 if ans == float("inf") else ans
+
+print(min_coins_memo([1, 2, 5], 11))  #> 3
+```
+For amount 10^4 with coin 1 this recursion is 10^4 levels deep and will hit the recursion limit. The table version has no such issue, so prefer it here.
+### Edge cases
+- amount = 0: answer 0, even with no coins.
+- No coin fits: -1.
+- Coins larger than the amount: they are simply never used.
+- Duplicate coins in the input: harmless, just slightly slower.
+### A related problem: perfect squares
+A well-known problem: the fewest perfect squares (1, 4, 9, ...) that sum to n. It is min coins where the coins are all squares up to n.
+```
+def num_squares(n):
+    squares = [k * k for k in range(1, int(n ** 0.5) + 1)]
+    dp = [0] + [float("inf")] * n
+    for a in range(1, n + 1):
+        for s in squares:
+            if s > a:
+                break
+            dp[a] = min(dp[a], dp[a - s] + 1)
+    return dp[n]
+
+print(num_squares(12))  #> 3
+print(num_squares(13))  #> 2
+```
+12 = 4 + 4 + 4 and 13 = 4 + 9. Time O(n √n). (A theorem of Lagrange says every number is a sum of at most four squares, so the answer is always between 1 and 4; that gives a faster mathematical solution, but the DP is what interviewers want first.)
+### C++ and Java note
+Do not use `INT_MAX` as infinity and then add 1: `INT_MAX + 1` overflows to a negative number and min() picks it. Use a value like `amount + 1` as "infinity" (no answer can need more coins than the amount when the smallest coin is at least 1).
+### Where it is used
+Making change in vending machines and cash systems with unusual denominations, allocating resources in fixed-size units (for example GPU memory blocks), and any "fewest pieces to reach an exact total" planning.
+### Practice
+1. Show that greedy fails for coins [1, 5, 6, 9] and amount 11. Answer: greedy 9+1+1 (3 coins), best 5+6 (2 coins).
+2. Find the fewest coins for 27 using [2, 5, 10]. Answer: 4 (10 + 10 + 5 + 2).
+3. Modify min_coins so each coin can be used at most once. Hint: loop over coins outside and amounts from high to low (this is the 0/1 knapsack idea of the next module).
+4. Explain why amount + 1 is a safe infinity. Hint: with a smallest coin of 1, at most amount coins are ever needed.
+Q What is the min coins transition? | dp[a] = 1 + min of dp[a - c] over coins c not above a | dp[a] = dp[a - 1] + 1 | dp[a] = sum of dp[a - c] | dp[a] = max of dp[a - c] | Try every coin as the last coin and take the best remainder | E
+Q For coins [1, 3, 4] and amount 6, greedy uses 3 coins. What does DP give? | 2 | 3 | 1 | 4 | 3 + 3 = 6 uses only two coins | E
+Q Why is the coin change DP called pseudo-polynomial? | Its time depends on the numeric value of the amount | It uses floats | It is exponential in the number of coins | It runs in polynomial time in all cases | O(amount times k) grows with the value, which can be exponential in its number of digits | H
+Q In C++, why is INT_MAX a risky infinity for min coins? | Adding 1 overflows to a negative number | INT_MAX is too small | It is not a valid int | min() does not work with it | Overflow produces a very small value that min() wrongly picks | M
+Q What is dp[0] in min coins? | 0 | 1 | infinity | -1 | Zero coins make the amount zero | E
+## Coin change: counting the ways
+Now count the number of ways to make an amount. This problem hides a trap that catches many experienced programmers: the difference between counting **combinations** (order does not matter) and **permutations** (order matters).
+### The problem
+A well-known interview problem: given coin denominations with unlimited supply, count how many different **multisets** of coins add up to the amount. For coins [1, 2, 5] and amount 5 the answer is 4: 5, 2+2+1, 2+1+1+1, 1+1+1+1+1. Here 2+2+1 and 1+2+2 count as the same way.
+### The trap: the stairs loop counts orders
+If we copy the stairs code, dp[a] = sum of dp[a - c] over coins, we count **ordered** sequences. For amount 5 with [1, 2, 5] it gives 9, because 2+2+1, 2+1+2 and 1+2+2 are counted separately.
+```
+def count_orders(coins, amount):
+    dp = [1] + [0] * amount
+    for a in range(1, amount + 1):  # amount outside
+        for c in coins:             # coins inside
+            if c <= a:
+                dp[a] += dp[a - c]
+    return dp[amount]
+
+print(count_orders([1, 2, 5], 5))  #> 9
+```
+That is the right answer to a different question (sometimes called "combination sum IV" in problem lists, even though it counts orders).
+### The fix: put the coin loop outside
+To count each multiset once, decide the coins **in a fixed order**: first decide how many 1s, then how many 2s, then how many 5s. In code, loop over coins on the outside. When we process coin c, dp[a] counts ways using only the coins seen so far. Adding c can only come after the earlier coins, so 1+2+2 is built only in the order "1s then 2s", never as 2+1+2.
+```
+def count_ways(coins, amount):
+    dp = [1] + [0] * amount  # dp[0] = 1: one way to make 0, use nothing
+    for c in coins:             # coins outside
+        for a in range(c, amount + 1):  # amounts inside, increasing
+            dp[a] += dp[a - c]
+    return dp[amount]
+
+print(count_ways([1, 2, 5], 5))   #> 4
+print(count_ways([2], 3))         #> 0
+print(count_ways([10], 10))       #> 1
+print(count_ways([1, 2, 5], 0))   #> 1
+```
+### Dry run
+```diagram Counting ways for coins [1, 2, 5], amounts 0 to 5 (row = after processing that coin)
+size 190
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 71 32 after coin
+text 173 32 a=0
+text 256 32 a=1
+text 337 32 a=2
+text 420 32 a=3
+text 503 32 a=4
+text 586 32 a=5
+line 10 10 627 10
+text 71 66 start
+text 173 66 1
+text 256 66 0
+text 337 66 0
+text 420 66 0
+text 503 66 0
+text 586 66 0
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 71 100 1
+text 173 100 1
+text 256 100 1
+text 337 100 1
+text 420 100 1
+text 503 100 1
+text 586 100 1
+line 10 78 627 78
+text 71 134 2
+text 173 134 1
+text 256 134 1
+text 337 134 2
+text 420 134 2
+text 503 134 3
+text 586 134 3
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 71 168 5
+text 173 168 1
+text 256 168 1
+text 337 168 2
+text 420 168 2
+text 503 168 3
+text 586 168 4
+line 10 146 627 146
+line 10 180 627 180
+line 10 10 10 180
+line 131 10 131 180
+line 215 10 215 180
+line 296 10 296 180
+line 378 10 378 180
+line 461 10 461 180
+line 544 10 544 180
+line 627 10 627 180
+```
+After coin 1, every amount has exactly one way (all ones). After coin 2, dp[4] = 3: (1111), (112), (22). After coin 5, dp[5] gains the single way (5), giving 4.
+### The 2D view behind the 1D loop
+The cleaner way to see why this is right: define dp[i][a] = ways to make a using only the first i coin types. For the i-th coin c, either use none of it (dp[i-1][a]) or use at least one (dp[i][a - c], still allowed to use more c). So dp[i][a] = dp[i-1][a] + dp[i][a-c]. The 1D loop above is exactly this 2D table with the rows squashed into one list: when we update dp[a] in increasing a, the cell dp[a - c] has already been updated for this coin (that is the "use more c" part), and dp[a] still holds the previous row's value (the "use none" part).
+```
+def count_ways_2d(coins, amount):
+    k = len(coins)
+    dp = [[0] * (amount + 1) for _ in range(k + 1)]
+    dp[0][0] = 1
+    for i in range(1, k + 1):
+        c = coins[i - 1]
+        for a in range(amount + 1):
+            dp[i][a] = dp[i - 1][a]
+            if a >= c:
+                dp[i][a] += dp[i][a - c]
+    return dp[k][amount]
+
+print(count_ways_2d([1, 2, 5], 5))  #> 4
+print(count_ways_2d([2, 3, 5, 6], 10))  #> 5
+```
+The five ways for 10 with [2, 3, 5, 6] are 2+2+2+2+2, 2+2+3+3, 2+2+6, 2+3+5, 5+5. Time O(k × amount) and space O(k × amount) for 2D, O(amount) for 1D.
+### Order versus no order, side by side
+```diagram Which loop order counts what
+size 122
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 129 32 Loop order
+text 355 32 Counts
+text 546 32 [1, 2, 5], amount 5
+line 10 10 629 10
+text 129 66 amount outside, coins inside
+text 355 66 ordered sequences
+text 546 66 9
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 129 100 coins outside, amount inside
+text 355 100 multisets (combinations)
+text 546 100 4
+line 10 78 629 78
+line 10 112 629 112
+line 10 10 10 112
+line 247 10 247 112
+line 462 10 462 112
+line 629 10 629 112
+```
+Memorise the reason, not the table: the outer loop is the decision you make "first". With coins outside, you finish all decisions about coin 1 before coin 2, so each multiset has exactly one construction order.
+### Large answers
+Counts grow fast. Problems usually ask for the answer modulo 10^9 + 7; apply `dp[a] %= MOD` after each addition. Python would give the exact big number anyway, but it gets slow when numbers have thousands of digits.
+### Interview problem: ways to score in a game
+A game awards 3, 5 or 10 points per move. In how many ways (ignoring order) can a player reach exactly n points? This is count_ways([3, 5, 10], n). For n = 20 the multisets are 10+10, 10+5+5, 5+5+5+5, and 3+3+3+3+3+5, so 4.
+```
+print(count_ways([3, 5, 10], 20))  #> 4
+print(count_ways([3, 5, 10], 13))  #> 2
+```
+For 13: 3+10 and 3+5+5.
+### Common mistakes
+- Swapping the loop order and counting permutations by accident.
+- dp[0] = 0 instead of 1. Then everything stays 0.
+- Iterating amounts downward in the unlimited version. Downward order means each coin can be used at most once (that is the 0/1 version).
+### Where it is used
+Counting multisets is the same as counting integer partitions with given parts, which appears in combinatorics, in probability (counting outcomes), and in counting the ways to fill a fixed budget with item types in planning tools.
+### Practice
+1. count_ways([1, 2, 3], 4). Answer: 4 (1111, 112, 13, 22).
+2. count_orders([1, 2, 3], 4). Answer: 7.
+3. Change count_ways so each coin type can be used at most once. Hint: loop amounts from high to low. Check [1, 2, 3], 4 gives 1 (1+3).
+4. Count ways to make 100 rupees from coins 1, 2, 5, 10, 20, 50. Run the code; then explain why the 1D table has only 101 cells.
+Q For coins [1, 2, 5] and amount 5, how many multisets make the amount? | 4 | 9 | 5 | 3 | 5, 2+2+1, 2+1+1+1 and 1+1+1+1+1 | E
+Q Which loop order counts combinations where order does not matter? | Coins outside, amounts inside | Amounts outside, coins inside | Either, they give the same result | Amounts from high to low with coins inside | Fixing the coin order means each multiset is built in one order only | M
+Q With amounts outside and coins inside, the DP counts | ordered sequences of coins | multisets of coins | the fewest coins | the largest coin | Every possible last coin is tried at every amount, so different orders are distinct | M
+Q In the 2D form dp[i][a] = dp[i-1][a] + dp[i][a-c], what does dp[i][a-c] stand for? | Using coin c at least once and possibly more | Not using coin c | Using coin c exactly once | Using only the previous coins | Staying in row i allows c to be used again | H
+Q Iterating amounts from high to low inside the coin loop means | each coin is used at most once | coins can be used unlimited times | the DP counts orders | the answer is always zero | Downward order reads values from before this coin was added | H
+## 2D grid DP: unique paths
+So far each state was one number. Many problems need two numbers, and the most natural example is a grid. Here the state is a cell (row, column) and the table is a 2D list. The thinking is exactly the same as before; only the table has one more dimension.
+### Problem 1: unique paths
+A well-known interview problem: a robot stands at the top-left cell of an m by n grid. It can move only right or down. How many different paths lead to the bottom-right cell?
+
+**Intuition.** The last move into cell (r, c) came either from above, (r-1, c), or from the left, (r, c-1). These groups do not overlap. So paths(r, c) = paths(r-1, c) + paths(r, c-1).
+
+**Base.** Every cell in the top row can be reached only by moving right, so it has 1 path. Every cell in the left column likewise has 1 path.
+```diagram Unique paths for a 3 by 4 grid (each cell = number of paths into it)
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 76 32 row
+text 204 32 c0
+text 325 32 c1
+text 446 32 c2
+text 568 32 c3
+line 10 10 629 10
+text 76 66 r0
+text 204 66 1
+text 325 66 1
+text 446 66 1
+text 568 66 1
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 76 100 r1
+text 204 100 1
+text 325 100 2
+text 446 100 3
+text 568 100 4
+line 10 78 629 78
+text 76 134 r2
+text 204 134 1
+text 325 134 3
+text 446 134 6
+text 568 134 10
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 142 10 142 146
+line 265 10 265 146
+line 385 10 385 146
+line 507 10 507 146
+line 629 10 629 146
+```
+Cell (2, 3) = cell above (4) + cell to the left (6) = 10.
+```
+def unique_paths(m, n):
+    dp = [[1] * n for _ in range(m)]  # first row and column are 1
+    for r in range(1, m):
+        for c in range(1, n):
+            dp[r][c] = dp[r - 1][c] + dp[r][c - 1]
+    return dp[m - 1][n - 1]
+
+print(unique_paths(3, 4))  #> 10
+print(unique_paths(3, 7))  #> 28
+print(unique_paths(1, 1))  #> 1
+```
+**Fill order.** Row by row, left to right. When we reach (r, c), the cell above is in an earlier row and the cell to the left is earlier in this row, so both are ready.
+
+**Complexity.** m × n states, O(1) work each: O(mn) time and O(mn) space.
+### A warning about building 2D lists
+Never write `dp = [[1] * n] * m`. That creates m references to the **same** inner list, so changing one row changes them all. Always use a list comprehension: `[[1] * n for _ in range(m)]`.
+```
+bad = [[0] * 3] * 2
+bad[0][0] = 9
+print(bad)   #> [[9, 0, 0], [9, 0, 0]]
+good = [[0] * 3 for _ in range(2)]
+good[0][0] = 9
+print(good)  #> [[9, 0, 0], [0, 0, 0]]
+```
+This bug produces wrong DP answers without any error message, so it is worth remembering.
+### The maths check
+Every path makes exactly m-1 down moves and n-1 right moves, in some order. Choosing which of the m+n-2 moves are downs gives C(m+n-2, m-1) paths. For 3 by 7, C(8, 2) = 28. Python's `math.comb(8, 2)` returns 28. The closed formula is faster, but the DP generalises to obstacles and costs, where no simple formula exists.
+### Problem 2: unique paths with obstacles
+Now some cells are blocked (marked 1 in the grid). No path may enter a blocked cell. Set dp of a blocked cell to 0; the zero then removes every path through it. The first row and column are no longer all 1s: after the first obstacle in the top row, everything to its right is 0.
+```
+def paths_with_obstacles(grid):
+    m, n = len(grid), len(grid[0])
+    dp = [[0] * n for _ in range(m)]
+    for r in range(m):
+        for c in range(n):
+            if grid[r][c] == 1:
+                dp[r][c] = 0
+            elif r == 0 and c == 0:
+                dp[r][c] = 1
+            else:
+                up = dp[r - 1][c] if r > 0 else 0
+                left = dp[r][c - 1] if c > 0 else 0
+                dp[r][c] = up + left
+    return dp[m - 1][n - 1]
+
+g = [[0, 0, 0],
+     [0, 1, 0],
+     [0, 0, 0]]
+print(paths_with_obstacles(g))         #> 2
+print(paths_with_obstacles([[1]]))     #> 0
+print(paths_with_obstacles([[0, 1], [1, 0]]))  #> 0
+```
+Handling the borders with `if r > 0 else 0` is cleaner than special loops. Edge cases: start or end blocked (answer 0), a single cell, a single row.
+```diagram Dry run for the 3 by 3 grid with the centre blocked
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 84 32 row
+text 228 32 c0
+text 394 32 c1
+text 559 32 c2
+line 10 10 628 10
+text 84 66 r0
+text 228 66 1
+text 394 66 1
+text 559 66 1
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 84 100 r1
+text 228 100 1
+text 394 100 0 (blocked)
+text 559 100 1
+line 10 78 628 78
+text 84 134 r2
+text 228 134 1
+text 394 134 1
+text 559 134 2
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 158 10 158 146
+line 297 10 297 146
+line 490 10 490 146
+line 628 10 628 146
+```
+### Problem 3: paths in a grid with three moves
+Variation: the robot may move right, down, or diagonally down-right. Then the last move came from the cell above, the left, or the upper-left: dp[r][c] = dp[r-1][c] + dp[r][c-1] + dp[r-1][c-1]. These are called **Delannoy numbers**; for a 3 by 3 grid of cells the answer is 13.
+```
+def paths_three_moves(m, n):
+    dp = [[1] * n for _ in range(m)]
+    for r in range(1, m):
+        for c in range(1, n):
+            dp[r][c] = dp[r - 1][c] + dp[r][c - 1] + dp[r - 1][c - 1]
+    return dp[m - 1][n - 1]
+
+print(paths_three_moves(3, 3))  #> 13
+```
+### C++ and Java note
+In C++ use `vector<vector<long long>> dp(m, vector<long long>(n, 0));`. Path counts overflow 32 bits for grids as small as about 18 by 18 (C(34, 17) is over 2 × 10^9), so use 64-bit or a modulus.
+### Where it is used
+Grid DP is the backbone of image processing algorithms like **seam carving**, which resizes photos by removing the lowest-energy path of pixels, and of sequence alignment, where the "grid" is one string along the rows and another along the columns (edit distance in the next module).
+### Practice
+1. unique_paths(4, 4). Answer: 20.
+2. Count paths in a 3 by 3 grid where the top-right cell is blocked. Answer: 5.
+3. Write unique_paths top-down with @cache and compare with the table on random sizes.
+4. Count paths that must pass through a given cell (p, q). Hint: paths to (p, q) times paths from (p, q) to the end.
+Q In unique paths, the last move into cell (r, c) came from | the cell above or the cell to the left | any neighbouring cell | the cell below or to the right | only the diagonal cell | Moves are only right or down | E
+Q What is wrong with dp = [[0] * n] * m? | All rows are the same list object | It creates a list of the wrong size | It raises an error | It is slower but correct | Multiplying the outer list copies references, so one write changes every row | M
+Q How many paths does a 3 by 7 grid have with right and down moves? | 28 | 21 | 10 | 36 | C(8, 2) = 28 | E
+Q How is an obstacle handled in grid path counting? | Its dp value is set to 0 | Its dp value is set to 1 | It is skipped in the base case only | The grid is resized | Zero paths can pass through it, which removes those paths from all later cells | E
+Q What is the time complexity of unique paths for an m by n grid? | O(mn) | O(m + n) | O(2^(m+n)) | O(mn log mn) | One constant-time update per cell | E
+## 2D grid DP: minimum path sum and friends
+Counting paths combines options with sum. Optimising paths combines them with min or max. The table, fill order and base cases stay the same; only the combine step changes.
+### Problem 1: minimum path sum
+A well-known interview problem: each cell of a grid holds a non-negative cost. Moving only right or down from the top-left to the bottom-right, find the smallest total cost of the cells on the path (both ends included).
+
+**State:** dp[r][c] = cheapest total to reach (r, c), including its own cost. **Transition:** dp[r][c] = grid[r][c] + min(dp[r-1][c], dp[r][c-1]). **Base:** dp[0][0] = grid[0][0]; the top row adds costs from the left only; the left column adds from above only.
+```diagram Grid of costs
+size 156
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 91 32 row
+text 249 32 c0
+text 400 32 c1
+text 551 32 c2
+line 10 10 627 10
+text 91 66 r0
+text 249 66 1
+text 400 66 3
+text 551 66 1
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 91 100 r1
+text 249 100 1
+text 400 100 5
+text 551 100 1
+line 10 78 627 78
+text 91 134 r2
+text 249 134 4
+text 400 134 2
+text 551 134 1
+line 10 112 627 112
+line 10 146 627 146
+line 10 10 10 146
+line 172 10 172 146
+line 325 10 325 146
+line 475 10 475 146
+line 627 10 627 146
+```
+```diagram dp table for that grid
+size 156
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 91 32 row
+text 249 32 c0
+text 400 32 c1
+text 551 32 c2
+line 10 10 627 10
+text 91 66 r0
+text 249 66 1
+text 400 66 4
+text 551 66 5
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 91 100 r1
+text 249 100 2
+text 400 100 7
+text 551 100 6
+line 10 78 627 78
+text 91 134 r2
+text 249 134 6
+text 400 134 8
+text 551 134 7
+line 10 112 627 112
+line 10 146 627 146
+line 10 10 10 146
+line 172 10 172 146
+line 325 10 325 146
+line 475 10 475 146
+line 627 10 627 146
+```
+For example dp[1][1] = 5 + min(4, 2) = 7 and dp[2][2] = 1 + min(6, 8) = 7. The best path is 1 → 3 → 1 → 1 → 1.
+```
+def min_path_sum(grid):
+    m, n = len(grid), len(grid[0])
+    INF = float("inf")
+    dp = [[INF] * n for _ in range(m)]
+    for r in range(m):
+        for c in range(n):
+            if r == 0 and c == 0:
+                dp[r][c] = grid[0][0]
+                continue
+            up = dp[r - 1][c] if r > 0 else INF
+            left = dp[r][c - 1] if c > 0 else INF
+            dp[r][c] = grid[r][c] + min(up, left)
+    return dp[m - 1][n - 1]
+
+print(min_path_sum([[1, 3, 1], [1, 5, 1], [4, 2, 1]]))  #> 7
+print(min_path_sum([[1, 2, 3], [4, 5, 6]]))             #> 12
+print(min_path_sum([[5]]))                              #> 5
+```
+Using infinity for "outside the grid" means the border rows need no special code. For min problems the neutral value is infinity; for counting it was 0.
+### Recovering the path
+Walk back from the end. At each cell, step to whichever of "up" and "left" has the smaller dp value (and is inside the grid).
+```
+def min_path(grid):
+    m, n = len(grid), len(grid[0])
+    INF = float("inf")
+    dp = [[INF] * n for _ in range(m)]
+    for r in range(m):
+        for c in range(n):
+            if r == 0 and c == 0:
+                dp[r][c] = grid[r][c]
+            else:
+                up = dp[r - 1][c] if r > 0 else INF
+                left = dp[r][c - 1] if c > 0 else INF
+                dp[r][c] = grid[r][c] + min(up, left)
+    r, c, cells = m - 1, n - 1, []
+    while True:
+        cells.append((r, c))
+        if r == 0 and c == 0:
+            break
+        up = dp[r - 1][c] if r > 0 else INF
+        left = dp[r][c - 1] if c > 0 else INF
+        if up <= left:
+            r -= 1
+        else:
+            c -= 1
+    return dp[m - 1][n - 1], cells[::-1]
+
+print(min_path([[1, 3, 1], [1, 5, 1], [4, 2, 1]]))
+#> (7, [(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)])
+```
+### Problem 2: maximum gold collection
+Same grid idea with max: each cell holds coins, collect the most moving right or down. Replace min with max and infinity with minus infinity. If some cells are walls you cannot enter, set them to minus infinity too.
+### Problem 3: triangle minimum path
+A well-known problem: numbers are arranged in a triangle; from a number you may move to one of the two numbers directly below it in the next row. Find the minimum top-to-bottom sum. Working **bottom-up** is the elegant trick: start with the last row as the dp row, and for each row above, dp[j] = tri[i][j] + min(dp[j], dp[j+1]). At the end dp[0] is the answer.
+```
+def triangle_min(tri):
+    dp = list(tri[-1])
+    for i in range(len(tri) - 2, -1, -1):
+        for j in range(i + 1):
+            dp[j] = tri[i][j] + min(dp[j], dp[j + 1])
+    return dp[0]
+
+tri = [[2], [3, 4], [6, 5, 7], [4, 1, 8, 3]]
+print(triangle_min(tri))  #> 11
+```
+The path is 2 → 3 → 5 → 1 = 11. Going bottom-up avoids handling the edges of each row, because every cell in a row has exactly two children below. This shows that choosing the direction of the DP can make the code simpler. Time O(number of cells), space O(rows).
+### Problem 4: falling path with three moves
+Variation: in a square matrix, start anywhere in the top row, and from (r, c) move to (r+1, c-1), (r+1, c) or (r+1, c+1). Minimise the sum. Transition: dp[r][c] = a[r][c] + min of the up to three cells above. The answer is the min of the last row.
+```
+def min_falling(a):
+    n = len(a)
+    prev = list(a[0])
+    for r in range(1, n):
+        cur = [0] * n
+        for c in range(n):
+            best = prev[c]
+            if c > 0:
+                best = min(best, prev[c - 1])
+            if c < n - 1:
+                best = min(best, prev[c + 1])
+            cur[c] = a[r][c] + best
+        prev = cur
+    return min(prev)
+
+print(min_falling([[2, 1, 3], [6, 5, 4], [7, 8, 9]]))  #> 13
+```
+For example 1 → 5 → 7 = 13 (also 1 → 4 → 8). Note the answer is "min over the last row", not a single cell: the end position was free.
+### Common mistakes
+- Forgetting to include the start cell's own cost.
+- Using 0 for outside cells in a min problem, which makes going off the grid look free.
+- In max problems with negative cells, starting dp at 0 instead of minus infinity.
+- Assuming the path must end at a fixed cell when the problem lets it end anywhere.
+### Where it is used
+Seam carving (mentioned before) is exactly a min falling path on an energy image. Dynamic time warping, used to compare two time series such as speech or sensor signals, is a min path sum on a grid of distances between the two sequences.
+### Practice
+1. min_path_sum on [[1, 2], [1, 1]]. Answer: 3.
+2. Change min_path_sum to allow diagonal down-right moves too.
+3. Max gold in [[0, 6, 0], [5, 8, 7], [0, 9, 0]] with right and down moves from top-left to bottom-right. Answer: 23 (0, 6, 8, 9, 0).
+4. Explain why the triangle problem is easier bottom-up. Hint: no boundary checks, the answer is a single cell.
+Q The min path sum transition is | grid[r][c] + min(dp[r-1][c], dp[r][c-1]) | dp[r-1][c] + dp[r][c-1] | max(dp[r-1][c], dp[r][c-1]) | grid[r][c] times min(up, left) | Pay this cell plus the cheaper way to arrive | E
+Q For min problems, cells outside the grid should be treated as | infinity | zero | minus one | the cell's own value | Infinity makes those options never chosen | M
+Q Why is the triangle problem neat when solved from the bottom row up? | Every cell has exactly two children, so no edge cases, and the answer is one cell | It uses less time than O(n^2) | The top row is unknown | It avoids using min | Going down, edge cells have only one parent; going up, each cell has two children | M
+Q In the falling path problem the answer is | the minimum over the last row | dp of the bottom-right cell | the sum of the first row | the maximum over the last row | The path may end in any column | E
+Q Dynamic time warping, used to compare time series, is closest to which DP? | Min path sum on a grid | House robber | Coin counting | Climbing stairs | It finds the cheapest monotone path through a distance grid | H
+## Space optimisation
+A DP table often holds far more than we need. If each state depends only on the last few states, we can throw the older ones away. This lesson shows the three common tricks and when they are safe.
+### Trick 1: keep a few variables (1D DP)
+If dp[i] depends only on dp[i-1] and dp[i-2], two variables are enough. We used this for stairs and house robber. The pattern is a "rolling" update.
+```
+def fib(n):
+    a, b = 0, 1  # F(i), F(i+1)
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+
+print(fib(10))  #> 55
+```
+Python's tuple assignment `a, b = b, a + b` computes the right side fully before assigning, which is exactly what we need. In C++ or Java you need a temporary: `long c = a + b; a = b; b = c;`. Writing `a = b; b = a + b;` is a classic bug, because the second line sees the new a.
+### Trick 2: two rows (2D DP)
+In grid DP, row r depends only on row r-1. Keep `prev` and `cur` rows and swap them. Space drops from O(mn) to O(n).
+```
+def unique_paths_rows(m, n):
+    prev = [1] * n
+    for _ in range(1, m):
+        cur = [1] * n
+        for c in range(1, n):
+            cur[c] = prev[c] + cur[c - 1]
+        prev = cur
+    return prev[-1]
+
+print(unique_paths_rows(3, 7))  #> 28
+```
+### Trick 3: one row, updated in place
+Look at the update `cur[c] = prev[c] + cur[c-1]`. If we use one list `row`, then before writing row[c], it still holds the old value prev[c], and row[c-1] has already been updated to cur[c-1]. So `row[c] += row[c-1]` does both at once.
+```
+def unique_paths_1d(m, n):
+    row = [1] * n
+    for _ in range(1, m):
+        for c in range(1, n):
+            row[c] += row[c - 1]  # old row[c] is "up", new row[c-1] is "left"
+    return row[-1]
+
+def min_path_sum_1d(grid):
+    n = len(grid[0])
+    INF = float("inf")
+    row = [INF] * n
+    row[0] = 0
+    for r in range(len(grid)):
+        row[0] += grid[r][0]
+        for c in range(1, n):
+            row[c] = grid[r][c] + min(row[c], row[c - 1])
+    return row[-1]
+
+print(unique_paths_1d(3, 7))                                 #> 28
+print(min_path_sum_1d([[1, 3, 1], [1, 5, 1], [4, 2, 1]]))    #> 7
+```
+The coin counting code in an earlier lesson was this same trick: the 2D table dp[i][a] squashed into one row.
+```diagram Deciding how far you can shrink a DP
+size 191
+curve pale fill M10,10 L106,10 L106,181 L10,181 Z
+curve M10,10 L106,10 L106,181 L10,181 Z
+text 58 80 Write the
+text 58 101 full table
+text 58 122 version first
+curve cream fill M140,10 L236,10 L236,181 L140,181 Z
+curve M140,10 L236,10 L236,181 L140,181 Z
+text 188 69 List which
+text 188 90 earlier cells
+text 188 111 each cell
+text 188 132 reads
+line 109 95.5 137 95.5 thick arrow
+curve mint fill M270,10 L366,10 L366,181 L270,181 Z
+curve M270,10 L366,10 L366,181 L270,181 Z
+text 318 48 If only the
+text 318 69 last row or
+text 318 90 last few cells
+text 318 111 are read,
+text 318 132 keep only
+text 318 153 those
+line 239 95.5 267 95.5 thick arrow
+curve pink fill M400,10 L496,10 L496,181 L400,181 Z
+curve M400,10 L496,10 L496,181 L400,181 Z
+text 448 38 Check that
+text 448 59 the in-place
+text 448 80 update
+text 448 101 order never
+text 448 122 reads an
+text 448 143 overwritten
+text 448 164 value
+line 369 95.5 397 95.5 thick arrow
+curve sky fill M530,10 L626,10 L626,181 L530,181 Z
+curve M530,10 L626,10 L626,181 L530,181 Z
+text 578 59 Compare
+text 578 80 with the full
+text 578 101 version on
+text 578 122 random
+text 578 143 tests
+line 499 95.5 527 95.5 thick arrow
+```
+### When the direction of the loop matters
+In-place updates are safe only if every value you read is still the one you meant. Compare the two coin loops:
+```diagram Same cell update, different loop direction
+size 122
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 92 32 Inner loop direction
+text 284 32 dp[a - c] read is
+text 511 32 Meaning
+line 10 10 628 10
+text 92 66 increasing a
+text 284 66 already updated for this coin
+text 511 66 coin may be reused (unlimited)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 92 100 decreasing a
+text 284 100 still from before this coin
+text 511 100 coin used at most once (0/1)
+line 10 78 628 78
+line 10 112 628 112
+line 10 10 10 112
+line 174 10 174 112
+line 394 10 394 112
+line 628 10 628 112
+```
+The code is one character different in the range, and the meaning is completely different. This is why you should first write the full 2D version and only then squash it.
+### What you lose
+- **Reconstruction.** If you keep only the last row, you cannot walk back to find the path. If the question asks for the path itself, keep the full table or store choices separately (choices often take less memory, for example one bit per cell).
+- **Readability.** Squashed code is harder to read and review. In an interview, write the clear version first, then mention or write the optimised one.
+### How much it matters
+For a 10^4 by 10^4 grid, a full table has 10^8 cells. In Python a list of lists of ints at that size would need many gigabytes and is not practical; even in C++ with 8-byte values it is 800 MB. Two rows of 10^4 cells are tiny. In contests the memory limit is often 256 MB, so space optimisation can decide whether a correct solution passes.
+### Bonus: Fibonacci in O(log n)
+Space optimisation reduces memory; a different idea reduces time. The Fibonacci recurrence is linear, so it can be written as a 2 by 2 matrix power: [[1, 1], [1, 0]] to the power n holds F(n+1), F(n) and F(n-1). Matrix fast exponentiation (squaring, as in module 2) gives F(n) in O(log n) multiplications. This matters for questions like "F(10^18) mod 10^9+7".
+```
+MOD = 10**9 + 7
+
+def mat_mul(x, y):
+    return [[(x[0][0]*y[0][0] + x[0][1]*y[1][0]) % MOD, (x[0][0]*y[0][1] + x[0][1]*y[1][1]) % MOD],
+            [(x[1][0]*y[0][0] + x[1][1]*y[1][0]) % MOD, (x[1][0]*y[0][1] + x[1][1]*y[1][1]) % MOD]]
+
+def fib_fast(n):
+    result = [[1, 0], [0, 1]]  # identity
+    base = [[1, 1], [1, 0]]
+    while n:
+        if n & 1:
+            result = mat_mul(result, base)
+        base = mat_mul(base, base)
+        n >>= 1
+    return result[0][1]  # F(n)
+
+print(fib_fast(10))   #> 55
+print(fib_fast(90) == 2880067194370816120 % MOD)  #> True
+```
+Any recurrence of the form dp[i] = a1·dp[i-1] + ... + ak·dp[i-k] can be sped up the same way with a k by k matrix, in O(k^3 log n).
+### Practice
+1. Rewrite house robber with a full list, then with two variables, and test both on random lists.
+2. Space-optimise paths_with_obstacles to one row. Hint: set row[c] = 0 at an obstacle, otherwise row[c] += row[c-1] for c > 0.
+3. What breaks if, in the 1D unique paths loop, you go from c = n-1 down to 1? Hint: row[c-1] is still the old (up) value, so you add up + up-left, which is wrong.
+4. Use fib_fast to compute F(10^18) mod 10^9+7 and time it.
+Q Why does a, b = b, a + b work in Python for rolling Fibonacci? | The right side is fully evaluated before assignment | Python adds a hidden temporary list | It only works for small numbers | Python evaluates left to right one name at a time | Tuple assignment computes all right-hand values first | M
+Q In unique_paths_1d, before row[c] += row[c-1], what does row[c] hold? | The value from the row above | The value to the left | Zero | The final answer | It has not been overwritten yet for this row, so it is still the up value | M
+Q What do you usually lose when you keep only the last row of a DP table? | The ability to reconstruct the path | The correctness of the optimal value | The base cases | The time complexity | Earlier rows are gone, so you cannot walk back through choices | E
+Q In C++, what is wrong with a = b; b = a + b; for rolling Fibonacci? | The second line uses the new a, giving 2b | Nothing, it is correct | It overflows immediately | It does not compile | After a = b, the sum is b + b instead of old a + b | M
+Q Matrix exponentiation computes F(n) in | O(log n) matrix multiplications | O(n) time | O(n^2) time | O(1) time | Repeated squaring of the 2 by 2 Fibonacci matrix | H
+## Mini project: a DP toolkit with a brute-force checker
+In this project you build a small Python module, `dp_toolkit.py`, that solves the core problems of this module, returns both the optimal value and the actual choices, and checks every function against a slow brute force on random inputs. This is exactly how strong competitive programmers and interview candidates make sure their DP is right.
+### Goals
+- One function per problem, each returning (value, choices).
+- A brute-force version of each, written as plain recursion over all options.
+- A random tester that compares them thousands of times.
+- A small demo at the end.
+### Part 1: the solvers
+```
+from functools import cache
+
+def stairs_ways(n, steps=(1, 2)):
+    dp = [1] + [0] * n
+    for i in range(1, n + 1):
+        dp[i] = sum(dp[i - s] for s in steps if s <= i)
+    return dp[n]
+
+def robber(nums):
+    n = len(nums)
+    dp = [0] * (n + 2)
+    for i, x in enumerate(nums):
+        dp[i + 2] = max(dp[i + 1], x + dp[i])
+    picked, i = [], n - 1
+    while i >= 0:
+        if dp[i + 2] == dp[i + 1]:
+            i -= 1
+        else:
+            picked.append(i)
+            i -= 2
+    return dp[n + 1], picked[::-1]
+
+def change(coins, amount):
+    INF = float("inf")
+    dp = [0] + [INF] * amount
+    last = [0] * (amount + 1)
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a and dp[a - c] + 1 < dp[a]:
+                dp[a], last[a] = dp[a - c] + 1, c
+    if dp[amount] == INF:
+        return -1, []
+    used, a = [], amount
+    while a:
+        used.append(last[a])
+        a -= last[a]
+    return dp[amount], sorted(used)
+
+def change_ways(coins, amount):
+    dp = [1] + [0] * amount
+    for c in coins:
+        for a in range(c, amount + 1):
+            dp[a] += dp[a - c]
+    return dp[amount]
+
+def grid_min(grid):
+    m, n = len(grid), len(grid[0])
+    INF = float("inf")
+    dp = [[INF] * n for _ in range(m)]
+    for r in range(m):
+        for c in range(n):
+            if r == 0 and c == 0:
+                dp[r][c] = grid[r][c]
+            else:
+                up = dp[r - 1][c] if r else INF
+                left = dp[r][c - 1] if c else INF
+                dp[r][c] = grid[r][c] + min(up, left)
+    moves, r, c = [], m - 1, n - 1
+    while r or c:
+        if r and (not c or dp[r - 1][c] <= dp[r][c - 1]):
+            moves.append("D")
+            r -= 1
+        else:
+            moves.append("R")
+            c -= 1
+    return dp[m - 1][n - 1], "".join(reversed(moves))
+```
+Each function follows the method from the state-and-transition lesson: meaning, base, transition, order, answer, and a walk back for the choices. The `sorted(used)` in change() makes the output easy to compare.
+### Part 2: brute forces
+Brute forces must be **obviously correct**, even if slow. They try every possibility directly, with no clever reuse.
+```
+from itertools import combinations
+
+def stairs_brute(n, steps=(1, 2)):
+    if n == 0:
+        return 1
+    return sum(stairs_brute(n - s, steps) for s in steps if s <= n)
+
+def robber_brute(nums):
+    n, best = len(nums), 0
+    for k in range(n + 1):
+        for pick in combinations(range(n), k):
+            if all(b - a > 1 for a, b in zip(pick, pick[1:])):
+                best = max(best, sum(nums[i] for i in pick))
+    return best
+
+def change_brute(coins, amount):
+    if amount == 0:
+        return 0
+    best = float("inf")
+    for c in coins:
+        if c <= amount:
+            best = min(best, 1 + change_brute(coins, amount - c))
+    return best
+
+def ways_brute(coins, amount, i=0):
+    if amount == 0:
+        return 1
+    if i == len(coins):
+        return 0
+    total, use = 0, 0
+    while use * coins[i] <= amount:  #- try 0, 1, 2, ... copies of coin i
+        total += ways_brute(coins, amount - use * coins[i], i + 1)
+        use += 1
+    return total
+
+def grid_brute(grid, r=0, c=0):
+    m, n = len(grid), len(grid[0])
+    if r == m - 1 and c == n - 1:
+        return grid[r][c]
+    options = []
+    if r + 1 < m:
+        options.append(grid_brute(grid, r + 1, c))
+    if c + 1 < n:
+        options.append(grid_brute(grid, r, c + 1))
+    return grid[r][c] + min(options)
+```
+### Part 3: the random tester
+```
+import random
+
+def check(rounds=2000, seed=1):
+    rng = random.Random(seed)
+    for _ in range(rounds):
+        n = rng.randint(0, 12)
+        assert stairs_ways(n) == stairs_brute(n)
+        nums = [rng.randint(0, 20) for _ in range(rng.randint(0, 9))]
+        value, picked = robber(nums)
+        assert value == robber_brute(nums)
+        assert sum(nums[i] for i in picked) == value  #- choices must match value
+        assert all(b - a > 1 for a, b in zip(picked, picked[1:]))
+        coins = rng.sample(range(1, 9), rng.randint(1, 3))
+        amount = rng.randint(0, 15)
+        best, used = change(coins, amount)
+        brute = change_brute(coins, amount)
+        assert best == (brute if brute != float("inf") else -1)
+        assert sum(used) == (amount if best != -1 else 0)
+        assert change_ways(coins, amount) == ways_brute(coins, amount)
+        g = [[rng.randint(0, 9) for _ in range(rng.randint(1, 4))]]
+        g += [[rng.randint(0, 9) for _ in range(len(g[0]))] for _ in range(rng.randint(0, 3))]
+        assert grid_min(g)[0] == grid_brute(g)
+    return "all tests passed"
+
+print(check())  #> all tests passed
+```
+Notice the extra checks on the **choices**: the robbed houses must really sum to the value and must not be adjacent; the coins must really sum to the amount. Checking the value alone would miss bugs in the walk-back code.
+### Part 4: the demo
+```
+print(stairs_ways(10, (1, 2, 3)))              #> 274
+print(robber([2, 7, 9, 3, 1]))                 #> (12, [0, 2, 4])
+print(change([1, 3, 4], 6))                    #> (2, [3, 3])
+print(change([2], 3))                          #> (-1, [])
+print(change_ways([1, 2, 5], 5))               #> 4
+print(grid_min([[1, 3, 1], [1, 5, 1], [4, 2, 1]]))  #> (7, 'RRDD')
+```
+The grid answer 'RRDD' means right, right, down, down: the cheapest path 1 → 3 → 1 → 1 → 1.
+### Complexity summary
+```diagram Complexity of the toolkit functions
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 104 32 Function
+text 291 32 Time
+text 506 32 Space
+line 10 10 628 10
+text 104 66 stairs_ways
+text 291 66 O(n k)
+text 506 66 O(n)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 104 100 robber
+text 291 100 O(n)
+text 506 100 O(n) with walk-back
+line 10 78 628 78
+text 104 134 change
+text 291 134 O(amount k)
+text 506 134 O(amount)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 104 168 change_ways
+text 291 168 O(amount k)
+text 506 168 O(amount)
+line 10 146 628 146
+text 104 202 grid_min
+text 291 202 O(m n)
+text 506 202 O(m n) with walk-back
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 198 10 198 214
+line 383 10 383 214
+line 628 10 628 214
+```
+Here k is the number of step sizes or coin types. The brute forces are exponential, which is why the tester keeps inputs tiny.
+### Extensions
+1. Add a `--fast` mode where each solver uses the space-optimised version, and keep the tester comparing all three versions (fast, table, brute).
+2. Add unique paths with obstacles and its brute force.
+3. Add timing with `time.perf_counter()` and plot how the DP and the brute force grow with n (use a text table if you have no plotting library).
+4. Add a "circular robber" and test it against a brute force that rejects plans using both the first and the last house.
+5. Port one function to C++ with `vector<long long>` and compare outputs on the same random inputs written to a file.
+### What you practised
+State design, transitions, base cases, fill order, reconstruction of choices, and the habit of proving a DP right by testing it against brute force. The next module builds on all of this with knapsack, subsequences and strings.
+### Practice
+1. Break change() on purpose (for example start dp[0] at 1) and watch the tester catch it.
+2. Why must a brute force be "obviously correct"? Hint: if both versions share a bug, the tester cannot see it.
+3. Add a check that grid_min's move string has exactly m-1 Ds and n-1 Rs.
+Q Why does the tester also check the chosen houses and coins, not only the value? | Walk-back code can be wrong even when the value is right | It makes the test faster | Values are never wrong | Python requires it | Reconstruction is separate code with its own bugs | M
+Q What makes a good brute force for testing a DP? | It is simple and obviously correct, even if slow | It is as fast as the DP | It shares the DP's table | It uses random numbers | A brute force is the reference answer, so it must be trustworthy | E
+Q Why does the tester keep inputs small? | The brute forces take exponential time | Python lists are limited to 12 items | DP fails on large inputs | Random numbers must be small | Exhaustive search grows exponentially with input size | E
+Q In grid_min, what does the move string RRDD mean? | Right, right, down, down from the start | Row, row, diagonal, diagonal | Reverse the grid twice | Two rows deleted | The path is rebuilt by walking back and reversing the moves | E

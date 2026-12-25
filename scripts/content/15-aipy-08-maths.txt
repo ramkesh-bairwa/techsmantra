@@ -1,0 +1,2450 @@
+# aipy08 | Maths for AI with Python
+## Why AI needs maths, and what a vector is
+### The honest truth about maths in AI
+Many learners fear that AI needs very hard maths. It does not, at least not to start. You need a small set of ideas, used again and again. This module teaches exactly those ideas. We will use small numbers you can check with a pen, and then the same idea in NumPy.
+
+Here is why each area matters:
+- **Linear algebra** (vectors and matrices) is how AI stores data. An image, a sentence and a customer record all become lists of numbers.
+- **Calculus** (derivatives and gradients) is how a model learns. Training means changing numbers a little at a time so the error goes down.
+- **Probability and statistics** are how a model deals with uncertainty. A spam filter does not say "spam" for sure. It says "92 percent likely spam".
+
+```diagram Three areas of maths and their job in AI
+size 253
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 63 32 Area
+text 216 32 Main idea
+text 473 32 Where you meet it in AI
+line 10 10 629 10
+text 63 77 Linear algebra
+text 216 66 vectors, matrices, dot
+text 216 87 product
+text 473 66 storing data, neural network layers,
+text 473 87 embeddings
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 63 132 Calculus
+text 216 121 derivative, gradient, chain
+text 216 142 rule
+text 473 121 training with gradient descent,
+text 473 142 backpropagation
+line 10 99 629 99
+text 63 187 Probability
+text 216 187 chance, Bayes, distributions
+text 473 176 classifiers, uncertainty, sampling text from an
+text 473 197 LLM
+line 10 154 629 154
+curve cream fill M10,209 L629,209 L629,243 L10,243 Z
+text 63 231 Statistics
+text 216 231 mean, variance, correlation
+text 473 231 cleaning data, feature scaling, checking results
+line 10 209 629 209
+line 10 243 629 243
+line 10 10 10 243
+line 116 10 116 243
+line 316 10 316 243
+line 629 10 629 243
+```
+
+You do not need to memorise formulas. You need to understand what each formula **does**. Then NumPy does the arithmetic for you.
+
+### What is a vector?
+A **vector** is an ordered list of numbers. "Ordered" means position matters. The vector [2, 5] is not the same as [5, 2].
+
+Think of a student record with three numbers: height in cm, weight in kg, and age in years.
+
+```
+student = [160, 52, 15]
+```
+
+This is a vector with 3 **components** (also called elements or entries). We say it lives in 3 dimensions. The number of components is the **dimension** of the vector.
+
+In AI, almost everything becomes a vector:
+- A house: [area, bedrooms, age, distance to metro].
+- A grayscale image of 28 by 28 pixels: a vector of 784 brightness values.
+- A word in a language model: an **embedding**, a vector of hundreds of numbers that captures its meaning.
+
+### A vector as an arrow
+In 2 dimensions you can draw a vector as an arrow from the origin (0, 0). The vector [3, 2] means "go 3 steps right and 2 steps up".
+
+```diagram The vector [3, 2] drawn as an arrow from the origin.
+size 260
+line 60 220 600 220 muted arrow
+line 60 220 60 20 muted arrow
+text 600 240 muted x
+text 45 25 muted y
+line 60 220 420 100 blue thick arrow
+line 420 100 420 220 grey dash
+line 60 100 420 100 grey dash
+text 240 145 blue [3, 2]
+text 420 240 muted 3
+text 45 104 muted 2
+```
+
+### Making vectors with NumPy
+Python lists can hold numbers, but they do not do maths on them. Adding two lists joins them. NumPy arrays do real maths.
+
+```
+import numpy as np
+
+a_list = [1, 2, 3]
+print(a_list + a_list)      # [1, 2, 3, 1, 2, 3]  (joined, not added)
+
+a = np.array([1, 2, 3])
+print(a + a)                # [2 4 6]  (added element by element)
+print(a.shape)              # (3,)
+print(a.ndim)               # 1
+```
+
+The shape `(3,)` means "one dimension with 3 numbers". Learn to read shapes now. Most bugs in AI code are shape bugs.
+
+### Vector addition and subtraction
+To add two vectors, add matching positions. Both vectors must have the same length.
+
+Worked example by hand:
+```
+u = [2, 1]
+v = [1, 3]
+u + v = [2 + 1, 1 + 3] = [3, 4]
+u - v = [2 - 1, 1 - 3] = [1, -2]
+```
+
+The same in NumPy:
+```
+import numpy as np
+u = np.array([2, 1])
+v = np.array([1, 3])
+print(u + v)    # [3 4]
+print(u - v)    # [ 1 -2]
+```
+
+Meaning in AI: if a vector holds this month's sales for 3 shops, and another holds last month's, then subtraction gives the change for each shop in one line.
+
+### Multiplying a vector by a number (scalar)
+A single number is called a **scalar**. Multiplying a vector by a scalar multiplies every component. It stretches or shrinks the arrow.
+
+```
+2 * [3, 2] = [6, 4]       (twice as long, same direction)
+-1 * [3, 2] = [-3, -2]    (same length, opposite direction)
+0.5 * [3, 2] = [1.5, 1]   (half as long)
+```
+
+```
+import numpy as np
+v = np.array([3, 2])
+print(2 * v)      # [6 4]
+print(-1 * v)     # [-3 -2]
+print(0.5 * v)    # [1.5 1. ]
+```
+
+In AI, a **learning rate** is a scalar that shrinks the update step. You will see `w = w - lr * grad`, which is scalar times vector, then vector subtraction.
+
+### Length of a vector (the norm)
+The length of a vector is called its **norm**. For [3, 4] we use Pythagoras:
+
+```
+length = square root of (3*3 + 4*4)
+       = square root of (9 + 16)
+       = square root of 25
+       = 5
+```
+
+This is the **L2 norm** (also called Euclidean length). Another common one is the **L1 norm**, the sum of absolute values: |3| + |4| = 7.
+
+```
+import numpy as np
+v = np.array([3, 4])
+print(np.linalg.norm(v))          # 5.0
+print(np.linalg.norm(v, ord=1))   # 7.0
+print(np.sqrt(np.sum(v ** 2)))    # 5.0  (same thing by hand)
+```
+
+### Distance between two points
+The distance between two vectors is the norm of their difference. For p = [1, 2] and q = [4, 6]:
+
+```
+q - p = [3, 4]
+distance = norm([3, 4]) = 5
+```
+
+```
+import numpy as np
+p = np.array([1, 2])
+q = np.array([4, 6])
+print(np.linalg.norm(q - p))   # 5.0
+```
+
+The k-nearest neighbours algorithm uses exactly this. To classify a new point, it finds the training points with the smallest distance.
+
+### Unit vectors and normalising
+A **unit vector** has length 1. To turn any vector into a unit vector, divide it by its length. This is called **normalising**.
+
+```
+v = [3, 4], length 5
+unit = [3/5, 4/5] = [0.6, 0.8]
+check: 0.36 + 0.64 = 1, square root is 1
+```
+
+```
+import numpy as np
+v = np.array([3.0, 4.0])
+unit = v / np.linalg.norm(v)
+print(unit)                     # [0.6 0.8]
+print(np.linalg.norm(unit))     # 1.0
+```
+
+Search engines and recommendation systems often normalise embedding vectors so that only direction matters, not size.
+
+### Common mistakes
+- Adding vectors of different lengths. NumPy raises `ValueError: operands could not be broadcast together`.
+- Using Python lists and expecting maths. `[1, 2] * 2` gives `[1, 2, 1, 2]`, not `[2, 4]`.
+- Forgetting that integer arrays stay integers. `np.array([1, 2]) / 2` gives floats, but `np.array([1, 2]) // 2` gives integers `[0 1]`.
+- Dividing by a norm of zero. The zero vector has no direction, so normalising it gives `nan`.
+
+### Practice
+1. By hand, find [4, -1] + [2, 5] and 3 * [1, -2]. Check with NumPy. Answer: [6, 4] and [3, -6].
+2. Find the length of [6, 8] by hand. Hint: it is a scaled version of [3, 4]. Answer: 10.
+3. Find the distance between [0, 0, 0] and [1, 2, 2]. Answer: square root of 9, which is 3.
+4. Normalise [0, 5]. Answer: [0, 1].
+5. Write a function `distance(p, q)` using NumPy that works for any length. Hint: `np.linalg.norm(np.asarray(q) - np.asarray(p))`.
+
+Q What is a vector in the sense used in AI? | An ordered list of numbers | A single number | A table of words | A Python function | Position matters, and each number is one feature or component. | E
+Q What does np.array([1, 2]) + np.array([3, 4]) give? | [4 6] | [1 2 3 4] | 10 | [3 8] | NumPy adds matching positions: 1+3 and 2+4. | E
+Q What is the L2 norm of [3, 4]? | 5 | 7 | 25 | 12 | Square root of 9 + 16 = square root of 25 = 5. | E
+Q What does multiplying a vector by -1 do? | Keeps its length and reverses its direction | Makes it zero | Doubles its length | Changes only the first component | Every component changes sign, so the arrow points the other way. | M
+Q Why is normalising the zero vector a problem? | Its length is 0, so dividing by it gives nan | It becomes very large | NumPy refuses to create it | It turns into a matrix | Normalising divides by the length, and division by 0 is undefined. | M
+Q What is the L1 norm of [-2, 3, -1]? | 6 | 2 | 0 | 14 | L1 adds absolute values: 2 + 3 + 1 = 6. | H
+
+## The dot product and cosine similarity
+### What the dot product is
+The **dot product** of two vectors of the same length is a single number. Multiply matching positions, then add the results.
+
+Worked example:
+```
+a = [1, 2, 3]
+b = [4, 5, 6]
+a . b = 1*4 + 2*5 + 3*6
+      = 4 + 10 + 18
+      = 32
+```
+
+Three ways in NumPy, all giving the same answer:
+```
+import numpy as np
+a = np.array([1, 2, 3])
+b = np.array([4, 5, 6])
+print(np.dot(a, b))      # 32
+print(a @ b)             # 32
+print(np.sum(a * b))     # 32
+```
+
+The `@` operator means matrix multiplication. For two 1-D arrays it gives the dot product. Most modern code uses `@`.
+
+### The dot product as a weighted sum
+This is the most important view for AI. Suppose a model predicts the price of a house (in lakh rupees) from three features:
+
+```
+features x = [area in 100 sq ft, bedrooms, age in years] = [10, 2, 5]
+weights  w = [4, 6, -1]
+price = 4*10 + 6*2 + (-1)*5 = 40 + 12 - 5 = 47
+```
+
+Each weight says how much its feature matters. A negative weight means "more of this lowers the price". Older houses cost less here. Adding a **bias** b = 3 gives 47 + 3 = 50.
+
+```
+import numpy as np
+x = np.array([10, 2, 5])
+w = np.array([4, 6, -1])
+b = 3
+print(w @ x + b)    # 50
+```
+
+Every neuron in a neural network does exactly this: a dot product of inputs and weights, plus a bias. A big network is millions of these dot products.
+
+### The dot product measures direction
+There is a second formula for the dot product:
+
+```
+a . b = |a| * |b| * cos(theta)
+```
+
+Here |a| is the length of a and theta is the angle between the two arrows. Since cos(theta) is:
+- 1 when the arrows point the same way (theta = 0 degrees),
+- 0 when they are at right angles (theta = 90 degrees),
+- -1 when they point opposite ways (theta = 180 degrees),
+
+the sign of the dot product tells you about direction. Positive means "roughly the same direction". Zero means **orthogonal** (perpendicular). Negative means "roughly opposite".
+
+```diagram Dot product sign: same direction is positive, right angle is zero, opposite is negative.
+size 220
+line 40 160 160 160 blue thick arrow
+line 40 160 150 100 green thick arrow
+text 100 200 positive
+line 260 160 380 160 blue thick arrow
+line 260 160 260 50 green thick arrow
+text 320 200 zero
+line 520 160 620 160 blue thick arrow
+line 520 160 420 160 green thick arrow
+text 520 200 negative
+```
+
+Check orthogonality by hand: [1, 2] . [2, -1] = 2 - 2 = 0. These two arrows are at a right angle.
+
+### Cosine similarity
+If we divide the dot product by both lengths, we get only the cosine of the angle. This is **cosine similarity**. It is always between -1 and 1 and ignores the size of the vectors.
+
+```
+cos_sim(a, b) = (a . b) / (|a| * |b|)
+```
+
+Worked example: a = [1, 1], b = [2, 2].
+```
+a . b = 2 + 2 = 4
+|a| = square root of 2 = 1.4142
+|b| = square root of 8 = 2.8284
+cos_sim = 4 / (1.4142 * 2.8284) = 4 / 4 = 1.0
+```
+
+They point in the same direction, so similarity is 1, even though b is twice as long.
+
+```
+import numpy as np
+
+def cosine_similarity(a, b):
+    return (a @ b) / (np.linalg.norm(a) * np.linalg.norm(b))
+
+a = np.array([1.0, 1.0])
+b = np.array([2.0, 2.0])
+c = np.array([1.0, -1.0])
+print(round(cosine_similarity(a, b), 4))   # 1.0
+print(round(cosine_similarity(a, c), 4))   # 0.0
+print(round(cosine_similarity(a, -a), 4))  # -1.0
+```
+
+### A tiny search engine with cosine similarity
+Suppose we describe documents by how often three words appear: ["cricket", "bat", "election"].
+
+```
+import numpy as np
+
+docs = {
+    "match report": np.array([5.0, 3.0, 0.0]),
+    "sports shop":  np.array([1.0, 4.0, 0.0]),
+    "news politics": np.array([0.0, 0.0, 6.0]),
+}
+query = np.array([1.0, 1.0, 0.0])   # user typed "cricket bat"
+
+def cos(a, b):
+    return (a @ b) / (np.linalg.norm(a) * np.linalg.norm(b))
+
+for name, vec in docs.items():
+    print(name, round(cos(query, vec), 3))
+#> match report 0.97
+#> sports shop 0.857
+#> news politics 0.0
+```
+
+The politics article shares no words with the query, so its score is 0. Real systems such as semantic search and retrieval for chatbots work the same way, except the vectors are embeddings from a neural network.
+
+### Common mistakes
+- Using `*` and expecting a dot product. `a * b` gives the element-wise product `[4 10 18]`, not 32.
+- Mixing lengths. A dot product needs vectors of the same length.
+- Using raw dot product to compare documents of very different sizes. A long document has big counts and wins unfairly. Cosine similarity fixes this.
+- Thinking cosine similarity of 0 means "opposite". It means "unrelated" (at right angles). Opposite is -1.
+
+### Practice
+1. By hand, find [2, 0, 1] . [3, 5, 4]. Answer: 6 + 0 + 4 = 10.
+2. Are [3, 1] and [-1, 3] orthogonal? Answer: 3*(-1) + 1*3 = 0, so yes.
+3. Weights [0.5, 2] and features [4, 1], bias -1. What is the output? Answer: 2 + 2 - 1 = 3.
+4. Find the cosine similarity of [1, 0] and [1, 1]. Answer: 1 / (1 * 1.4142) = 0.7071, which is cos(45 degrees).
+5. Add a fourth document to the mini search engine and check its score.
+
+Q What is [1, 2, 3] . [4, 5, 6]? | 32 | [4 10 18] | 21 | 15 | 4 + 10 + 18 = 32. | E
+Q What does a dot product of 0 between two non-zero vectors mean? | They are at right angles | They are equal | One is twice the other | They point in opposite directions | cos(90 degrees) = 0, so the vectors are orthogonal. | M
+Q What is the range of cosine similarity? | -1 to 1 | 0 to 100 | 0 to infinity | -infinity to infinity | It is a cosine, which always lies between -1 and 1. | E
+Q For 1-D NumPy arrays a and b, what does a * b return? | The element-wise product array | The dot product number | The cross product | An error | The star operator multiplies matching positions. Use a @ b for the dot product. | M
+Q A neuron has weights [2, -1], bias 1 and input [3, 4]. What is its output before activation? | 3 | 11 | 2 | -1 | 2*3 + (-1)*4 + 1 = 6 - 4 + 1 = 3. | M
+Q Why is cosine similarity preferred over the raw dot product for comparing documents? | It ignores vector length and compares only direction | It is always positive | It is faster to compute | It works on strings directly | Dividing by both lengths removes the effect of document size. | H
+
+## Matrices and matrix multiplication
+### What a matrix is
+A **matrix** is a rectangular grid of numbers with rows and columns. Its **shape** is written rows by columns. A matrix with 2 rows and 3 columns has shape (2, 3).
+
+```
+A = | 1  2  3 |
+    | 4  5  6 |
+```
+
+In AI, a dataset is a matrix. Each **row** is one example (one student, one house, one image). Each **column** is one feature. A dataset of 1000 houses with 4 features is a (1000, 4) matrix.
+
+```
+import numpy as np
+A = np.array([[1, 2, 3],
+              [4, 5, 6]])
+print(A.shape)     # (2, 3)
+print(A[0])        # [1 2 3]   first row
+print(A[:, 1])     # [2 5]     second column
+print(A[1, 2])     # 6         row 1, column 2 (counting from 0)
+```
+
+### Element-wise operations
+Adding two matrices of the same shape adds matching cells. Multiplying by a scalar multiplies every cell.
+
+```
+import numpy as np
+A = np.array([[1, 2], [3, 4]])
+B = np.array([[10, 20], [30, 40]])
+print(A + B)
+#> [[11 22]
+#>  [33 44]]
+print(3 * A)
+#> [[ 3  6]
+#>  [ 9 12]]
+print(A * B)      # element-wise, NOT matrix multiplication
+#> [[ 10  40]
+#>  [ 90 160]]
+```
+
+### Matrix times vector
+A matrix times a vector gives a new vector. Each output number is the dot product of **one row** of the matrix with the vector.
+
+```
+A = | 1  2 |      x = | 5 |
+    | 3  4 |          | 6 |
+
+row 1: 1*5 + 2*6 = 5 + 12 = 17
+row 2: 3*5 + 4*6 = 15 + 24 = 39
+A x = [17, 39]
+```
+
+```
+import numpy as np
+A = np.array([[1, 2], [3, 4]])
+x = np.array([5, 6])
+print(A @ x)     # [17 39]
+```
+
+Why this matters: put 3 houses as rows of a matrix X, and the weights in a vector w. Then `X @ w` gives all 3 predictions at once. No loop is needed.
+
+```
+import numpy as np
+X = np.array([[10, 2, 5],
+              [12, 3, 1],
+              [ 8, 1, 20]])
+w = np.array([4, 6, -1])
+print(X @ w)     # [47 65 18]
+```
+
+Check the last one: 4*8 + 6*1 - 20 = 32 + 6 - 20 = 18.
+
+### Matrix times matrix
+To multiply A (shape m by n) and B (shape n by p), the inner numbers must match: the number of **columns of A** must equal the number of **rows of B**. The result has shape m by p.
+
+Rule: the cell in row i, column j of the result is the dot product of **row i of A** with **column j of B**.
+
+```diagram Matrix multiplication: row i of A meets column j of B to make cell (i, j).
+size 230
+curve thick M30,60 L190,60 L190,170 L30,170 Z
+curve blue fill M35,70 L185,70 L185,100 L35,100 Z
+text 110 200 A (2 by 3)
+curve thick M250,40 L360,40 L360,190 L250,190 Z
+curve green fill M300,45 L330,45 L330,185 L300,185 Z
+text 305 215 B (3 by 2)
+curve thick M450,60 L560,60 L560,170 L450,170 Z
+circle 530 85 14 orange fill
+text 505 200 result (2 by 2)
+text 220 115 muted times
+text 410 115 muted equals
+```
+
+Worked example with small numbers:
+```
+A = | 1  2 |     B = | 5  6 |
+    | 3  4 |         | 7  8 |
+
+cell (1,1): row 1 of A . column 1 of B = 1*5 + 2*7 = 5 + 14 = 19
+cell (1,2): row 1 of A . column 2 of B = 1*6 + 2*8 = 6 + 16 = 22
+cell (2,1): row 2 of A . column 1 of B = 3*5 + 4*7 = 15 + 28 = 43
+cell (2,2): row 2 of A . column 2 of B = 3*6 + 4*8 = 18 + 32 = 50
+
+A B = | 19  22 |
+      | 43  50 |
+```
+
+```
+import numpy as np
+A = np.array([[1, 2], [3, 4]])
+B = np.array([[5, 6], [7, 8]])
+print(A @ B)
+#> [[19 22]
+#>  [43 50]]
+print(B @ A)
+#> [[23 34]
+#>  [31 46]]
+```
+
+Notice that A B is not equal to B A. **Order matters** in matrix multiplication. This is very different from ordinary numbers, where 3 * 4 = 4 * 3.
+
+### Shape checking, your best habit
+```diagram Shape rules for matrix multiplication
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 77 32 A shape
+text 207 32 B shape
+text 336 32 Allowed?
+text 515 32 Result shape
+line 10 10 628 10
+text 77 66 (2, 3)
+text 207 66 (3, 4)
+text 336 66 yes
+text 515 66 (2, 4)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 77 100 (5, 3)
+text 207 100 (3,)
+text 336 100 yes
+text 515 100 (5,)
+line 10 78 628 78
+text 77 134 (100, 784)
+text 207 134 (784, 10)
+text 336 134 yes
+text 515 134 (100, 10)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 77 168 (2, 3)
+text 207 168 (2, 3)
+text 336 168 no
+text 515 168 inner sizes 3 and 2 differ
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 144 10 144 180
+line 270 10 270 180
+line 402 10 402 180
+line 628 10 628 180
+```
+
+The third row is a real example. 100 images of 784 pixels each, times a weight matrix of shape (784, 10), gives 10 scores for each of the 100 images. That is one layer of a digit classifier.
+
+```
+import numpy as np
+A = np.ones((2, 3))
+B = np.ones((2, 3))
+try:
+    A @ B
+except ValueError as e:
+    print("Error:", e)
+#> Error: matmul: Input operand 1 has a mismatch in its core dimension 0, ...
+```
+
+### A neural network layer is a matrix multiplication
+A layer with 3 inputs and 2 outputs has a weight matrix W of shape (3, 2) and a bias vector b of shape (2,). For a batch X of shape (4, 3):
+
+```
+import numpy as np
+rng = np.random.default_rng(0)
+X = rng.normal(size=(4, 3))    # 4 examples, 3 features
+W = rng.normal(size=(3, 2))    # 3 inputs to 2 outputs
+b = np.zeros(2)
+out = X @ W + b
+print(out.shape)    # (4, 2)
+```
+
+The `+ b` works because NumPy **broadcasts** the (2,) bias across all 4 rows. Broadcasting means NumPy stretches the smaller array to match, without copying data.
+
+### Common mistakes
+- Using `*` when you mean `@`. With square matrices both run, but give different answers, so the bug is silent.
+- Assuming A @ B equals B @ A.
+- Not printing shapes. When code fails, print `.shape` of every array first.
+- Confusing a (3,) vector with a (3, 1) column matrix. They behave differently when broadcasting.
+
+### Practice
+1. By hand, multiply [[2, 0], [1, 3]] by the vector [4, 5]. Answer: [8, 19].
+2. By hand, multiply [[1, 0], [0, 2]] by [[3, 4], [5, 6]]. Answer: [[3, 4], [10, 12]]. Notice it doubled the second row.
+3. What shape is the result of (32, 128) @ (128, 64)? Answer: (32, 64).
+4. Can you multiply (3, 2) by (3, 2)? Answer: no, inner sizes 2 and 3 differ. Transposing one of them fixes it.
+5. Use `X @ w` to predict prices for 5 houses of your own.
+
+Q What is the shape of the result of a (4, 3) matrix times a (3, 5) matrix? | (4, 5) | (3, 3) | (4, 3) | It is not allowed | Inner sizes match (3), so the result takes the outer sizes 4 and 5. | E
+Q For A = [[1, 2], [3, 4]] and x = [1, 1], what is A @ x? | [3 7] | [4 6] | [1 2 3 4] | 10 | Row 1: 1 + 2 = 3. Row 2: 3 + 4 = 7. | E
+Q Which statement about matrix multiplication is true in general? | A B is not always equal to B A | A B always equals B A | It needs both matrices to be square | It adds matching cells | Order matters. Even for square matrices, A B and B A usually differ. | M
+Q In a dataset matrix, what does each row usually represent? | One example such as one house or one image | One feature | One weight | One label class | Rows are examples and columns are features. | E
+Q A batch of 64 images with 784 pixels each is multiplied by W of shape (784, 10). What is the output shape? | (64, 10) | (784, 64) | (10, 784) | (64, 784) | (64, 784) @ (784, 10) gives (64, 10). | M
+Q Cell (2, 1) of [[1, 2], [3, 4]] @ [[5, 6], [7, 8]] is what? | 43 | 19 | 50 | 31 | Row 2 [3, 4] with column 1 [5, 7]: 15 + 28 = 43. | H
+
+## Transpose, identity and inverse
+### The transpose
+The **transpose** of a matrix flips it over its main diagonal. Rows become columns and columns become rows. We write it as A with a small T, or A^T. A matrix of shape (2, 3) becomes shape (3, 2).
+
+```
+A   = | 1  2  3 |        A^T = | 1  4 |
+      | 4  5  6 |              | 2  5 |
+                               | 3  6 |
+```
+
+Row 1 of A, which is [1, 2, 3], became column 1 of A^T.
+
+```
+import numpy as np
+A = np.array([[1, 2, 3],
+              [4, 5, 6]])
+print(A.T)
+#> [[1 4]
+#>  [2 5]
+#>  [3 6]]
+print(A.shape, A.T.shape)    # (2, 3) (3, 2)
+```
+
+### Why the transpose appears everywhere
+1. **Fixing shapes.** If you have X of shape (100, 3) and want to multiply by another (100, 3) matrix, you write `X.T @ Y`, which is (3, 100) @ (100, 3) and gives (3, 3).
+2. **Gram matrix.** `X @ X.T` gives a matrix of dot products between every pair of rows. With normalised rows this is a table of cosine similarities.
+3. **Gradients.** The gradient formula for linear regression contains `X.T @ error`. You will derive it later in this module.
+4. **Attention in transformers.** Scores are computed as `Q @ K.T`, comparing every query with every key.
+
+Two useful rules:
+```
+(A^T)^T = A
+(A B)^T = B^T A^T      (the order reverses)
+```
+
+```
+import numpy as np
+A = np.array([[1, 2], [3, 4]])
+B = np.array([[5, 6], [7, 8]])
+print(np.array_equal((A @ B).T, B.T @ A.T))   # True
+```
+
+A matrix equal to its own transpose is called **symmetric**. Covariance matrices, which you will meet in statistics, are always symmetric.
+
+### Transpose of a 1-D array does nothing
+This surprises many beginners.
+```
+import numpy as np
+v = np.array([1, 2, 3])
+print(v.T.shape)               # (3,)  unchanged
+col = v.reshape(-1, 1)
+print(col.shape)               # (3, 1)  now a column
+print(col.T.shape)             # (1, 3)  now a row
+```
+
+A 1-D array has no rows or columns, so there is nothing to flip. Use `reshape` when you need a real column.
+
+### The identity matrix
+The **identity matrix** I is square, with 1s on the main diagonal and 0s elsewhere. It acts like the number 1: multiplying by it changes nothing.
+
+```
+I = | 1  0 |      I x = x  for every vector x
+    | 0  1 |      A I = I A = A
+```
+
+```
+import numpy as np
+I = np.eye(3)
+print(I)
+#> [[1. 0. 0.]
+#>  [0. 1. 0.]
+#>  [0. 0. 1.]]
+v = np.array([7, 8, 9])
+print(I @ v)    # [7. 8. 9.]
+```
+
+### The inverse of a matrix
+For ordinary numbers, the inverse of 4 is 1/4 because 4 * 1/4 = 1. For a square matrix A, the **inverse** A^-1 is the matrix with:
+
+```
+A A^-1 = A^-1 A = I
+```
+
+For a 2 by 2 matrix there is a short formula:
+
+```
+A = | a  b |       A^-1 = 1 / (a*d - b*c)  *  |  d  -b |
+    | c  d |                                   | -c   a |
+```
+
+The number a*d - b*c is the **determinant**, written det(A).
+
+Worked example:
+```
+A = | 4  7 |
+    | 2  6 |
+
+det(A) = 4*6 - 7*2 = 24 - 14 = 10
+
+A^-1 = 1/10 * |  6  -7 |  =  |  0.6  -0.7 |
+              | -2   4 |     | -0.2   0.4 |
+
+check first cell of A A^-1: 4*0.6 + 7*(-0.2) = 2.4 - 1.4 = 1
+check cell (1,2):           4*(-0.7) + 7*0.4 = -2.8 + 2.8 = 0
+```
+
+```
+import numpy as np
+A = np.array([[4.0, 7.0],
+              [2.0, 6.0]])
+print(np.linalg.det(A))        # 10.000000000000002  (tiny rounding error)
+A_inv = np.linalg.inv(A)
+print(A_inv)
+#> [[ 0.6 -0.7]
+#>  [-0.2  0.4]]
+print(np.round(A @ A_inv, 10))
+#> [[1. 0.]
+#>  [0. 1.]]
+```
+
+The small error in `10.000000000000002` comes from how computers store decimals. Always compare floats with `np.isclose` or `np.allclose`, not `==`.
+
+### When there is no inverse
+If det(A) = 0, the matrix has **no inverse**. Such a matrix is called **singular**. It happens when one row is a multiple of another, so the matrix squashes space flat and information is lost.
+
+```
+B = | 1  2 |      det = 1*4 - 2*2 = 0
+    | 2  4 |      row 2 is just 2 times row 1
+```
+
+```
+import numpy as np
+B = np.array([[1.0, 2.0], [2.0, 4.0]])
+print(np.linalg.det(B))    # 0.0
+try:
+    np.linalg.inv(B)
+except np.linalg.LinAlgError as e:
+    print("Error:", e)     # Error: Singular matrix
+```
+
+In data, this happens when two features carry the same information, for example price in rupees and price in paise. This is called **multicollinearity**, and it makes some regression formulas unstable.
+
+### Solving linear equations
+The main use of an inverse is to solve systems of equations. Consider:
+
+```
+2x + y = 5
+x + 3y = 10
+```
+
+Write it as A v = c with A = [[2, 1], [1, 3]], v = [x, y], c = [5, 10]. Then v = A^-1 c.
+
+By hand: det = 2*3 - 1*1 = 5. A^-1 = 1/5 * [[3, -1], [-1, 2]].
+```
+x = (3*5 - 1*10) / 5 = (15 - 10) / 5 = 1
+y = (-1*5 + 2*10) / 5 = (-5 + 20) / 5 = 3
+check: 2*1 + 3 = 5 and 1 + 3*3 = 10. Correct.
+```
+
+```
+import numpy as np
+A = np.array([[2.0, 1.0], [1.0, 3.0]])
+c = np.array([5.0, 10.0])
+print(np.linalg.solve(A, c))   # [1. 3.]
+```
+
+Prefer `np.linalg.solve(A, c)` over `np.linalg.inv(A) @ c`. It is faster and more accurate, because it never builds the inverse.
+
+### Real use: the normal equation for linear regression
+Linear regression finds weights w so that X w is close to y. One exact answer, called the **normal equation**, is:
+
+```
+w = (X^T X)^-1 X^T y
+```
+
+It uses everything in this lesson: transpose, matrix multiplication and inverse.
+
+```
+import numpy as np
+#> y = 2 + 3x exactly; first column of ones is for the bias
+X = np.array([[1, 0], [1, 1], [1, 2], [1, 3]], dtype=float)
+y = np.array([2, 5, 8, 11], dtype=float)
+w = np.linalg.solve(X.T @ X, X.T @ y)
+print(w)    # [2. 3.]  bias 2, slope 3
+```
+
+For big data with many features, this is slow, and gradient descent is used instead. You will build that later in this module.
+
+### Common mistakes
+- Calling `inv` on a non-square matrix. Only square matrices can have an inverse.
+- Checking `A @ A_inv == I` with `==`. Rounding errors make it False. Use `np.allclose`.
+- Expecting `.T` to turn a 1-D array into a column.
+- Forgetting the order flip in (A B)^T = B^T A^T.
+
+### Practice
+1. Write the transpose of [[1, 2], [3, 4], [5, 6]]. Answer: [[1, 3, 5], [2, 4, 6]].
+2. Find the determinant and inverse of [[3, 1], [5, 2]]. Answer: det = 1, inverse [[2, -1], [-5, 3]].
+3. Is [[2, 6], [1, 3]] invertible? Answer: det = 6 - 6 = 0, so no.
+4. Solve x + y = 7, x - y = 1 with `np.linalg.solve`. Answer: x = 4, y = 3.
+5. Use the normal equation on X = [[1, 1], [1, 2], [1, 3]], y = [3, 5, 7]. Answer: bias 1, slope 2.
+
+Q What is the shape of A.T if A has shape (5, 2)? | (2, 5) | (5, 2) | (10,) | (1, 10) | Transpose swaps rows and columns. | E
+Q What is the determinant of [[4, 7], [2, 6]]? | 10 | 38 | 24 | -2 | 4*6 - 7*2 = 24 - 14 = 10. | E
+Q When does a square matrix have no inverse? | When its determinant is 0 | When it has negative numbers | When it is symmetric | When it is larger than 3 by 3 | A zero determinant means the matrix squashes space and cannot be undone. | M
+Q Which is the recommended way to solve A v = c in NumPy? | np.linalg.solve(A, c) | np.linalg.inv(A) * c | A / c | c @ A.T | solve is faster and more accurate than building the inverse. | M
+Q What is (A B) transposed equal to? | B^T A^T | A^T B^T | A B | B A | Transposing a product reverses the order of the factors. | H
+Q What does np.array([1, 2, 3]).T return? | The same 1-D array of shape (3,) | A column of shape (3, 1) | A row of shape (1, 3) | An error | A 1-D array has nothing to flip. Use reshape(-1, 1) to get a column. | H
+
+## Eigenvalues and eigenvectors: the intuition
+### A matrix is a transformation
+So far a matrix was a table of numbers. Here is a second view: a square matrix is a **machine that moves vectors**. Multiply a vector by it, and the vector is stretched, squashed, rotated or flipped.
+
+```
+A = | 2  0 |     A [1, 0] = [2, 0]   (x stretched by 2)
+    | 0  3 |     A [0, 1] = [0, 3]   (y stretched by 3)
+                 A [1, 1] = [2, 3]   (direction changed)
+```
+
+Notice something. [1, 0] came out pointing the same way, only longer. So did [0, 1]. But [1, 1] came out pointing in a new direction.
+
+### The definition
+An **eigenvector** of a matrix A is a non-zero vector v whose direction does not change when A acts on it. It only gets scaled:
+
+```
+A v = lambda v
+```
+
+The scale factor lambda (a Greek letter) is the **eigenvalue**. "Eigen" is German for "own", so these are the matrix's "own" special directions.
+
+- lambda = 2 means v is stretched to twice its length.
+- lambda = 0.5 means it shrinks to half.
+- lambda = -1 means it is flipped.
+- lambda = 0 means it is squashed to zero, which is why such a matrix has no inverse.
+
+```diagram An eigenvector keeps its direction. An ordinary vector is turned.
+size 250
+line 60 210 600 210 muted
+line 60 210 60 20 muted
+line 60 210 180 210 green thick arrow
+line 60 210 300 210 green dash arrow
+text 240 235 green eigenvector: only stretched
+line 60 210 160 110 blue thick arrow
+line 60 210 260 60 orange dash arrow
+text 330 60 orange ordinary vector: turned
+```
+
+### Finding eigenvalues of a 2 by 2 matrix by hand
+We need A v = lambda v, which is (A - lambda I) v = 0. For a non-zero v, the matrix A - lambda I must be singular, so its determinant is zero:
+
+```
+det(A - lambda I) = 0
+```
+
+Worked example:
+```
+A = | 2  1 |
+    | 1  2 |
+
+A - lambda I = | 2-lambda    1     |
+               |   1      2-lambda |
+
+det = (2 - lambda)(2 - lambda) - 1*1 = 0
+(2 - lambda)^2 = 1
+2 - lambda = 1   or   2 - lambda = -1
+lambda = 1       or   lambda = 3
+```
+
+Now find the eigenvectors.
+```
+For lambda = 3: A - 3I = [[-1, 1], [1, -1]]
+  -x + y = 0, so y = x. Eigenvector [1, 1].
+  check: A [1, 1] = [2+1, 1+2] = [3, 3] = 3 * [1, 1]. Correct.
+
+For lambda = 1: A - I = [[1, 1], [1, 1]]
+  x + y = 0, so y = -x. Eigenvector [1, -1].
+  check: A [1, -1] = [2-1, 1-2] = [1, -1] = 1 * [1, -1]. Correct.
+```
+
+So this matrix stretches the diagonal direction [1, 1] by 3 and leaves the direction [1, -1] unchanged in length.
+
+### Eigenvalues in NumPy
+```
+import numpy as np
+A = np.array([[2.0, 1.0],
+              [1.0, 2.0]])
+values, vectors = np.linalg.eig(A)
+print(values)      # [3. 1.]
+print(vectors)
+#> [[ 0.70710678 -0.70710678]
+#>  [ 0.70710678  0.70710678]]
+```
+
+Some newer NumPy versions print these as complex numbers such as `3.+0.j`. The `+0.j` part is zero, so the values are still the real numbers 3 and 1.
+
+Read the eigenvectors as **columns**. Column 0 is [0.707, 0.707], which is [1, 1] normalised to length 1. Column 1 is [-0.707, 0.707], which is -1 times [1, -1] normalised. An eigenvector can be scaled by any non-zero number, including -1, and it is still an eigenvector. NumPy always returns unit length.
+
+Verify the definition directly:
+```
+import numpy as np
+A = np.array([[2.0, 1.0], [1.0, 2.0]])
+values, vectors = np.linalg.eig(A)
+v = vectors[:, 0]
+print(np.allclose(A @ v, values[0] * v))   # True
+```
+
+For symmetric matrices, use `np.linalg.eigh`. It is faster, always gives real numbers, and returns eigenvalues in ascending order.
+
+```
+import numpy as np
+A = np.array([[2.0, 1.0], [1.0, 2.0]])
+values, vectors = np.linalg.eigh(A)
+print(values)      # [1. 3.]
+```
+
+### Two handy facts to check your work
+```diagram Quick checks for eigenvalues
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 201 32 Fact
+text 510 32 For A = [[2, 1], [1, 2]]
+line 10 10 629 10
+text 201 66 Sum of eigenvalues equals the trace (sum of diagonal)
+text 510 66 1 + 3 = 4 and 2 + 2 = 4
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 201 100 Product of eigenvalues equals the determinant
+text 510 100 1 * 3 = 3 and 2*2 - 1*1 = 3
+line 10 78 629 78
+text 201 134 A zero eigenvalue means no inverse
+text 510 134 none are zero, so A is invertible
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 201 168 Diagonal matrix: eigenvalues are the diagonal entries
+text 510 168 [[2, 0], [0, 3]] has 2 and 3
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 391 10 391 180
+line 629 10 629 180
+```
+
+### Where eigenvectors are used in AI
+1. **PCA (Principal Component Analysis).** PCA finds the directions in which data spreads the most. These are the eigenvectors of the data's covariance matrix, and the eigenvalues tell how much spread lies along each. Keeping the top few lets you squeeze 100 features into, say, 10, while keeping most of the information. You will use PCA in the unsupervised learning module.
+2. **PageRank.** Google's early ranking idea treats the web as a matrix of links. The importance scores of pages form an eigenvector of that matrix.
+3. **Training stability.** If repeated multiplication by a weight matrix has eigenvalues bigger than 1 in size, values explode. Smaller than 1, they vanish. This is one way to understand exploding and vanishing gradients in deep networks.
+
+A small PCA idea, by hand with NumPy:
+```
+import numpy as np
+rng = np.random.default_rng(42)
+x = rng.normal(size=500)
+y = 2 * x + rng.normal(scale=0.3, size=500)   # y mostly follows x
+data = np.column_stack([x, y])
+cov = np.cov(data, rowvar=False)
+values, vectors = np.linalg.eigh(cov)
+print(values.round(2))        # small value first, large value last
+print(vectors[:, -1].round(2))  # about [0.44 0.9 ] (the sign may flip)
+```
+
+The top eigenvector points along the line y = 2x, which is the main direction of the data cloud. Its direction [1, 2] normalised is about [0.447, 0.894].
+
+### Common mistakes
+- Reading eigenvectors as rows. NumPy puts them in **columns**.
+- Thinking the sign or length of an eigenvector matters. Only the direction line matters.
+- Using `eig` for symmetric matrices and getting tiny complex parts from rounding. Use `eigh`.
+- Expecting every matrix to have real eigenvalues. A pure rotation, like [[0, -1], [1, 0]], turns every vector, so its eigenvalues are complex.
+
+### Practice
+1. Find the eigenvalues of [[5, 0], [0, 2]] without any working. Answer: 5 and 2.
+2. Find the eigenvalues of [[4, 1], [2, 3]] by hand. Hint: (4 - lambda)(3 - lambda) - 2 = 0 gives lambda^2 - 7 lambda + 10 = 0. Answer: 5 and 2.
+3. Check your answer to question 2 with trace and determinant. Answer: 5 + 2 = 7 = 4 + 3, and 5 * 2 = 10 = 12 - 2.
+4. Show that [1, 1] is an eigenvector of [[4, 1], [2, 3]]. Answer: the product is [5, 5] = 5 * [1, 1].
+5. Run `np.linalg.eig` on [[0, -1], [1, 0]] and look at the complex output.
+
+Q What does an eigenvector do when the matrix acts on it? | It keeps its direction and is only scaled | It always becomes zero | It always rotates by 90 degrees | It turns into the identity matrix | By definition A v = lambda v, so only the length changes (or it flips). | E
+Q What are the eigenvalues of [[2, 1], [1, 2]]? | 3 and 1 | 2 and 2 | 4 and 0 | 1 and -1 | Solving (2 - lambda)^2 = 1 gives lambda = 3 or 1. | M
+Q In the output of np.linalg.eig, where are the eigenvectors? | In the columns of the second array | In the rows of the second array | In the first array | They are not returned | NumPy stores eigenvector i in column i, that is vectors[:, i]. | M
+Q The sum of the eigenvalues of a square matrix equals what? | The trace, the sum of its diagonal | The determinant | The largest entry | Zero | Sum equals trace and product equals determinant. | M
+Q Which AI method uses eigenvectors of the covariance matrix? | PCA | Decision trees | k-nearest neighbours | Naive Bayes | PCA picks the directions of greatest spread, which are those eigenvectors. | E
+Q If a matrix has an eigenvalue of 0, what follows? | It has no inverse | It is the identity | All its entries are 0 | It is symmetric | A zero eigenvalue means some direction is squashed to 0, so the determinant is 0. | H
+
+## Derivatives: how fast things change
+### Why a model needs derivatives
+Training a model means finding weights that make the error small. Imagine standing on a hill in thick fog. You cannot see the bottom, but you can feel which way the ground slopes under your feet. If you keep stepping downhill, you reach a low point. The **derivative** is that feeling of slope. It tells the model which way to change a weight, and by how much, to reduce the error.
+
+### Slope of a straight line
+For a straight line y = m x + c, the slope m tells how much y changes when x increases by 1.
+
+```
+y = 3x + 2
+x = 1  gives y = 5
+x = 2  gives y = 8
+change in y / change in x = (8 - 5) / (2 - 1) = 3
+```
+
+The slope is the same everywhere on a straight line. For a curve, the slope is different at each point.
+
+### Slope of a curve at a point
+Take y = x^2 (x squared). Between x = 1 and x = 3, the average slope is (9 - 1) / (3 - 1) = 4. But we want the slope **exactly at** x = 1. So we take a second point very close to x = 1, and shrink the gap h towards zero.
+
+```
+f(x) = x^2,   point x = 1
+h = 1:      (f(2) - f(1)) / 1       = (4 - 1) / 1         = 3
+h = 0.1:    (f(1.1) - f(1)) / 0.1   = (1.21 - 1) / 0.1    = 2.1
+h = 0.01:   (f(1.01) - f(1)) / 0.01 = (1.0201 - 1) / 0.01 = 2.01
+h = 0.001:                                                 = 2.001
+```
+
+The values approach 2. So the slope of x^2 at x = 1 is 2. This limit is the **derivative**, written f'(x) or dy/dx:
+
+```
+f'(x) = limit as h goes to 0 of (f(x + h) - f(x)) / h
+```
+
+```diagram The tangent line touches the curve y = x squared and has the slope of the curve at that point.
+size 260
+curve blue thick M80,30 Q320,450 560,30
+line 280 230 520 110 red thick
+circle 400 170 6 red fill
+text 470 200 red tangent: slope = derivative
+text 140 50 blue y = x squared
+line 40 240 600 240 muted
+```
+
+### Rules you will use most
+You do not need the limit every time. A few rules cover most AI work.
+
+```diagram Common derivative rules
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 109 32 Function f(x)
+text 302 32 Derivative f'(x)
+text 512 32 Example
+line 10 10 628 10
+text 109 66 constant c
+text 302 66 0
+text 512 66 f = 7 gives 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 109 100 x^n (power rule)
+text 302 100 n x^(n-1)
+text 512 100 x^3 gives 3x^2
+line 10 78 628 78
+text 109 134 c times g(x)
+text 302 134 c times g'(x)
+text 512 134 5x^2 gives 10x
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 109 168 g(x) + h(x)
+text 302 168 g'(x) + h'(x)
+text 512 168 x^2 + 3x gives 2x + 3
+line 10 146 628 146
+text 109 202 e^x
+text 302 202 e^x
+text 512 202 it is its own derivative
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 109 236 ln(x)
+text 302 236 1/x
+text 512 236 used in log loss
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 208 10 208 248
+line 395 10 395 248
+line 628 10 628 248
+```
+
+Worked examples, step by step:
+```
+f(x) = 4x^3 - 2x + 9
+derivative of 4x^3: 4 * 3x^2 = 12x^2
+derivative of -2x:  -2
+derivative of 9:    0
+f'(x) = 12x^2 - 2
+at x = 1: f'(1) = 12 - 2 = 10
+```
+
+```
+f(x) = (x - 3)^2 = x^2 - 6x + 9
+f'(x) = 2x - 6
+f'(x) = 0 when x = 3
+```
+
+The second example is important. The derivative is zero at x = 3, which is exactly the bottom of the bowl-shaped curve. **At a minimum, the slope is zero.** Training tries to reach such a point.
+
+### What the sign of the derivative tells you
+```diagram Reading a derivative
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 75 32 Value of f'(x)
+text 279 32 Meaning
+text 523 32 To make f smaller, move x
+line 10 10 628 10
+text 75 66 positive
+text 279 66 f is rising
+text 523 66 to the left (decrease x)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 75 100 negative
+text 279 100 f is falling
+text 523 100 to the right (increase x)
+line 10 78 628 78
+text 75 134 zero
+text 279 134 flat: maybe a minimum or maximum
+text 523 134 stop here
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 75 168 large in size
+text 279 168 steep
+text 523 168 a big change in f per step
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 139 10 139 180
+line 418 10 418 180
+line 628 10 628 180
+```
+
+For f(x) = (x - 3)^2: at x = 5, f'(5) = 4, positive, so move left towards 3. At x = 0, f'(0) = -6, negative, so move right towards 3. Either way, **moving against the sign of the derivative goes downhill**. That one sentence is gradient descent.
+
+### Derivative by computer: numerical derivative
+We can estimate a derivative with a tiny h. The **central difference** uses points on both sides and is more accurate:
+
+```
+f'(x) is about (f(x + h) - f(x - h)) / (2h)
+```
+
+```
+def numerical_derivative(f, x, h=1e-5):
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+f = lambda x: x ** 2
+print(round(numerical_derivative(f, 1.0), 6))   # 2.0
+print(round(numerical_derivative(f, 3.0), 6))   # 6.0
+
+g = lambda x: 4 * x ** 3 - 2 * x + 9
+print(round(numerical_derivative(g, 1.0), 4))   # 10.0
+```
+
+Deep learning libraries do not use this method for training, because it needs two function calls per weight and is slow for millions of weights. They use **automatic differentiation**, which applies the chain rule exactly. But numerical derivatives are perfect for **gradient checking**: testing that your hand-written derivative is correct.
+
+### Derivatives of functions used in AI
+The **sigmoid** function squashes any number into the range 0 to 1. It is used for probabilities in logistic regression:
+
+```
+sigmoid(x) = 1 / (1 + e^(-x))
+sigmoid'(x) = sigmoid(x) * (1 - sigmoid(x))
+at x = 0: sigmoid(0) = 0.5, so sigmoid'(0) = 0.5 * 0.5 = 0.25
+```
+
+The **ReLU** function is max(0, x). Its derivative is 0 for x < 0 and 1 for x > 0. It is the most common activation in neural networks because its derivative is so cheap.
+
+```
+import numpy as np
+
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+def sigmoid_grad(x):
+    s = sigmoid(x)
+    return s * (1 - s)
+
+x = np.array([-2.0, 0.0, 2.0])
+print(sigmoid(x).round(4))        # [0.1192 0.5    0.8808]
+print(sigmoid_grad(x).round(4))   # [0.105 0.25  0.105]
+
+relu_grad = (x > 0).astype(float)
+print(relu_grad)                  # [0. 0. 1.]
+```
+
+Notice that the sigmoid slope is small (0.105) far from 0. When many small slopes multiply in a deep network, learning slows down. This is the **vanishing gradient** problem, and it is one reason ReLU became popular.
+
+### Common mistakes
+- Forgetting that the derivative of a constant is 0, so the + 9 in a formula disappears.
+- Using a huge h, like 1, in a numerical derivative. The estimate is poor.
+- Using an extremely tiny h, like 1e-15. Floating point rounding then ruins the answer. Around 1e-5 is a safe choice.
+- Thinking slope zero always means a minimum. It can also be a maximum or a flat bend. For a bowl-shaped loss it is the minimum.
+
+### Practice
+1. Differentiate f(x) = 5x^2 + 3x - 4. Answer: 10x + 3.
+2. Where is the slope of f(x) = x^2 - 8x zero? Answer: 2x - 8 = 0, so x = 4.
+3. At x = 2, is f(x) = (x - 5)^2 rising or falling? Answer: f'(2) = 2(2 - 5) = -6, falling, so increase x.
+4. Use `numerical_derivative` on f(x) = x^3 at x = 2. Answer: about 12.
+5. Compute sigmoid'(0) by hand. Answer: 0.25.
+
+Q What does the derivative of a function at a point tell you? | The slope of the function at that point | The area under the curve | The value of the function | The highest point of the function | The derivative is the instantaneous rate of change, the slope of the tangent. | E
+Q What is the derivative of 4x^3? | 12x^2 | 4x^2 | 12x^3 | 3x^4 | Power rule: 4 * 3 * x^(3-1) = 12x^2. | E
+Q At a minimum of a smooth bowl-shaped function, the derivative is what? | Zero | One | Negative | Infinite | The curve is flat at the bottom, so the slope is 0. | E
+Q If f'(x) is positive, which way should x move to make f smaller? | Decrease x | Increase x | Keep x the same | Double x | Positive slope means f rises to the right, so step left. | M
+Q What is the derivative of sigmoid at x = 0? | 0.25 | 0.5 | 1 | 0 | sigmoid(0) = 0.5 and 0.5 * (1 - 0.5) = 0.25. | M
+Q Why do deep learning libraries not train with numerical derivatives? | They need extra function evaluations for every weight and are slow and approximate | They give the wrong sign | They only work for linear functions | Python cannot compute them | Automatic differentiation gives exact gradients for all weights in one backward pass. | H
+
+## Partial derivatives, gradients and the chain rule
+### Functions of many inputs
+Real models have many weights. The loss depends on all of them at once, like f(x, y) = x^2 + 3y^2. How does f change when we nudge only x? That is a **partial derivative**.
+
+A **partial derivative** with respect to x treats every other variable as a fixed constant and differentiates as usual. It is written with a curly d: df/dx, read "partial f by partial x".
+
+### Worked example
+```
+f(x, y) = x^2 + 3xy + 2y^2
+
+partial by x (treat y as a constant):
+  x^2 gives 2x
+  3xy gives 3y        (3y is a constant times x)
+  2y^2 gives 0        (no x at all)
+  df/dx = 2x + 3y
+
+partial by y (treat x as a constant):
+  x^2 gives 0
+  3xy gives 3x
+  2y^2 gives 4y
+  df/dy = 3x + 4y
+
+at the point (x, y) = (1, 2):
+  df/dx = 2 + 6 = 8
+  df/dy = 3 + 8 = 11
+```
+
+### The gradient
+The **gradient** collects all partial derivatives into one vector. It is written with the symbol nabla (an upside-down triangle), so grad f = [df/dx, df/dy].
+
+For the example above, the gradient at (1, 2) is [8, 11].
+
+The gradient has a beautiful meaning: **it points in the direction of steepest increase**. Its length says how steep that is. So the **negative gradient** points in the direction of steepest decrease, straight downhill. Every training algorithm in deep learning is built on this fact.
+
+```diagram Contour lines of a bowl. The gradient points uphill, and gradient descent steps the opposite way.
+size 270
+circle 320 140 30 grey
+circle 320 140 65 grey
+circle 320 140 100 grey
+circle 320 140 4 green fill
+text 320 128 green minimum
+circle 400 80 5 ink fill
+line 400 80 450 40 red thick arrow
+text 500 40 red gradient: uphill
+line 400 80 352 116 blue thick arrow
+text 455 125 blue negative gradient: downhill
+```
+
+### Checking a gradient with NumPy
+```
+import numpy as np
+
+def f(p):
+    x, y = p
+    return x**2 + 3*x*y + 2*y**2
+
+def grad_f(p):
+    x, y = p
+    return np.array([2*x + 3*y, 3*x + 4*y])
+
+def numerical_grad(f, p, h=1e-5):
+    g = np.zeros_like(p)
+    for i in range(len(p)):
+        step = np.zeros_like(p)
+        step[i] = h
+        g[i] = (f(p + step) - f(p - step)) / (2 * h)
+    return g
+
+p = np.array([1.0, 2.0])
+print(grad_f(p))                     # [ 8. 11.]
+print(numerical_grad(f, p).round(4)) # [ 8. 11.]
+```
+
+Matching answers mean the hand-written gradient is correct. This **gradient check** is a standard debugging step when you write a model from scratch.
+
+### The chain rule
+Models are built from functions inside functions. A neuron first computes z = w x + b, then applies an activation a = sigmoid(z), then a loss L is computed from a. To learn w, we need dL/dw through all these steps.
+
+The **chain rule** says: when functions are chained, multiply the derivatives of each link.
+
+```
+if y = f(g(x)), then dy/dx = f'(g(x)) * g'(x)
+or, writing u = g(x):  dy/dx = dy/du * du/dx
+```
+
+Worked example 1:
+```
+y = (3x + 1)^2
+let u = 3x + 1, so y = u^2
+dy/du = 2u
+du/dx = 3
+dy/dx = 2u * 3 = 6u = 6(3x + 1)
+at x = 1: 6 * 4 = 24
+```
+
+Check by expanding: (3x + 1)^2 = 9x^2 + 6x + 1, derivative 18x + 6, at x = 1 gives 24. Same answer.
+
+Worked example 2, a tiny neuron with squared error:
+```
+input x = 2, weight w = 0.5, bias b = 0, target t = 3
+z = w x + b = 1
+prediction p = z = 1        (no activation, to keep it simple)
+loss L = (p - t)^2 = (1 - 3)^2 = 4
+
+dL/dp = 2(p - t) = 2(1 - 3) = -4
+dp/dz = 1
+dz/dw = x = 2
+dL/dw = dL/dp * dp/dz * dz/dw = -4 * 1 * 2 = -8
+dL/db = -4 * 1 * 1 = -4
+```
+
+The gradient for w is -8, negative, so increasing w lowers the loss. That makes sense: the prediction 1 is too small, and a bigger w makes it bigger.
+
+```diagram The chain rule follows the computation backwards
+size 423
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 x and w
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 z = w x + b
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 p = z
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 L = (p - t)^2
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 dL/dp
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 dL/dz
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 dL/dw
+```
+
+### Backpropagation is the chain rule, done carefully
+A neural network is a long chain: layer 1, layer 2, ..., loss. **Backpropagation** computes the gradient of the loss with respect to every weight by applying the chain rule from the end backwards, reusing the results of later layers. It is not a different kind of maths, only an efficient order of doing the chain rule.
+
+Here is the neuron above, checked numerically:
+```
+def loss(w, b, x=2.0, t=3.0):
+    p = w * x + b
+    return (p - t) ** 2
+
+h = 1e-5
+w, b = 0.5, 0.0
+dw = (loss(w + h, b) - loss(w - h, b)) / (2 * h)
+db = (loss(w, b + h) - loss(w, b - h)) / (2 * h)
+print(round(dw, 4), round(db, 4))   # -8.0 -4.0
+```
+
+### The same thing with PyTorch autograd
+PyTorch (covered in a later module) does the chain rule for you. This preview shows the same numbers:
+
+```
+import torch
+x = torch.tensor(2.0)
+t = torch.tensor(3.0)
+w = torch.tensor(0.5, requires_grad=True)
+b = torch.tensor(0.0, requires_grad=True)
+loss = (w * x + b - t) ** 2
+loss.backward()
+print(w.grad.item(), b.grad.item())   # -8.0 -4.0
+```
+
+`requires_grad=True` asks PyTorch to record every operation. `backward()` then walks the record in reverse, using the chain rule.
+
+### Common mistakes
+- Forgetting to treat other variables as constants in a partial derivative.
+- Forgetting the inner derivative in the chain rule. The derivative of (3x + 1)^2 is not 2(3x + 1). You must multiply by 3.
+- Moving along the gradient instead of against it. Plus means uphill.
+- Mixing up the shape of the gradient. The gradient always has the same shape as the thing you differentiate with respect to. If w has shape (3,), so does dL/dw.
+
+### Practice
+1. Find the partial derivatives of f(x, y) = 4x^2 + xy. Answer: df/dx = 8x + y, df/dy = x.
+2. Find the gradient of f(x, y) = x^2 + y^2 at (3, -1). Answer: [6, -2].
+3. Differentiate y = (2x - 5)^3 with the chain rule. Answer: 3(2x - 5)^2 * 2 = 6(2x - 5)^2.
+4. In the tiny neuron, change w to 2. Find L and dL/dw. Answer: p = 4, L = 1, dL/dw = 2(4 - 3) * 2 = 4.
+5. Write a `numerical_grad` check for f(x, y) = x^2 + y^2 and compare with your answer to question 2.
+
+Q What does a partial derivative with respect to x do with the other variables? | Treats them as constants | Sets them to zero | Differentiates them too | Ignores the function | Only x is allowed to change; all others are held fixed. | E
+Q For f(x, y) = x^2 + 3xy + 2y^2, what is df/dx? | 2x + 3y | 2x + 3xy | 3x + 4y | 2x | x^2 gives 2x, 3xy gives 3y and 2y^2 has no x. | M
+Q In which direction does the gradient point? | Towards the steepest increase of the function | Towards the steepest decrease | Always towards the origin | Along the x axis | That is why training steps along the negative gradient. | E
+Q What is the derivative of (3x + 1)^2 with respect to x? | 6(3x + 1) | 2(3x + 1) | 6x | 9x^2 | Chain rule: 2(3x + 1) times the inner derivative 3. | M
+Q Backpropagation is best described as what? | An efficient application of the chain rule from the loss backwards | A way to add more layers | A random search for weights | A method to collect data | It reuses later results to get all gradients in one backward pass. | M
+Q If w has shape (10, 5), what shape is the gradient of the loss with respect to w? | (10, 5) | (5, 10) | (50,) | A single number | A gradient always has the same shape as the parameter. | H
+
+## Gradient descent by hand and in code
+### The idea in one line
+**Gradient descent** repeats one update until the loss stops falling:
+
+```
+new weight = old weight - learning_rate * gradient
+```
+
+The **learning rate** (often written lr or alpha) is a small positive number that controls the step size. The gradient tells the direction and the steepness. The minus sign makes us go downhill.
+
+```diagram One step of gradient descent
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 start with a
+text 58 69 guess
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 compute the
+text 188 69 loss
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 compute the
+text 318 69 gradient
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 step against
+text 448 69 the gradient
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 repeat until
+text 578 59 the loss
+text 578 80 stops falling
+line 499 53.5 527 53.5 thick arrow
+```
+
+### By hand on a one-variable function
+Minimise f(x) = (x - 3)^2. We know the answer is x = 3. Let us see gradient descent find it.
+
+```
+f'(x) = 2(x - 3)
+start x = 0, learning rate 0.1
+
+step 1: grad = 2(0 - 3) = -6      x = 0 - 0.1*(-6)       = 0.6
+step 2: grad = 2(0.6 - 3) = -4.8  x = 0.6 - 0.1*(-4.8)   = 1.08
+step 3: grad = 2(1.08 - 3) = -3.84 x = 1.08 + 0.384      = 1.464
+step 4: grad = -3.072             x = 1.464 + 0.3072     = 1.7712
+```
+
+Each step closes 20 percent of the remaining gap to 3. The steps get smaller by themselves, because the slope gets flatter near the bottom. We do not need to shrink the learning rate by hand.
+
+```
+x = 0.0
+lr = 0.1
+for step in range(1, 26):
+    grad = 2 * (x - 3)
+    x = x - lr * grad
+    if step in (1, 2, 3, 4, 10, 25):
+        print(step, round(x, 4))
+#> 1 0.6
+#> 2 1.08
+#> 3 1.464
+#> 4 1.7712
+#> 10 2.6779
+#> 25 2.9887
+```
+
+### Choosing the learning rate
+The learning rate is the most important setting in training. Here is what happens on f(x) = (x - 3)^2 starting at x = 0:
+
+```diagram Effect of the learning rate on f(x) = (x - 3)^2
+size 245
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 61 32 Learning rate
+text 280 32 Behaviour
+text 538 32 Why
+line 10 10 629 10
+text 61 66 0.01
+text 280 66 very slow, after 25 steps x is about 1.19
+text 538 66 tiny steps
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 61 100 0.1
+text 280 100 smooth, x reaches about 2.99 in 25 steps
+text 538 100 good balance
+line 10 78 629 78
+text 61 134 0.5
+text 280 134 x = 3 in one step
+text 538 134 lucky exact fit for this bowl
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,201 L10,201 Z
+text 61 179 0.9
+text 280 168 jumps from side to side, x is about 3.01 after 25
+text 280 189 steps
+text 538 179 overshoots each time
+line 10 146 629 146
+text 61 223 1.1
+text 280 223 x swings further away every step and explodes
+text 538 223 steps too large, it diverges
+line 10 201 629 201
+line 10 235 629 235
+line 10 10 10 235
+line 112 10 112 235
+line 447 10 447 235
+line 629 10 629 235
+```
+
+```
+def run(lr, steps=25):
+    x = 0.0
+    for _ in range(steps):
+        x = x - lr * 2 * (x - 3)
+    return round(x, 4)
+
+for lr in [0.01, 0.1, 0.5, 0.9, 1.1]:
+    print(lr, run(lr))
+#> 0.01 1.1896
+#> 0.1 2.9887
+#> 0.5 3.0
+#> 0.9 3.0113
+#> 1.1 289.1886
+```
+
+When your training loss goes up or becomes `nan`, the first thing to try is a smaller learning rate.
+
+```diagram Too small creeps, a good rate walks down, too large bounces out of the bowl.
+size 250
+curve thick M60,40 Q320,420 580,40
+circle 110 92 5 green fill
+circle 125 112 5 green fill
+circle 140 130 5 green fill
+text 120 70 green too small
+circle 470 110 5 blue fill
+circle 410 170 5 blue fill
+circle 360 197 5 blue fill
+text 470 85 blue good
+line 200 175 470 110 red arrow
+line 470 110 130 75 red arrow
+text 330 60 red too large
+```
+
+### Gradient descent for linear regression
+Now a real model. We have points (x, y) and we want the line y = w x + b that fits them best. We measure fit with **mean squared error (MSE)**:
+
+```
+L(w, b) = (1/n) * sum of (w x_i + b - y_i)^2
+```
+
+Using the chain rule on each term:
+```
+dL/dw = (2/n) * sum of (w x_i + b - y_i) * x_i
+dL/db = (2/n) * sum of (w x_i + b - y_i)
+```
+
+### One step by hand
+Data: three points (1, 3), (2, 5), (3, 7). The true line is y = 2x + 1. Start at w = 0, b = 0, learning rate 0.1.
+
+```
+predictions: 0, 0, 0
+errors (pred - y): -3, -5, -7
+loss = (9 + 25 + 49) / 3 = 83 / 3 = 27.667
+
+dL/dw = (2/3) * (-3*1 + -5*2 + -7*3) = (2/3) * (-34) = -22.667
+dL/db = (2/3) * (-3 - 5 - 7)          = (2/3) * (-15) = -10
+
+w = 0 - 0.1 * (-22.667) = 2.2667
+b = 0 - 0.1 * (-10)     = 1.0
+```
+
+After one step, w and b already moved in the right direction.
+
+### The same in NumPy, vectorised
+With X as a column of inputs, the formulas become array operations. No Python loop over data points is needed.
+
+```
+import numpy as np
+
+x = np.array([1.0, 2.0, 3.0])
+y = np.array([3.0, 5.0, 7.0])
+w, b = 0.0, 0.0
+lr = 0.1
+n = len(x)
+
+for step in range(1, 1001):
+    pred = w * x + b
+    error = pred - y
+    loss = np.mean(error ** 2)
+    dw = (2 / n) * np.sum(error * x)
+    db = (2 / n) * np.sum(error)
+    w -= lr * dw
+    b -= lr * db
+    if step in (1, 10, 100, 1000):
+        print(step, round(loss, 4), round(w, 4), round(b, 4))
+#> 1 27.6667 2.2667 1.0
+#> 10 0.0009 2.0347 0.921
+#> 100 0.0 2.0039 0.9912
+#> 1000 0.0 2.0 1.0
+```
+
+The loss falls quickly at first, then slowly. By step 1000, w is very close to 2 and b is very close to 1. Notice that the first printed loss (27.6667) and the first w and b (2.2667 and 1.0) match our hand working.
+
+### Many features: the matrix form
+With a data matrix X of shape (n, d) and weights w of shape (d,), the gradient of MSE is:
+
+```
+grad = (2/n) * X^T (X w - y)
+```
+
+This is where the transpose from earlier shows up. X^T has shape (d, n) and the error has shape (n,), so the gradient has shape (d,), the same as w.
+
+```
+import numpy as np
+rng = np.random.default_rng(0)
+n = 200
+X = rng.normal(size=(n, 3))
+true_w = np.array([2.0, -1.0, 0.5])
+y = X @ true_w + 4.0 + rng.normal(scale=0.1, size=n)
+
+Xb = np.column_stack([np.ones(n), X])   # add a column of ones for the bias
+w = np.zeros(4)
+lr = 0.1
+for _ in range(500):
+    grad = (2 / n) * Xb.T @ (Xb @ w - y)
+    w -= lr * grad
+print(w.round(2))   # [ 4.    1.99 -1.01  0.51]
+```
+
+The model recovered the bias 4 and the three true weights, only from data.
+
+### Batch, stochastic and mini-batch
+```diagram Three flavours of gradient descent
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 86 32 Type
+text 279 32 Data used per step
+text 512 32 Good for
+line 10 10 628 10
+text 86 66 Batch
+text 279 66 all n examples
+text 512 66 small data, smooth progress
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 86 100 Stochastic (SGD)
+text 279 100 one random example
+text 512 100 very large data, noisy steps
+line 10 78 628 78
+text 86 134 Mini-batch
+text 279 134 a small group such as 32 or 64
+text 512 134 the standard in deep learning
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 161 10 161 146
+line 396 10 396 146
+line 628 10 628 146
+```
+
+Mini-batches use the speed of matrix maths on GPUs, and the small noise in each step can even help the model avoid poor solutions.
+
+### Common mistakes
+- Adding the gradient instead of subtracting it. The loss goes up.
+- A learning rate that is too large, so the loss explodes to `inf` or `nan`.
+- Features on very different scales, such as age (0 to 100) and income (0 to 10,00,000). The bowl becomes a long thin valley and descent zig-zags. Standardise features first (you will learn this in the statistics lesson).
+- Forgetting to update b as well as w.
+- Computing the new w and then using it to compute db in the same step. Compute both gradients first, then update.
+
+### Practice
+1. Do two steps by hand of gradient descent on f(x) = x^2 from x = 5 with lr = 0.25. Answer: x = 2.5, then 1.25.
+2. Using the linear regression example, change lr to 0.01. How many steps until the loss is below 0.01? Run it and count.
+3. Try lr = 0.5 on the linear regression example. What happens? Hint: watch the loss grow.
+4. Add a fourth point (4, 9) to the data and check that you still get w = 2, b = 1.
+5. Change the matrix example to use mini-batches of 32 random rows per step.
+
+Q What is the gradient descent update rule? | new weight = old weight - learning rate * gradient | new weight = old weight + gradient | new weight = gradient / learning rate | new weight = old weight * gradient | We step against the gradient, scaled by the learning rate. | E
+Q What usually happens when the learning rate is far too large? | The loss grows and may become inf or nan | Training becomes perfect | The gradient becomes zero | Nothing changes | Steps overshoot the minimum further each time, so the values diverge. | M
+Q Why do gradient descent steps get smaller near the minimum even with a fixed learning rate? | The gradient itself becomes smaller as the slope flattens | The computer slows down | The learning rate shrinks automatically | The data gets smaller | Step size is learning rate times gradient, and the gradient shrinks near the bottom. | M
+Q What is the MSE gradient for weights w with data matrix X in matrix form? | (2/n) X^T (X w - y) | (2/n) X (X w - y) | X w - y | (1/n) w^T X | The transpose makes the shapes work and the result has the same shape as w. | H
+Q In deep learning, which variant of gradient descent is most common? | Mini-batch gradient descent | Full batch on the whole dataset | One example per step only | Random search | Mini-batches balance speed on GPUs with stable progress. | E
+Q For f(x) = (x - 3)^2 from x = 0 with lr = 0.1, what is x after one step? | 0.6 | 0.3 | 3 | -0.6 | grad = -6, so x = 0 - 0.1 * (-6) = 0.6. | M
+
+## Probability, conditional probability and Bayes
+### What probability means
+**Probability** is a number from 0 to 1 that measures how likely an event is. 0 means impossible, 1 means certain, 0.5 means as likely as not. An **event** is any outcome or group of outcomes we care about, such as "the die shows an even number".
+
+When all outcomes are equally likely:
+```
+P(event) = number of favourable outcomes / total number of outcomes
+
+fair die, event "even": favourable {2, 4, 6} = 3, total 6
+P(even) = 3/6 = 0.5
+```
+
+Why AI cares: classifiers output probabilities. A model that says "0.97 cat" is more useful than one that just says "cat", because you can decide what to do when it is unsure.
+
+### Basic rules
+```diagram The basic probability rules
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 85 32 Rule
+text 275 32 Formula
+text 509 32 Example with one fair die
+line 10 10 629 10
+text 85 66 Complement
+text 275 66 P(not A) = 1 - P(A)
+text 509 66 P(not six) = 1 - 1/6 = 5/6
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 85 100 Addition (or)
+text 275 100 P(A or B) = P(A) + P(B) - P(A and B)
+text 509 100 P(even or >4) = 3/6 + 2/6 - 1/6 = 4/6
+line 10 78 629 78
+text 85 134 Independent (and)
+text 275 134 P(A and B) = P(A) * P(B)
+text 509 134 two dice both six: 1/6 * 1/6 = 1/36
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 85 168 Sum of all outcomes
+text 275 168 all probabilities add to 1
+text 509 168 6 faces, each 1/6
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 160 10 160 180
+line 389 10 389 180
+line 629 10 629 180
+```
+
+In the addition rule we subtract P(A and B) because the outcome 6 is both even and greater than 4, and we must not count it twice.
+
+**Independent** events do not affect each other. One coin toss does not change the next. The product rule only works for independent events.
+
+### Probability by simulation
+When the maths is hard, a computer can simulate thousands of trials and count. This is called a **Monte Carlo** method.
+
+```
+import numpy as np
+rng = np.random.default_rng(0)
+rolls = rng.integers(1, 7, size=100_000)      # 1 to 6
+print(np.mean(rolls % 2 == 0))                # close to 0.5
+two = rng.integers(1, 7, size=(100_000, 2))
+both_six = np.mean((two[:, 0] == 6) & (two[:, 1] == 6))
+print(both_six, 1 / 36)                       # both close to 0.0278
+```
+
+`rng.integers(1, 7)` includes 1 and excludes 7. The mean of a True/False array is the fraction of True values, which is a handy trick to estimate probabilities.
+
+### Conditional probability
+**Conditional probability** is the probability of A **given that** B has happened. It is written P(A | B). Knowing B shrinks the world we look at to only the cases where B is true.
+
+```
+P(A | B) = P(A and B) / P(B)
+```
+
+Worked example with a table of 100 emails:
+
+```diagram 100 emails sorted by two facts
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 259 32 contains "free"
+text 427 32 no "free"
+text 565 32 total
+line 10 10 628 10
+text 88 66 spam
+text 259 66 24
+text 427 66 6
+text 565 66 30
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 88 100 not spam
+text 259 100 7
+text 427 100 63
+text 565 100 70
+line 10 78 628 78
+text 88 134 total
+text 259 134 31
+text 427 134 69
+text 565 134 100
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 165 10 165 146
+line 352 10 352 146
+line 502 10 502 146
+line 628 10 628 146
+```
+
+```
+P(spam) = 30/100 = 0.30
+P(spam | contains "free") = 24 / 31 = 0.774
+P(contains "free" | spam) = 24 / 30 = 0.80
+```
+
+Look carefully: P(spam | free) and P(free | spam) are **different numbers**. Mixing them up is one of the most common errors in reasoning, even among experts.
+
+```
+import numpy as np
+#- 1 = yes, 0 = no, built from the table above
+spam = np.array([1]*24 + [1]*6 + [0]*7 + [0]*63)
+free = np.array([1]*24 + [0]*6 + [1]*7 + [0]*63)
+p_spam_given_free = np.mean(spam[free == 1])
+p_free_given_spam = np.mean(free[spam == 1])
+print(round(p_spam_given_free, 3), round(p_free_given_spam, 3))   # 0.774 0.8
+```
+
+### Bayes' theorem
+**Bayes' theorem** turns one conditional probability around into the other:
+
+```
+P(A | B) = P(B | A) * P(A) / P(B)
+```
+
+The parts have names:
+- P(A) is the **prior**: what we believed before seeing evidence.
+- P(B | A) is the **likelihood**: how probable the evidence is if A is true.
+- P(B) is the **evidence**: how probable the evidence is overall.
+- P(A | B) is the **posterior**: our updated belief after seeing the evidence.
+
+Check with the email table: P(spam | free) = 0.80 * 0.30 / 0.31 = 0.24 / 0.31 = 0.774. Same as before.
+
+### The famous medical test example
+A disease affects 1 percent of people. A test catches 99 percent of sick people (true positive rate). It also wrongly flags 5 percent of healthy people (false positive rate). You test positive. What is the chance you are sick?
+
+```
+P(sick) = 0.01                 prior
+P(pos | sick) = 0.99           likelihood
+P(pos | healthy) = 0.05
+
+P(pos) = P(pos | sick) P(sick) + P(pos | healthy) P(healthy)
+       = 0.99 * 0.01 + 0.05 * 0.99
+       = 0.0099 + 0.0495
+       = 0.0594
+
+P(sick | pos) = 0.0099 / 0.0594 = 0.1667
+```
+
+Only about 17 percent. This surprises most people. The reason is that healthy people are so many that their 5 percent false alarms outnumber the true cases. Think of 10,000 people: 100 are sick and 99 test positive, but 9,900 are healthy and 495 of them also test positive. Of 594 positives, only 99 are sick.
+
+```diagram Out of 10,000 people, most positive tests come from the large healthy group.
+size 230
+curve thick M30,40 L130,40 L130,190 L30,190 Z
+text 80 30 100 sick
+curve green fill M35,45 L125,45 L125,185 L35,185 Z
+text 80 120 99 positive
+curve thick M180,40 L610,40 L610,190 L180,190 Z
+text 395 30 9900 healthy
+curve orange fill M185,45 L235,45 L235,185 L185,185 Z
+text 300 120 orange 495 false positives
+text 395 215 muted P(sick given positive) = 99 / 594, about 17 percent
+```
+
+```
+def bayes(prior, likelihood, false_pos_rate):
+    evidence = likelihood * prior + false_pos_rate * (1 - prior)
+    return likelihood * prior / evidence
+
+print(round(bayes(0.01, 0.99, 0.05), 4))   # 0.1667
+print(round(bayes(0.10, 0.99, 0.05), 4))   # 0.6875
+```
+
+When the disease is more common (prior 10 percent), the same positive test is much more convincing. The prior matters a lot.
+
+### Where Bayes is used in AI
+1. **Naive Bayes classifiers** for spam and text classification combine the likelihood of each word using Bayes' theorem. They are fast and still a strong baseline.
+2. **Evaluating classifiers.** Precision, which you will meet in the evaluation module, is a conditional probability: P(truly positive | predicted positive). The medical example is exactly a precision problem.
+3. **Updating beliefs** as data arrives, in A/B testing and Bayesian machine learning.
+
+### Common mistakes
+- Confusing P(A | B) with P(B | A).
+- Multiplying probabilities of events that are not independent.
+- Ignoring the prior (called **base rate neglect**), as in the medical test.
+- Forgetting the overlap in the addition rule.
+
+### Practice
+1. Two fair coins are tossed. What is P(at least one head)? Answer: 1 - P(no heads) = 1 - 1/4 = 3/4.
+2. From the email table, find P(not spam | no "free"). Answer: 63 / 69 = 0.913.
+3. A factory machine makes 2 percent faulty items. A checker flags 90 percent of faulty items and 10 percent of good ones. If an item is flagged, find P(faulty). Answer: 0.018 / (0.018 + 0.098) = 0.155.
+4. Simulate question 1 with NumPy and compare.
+5. Change the medical test false positive rate to 1 percent. What is P(sick | pos) now? Answer: 0.0099 / (0.0099 + 0.0099) = 0.5.
+
+Q What is the probability of rolling an even number on a fair six-sided die? | 0.5 | 0.33 | 0.6 | 0.25 | 3 favourable outcomes out of 6. | E
+Q What does P(A given B) mean? | The probability of A given that B has happened | The probability of A or B | The probability of A times B | The probability that A causes B | The vertical bar is read "given". | E
+Q In the email table, P(spam given "free") = 24/31. What is P("free" given spam)? | 24/30 | 24/31 | 31/100 | 30/100 | Given spam limits us to 30 emails, of which 24 contain "free". | M
+Q In Bayes' theorem, what is the prior? | The belief before seeing the evidence | The probability of the evidence | The final updated belief | The false positive rate | The prior P(A) is updated into the posterior P(A given B). | M
+Q A rare disease (1 percent) and a test with 5 percent false positives: why is P(sick given positive) low? | False positives from the many healthy people outnumber the true positives | The test is broken | Bayes' theorem does not apply | Positive tests are random | This is base rate neglect: the small prior dominates. | H
+Q When can you use P(A and B) = P(A) * P(B)? | Only when A and B are independent | Always | Only when A and B cannot both happen | Only for dice | If events affect each other, use P(A) * P(B given A) instead. | M
+
+## Distributions, mean, variance and standard deviation
+### Random variables and distributions
+A **random variable** is a number whose value comes from chance, such as the result of a die roll or the height of a randomly chosen student. Its **distribution** says which values are possible and how likely each one is.
+
+There are two kinds:
+- **Discrete**: countable values such as 0, 1, 2. Example: number of heads in 10 tosses.
+- **Continuous**: any value in a range. Example: height in cm.
+
+### Mean: the centre
+The **mean** (average) is the sum divided by the count. It is written mu for a whole population or x-bar for a sample.
+
+```
+marks = [6, 7, 8, 9, 10]
+mean = (6 + 7 + 8 + 9 + 10) / 5 = 40 / 5 = 8
+```
+
+The **median** is the middle value after sorting. It resists outliers. For [6, 7, 8, 9, 100], the mean jumps to 26 but the median stays 8. Salary data is usually described by the median for this reason.
+
+### Variance and standard deviation: the spread
+Two classes can both have mean 8 but very different spread: [8, 8, 8, 8, 8] and [4, 6, 8, 10, 12]. **Variance** measures spread as the average squared distance from the mean.
+
+Worked example for [4, 6, 8, 10, 12]:
+```
+mean = 40 / 5 = 8
+deviations from mean: -4, -2, 0, 2, 4
+squared: 16, 4, 0, 4, 16
+sum = 40
+population variance = 40 / 5 = 8
+standard deviation = square root of 8 = 2.828
+```
+
+The **standard deviation** (std) is the square root of variance. It is in the same units as the data (marks, not marks squared), so it is easier to read. Roughly, it is the typical distance of a value from the mean.
+
+**Sample variance** divides by n - 1 instead of n. When we estimate spread from a sample, dividing by n - 1 corrects a small bias, because the sample mean sits closer to the sample points than the true mean does. Here 40 / 4 = 10.
+
+```
+import numpy as np
+x = np.array([4, 6, 8, 10, 12])
+print(np.mean(x))              # 8.0
+print(np.median(x))            # 8.0
+print(np.var(x))               # 8.0   population, divides by n
+print(np.var(x, ddof=1))       # 10.0  sample, divides by n - 1
+print(round(np.std(x), 3))     # 2.828
+```
+
+Careful: NumPy's default is `ddof=0` (divide by n), but pandas `.var()` and `.std()` default to `ddof=1`. The same data can give slightly different answers in the two libraries.
+
+### Standardising (z-scores)
+A **z-score** says how many standard deviations a value is from the mean:
+
+```
+z = (x - mean) / std
+for x = 12: z = (12 - 8) / 2.828 = 1.414
+```
+
+Standardising every feature to mean 0 and std 1 is one of the most common steps before training. It puts age and income on the same scale, which helps gradient descent (the long thin valley problem from earlier) and distance-based methods like k-nearest neighbours.
+
+```
+import numpy as np
+x = np.array([4.0, 6.0, 8.0, 10.0, 12.0])
+z = (x - x.mean()) / x.std()
+print(z.round(3))                       # [-1.414 -0.707  0.     0.707  1.414]
+print(round(z.mean(), 3), round(z.std(), 3))   # 0.0 1.0
+```
+
+scikit-learn's `StandardScaler` does exactly this calculation for every column.
+
+### The binomial distribution
+Repeat a yes/no trial n times, each with success probability p, independently. The number of successes k follows a **binomial distribution**:
+
+```
+P(k) = C(n, k) * p^k * (1 - p)^(n - k)
+C(n, k) = n! / (k! (n - k)!)   the number of ways to choose k successes
+mean = n p
+variance = n p (1 - p)
+```
+
+Worked example: a fair coin tossed 4 times, P(exactly 2 heads)?
+```
+C(4, 2) = 4! / (2! 2!) = 24 / 4 = 6
+P(2) = 6 * 0.5^2 * 0.5^2 = 6 / 16 = 0.375
+mean = 4 * 0.5 = 2
+```
+
+```
+import numpy as np
+from math import comb
+
+n, p = 4, 0.5
+for k in range(n + 1):
+    print(k, comb(n, k) * p**k * (1 - p)**(n - k))
+#> 0 0.0625
+#> 1 0.25
+#> 2 0.375
+#> 3 0.25
+#> 4 0.0625
+
+rng = np.random.default_rng(1)
+samples = rng.binomial(n=4, p=0.5, size=100_000)
+print(np.mean(samples == 2))    # close to 0.375
+```
+
+AI example: a model has 90 percent accuracy. On a test of 20 new images, how many will it get right? The count follows a binomial with n = 20, p = 0.9, so the mean is 18 and the std is square root of 20 * 0.9 * 0.1 = 1.34. Getting 16 right on one test is not strong proof that the model got worse.
+
+### The normal distribution
+The **normal distribution** (also called Gaussian, or the bell curve) is the most important continuous distribution. It is set by two numbers, the mean mu and the standard deviation sigma. It is symmetric around the mean.
+
+```diagram The normal curve: about 68 percent of values lie within 1 std of the mean and about 95 percent within 2 std.
+size 260
+curve blue thick M40,220 C200,220 240,30 320,30 C400,30 440,220 600,220
+line 320 30 320 220 muted dash
+line 250 85 250 220 green dash
+line 390 85 390 220 green dash
+line 180 185 180 220 orange dash
+line 460 185 460 220 orange dash
+text 320 245 mean
+text 320 140 green 68 percent
+text 320 200 orange 95 percent
+text 250 245 green -1 std
+text 390 245 green +1 std
+text 180 245 orange -2 std
+text 460 245 orange +2 std
+```
+
+The **68-95-99.7 rule**: about 68 percent of values fall within 1 std of the mean, 95 percent within 2, and 99.7 percent within 3.
+
+Example: exam marks are normal with mean 60 and std 10. Then about 68 percent of students score between 50 and 70, and about 95 percent between 40 and 80. A score of 90 has z = 3, which is very rare.
+
+```
+import numpy as np
+rng = np.random.default_rng(7)
+marks = rng.normal(loc=60, scale=10, size=100_000)
+print(round(marks.mean(), 1), round(marks.std(), 1))   # about 60.0 10.0
+within1 = np.mean(np.abs(marks - 60) < 10)
+within2 = np.mean(np.abs(marks - 60) < 20)
+print(round(within1, 2), round(within2, 2))            # about 0.68 0.95
+```
+
+Why the normal distribution is everywhere in AI:
+- **Weight initialisation**: neural network weights usually start as small random normal numbers.
+- **Noise**: measurement errors are often close to normal, which is why linear regression uses squared error.
+- **Central limit theorem**: averages of many independent random values tend to look normal, whatever the original distribution. You will see this in the next lesson.
+
+### Common mistakes
+- Reporting the mean of skewed data such as incomes. Report the median too.
+- Mixing population (ddof=0) and sample (ddof=1) formulas without noticing.
+- Standardising the test set with its own mean and std. Always use the mean and std learned from the training set.
+- Assuming all data is normal. Counts, waiting times and incomes usually are not.
+
+### Practice
+1. Find the mean, population variance and std of [2, 4, 4, 4, 5, 5, 7, 9]. Answer: mean 5, variance 4, std 2.
+2. Find the z-score of 85 if the mean is 70 and the std is 5. Answer: 3.
+3. A fair coin is tossed 3 times. Find P(exactly 1 head). Answer: 3 * 0.125 = 0.375.
+4. Heights are normal with mean 165 cm and std 7 cm. Between which two heights do about 95 percent of people fall? Answer: 151 cm and 179 cm.
+5. Simulate 10,000 binomial samples with n = 20, p = 0.9 and check that the mean is about 18 and the std is about 1.34.
+
+Q What is the mean of [6, 7, 8, 9, 10]? | 8 | 40 | 9 | 7.5 | Sum 40 divided by 5 values. | E
+Q What is the population variance of [4, 6, 8, 10, 12]? | 8 | 10 | 2.828 | 40 | Squared deviations sum to 40, and 40 / 5 = 8. | M
+Q Why is the standard deviation often preferred over the variance for reporting? | It is in the same units as the data | It is always larger | It ignores outliers | It does not need the mean | Variance is in squared units; its square root brings it back to the original units. | M
+Q For a normal distribution, about what fraction of values lie within 2 standard deviations of the mean? | 95 percent | 68 percent | 50 percent | 99.7 percent | This is the middle number of the 68-95-99.7 rule. | E
+Q A fair coin is tossed 4 times. What is P(exactly 2 heads)? | 0.375 | 0.5 | 0.25 | 0.0625 | C(4, 2) = 6 ways, each with probability 1/16, giving 6/16. | M
+Q What is the difference between np.var(x) and pandas Series.var() by default? | NumPy divides by n and pandas divides by n - 1 | They are always identical | pandas divides by n and NumPy by n - 1 | NumPy returns the standard deviation | NumPy's default ddof is 0 while pandas uses ddof=1. | H
+
+## Covariance, correlation and sampling
+### Do two things move together?
+Do students who study more hours score more marks? Does a house's price rise with its area? **Covariance** and **correlation** answer "do two variables move together, and how strongly?"
+
+### Covariance by hand
+**Covariance** multiplies the deviations of two variables from their means, then averages. If both are above their means together, and below together, the products are positive, so covariance is positive.
+
+```
+hours = [1, 2, 3, 4, 5]        mean 3
+marks = [52, 55, 61, 64, 68]   mean 60
+
+hours deviations: -2, -1, 0, 1, 2
+marks deviations: -8, -5, 1, 4, 8
+products: 16, 5, 0, 4, 16      sum = 41
+sample covariance = 41 / (5 - 1) = 10.25
+```
+
+Positive, so more hours go with more marks. But is 10.25 big or small? It depends on the units. Measure marks out of 1000 instead of 100 and covariance becomes ten times bigger. That makes covariance hard to read.
+
+### Correlation: covariance on a fixed scale
+The **Pearson correlation coefficient** r divides covariance by both standard deviations. This removes the units and always gives a number from -1 to 1.
+
+```
+r = cov(x, y) / (std(x) * std(y))
+
+sum of squared hours deviations = 4 + 1 + 0 + 1 + 4 = 10
+sum of squared marks deviations = 64 + 25 + 1 + 16 + 64 = 170
+r = 41 / square root of (10 * 170) = 41 / 41.231 = 0.9944
+```
+
+(The n - 1 parts cancel out, so we can use plain sums.)
+
+```
+import numpy as np
+hours = np.array([1, 2, 3, 4, 5.0])
+marks = np.array([52, 55, 61, 64, 68.0])
+print(np.cov(hours, marks))
+#> [[ 2.5  10.25]
+#>  [10.25 42.5 ]]
+print(np.corrcoef(hours, marks)[0, 1].round(4))   # 0.9944
+```
+
+`np.cov` returns a 2 by 2 **covariance matrix**. The diagonal holds the variances (2.5 and 42.5, with n - 1). The off-diagonal holds the covariance. It is symmetric, as promised in the transpose lesson. `np.corrcoef` returns the same shape with correlations, so the diagonal is always 1.
+
+### Reading correlation values
+```diagram How to read Pearson r
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 73 32 Value of r
+text 261 32 Meaning
+text 507 32 Example
+line 10 10 628 10
+text 73 66 close to +1
+text 261 66 strong positive straight-line link
+text 507 66 hours studied and marks
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 73 100 around +0.5
+text 261 100 moderate positive link
+text 507 100 height and weight
+line 10 78 628 78
+text 73 134 close to 0
+text 261 134 no straight-line link
+text 507 134 shoe size and exam marks
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 73 168 close to -1
+text 261 168 strong negative link
+text 507 168 age of a car and its resale price
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 136 10 136 180
+line 385 10 385 180
+line 628 10 628 180
+```
+
+```diagram Scatter shapes for strong positive, no and strong negative correlation.
+size 210
+circle 40 170 4 blue fill
+circle 70 150 4 blue fill
+circle 95 135 4 blue fill
+circle 120 110 4 blue fill
+circle 150 85 4 blue fill
+circle 175 60 4 blue fill
+text 110 200 blue r near +1
+circle 260 80 4 grey fill
+circle 300 160 4 grey fill
+circle 330 60 4 grey fill
+circle 350 130 4 grey fill
+circle 380 100 4 grey fill
+circle 290 120 4 grey fill
+text 320 200 muted r near 0
+circle 460 60 4 red fill
+circle 490 85 4 red fill
+circle 515 105 4 red fill
+circle 545 130 4 red fill
+circle 570 150 4 red fill
+circle 600 170 4 red fill
+text 530 200 red r near -1
+```
+
+### Two warnings about correlation
+**Warning 1: correlation only sees straight lines.** For x = [-2, -1, 0, 1, 2] and y = x^2 = [4, 1, 0, 1, 4], y depends completely on x, yet r = 0. The U shape has no straight-line trend. Always plot your data.
+
+```
+import numpy as np
+x = np.array([-2, -1, 0, 1, 2.0])
+print(np.corrcoef(x, x ** 2)[0, 1])   # 0.0
+```
+
+**Warning 2: correlation is not causation.** Ice cream sales and drowning cases are correlated. Ice cream does not cause drowning. Hot weather drives both. A hidden variable like this is called a **confounder**.
+
+```
+import numpy as np
+rng = np.random.default_rng(3)
+n = 1000
+temp = rng.normal(30, 4, n)                     # daily temperature
+ice = 5 * temp + rng.normal(0, 10, n)           # ice cream sales
+drown = 0.3 * temp + rng.normal(0, 1.5, n)      # drowning cases
+print(np.corrcoef(ice, drown)[0, 1].round(2))   # 0.51
+```
+
+A model trained on such data may learn the link and make predictions that work, but it would be wrong to say "ban ice cream to stop drowning".
+
+### Correlation in AI work
+- **Feature selection**: features highly correlated with the target are often useful.
+- **Removing duplicates**: two features with r near 1 carry almost the same information. Keeping both can make linear models unstable, as we saw with singular matrices.
+- **pandas**: `df.corr()` gives the full correlation table of a DataFrame in one call. A heatmap of it is a standard first look at a new dataset.
+
+### Population and sample
+The **population** is every item we care about, such as all voters in India. A **sample** is a smaller group we actually measure. We use the sample to estimate facts about the population, because measuring everyone is too costly or impossible.
+
+A **random sample** gives every item an equal chance of being picked. If the sample is not random, it is **biased**. For example, a survey of only city users of an app tells little about village users. In AI, a biased training set leads to a biased model.
+
+### Sampling with NumPy
+```
+import numpy as np
+rng = np.random.default_rng(0)
+pop = rng.exponential(scale=20000, size=1_000_000)   # skewed, like incomes
+print(round(pop.mean()), round(np.median(pop)))       # 19995 13844
+s = rng.choice(pop, size=500, replace=False)
+print(round(s.mean()))                                # 19192
+means = np.array([rng.choice(pop, size=100).mean() for _ in range(2000)])
+print(round(means.mean()), round(means.std()), round(pop.std() / 10))
+#> 19953 2037 2003
+```
+
+What this shows:
+1. The population is very skewed: the mean (about 20,000) is far above the median (about 13,800), as with real incomes.
+2. One sample of 500 gives a mean near the true mean, but not exactly. That gap is **sampling error**.
+3. If we take 2000 samples of size 100 and look at their means, those means cluster around the true mean. Their spread, the **standard error**, is close to std / square root of n = pop std / 10.
+
+### The central limit theorem
+The **central limit theorem** says: the means of many random samples are approximately normally distributed, even if the original data is not normal, as long as the samples are large enough. The spread of these means is the standard error:
+
+```
+standard error = std / square root of n
+```
+
+So to halve the error, you need **four times** the data. This is why more data helps, but each doubling helps less than the one before.
+
+### Bootstrap: error bars without formulas
+The **bootstrap** estimates uncertainty by resampling your own sample **with replacement** many times. Each resample has the same size as the data, but some points appear twice and others are missing.
+
+```
+import numpy as np
+rng = np.random.default_rng(5)
+data = rng.normal(50, 8, 40)
+boot = np.array([rng.choice(data, size=len(data), replace=True).mean()
+                 for _ in range(5000)])
+print(round(data.mean(), 2), np.percentile(boot, [2.5, 97.5]).round(2))
+#> 47.42 [45.43 49.57]
+```
+
+The middle 95 percent of the bootstrap means, from 45.43 to 49.57, is a **95 percent confidence interval** for the mean. In AI, the same trick gives error bars for a model's test accuracy. Random forests also use bootstrap samples to train each tree, as you will see later.
+
+### Train and test splits are sampling too
+When you split data into training and test sets, you are sampling. A random split with a fixed seed makes results repeatable. If classes are unbalanced, such as 2 percent fraud, use a **stratified** split so both sets keep the same class ratio. scikit-learn's `train_test_split(..., stratify=y)` does this.
+
+### Common mistakes
+- Treating a high correlation as proof of cause.
+- Trusting r without plotting. Curves and outliers can fool it.
+- Sampling without randomness, which builds bias into the model.
+- Shuffling time series data before splitting. For data over time, the test set should come after the training period.
+
+### Practice
+1. By hand, find r for x = [1, 2, 3] and y = [2, 4, 6]. Answer: 1, a perfect straight line.
+2. By hand, find r for x = [1, 2, 3] and y = [6, 4, 2]. Answer: -1.
+3. If the std of a population is 30, what is the standard error of the mean for samples of 100? Answer: 30 / 10 = 3.
+4. How much more data is needed to make the standard error 3 times smaller? Answer: 9 times more.
+5. Bootstrap the median of the `data` array instead of the mean and print a 95 percent interval.
+
+Q What range of values can the Pearson correlation take? | -1 to 1 | 0 to 1 | 0 to 100 | any real number | Dividing covariance by both standard deviations fixes the scale to -1 to 1. | E
+Q For x = [-2, -1, 0, 1, 2] and y = x squared, what is the Pearson correlation? | 0 | 1 | -1 | 0.5 | y depends on x, but the U shape has no straight-line trend. | H
+Q Ice cream sales and drowning cases are correlated. What is the best explanation? | A confounder such as hot weather drives both | Ice cream causes drowning | Drowning causes ice cream sales | The correlation must be a calculation error | Correlation is not causation; a hidden variable can link two things. | M
+Q What does the diagonal of np.cov(x, y) contain? | The variances of x and y | The correlation | The means | Zeros | The covariance of a variable with itself is its variance. | M
+Q If the std is 20 and the sample size is 400, what is the standard error of the mean? | 1 | 20 | 0.05 | 400 | 20 divided by the square root of 400, which is 20, gives 1. | M
+Q What does bootstrapping do? | Resamples the data with replacement many times to estimate uncertainty | Removes outliers | Collects new data from the population | Sorts the data | Each resample is the same size as the data, drawn with replacement. | E
+
+## Mini project: house prices from scratch with only NumPy
+### The goal
+In this project you will use every idea from this module to build a working linear regression model with only NumPy. No scikit-learn. You will:
+1. Create a dataset with known true weights.
+2. Explore it with mean, std and correlation.
+3. Split it into training and test sets by random sampling.
+4. Standardise the features with z-scores.
+5. Write the loss and its gradient, and check the gradient numerically.
+6. Train with gradient descent.
+7. Compare with the exact answer from linear algebra.
+8. Evaluate on the test set.
+
+```diagram The project pipeline
+size 545
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 make data
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 explore statistics
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 random split
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 standardise
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 loss and gradient
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 gradient check
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 gradient descent
+line 320 414 320 436 thick arrow
+curve mint fill M105,437 L535,437 L535,474 L105,474 Z
+curve M105,437 L535,437 L535,474 L105,474 Z
+text 320 461 compare with exact solution
+line 320 475 320 497 thick arrow
+curve pink fill M105,498 L535,498 L535,535 L105,535 Z
+curve M105,498 L535,498 L535,535 L105,535 Z
+text 320 522 test
+```
+
+### Step 1: make the data
+We generate 300 houses. The true rule is price = 0.05 * area - 0.8 * age + 10, plus random normal noise with std 5. Price is in lakh rupees. Because we know the truth, we can check whether our model finds it.
+
+```
+import numpy as np
+
+rng = np.random.default_rng(2026)
+n = 300
+area = rng.normal(1200, 300, n)          # square feet
+age = rng.uniform(0, 30, n)              # years
+noise = rng.normal(0, 5, n)
+price = 0.05 * area - 0.8 * age + 10 + noise   # lakh rupees
+
+X = np.column_stack([area, age])
+y = price
+```
+
+`np.column_stack` puts the two vectors side by side as columns, making a (300, 2) data matrix: rows are houses, columns are features.
+
+### Step 2: explore the statistics
+```
+print("means:", X.mean(axis=0).round(1), "std:", X.std(axis=0).round(1))
+print("corr area-price:", np.corrcoef(area, price)[0, 1].round(2))
+print("corr age-price:", np.corrcoef(age, price)[0, 1].round(2))
+#> means: [1224.4   15.4] std: [318.5   8.6]
+#> corr area-price: 0.88
+#> corr age-price: -0.36
+```
+
+`axis=0` means "down the rows", so we get one mean per column. Area has a strong positive correlation with price. Age has a weaker negative one. The two features have very different scales (hundreds against tens), so standardising will matter.
+
+### Step 3: random split
+```
+idx = rng.permutation(n)           # the numbers 0 to 299 in random order
+train, test = idx[:240], idx[240:] # 80 percent train, 20 percent test
+```
+
+The test houses are never used for training. They tell us how the model does on houses it has never seen.
+
+### Step 4: standardise using training statistics only
+```
+mu = X[train].mean(axis=0)
+sigma = X[train].std(axis=0)
+Xs = (X - mu) / sigma
+Xb = np.column_stack([np.ones(n), Xs])   # column of ones for the bias
+```
+
+Broadcasting subtracts the (2,) mean from every row. We use the training mean and std for the test rows too, so no information leaks from the test set. The column of ones lets the bias be one more weight, so the model is simply `Xb @ w`.
+
+### Step 5: loss, gradient and gradient check
+```
+def mse(w, A, t):
+    return np.mean((A @ w - t) ** 2)
+
+def grad(w, A, t):
+    return (2 / len(t)) * A.T @ (A @ w - t)
+
+w0 = np.array([1.0, -2.0, 0.5])
+h = 1e-5
+num = np.array([(mse(w0 + h*e, Xb[train], y[train]) - mse(w0 - h*e, Xb[train], y[train])) / (2*h)
+                for e in np.eye(3)])
+print("gradient check:", np.allclose(num, grad(w0, Xb[train], y[train]), rtol=1e-4))
+#> gradient check: True
+```
+
+Here each row `e` of `np.eye(3)` is a unit step in one weight direction, so the list makes the numerical partial derivative for each weight. They match the formula from the gradient descent lesson.
+
+### Step 6: train with gradient descent
+```
+w = np.zeros(3)
+lr = 0.1
+for step in range(301):
+    if step % 100 == 0:
+        print(step, round(mse(w, Xb[train], y[train]), 3))
+    w -= lr * grad(w, Xb[train], y[train])
+print("weights:", w.round(3))
+#> 0 3896.285
+#> 100 23.613
+#> 200 23.613
+#> 300 23.613
+#> weights: [59.658 16.36  -7.174]
+```
+
+The loss drops from about 3896 to about 23.6 and then stays flat, so training has converged. The final loss is close to 25, which is the noise variance (std 5 squared). No model can beat the noise, so this is about as good as it gets.
+
+Try it without standardising, using raw area and age with the same learning rate. The loss explodes, because area values in the thousands make the gradient enormous. That is the long thin valley problem from the gradient descent lesson.
+
+### Step 7: compare with the exact answer
+```
+w_exact, *_ = np.linalg.lstsq(Xb[train], y[train], rcond=None)
+print("exact:  ", w_exact.round(3))
+#> exact:   [59.658 16.36  -7.174]
+```
+
+`np.linalg.lstsq` solves the least squares problem directly with linear algebra, the stable version of the normal equation. Gradient descent reached the same weights.
+
+### Step 8: interpret and test
+The weights are for standardised features. To get back to original units, divide each by its feature's std:
+
+```
+slope_area = w[1] / sigma[0]
+slope_age = w[2] / sigma[1]
+print("per sq ft:", round(slope_area, 4), "per year:", round(slope_age, 3))
+#> per sq ft: 0.0511 per year: -0.821
+
+pred = Xb[test] @ w
+res = y[test] - pred
+r2 = 1 - np.sum(res**2) / np.sum((y[test] - y[test].mean())**2)
+print("test MSE:", round(np.mean(res**2), 2), "R2:", round(r2, 3))
+print("residual mean:", round(res.mean(), 2), "residual std:", round(res.std(), 2))
+#> test MSE: 29.57 R2: 0.901
+#> residual mean: 0.1 residual std: 5.44
+```
+
+The model learned about 0.051 lakh per square foot and -0.82 lakh per year of age. The true values were 0.05 and -0.8. Very close.
+
+**R squared** (R2) is 1 minus the ratio of the model's squared error to the squared error of always guessing the mean. 0.901 means the model explains about 90 percent of the variation in test prices. The **residuals** (true minus predicted) have mean near 0 and std near 5, which matches the noise we added. That tells us the model has captured the real pattern and only the random noise remains.
+
+### What each module idea did in this project
+```diagram Maths ideas used in the project
+size 394
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 170 32 Idea
+text 479 32 Where it appeared
+line 10 10 629 10
+text 170 66 vectors and matrices
+text 479 66 X as a (300, 2) matrix, w as a vector
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 170 100 dot product and matrix multiplication
+text 479 100 predictions Xb @ w
+line 10 78 629 78
+text 170 134 transpose
+text 479 134 the gradient A.T @ (A @ w - t)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 170 168 solving linear systems
+text 479 168 np.linalg.lstsq for the exact answer
+line 10 146 629 146
+text 170 202 derivatives and chain rule
+text 479 202 the MSE gradient formula
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 170 236 gradient descent
+text 479 236 the training loop
+line 10 214 629 214
+text 170 270 mean, std, z-scores
+text 479 270 standardising features
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 170 304 correlation
+text 479 304 exploring which features matter
+line 10 282 629 282
+text 170 338 random sampling
+text 479 338 the train and test split
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 170 372 normal distribution
+text 479 372 the noise, and the residuals
+line 10 350 629 350
+line 10 384 629 384
+line 10 10 10 384
+line 329 10 329 384
+line 629 10 629 384
+```
+
+### Extensions
+1. Add a third feature, such as distance to the metro in km, with a true weight of -1.5. Check that the model recovers it.
+2. Add a useless random feature. Its learned weight should be close to 0.
+3. Add a feature that is exactly 2 times the area. Run `np.linalg.lstsq` and print `np.linalg.matrix_rank(Xb)`. Explain what happened using the inverse lesson.
+4. Change the training loop to mini-batch gradient descent with batches of 32.
+5. Bootstrap the test set 1000 times and give a 95 percent interval for R2.
+
+### Practice
+1. Why do we compute `mu` and `sigma` from the training rows only? Answer: so that no information from the test set leaks into training.
+2. What would happen to the loss if the learning rate were 1.5? Hint: try it, and watch the loss grow.
+3. Why does the final training loss stay near 25 and not go to 0? Answer: the data contains random noise with variance 25 that no model can predict.
+4. Write the prediction for one new house of 1500 sq ft and 10 years old. Hint: standardise it with `mu` and `sigma`, add the 1, then take the dot product with `w`. Expect about 0.05 * 1500 - 8 + 10, near 77 lakh.
+
+Q Why do we add a column of ones to the data matrix? | So the bias becomes one more weight in the matrix product | To make the matrix square | To standardise the data | To remove outliers | Then Xb @ w includes w0 * 1, which is the bias. | M
+Q Why must the test set be standardised with the training mean and std? | To avoid leaking test information into the model | Because the test set has no mean | To make the test score higher | NumPy requires it | The test set must stay unseen, like future data. | M
+Q The training MSE stops near 25 when the noise std is 5. What does this suggest? | The model has learned the pattern and only the noise remains | The model is broken | The learning rate is too small | The data has no pattern | The noise variance, 5 squared, sets a floor on the error. | H
+Q What does an R squared of 0.9 on the test set mean? | The model explains about 90 percent of the variation in the target | The model is 90 percent accurate on every house | 90 percent of the weights are correct | The loss is 0.9 | R squared compares the model's error with always guessing the mean. | M
+Q Without standardising, training with lr = 0.1 on raw area values explodes. Why? | Large feature values make the gradient huge, so steps overshoot | Area is negatively correlated with price | The bias is missing | np.mean fails on large numbers | Unscaled features stretch the loss surface into a steep, narrow valley. | H
+Q Which NumPy function gave the exact least squares weights in the project? | np.linalg.lstsq | np.linalg.eig | np.corrcoef | np.random.permutation | lstsq solves the least squares problem directly and stably. | E

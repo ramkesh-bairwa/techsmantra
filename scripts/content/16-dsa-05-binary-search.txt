@@ -1,0 +1,2429 @@
+# dsa05 | Searching and binary search patterns
+## Linear search and the cost of looking
+Searching means finding where a value lives in a collection, or proving that it is not there. It is the most common operation in programming. A login checks whether a username exists. A spell checker looks up a word. A recommendation system finds the nearest stored vector to a query. Before we learn the fast method, we must understand the simple one and its limits.
+### The idea
+**Linear search** (also called sequential search) checks the items one by one, from the left, until it finds the target or runs out of items. It needs nothing special from the data. The data does not have to be sorted.
+```
+def linear_search(a, target):
+    for i, x in enumerate(a):
+        if x == target:
+            return i              # found: return the index
+    return -1                     # not found
+
+print(linear_search([7, 3, 9, 4], 9))   #> 2
+print(linear_search([7, 3, 9, 4], 5))   #> -1
+print(linear_search([], 5))             #> -1
+```
+### Dry run
+Search for 9 in [7, 3, 9, 4].
+```diagram Linear search for 9
+size 156
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 84 32 step
+text 223 32 i
+text 359 32 a[i]
+text 528 32 equal to 9?
+line 10 10 627 10
+text 84 66 1
+text 223 66 0
+text 359 66 7
+text 528 66 no, move on
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 84 100 2
+text 223 100 1
+text 359 100 3
+text 528 100 no, move on
+line 10 78 627 78
+text 84 134 3
+text 223 134 2
+text 359 134 9
+text 528 134 yes, return 2
+line 10 112 627 112
+line 10 146 627 146
+line 10 10 10 146
+line 158 10 158 146
+line 288 10 288 146
+line 429 10 429 146
+line 627 10 627 146
+```
+### Complexity and why
+- **Best case O(1):** the target is the first item.
+- **Worst case O(n):** the target is last or absent, so every item is checked.
+- **Average case O(n):** if the target is equally likely to be anywhere, we check about n/2 items. Constants are dropped, so it is still O(n).
+- **Space O(1):** only a loop variable.
+If you search a list of 10 lakh items 10 lakh times, that is up to 10^12 comparisons. That is far too slow. This is the main reason we sort data or build an index first.
+### Python's built-in tools
+Python already gives you linear search. Know what each one costs.
+```
+a = [7, 3, 9, 4, 9]
+print(9 in a)          #> True       O(n) scan
+print(a.index(9))      #> 2          O(n), first match only
+print(a.count(9))      #> 2          O(n), always scans everything
+s = set(a)
+print(9 in s)          #> True       O(1) on average, hashing
+```
+`a.index(x)` raises `ValueError` when x is missing, so either check with `in` first or use try/except. A `set` or `dict` gives average O(1) lookup, but it costs extra memory and it cannot answer "what is the smallest value greater than 5?". Sorted data with binary search can answer that kind of question.
+### Sentinel linear search
+A small trick from older C code: put the target at the end of the array as a "sentinel", so the loop needs no bounds check. In Python it gives no real gain, but interviewers sometimes ask about it.
+```
+def sentinel_search(a, target):
+    n = len(a)
+    if n == 0:
+        return -1
+    last = a[-1]
+    a[-1] = target                # sentinel guarantees we stop
+    i = 0
+    while a[i] != target:
+        i += 1
+    a[-1] = last                  # restore the array
+    if i < n - 1 or last == target:
+        return i
+    return -1
+
+print(sentinel_search([5, 1, 8, 2], 8))   #> 2
+print(sentinel_search([5, 1, 8, 2], 6))   #> -1
+```
+### Common mistakes
+- Returning -1 inside the loop on the first mismatch, so only the first item is ever checked.
+- Using `a.index(x)` without handling the missing case.
+- Calling `x in big_list` inside another loop, which silently creates O(n^2) code. Convert to a set first.
+### Where it is used in real AI work
+Linear search is the "brute force" baseline for nearest-neighbour search: compare the query embedding with every stored vector. It is exact and simple, and libraries for vector search still offer a flat (brute force) index for small data and for checking the accuracy of faster approximate methods.
+### Interview problem: find the first repeated item
+Given a list, return the first value that appears a second time while reading left to right.
+Approach: a naive double loop is O(n^2). Keep a set of values seen so far; the first value already in the set is the answer.
+```
+def first_repeat(a):
+    seen = set()
+    for x in a:
+        if x in seen:
+            return x
+        seen.add(x)
+    return None
+
+print(first_repeat([4, 2, 7, 2, 4]))   #> 2
+print(first_repeat([1, 2, 3]))         #> None
+```
+Time O(n), space O(n).
+### C++ and Java note
+In C++, `std::find(v.begin(), v.end(), x)` does a linear search and returns an iterator (equal to `v.end()` if not found). In Java, `list.indexOf(x)` returns -1 when missing, and `HashSet.contains` gives average O(1) lookup.
+### Practice
+1. Write `linear_search_last(a, x)` that returns the last index of x. Hint: loop from the right with `range(len(a) - 1, -1, -1)`.
+2. Return all indices where x appears. Hint: a list comprehension with enumerate; O(n).
+3. Find the minimum and maximum in one pass using fewer than 2n comparisons. Hint: process items in pairs, compare the pair first, then compare the smaller with min and the larger with max (about 1.5n comparisons).
+4. Given two lists of size n and m, count common values. Hint: put the smaller one in a set; O(n + m).
+Q What is the worst-case time of linear search on n items? | O(n) | O(1) | O(log n) | O(n log n) | In the worst case every item is checked once. | E
+Q Which requirement does linear search have on the data? | None, data can be unsorted | Data must be sorted | Data must be unique | Data must be numbers | Linear search works on any sequence because it checks every item. | E
+Q What does a.index(x) do in Python when x is not in the list? | Raises ValueError | Returns -1 | Returns None | Returns len(a) | Unlike str.find, list.index raises ValueError for a missing item. | E
+Q Why is "x in s" usually faster for a set s than for a list? | A set uses hashing, average O(1) | A set is always sorted | A set stores fewer items | A list check is O(log n) | Sets hash the value to find its bucket directly, while a list scans. | M
+Q Calling "x in a_list" inside a loop over n items, where the list also has n items, costs about | O(n^2) | O(n) | O(n log n) | O(1) | Each membership check is O(n) and it runs n times. | M
+## Binary search: halving the search space
+If the data is **sorted**, we can do much better than checking every item. Think of finding a word in a printed dictionary. You open near the middle, see whether your word comes before or after, and throw away half the book. Repeat. This is **binary search**.
+### The idea
+Keep a range [lo, hi] where the target can still be. Look at the middle item.
+- If it equals the target, done.
+- If it is smaller than the target, the target can only be to the right, so set lo = mid + 1.
+- If it is larger, the target can only be to the left, so set hi = mid - 1.
+When lo passes hi, the range is empty and the target is absent.
+```diagram Binary search loop
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 69 Range lo..hi
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 69 Pick mid
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 48 Compare
+text 318 69 a[mid] with
+text 318 90 target
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 38 Drop the
+text 448 59 half that
+text 448 80 cannot hold
+text 448 101 it
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 48 Repeat until
+text 578 69 found or
+text 578 90 empty
+line 499 64 527 64 thick arrow
+```
+### Iterative code
+```
+def binary_search(a, target):
+    lo, hi = 0, len(a) - 1            # closed range [lo, hi]
+    while lo <= hi:                   # range not empty
+        mid = (lo + hi) // 2
+        if a[mid] == target:
+            return mid
+        if a[mid] < target:
+            lo = mid + 1              # target is right of mid
+        else:
+            hi = mid - 1              # target is left of mid
+    return -1
+
+a = [2, 5, 8, 12, 16, 23, 38, 56, 72, 91]
+print(binary_search(a, 23))   #> 5
+print(binary_search(a, 2))    #> 0
+print(binary_search(a, 91))   #> 9
+print(binary_search(a, 40))   #> -1
+print(binary_search([], 1))   #> -1
+```
+### Dry run: search for 23
+Array indices 0 to 9: [2, 5, 8, 12, 16, 23, 38, 56, 72, 91].
+```diagram Binary search for 23
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 58 32 step
+text 146 32 lo
+text 226 32 hi
+text 313 32 mid
+text 414 32 a[mid]
+text 548 32 action
+line 10 10 628 10
+text 58 66 1
+text 146 66 0
+text 226 66 9
+text 313 66 4
+text 414 66 16
+text 548 66 16 < 23, lo = 5
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 58 100 2
+text 146 100 5
+text 226 100 9
+text 313 100 7
+text 414 100 56
+text 548 100 56 > 23, hi = 6
+line 10 78 628 78
+text 58 134 3
+text 146 134 5
+text 226 134 6
+text 313 134 5
+text 414 134 23
+text 548 134 equal, return 5
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 106 10 106 146
+line 186 10 186 146
+line 266 10 266 146
+line 359 10 359 146
+line 468 10 468 146
+line 628 10 628 146
+```
+Only 3 comparisons instead of 6 for linear search.
+### Dry run: search for 40 (absent)
+```diagram Binary search for 40
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 58 32 step
+text 145 32 lo
+text 224 32 hi
+text 310 32 mid
+text 410 32 a[mid]
+text 546 32 action
+line 10 10 628 10
+text 58 66 1
+text 145 66 0
+text 224 66 9
+text 310 66 4
+text 410 66 16
+text 546 66 16 < 40, lo = 5
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 58 100 2
+text 145 100 5
+text 224 100 9
+text 310 100 7
+text 410 100 56
+text 546 100 56 > 40, hi = 6
+line 10 78 628 78
+text 58 134 3
+text 145 134 5
+text 224 134 6
+text 310 134 5
+text 410 134 23
+text 546 134 23 < 40, lo = 6
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 58 168 4
+text 145 168 6
+text 224 168 6
+text 310 168 6
+text 410 168 38
+text 546 168 38 < 40, lo = 7
+line 10 146 628 146
+text 58 202 5
+text 145 202 7
+text 224 202 6
+text 310 202 -
+text 410 202 -
+text 546 202 lo > hi, return -1
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 105 10 105 214
+line 184 10 184 214
+line 264 10 264 214
+line 356 10 356 214
+line 464 10 464 214
+line 628 10 628 214
+```
+Notice where lo ends: at index 7, the position where 40 would be inserted to keep the list sorted. This fact becomes the "lower bound" idea in a later lesson.
+### Why it is O(log n)
+Each step halves the range. Starting with n items, after k steps about n / 2^k items remain. The loop stops when this drops below 1, so k is about log2(n). For n = 10 lakh (10^6), log2(n) is about 20. For n = 100 crore (10^9), about 30. That is the power of halving.
+```diagram Steps needed (worst case)
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 115 32 n
+text 324 32 linear search
+text 529 32 binary search
+line 10 10 629 10
+text 115 66 1,000
+text 324 66 1,000
+text 529 66 10
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 115 100 10,00,000
+text 324 100 10,00,000
+text 529 100 20
+line 10 78 629 78
+text 115 134 100,00,00,000
+text 324 134 100,00,00,000
+text 529 134 30
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 219 10 219 146
+line 428 10 428 146
+line 629 10 629 146
+```
+Space is O(1) for the iterative version: just three integers.
+### The price: sorting
+Binary search needs sorted data. Sorting costs O(n log n) once. If you search only once, a linear O(n) scan is cheaper. If you search q times, sorting plus binary search costs O(n log n + q log n), versus O(q n) for repeated linear scans. With many queries, sorting wins easily.
+### Overflow and the middle index
+In Python, integers never overflow, so `(lo + hi) // 2` is safe. In C++ and Java, `int` holds about 2.1 x 10^9 at most. If lo and hi are both large, `lo + hi` can overflow and become negative. The safe form is:
+```
+mid = lo + (hi - lo) // 2         #- same value, no overflow in C++ or Java
+```
+A famous bug of exactly this kind sat for years in the binary search of a widely used standard library before it was fixed. In Java you can also write `(lo + hi) >>> 1`, an unsigned shift.
+### Common mistakes
+- Using binary search on unsorted data. It will run and return wrong answers silently.
+- Writing `while lo < hi` with the closed range [lo, hi]. The last single item is never checked.
+- Writing `lo = mid` or `hi = mid` with `while lo <= hi`. The range may stop shrinking, giving an infinite loop.
+- Mixing up the direction: if a[mid] < target, the target is to the right.
+### Where it is used in real AI work
+Sorted arrays with binary search appear in many places: finding which bucket a value falls into when making histograms, choosing a threshold on sorted prediction scores, sampling from a cumulative probability table (draw a random number, binary search the prefix sums), and in database indexes, which use B-trees, a many-way version of the same halving idea.
+### Interview problem: search insert position
+Given a sorted list of distinct numbers and a target, return its index if present, or the index where it should be inserted.
+Approach: run normal binary search. If not found, lo is the insertion point, as the dry run for 40 showed.
+```
+def search_insert(a, target):
+    lo, hi = 0, len(a) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if a[mid] == target:
+            return mid
+        if a[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return lo
+
+print(search_insert([1, 3, 5, 6], 5))   #> 2
+print(search_insert([1, 3, 5, 6], 2))   #> 1
+print(search_insert([1, 3, 5, 6], 7))   #> 4
+print(search_insert([1, 3, 5, 6], 0))   #> 0
+```
+Time O(log n), space O(1).
+### Interview problem: guess the number
+A judge hides a number between 1 and n. You call `guess(x)`, which returns -1 if the hidden number is lower than x, 1 if it is higher, and 0 if x is correct. Find it with few calls.
+```
+def make_judge(secret):
+    def guess(x):
+        if x == secret: return 0
+        return -1 if secret < x else 1
+    return guess
+
+def find_number(n, guess):
+    lo, hi = 1, n
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        r = guess(mid)
+        if r == 0:
+            return mid
+        if r == 1:
+            lo = mid + 1          # secret is higher
+        else:
+            hi = mid - 1
+    return -1
+
+print(find_number(100, make_judge(37)))   #> 37
+```
+At most about log2(n) + 1 calls. For n = 100, at most 7.
+### Practice
+1. Trace binary search for 8 in [2, 5, 8, 12, 16]. Hint: mid = 2 on the first step.
+2. Modify `binary_search` to count comparisons and print it for n = 1024 and an absent target. Expected: about 10 or 11 loop steps.
+3. Write binary search for a list sorted in descending order. Hint: flip the comparison direction.
+4. Explain why `while lo < hi` with `hi = len(a) - 1` misses a one-item array. Hint: lo = hi = 0, loop never runs.
+Q Binary search on a sorted array of n items takes | O(log n) time | O(n) time | O(1) time | O(n log n) time | Each comparison halves the range, so about log2(n) steps. | E
+Q For about 10 lakh sorted items, how many steps does binary search need in the worst case? | About 20 | About 1000 | About 100 | About 5 | 2^20 is about 10.5 lakh. | E
+Q In the closed-range version, what should the loop condition be? | while lo <= hi | while lo < hi | while lo != hi | while hi > 0 | With [lo, hi] closed, a single remaining item has lo equal to hi and must still be checked. | M
+Q Why is mid = lo + (hi - lo) // 2 preferred in C++ or Java? | It avoids integer overflow of lo + hi | It is faster | It rounds up | It works on unsorted data | lo + hi can exceed the int range when both are large. | M
+Q After an unsuccessful closed-range binary search, what does lo hold? | The index where the target would be inserted | -1 | The last index | The index of the largest item | lo always ends at the first index whose value is greater than the target. | M
+Q If you will search only once in unsorted data, which is cheaper? | Linear search, O(n) | Sort then binary search, O(n log n) | Both are equal | Hashing always | Sorting alone costs more than one linear scan. | M
+## Recursive binary search, invariants and off-by-one traps
+Most binary search bugs are "off by one": the loop runs one step too many or too few, or the answer is one index away. The cure is not memorising templates. The cure is stating an **invariant**, a fact that is true before every loop step, and checking that each line keeps it true.
+### Recursive version
+The same logic can be written as a function that calls itself on the half that can still hold the target.
+```
+def bsearch_rec(a, target, lo=0, hi=None):
+    if hi is None:
+        hi = len(a) - 1
+    if lo > hi:                       # empty range: base case
+        return -1
+    mid = (lo + hi) // 2
+    if a[mid] == target:
+        return mid
+    if a[mid] < target:
+        return bsearch_rec(a, target, mid + 1, hi)
+    return bsearch_rec(a, target, lo, mid - 1)
+
+a = [1, 4, 6, 9, 13, 20]
+print(bsearch_rec(a, 13))   #> 4
+print(bsearch_rec(a, 5))    #> -1
+```
+Time O(log n). Space O(log n), because each call waits on the call stack until the deeper one returns. The iterative version uses O(1) space, so prefer it in practice. Python's default recursion limit (about 1000) is never a problem here since depth is only about log2(n), but do not slice the list (`a[mid+1:]`) in each call: slicing copies, which makes the whole search O(n).
+```
+def bad_rec(a, target):           # looks neat, but slices copy data
+    if not a:
+        return False
+    mid = len(a) // 2
+    if a[mid] == target:
+        return True
+    if a[mid] < target:
+        return bad_rec(a[mid + 1:], target)   # O(n) copy each call
+    return bad_rec(a[:mid], target)
+print(bad_rec([1, 4, 6, 9], 6))   #> True   (correct, but O(n) total)
+```
+### Invariants for the closed range
+For `lo, hi = 0, n - 1` with `while lo <= hi`, the invariant is:
+- every index less than lo holds a value smaller than the target, and
+- every index greater than hi holds a value larger than the target.
+At the start this is trivially true (no indices are outside). When a[mid] < target, all of a[0..mid] are smaller (the array is sorted), so lo = mid + 1 keeps the invariant. When the loop ends with lo = hi + 1, nothing is left between them, so the target is absent.
+### The half-open range
+Many programmers prefer the **half-open** range [lo, hi), where hi is one past the last candidate. This matches Python's `range` and slicing.
+```
+def bsearch_half_open(a, target):
+    lo, hi = 0, len(a)                # candidates are lo .. hi-1
+    while lo < hi:                    # non-empty while lo < hi
+        mid = (lo + hi) // 2
+        if a[mid] == target:
+            return mid
+        if a[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid                  # mid is excluded, hi is exclusive
+    return -1
+
+print(bsearch_half_open([1, 4, 6, 9, 13, 20], 20))   #> 5
+print(bsearch_half_open([1, 4, 6, 9, 13, 20], 0))    #> -1
+```
+```diagram Two styles side by side
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 108 32 item
+text 308 32 closed [lo, hi]
+text 520 32 half-open [lo, hi)
+line 10 10 629 10
+text 108 66 start
+text 308 66 lo = 0, hi = n - 1
+text 520 66 lo = 0, hi = n
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 108 100 loop
+text 308 100 while lo <= hi
+text 520 100 while lo < hi
+line 10 78 629 78
+text 108 134 go left
+text 308 134 hi = mid - 1
+text 520 134 hi = mid
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 108 168 go right
+text 308 168 lo = mid + 1
+text 520 168 lo = mid + 1
+line 10 146 629 146
+text 108 202 empty when
+text 308 202 lo > hi
+text 520 202 lo == hi
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 205 10 205 214
+line 411 10 411 214
+line 629 10 629 214
+```
+Pick one style and use it everywhere. Mixing the two is the single largest source of bugs.
+### The infinite loop trap
+Look at this "first true" search where the update is `lo = mid`:
+```
+def broken(a, target):
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] <= target:
+            lo = mid                  # danger
+        else:
+            hi = mid - 1
+    return lo
+#- with a = [1, 2], target = 2: lo=0, hi=1, mid=0, lo stays 0 forever
+```
+When lo and hi are next to each other, `(lo + hi) // 2` equals lo. If the branch sets lo = mid, nothing changes. The fix: when one branch is `lo = mid`, round mid **up** with `mid = (lo + hi + 1) // 2`.
+```
+def last_le(a, target):           # last index with a[i] <= target, or -1
+    lo, hi = -1, len(a) - 1
+    while lo < hi:
+        mid = (lo + hi + 1) // 2      # round up because of lo = mid
+        if a[mid] <= target:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+
+print(last_le([1, 2], 2))            #> 1
+print(last_le([1, 3, 5, 7], 4))      #> 1
+print(last_le([1, 3, 5, 7], 0))      #> -1
+```
+Rule of thumb:
+- `lo = mid + 1` and `hi = mid` pair with `mid = (lo + hi) // 2` (round down).
+- `lo = mid` and `hi = mid - 1` pair with `mid = (lo + hi + 1) // 2` (round up).
+### A checklist for every binary search you write
+1. What does the range mean: closed or half-open?
+2. What is true about indices left of lo and right of hi?
+3. Does every branch strictly shrink the range? Test with two items.
+4. What is returned when nothing matches? Test with an empty list, one item, the target smaller than all and larger than all.
+5. Is the array really sorted in the order you assume?
+### Testing against brute force
+The most reliable way to catch off-by-one bugs is to compare against a slow but obviously correct version on many random inputs.
+```
+import random
+
+def brute_last_le(a, t):
+    ans = -1
+    for i, x in enumerate(a):
+        if x <= t:
+            ans = i
+    return ans
+
+for _ in range(2000):
+    n = random.randint(0, 8)
+    a = sorted(random.randint(0, 10) for _ in range(n))
+    t = random.randint(-1, 11)
+    assert last_le(a, t) == brute_last_le(a, t), (a, t)
+print("all tests passed")   #> all tests passed
+```
+This style is called **stress testing**. Competitive programmers use it all the time.
+### Where it is used in real AI work
+Stress testing a fast function against a slow reference is exactly how numeric kernels are checked: a hand-written fast attention or matrix routine is compared with a plain reference on random inputs. The habit you build here carries straight over.
+### Practice
+1. Convert `bsearch_rec` to the half-open style. Hint: base case `lo >= hi`, right call uses `hi`, left call uses `mid`.
+2. Find the bug: `while lo <= hi: ... hi = mid`. Hint: with lo = hi, mid = lo, hi = mid changes nothing.
+3. Write a stress test for `bsearch_half_open` that checks the returned index really holds the target, or that the target is absent.
+4. Why does the recursive version use O(log n) stack space? Hint: one frame per halving.
+Q The space used by recursive binary search without slicing is | O(log n) | O(1) | O(n) | O(n log n) | One stack frame per level, and there are about log2(n) levels. | M
+Q Why is slicing the list in each recursive call a bad idea? | Each slice copies data, making it O(n) overall | Slicing sorts the list | Python forbids it | It changes the original list | A slice of size k costs O(k), and the sizes add up to about n. | M
+Q In the half-open style [lo, hi), when going left you set | hi = mid | hi = mid - 1 | lo = mid | hi = mid + 1 | mid is excluded and hi is exclusive, so hi = mid. | M
+Q If a branch sets lo = mid, how should mid be computed to avoid an infinite loop? | mid = (lo + hi + 1) // 2 | mid = (lo + hi) // 2 | mid = lo | mid = hi - 1 | Rounding up guarantees mid is greater than lo when lo < hi. | H
+Q What is stress testing? | Comparing a fast solution with a brute force one on many random inputs | Running code on a slow machine | Timing code for large n | Using recursion deeply | It finds edge-case bugs that hand-picked tests miss. | E
+## Lower bound, upper bound and first or last occurrence
+Plain binary search answers "is x here?". Real problems ask more: where does the first 5 start, how many 5s are there, what is the smallest value at least 7? All of these reduce to two functions: **lower bound** and **upper bound**.
+### Definitions
+For a sorted list a and a value x:
+- **lower_bound(x)** is the first index i with a[i] >= x. If every item is smaller, it is n.
+- **upper_bound(x)** is the first index i with a[i] > x. If no item is greater, it is n.
+The items equal to x are exactly the indices from lower_bound(x) to upper_bound(x) - 1.
+```diagram a = [1, 3, 3, 3, 5, 8]
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 62 32 x
+text 203 32 lower_bound
+text 381 32 upper_bound
+text 549 32 count of x
+line 10 10 628 10
+text 62 66 3
+text 203 66 1
+text 381 66 4
+text 549 66 3
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 62 100 4
+text 203 100 4
+text 381 100 4
+text 549 100 0
+line 10 78 628 78
+text 62 134 0
+text 203 134 0
+text 381 134 0
+text 549 134 0
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 62 168 9
+text 203 168 6
+text 381 168 6
+text 549 168 0
+line 10 146 628 146
+text 62 202 8
+text 203 202 5
+text 381 202 6
+text 549 202 1
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 114 10 114 214
+line 291 10 291 214
+line 470 10 470 214
+line 628 10 628 214
+```
+### The predicate view
+Think of a yes/no question (a **predicate**) asked at each index. For lower bound, the question is "is a[i] >= x?". In a sorted list the answers look like no, no, no, yes, yes, yes. They never switch back. We want the first yes. This "find the first true" shape is the most important idea in this module; almost every binary search problem is secretly this.
+```diagram First true pattern
+size 65
+curve pale fill M10,10 L194,10 L194,55 L10,55 Z
+curve M10,10 L194,10 L194,55 L10,55 Z
+text 102 38 F F F F T T T
+curve cream fill M228,10 L412,10 L412,55 L228,55 Z
+curve M228,10 L412,10 L412,55 L228,55 Z
+text 320 38 find the boundary
+line 197 32.5 225 32.5 thick arrow
+curve mint fill M446,10 L630,10 L630,55 L446,55 Z
+curve M446,10 L630,10 L630,55 L446,55 Z
+text 538 38 lo ends on the first T
+line 415 32.5 443 32.5 thick arrow
+```
+### Code
+```
+def lower_bound(a, x):
+    lo, hi = 0, len(a)                # answer is in [0, n]
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] >= x:               # predicate true: answer is mid or left
+            hi = mid
+        else:                         # predicate false: answer is right of mid
+            lo = mid + 1
+    return lo
+
+def upper_bound(a, x):
+    lo, hi = 0, len(a)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] > x:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+a = [1, 3, 3, 3, 5, 8]
+print(lower_bound(a, 3), upper_bound(a, 3))   #> 1 4
+print(lower_bound(a, 4), upper_bound(a, 4))   #> 4 4
+print(lower_bound(a, 9), upper_bound(a, 9))   #> 6 6
+```
+Note hi starts at n, not n - 1, because "no item qualifies" is a valid answer (n).
+### Dry run: lower_bound(a, 3)
+```diagram lower_bound([1, 3, 3, 3, 5, 8], 3)
+size 190
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 51 32 step
+text 124 32 lo
+text 190 32 hi
+text 262 32 mid
+text 348 32 a[mid]
+text 460 32 a[mid] >= 3?
+text 576 32 update
+line 10 10 627 10
+text 51 66 1
+text 124 66 0
+text 190 66 6
+text 262 66 3
+text 348 66 3
+text 460 66 yes
+text 576 66 hi = 3
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 51 100 2
+text 124 100 0
+text 190 100 3
+text 262 100 1
+text 348 100 3
+text 460 100 yes
+text 576 100 hi = 1
+line 10 78 627 78
+text 51 134 3
+text 124 134 0
+text 190 134 1
+text 262 134 0
+text 348 134 1
+text 460 134 no
+text 576 134 lo = 1
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 51 168 4
+text 124 168 1
+text 190 168 1
+text 262 168 -
+text 348 168 -
+text 460 168 stop
+text 576 168 return 1
+line 10 146 627 146
+line 10 180 627 180
+line 10 10 10 180
+line 91 10 91 180
+line 157 10 157 180
+line 223 10 223 180
+line 301 10 301 180
+line 395 10 395 180
+line 524 10 524 180
+line 627 10 627 180
+```
+Even after seeing a 3 at index 3, the search keeps going left, because an earlier 3 might exist.
+### First and last occurrence
+```
+def first_occurrence(a, x):
+    i = lower_bound(a, x)
+    return i if i < len(a) and a[i] == x else -1
+
+def last_occurrence(a, x):
+    j = upper_bound(a, x) - 1
+    return j if j >= 0 and a[j] == x else -1
+
+def count_of(a, x):
+    return upper_bound(a, x) - lower_bound(a, x)
+
+a = [2, 4, 4, 4, 7, 9]
+print(first_occurrence(a, 4), last_occurrence(a, 4))   #> 1 3
+print(first_occurrence(a, 5), last_occurrence(a, 5))   #> -1 -1
+print(count_of(a, 4))                                  #> 3
+```
+Always check the bounds before reading a[i]: lower_bound can return n, which is out of range.
+### Floor and ceiling
+- **ceiling(x)**: smallest item >= x, which is a[lower_bound(x)] if that index is less than n.
+- **floor(x)**: largest item <= x, which is a[upper_bound(x) - 1] if that index is at least 0.
+```
+def floor_ceil(a, x):
+    i = lower_bound(a, x)
+    ceil_v = a[i] if i < len(a) else None
+    j = upper_bound(a, x) - 1
+    floor_v = a[j] if j >= 0 else None
+    return floor_v, ceil_v
+
+print(floor_ceil([10, 20, 30, 40], 25))   #> (20, 30)
+print(floor_ceil([10, 20, 30, 40], 5))    #> (None, 10)
+print(floor_ceil([10, 20, 30, 40], 30))   #> (30, 30)
+```
+### Counting in a range
+How many items lie in [L, R]? That is upper_bound(R) - lower_bound(L), in O(log n) per query after one sort. This is a common building block for answering many range-count queries quickly.
+```
+def count_in_range(a, L, R):
+    return max(0, upper_bound(a, R) - lower_bound(a, L))
+
+marks = sorted([45, 67, 89, 34, 90, 72, 55, 61])
+print(marks)                              #> [34, 45, 55, 61, 67, 72, 89, 90]
+print(count_in_range(marks, 50, 75))      #> 4
+```
+### Interview problem: first bad version
+A product has versions 1 to n. From some version onward, every version is broken. You can call `is_bad(v)`. Find the first bad version with few calls.
+Approach: the answers are F F F T T T, so find the first true with lower-bound style search.
+```
+def first_bad(n, is_bad):
+    lo, hi = 1, n
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if is_bad(mid):
+            hi = mid              # mid could be the first bad one
+        else:
+            lo = mid + 1
+    return lo
+
+print(first_bad(10, lambda v: v >= 7))   #> 7
+print(first_bad(1, lambda v: True))      #> 1
+```
+Time O(log n) calls. This is the same idea as `git bisect`, which finds the commit that introduced a bug by halving the commit history.
+### Interview problem: closest k values
+Given a sorted list, a target x and k, return the k values closest to x (ties go to the smaller value), in sorted order.
+Approach: binary search for the left edge of the answer window. The window starts somewhere in [0, n - k]. For a start s, compare x - a[s] with a[s + k] - x: if the left end is farther, the window should move right.
+```
+def k_closest(a, k, x):
+    lo, hi = 0, len(a) - k
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if x - a[mid] > a[mid + k] - x:
+            lo = mid + 1          # a[mid] is too far, shift right
+        else:
+            hi = mid
+    return a[lo:lo + k]
+
+print(k_closest([1, 2, 3, 4, 5], 4, 3))       #> [1, 2, 3, 4]
+print(k_closest([1, 3, 7, 8, 9, 15], 3, 8))   #> [7, 8, 9]
+```
+Time O(log(n - k) + k), space O(1) apart from the output.
+### C++ and Java note
+C++ has `std::lower_bound` and `std::upper_bound` in the algorithm header, and `std::equal_range` returns both. They return iterators; subtract `v.begin()` to get an index. Java's `Arrays.binarySearch` returns some matching index (not necessarily the first) or `-(insertion point) - 1` when missing, so for first occurrence you must write your own lower bound. Java's `TreeSet` offers `floor`, `ceiling`, `higher` and `lower`.
+### Practice
+1. Find the number of items strictly less than x. Hint: lower_bound(x).
+2. Find the smallest item strictly greater than x. Hint: a[upper_bound(x)] if in range.
+3. Given sorted a with duplicates, count distinct values using upper_bound jumps. Hint: start at 0, jump i = upper_bound(a, a[i]); count jumps. O(d log n) for d distinct values.
+4. Given a sorted list of 0s and 1s, count the 1s in O(log n). Hint: n - lower_bound(a, 1).
+5. Write lower_bound for a list sorted in descending order. Hint: the predicate becomes a[mid] <= x.
+Q lower_bound(x) on a sorted list returns | The first index with a[i] >= x | The first index with a[i] > x | The last index with a[i] <= x | Any index with a[i] == x | By definition lower bound is the first position not less than x. | E
+Q How many times does x appear in a sorted list a? | upper_bound(x) - lower_bound(x) | lower_bound(x) - upper_bound(x) | upper_bound(x) | lower_bound(x) + 1 | The equal items lie between the two bounds. | M
+Q Why does lower_bound start with hi = len(a) and not len(a) - 1? | Because n is a valid answer when every item is smaller than x | To avoid overflow | Because Python indices start at 1 | It makes the loop faster | If no item is at least x, the answer is n. | M
+Q In the first bad version problem, after is_bad(mid) is true we set | hi = mid | hi = mid - 1 | lo = mid | lo = mid + 1 | mid itself could be the first bad version, so it must stay in range. | M
+Q Java's Arrays.binarySearch on a missing key returns | minus (insertion point) minus 1 | -1 always | the insertion point | null | This encoding lets you recover the insertion point while still signalling absence. | H
+Q In a sorted array, the predicate "a[i] >= x" across indices looks like | false then true, never switching back | true then false | random | always true | Sortedness makes the predicate monotonic, which is what binary search needs. | E
+## The bisect module: binary search from the standard library
+You should understand how to write binary search by hand, because interviews demand it. But in real Python code, use the **bisect** module. It is part of the standard library, it is tested, and its core is written in C, so it is fast.
+### The four main functions
+- `bisect.bisect_left(a, x)` returns the lower bound: the first index where a[i] >= x.
+- `bisect.bisect_right(a, x)` returns the upper bound: the first index where a[i] > x. `bisect.bisect` is another name for it.
+- `bisect.insort_left(a, x)` and `bisect.insort_right(a, x)` insert x into a and keep it sorted. `bisect.insort` is the same as insort_right.
+All of them accept optional `lo` and `hi` arguments to search only a part of the list.
+```
+import bisect
+
+a = [1, 3, 3, 3, 5, 8]
+print(bisect.bisect_left(a, 3))    #> 1
+print(bisect.bisect_right(a, 3))   #> 4
+print(bisect.bisect(a, 3))         #> 4
+print(bisect.bisect_left(a, 4))    #> 4
+print(bisect.bisect_left(a, 3, 2)) #> 2    search starts at lo = 2
+
+b = [10, 20, 30]
+bisect.insort(b, 25)
+print(b)                           #> [10, 20, 25, 30]
+```
+### Cost of insort
+Finding the place is O(log n), but inserting into a Python list shifts the later items, which is O(n). So n inserts cost O(n^2) in the worst case. For a few thousand items this is fine and often faster than fancy structures, because the shift is a fast memory move. For very many inserts and deletes with ordered queries, use a balanced tree or a heap (covered in later modules).
+### The key argument (Python 3.10 and later)
+Since Python 3.10, the bisect functions take a `key` function, like `sorted`. The key is applied to the list items, **not** to x. So you pass the already-extracted key value as x.
+```
+import bisect
+
+students = [("Asha", 52), ("Ravi", 67), ("Meena", 74), ("Kabir", 88)]  # sorted by marks
+i = bisect.bisect_left(students, 70, key=lambda s: s[1])
+print(i, students[i])              #> 2 ('Meena', 74)
+```
+For insort with a key, the key is applied to x as well, so you pass the full record:
+```
+bisect.insort(students, ("Zoya", 70), key=lambda s: s[1])
+print([s[0] for s in students])    #> ['Asha', 'Ravi', 'Zoya', 'Meena', 'Kabir']
+```
+On older Python versions, keep a parallel list of keys and bisect on that.
+### Classic use: grading by thresholds
+Map a score to a grade by searching sorted cut-offs. This avoids a long if/elif chain.
+```
+import bisect
+
+def grade(score, cuts=(40, 60, 75, 90), labels="FDCBA"):
+    return labels[bisect.bisect_right(cuts, score)]
+
+print([grade(s) for s in [33, 40, 59, 60, 74, 90, 100]])
+#> ['F', 'D', 'D', 'C', 'C', 'A', 'A']
+```
+Why bisect_right? A score exactly equal to a cut-off (40) should move up to the next grade. bisect_right(cuts, 40) is 1, giving "D". With bisect_left it would be 0, giving "F".
+### Classic use: income tax slabs
+Tax slabs work the same way. Here is a simplified made-up slab table (not real tax rules) to show the pattern.
+```
+import bisect
+
+limits = [3_00_000, 6_00_000, 9_00_000]   # slab upper edges (made up)
+rates = [0.0, 0.05, 0.10, 0.20]           # rate for each slab
+
+def slab_rate(income):
+    return rates[bisect.bisect_left(limits, income)]
+
+print(slab_rate(2_50_000))   #> 0.0
+print(slab_rate(3_00_000))   #> 0.0
+print(slab_rate(7_50_000))   #> 0.1
+print(slab_rate(12_00_000))  #> 0.2
+```
+Here bisect_left is chosen on purpose: an income exactly at an upper edge belongs to the lower slab. Choosing left versus right is always a question of what happens at equality.
+### Classic use: weighted random choice
+To pick item i with probability proportional to weight w[i]: build prefix sums, draw a random number r in [0, total), and find the first prefix sum greater than r.
+```
+import bisect, itertools, random
+
+items = ["cat", "dog", "fish"]
+weights = [5, 3, 2]
+prefix = list(itertools.accumulate(weights))   # [5, 8, 10]
+
+def pick():
+    r = random.random() * prefix[-1]
+    return items[bisect.bisect_right(prefix, r)]
+
+random.seed(1)
+counts = {k: 0 for k in items}
+for _ in range(10000):
+    counts[pick()] += 1
+print(counts)   #- roughly 5000, 3000, 2000; exact numbers depend on the seed
+```
+`random.choices(items, weights)` does this for you, and it uses bisect internally in the same way. In AI work, sampling the next token from a probability distribution in a language model is the same operation.
+### Classic use: time-stamped lookup
+Store values with times and ask "what was the value at time t?" This is a well-known design problem (a time-based key-value store).
+```
+import bisect
+from collections import defaultdict
+
+class TimeMap:
+    def __init__(self):
+        self.times = defaultdict(list)
+        self.vals = defaultdict(list)
+    def set(self, key, value, t):          # t values arrive increasing
+        self.times[key].append(t)
+        self.vals[key].append(value)
+    def get(self, key, t):
+        i = bisect.bisect_right(self.times[key], t) - 1
+        return self.vals[key][i] if i >= 0 else ""
+
+tm = TimeMap()
+tm.set("price", 100, 1)
+tm.set("price", 120, 5)
+print(tm.get("price", 3))   #> 100
+print(tm.get("price", 5))   #> 120
+print(tm.get("price", 0))   #> (empty string)
+```
+set is O(1), get is O(log m) for m stored versions of that key.
+### Interview problem: longest increasing subsequence in O(n log n)
+Given a list, find the length of the longest strictly increasing subsequence (items need not be next to each other).
+Approach: keep a list `tails`, where tails[k] is the smallest possible last value of an increasing subsequence of length k + 1. For each x, find with bisect_left the first tail >= x and replace it (or append if none). tails stays sorted, so binary search works.
+```
+import bisect
+
+def lis_length(a):
+    tails = []
+    for x in a:
+        i = bisect.bisect_left(tails, x)
+        if i == len(tails):
+            tails.append(x)
+        else:
+            tails[i] = x
+    return len(tails)
+
+print(lis_length([10, 9, 2, 5, 3, 7, 101, 18]))   #> 4
+print(lis_length([7, 7, 7]))                      #> 1
+```
+```diagram Dry run on [10, 9, 2, 5, 3, 7, 101, 18]
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 98 32 x
+text 295 32 bisect_left
+text 517 32 tails after
+line 10 10 628 10
+text 98 66 10
+text 295 66 0
+text 517 66 [10]
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 98 100 9
+text 295 100 0
+text 517 100 [9]
+line 10 78 628 78
+text 98 134 2
+text 295 134 0
+text 517 134 [2]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 98 168 5
+text 295 168 1
+text 517 168 [2, 5]
+line 10 146 628 146
+text 98 202 3
+text 295 202 1
+text 517 202 [2, 3]
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 98 236 7
+text 295 236 2
+text 517 236 [2, 3, 7]
+line 10 214 628 214
+text 98 270 101
+text 295 270 3
+text 517 270 [2, 3, 7, 101]
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 98 304 18
+text 295 304 3
+text 517 304 [2, 3, 7, 18]
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 185 10 185 316
+line 405 10 405 316
+line 628 10 628 316
+```
+Time O(n log n), space O(n). Note tails is not itself a valid subsequence; only its length is the answer. For non-decreasing subsequences, use bisect_right.
+### C++ and Java note
+C++: `lower_bound(v.begin(), v.end(), x)` matches bisect_left and `upper_bound` matches bisect_right. For ordered inserts, `std::set` and `std::multiset` give O(log n) insert with `lower_bound` as a member function. Java: `TreeMap.floorKey(t)` solves the time-map lookup directly.
+### Practice
+1. Use bisect to count how many numbers in a sorted list fall in [L, R]. Answer: `bisect_right(a, R) - bisect_left(a, L)`.
+2. Keep a running median of a stream using insort, printing the median after each number. Hint: after each insert, the middle index is len // 2. This is O(n) per insert; a two-heap method is faster.
+3. Given sorted start times of meetings, find the next meeting at or after time t. Hint: bisect_left.
+4. Change `grade` so that a score exactly on a cut-off stays in the lower grade. Hint: switch to bisect_left.
+Q bisect.bisect_left(a, x) is the same as | lower bound, the first index with a[i] >= x | upper bound | the index of the last x | the count of x | bisect_left returns the leftmost insertion point. | E
+Q bisect.bisect(a, x) is another name for | bisect_right | bisect_left | insort | index | bisect is an alias for bisect_right. | E
+Q What is the time cost of bisect.insort on a Python list of n items? | O(n), because later items shift | O(log n) | O(1) | O(n log n) | The search is O(log n) but the list insertion moves items. | M
+Q In the grade function, why use bisect_right on the cut-offs? | So a score equal to a cut-off moves to the higher grade | It is faster | bisect_left does not exist | To handle negative scores | bisect_right places equal values after the cut-off. | M
+Q In the O(n log n) longest increasing subsequence method, what does tails[k] store? | The smallest last value of an increasing subsequence of length k + 1 | The actual subsequence | The largest value seen | The index of x | Keeping the smallest tail leaves the most room for later items. | H
+Q Since Python 3.10, the key function in bisect_left is applied to | the list items, not to x | x only | both x and items | neither | You pass x already in key form; only insort applies key to x. | H
+## Search in a rotated sorted array
+A **rotated sorted array** is a sorted array that has been cut at some point and the two parts swapped. For example [1, 2, 3, 4, 5, 6, 7] rotated at index 4 becomes [5, 6, 7, 1, 2, 3, 4]. The whole array is not sorted, so plain binary search fails. But it has strong structure: it is two sorted runs, and every value of the first run is larger than every value of the second. This lesson shows how to use that structure to still search in O(log n).
+### Key observation
+Pick any mid. At least one of the halves a[lo..mid] or a[mid..hi] is sorted. Why? The single "drop" point (where a value is followed by a smaller one) can be in only one half.
+- If a[lo] <= a[mid], the left half is sorted.
+- Otherwise the right half a[mid..hi] is sorted.
+Once we know which half is sorted, we can check in O(1) whether the target lies within its range. If yes, search there; if not, search the other half.
+```diagram Rotated search decision
+size 107
+curve pale fill M10,10 L139,10 L139,97 L10,97 Z
+curve M10,10 L139,10 L139,97 L10,97 Z
+text 75 59 Find mid
+curve cream fill M173,10 L302,10 L302,97 L173,97 Z
+curve M173,10 L302,10 L302,97 L173,97 Z
+text 238 48 Which half is
+text 238 69 sorted?
+line 142 53.5 170 53.5 thick arrow
+curve mint fill M336,10 L465,10 L465,97 L336,97 Z
+curve M336,10 L465,10 L465,97 L336,97 Z
+text 401 38 Is target inside
+text 401 59 that sorted half's
+text 401 80 range?
+line 305 53.5 333 53.5 thick arrow
+curve pink fill M499,10 L628,10 L628,97 L499,97 Z
+curve M499,10 L628,10 L628,97 L499,97 Z
+text 564 38 Yes: search it / No:
+text 564 59 search the other
+text 564 80 half
+line 468 53.5 496 53.5 thick arrow
+```
+### Find the minimum (the rotation point)
+Start with a simpler question: where is the smallest item? Compare a[mid] with a[hi].
+- If a[mid] > a[hi], the drop is to the right of mid, so the minimum is in (mid, hi].
+- Otherwise, a[mid..hi] is sorted, so the minimum is at mid or to its left.
+```
+def find_min_index(a):
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] > a[hi]:
+            lo = mid + 1              # minimum is right of mid
+        else:
+            hi = mid                  # minimum is mid or left of it
+    return lo
+
+print(find_min_index([5, 6, 7, 1, 2, 3, 4]))   #> 3
+print(find_min_index([1, 2, 3, 4]))            #> 0   (not rotated)
+print(find_min_index([2, 1]))                  #> 1
+print(find_min_index([9]))                     #> 0
+```
+Why compare with a[hi] and not a[lo]? With a[lo], an unrotated array and a rotated one can look the same at the first step, and you need extra cases. Comparing with a[hi] always works for distinct values.
+```diagram find_min_index([5, 6, 7, 1, 2, 3, 4])
+size 190
+curve sky fill M10,10 L625,10 L625,44 L10,44 Z
+text 52 32 step
+text 129 32 lo
+text 198 32 hi
+text 273 32 mid
+text 362 32 a[mid]
+text 453 32 a[hi]
+text 560 32 action
+line 10 10 625 10
+text 52 66 1
+text 129 66 0
+text 198 66 6
+text 273 66 3
+text 362 66 1
+text 453 66 4
+text 560 66 1 <= 4, hi = 3
+line 10 44 625 44
+curve cream fill M10,78 L625,78 L625,112 L10,112 Z
+text 52 100 2
+text 129 100 0
+text 198 100 3
+text 273 100 1
+text 362 100 6
+text 453 100 1
+text 560 100 6 > 1, lo = 2
+line 10 78 625 78
+text 52 134 3
+text 129 134 2
+text 198 134 3
+text 273 134 2
+text 362 134 7
+text 453 134 1
+text 560 134 7 > 1, lo = 3
+line 10 112 625 112
+curve cream fill M10,146 L625,146 L625,180 L10,180 Z
+text 52 168 4
+text 129 168 3
+text 198 168 3
+text 273 168 -
+text 362 168 -
+text 453 168 -
+text 560 168 return 3
+line 10 146 625 146
+line 10 180 625 180
+line 10 10 10 180
+line 94 10 94 180
+line 163 10 163 180
+line 232 10 232 180
+line 313 10 313 180
+line 410 10 410 180
+line 495 10 495 180
+line 625 10 625 180
+```
+The index of the minimum is also the number of times the sorted array was rotated right.
+### Search in one pass
+```
+def search_rotated(a, target):
+    lo, hi = 0, len(a) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if a[mid] == target:
+            return mid
+        if a[lo] <= a[mid]:                       # left half sorted
+            if a[lo] <= target < a[mid]:
+                hi = mid - 1
+            else:
+                lo = mid + 1
+        else:                                     # right half sorted
+            if a[mid] < target <= a[hi]:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+    return -1
+
+a = [4, 5, 6, 7, 0, 1, 2]
+print(search_rotated(a, 0))   #> 4
+print(search_rotated(a, 6))   #> 2
+print(search_rotated(a, 3))   #> -1
+print(search_rotated([1], 1)) #> 0
+print(search_rotated([3, 1], 1))  #> 1
+```
+### Dry run: search 0 in [4, 5, 6, 7, 0, 1, 2]
+```diagram search_rotated for 0
+size 156
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 42 32 step
+text 99 32 lo
+text 148 32 hi
+text 203 32 mid
+text 272 32 a[mid]
+text 363 32 sorted half
+text 478 32 target inside?
+text 583 32 action
+line 10 10 627 10
+text 42 66 1
+text 99 66 0
+text 148 66 6
+text 203 66 3
+text 272 66 7
+text 363 66 left [4..7]
+text 478 66 no
+text 583 66 lo = 4
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 42 100 2
+text 99 100 4
+text 148 100 6
+text 203 100 5
+text 272 100 1
+text 363 100 right [1..2]
+text 478 100 no
+text 583 100 hi = 4
+line 10 78 627 78
+text 42 134 3
+text 99 134 4
+text 148 134 4
+text 203 134 4
+text 272 134 0
+text 363 134 equal
+text 478 134 -
+text 583 134 return 4
+line 10 112 627 112
+line 10 146 627 146
+line 10 10 10 146
+line 74 10 74 146
+line 123 10 123 146
+line 172 10 172 146
+line 233 10 233 146
+line 310 10 310 146
+line 416 10 416 146
+line 539 10 539 146
+line 627 10 627 146
+```
+Note the `<=` in `a[lo] <= a[mid]`. When lo == mid (two items left), the left half is a single item and counts as sorted. Writing `<` breaks the [3, 1] case.
+### Two-pass alternative
+Find the minimum index p, then binary search in whichever run can hold the target: [0, p - 1] or [p, n - 1]. It is the same O(log n), and often easier to get right in an interview.
+```
+import bisect
+
+def search_rotated_2pass(a, target):
+    if not a:
+        return -1
+    p = find_min_index(a)
+    if p > 0 and a[0] <= target <= a[p - 1]:
+        lo, hi = 0, p                 # first run
+    else:
+        lo, hi = p, len(a)            # second run
+    i = bisect.bisect_left(a, target, lo, hi)
+    return i if i < hi and a[i] == target else -1
+
+print(search_rotated_2pass([4, 5, 6, 7, 0, 1, 2], 5))   #> 1
+print(search_rotated_2pass([4, 5, 6, 7, 0, 1, 2], 2))   #> 6
+print(search_rotated_2pass([4, 5, 6, 7, 0, 1, 2], 8))   #> -1
+```
+### When duplicates are allowed
+With duplicates, a[lo] == a[mid] == a[hi] can happen, as in [1, 1, 1, 3, 1]. Then we cannot tell which half is sorted. The usual fix is to shrink both ends by one and continue.
+```
+def search_rotated_dups(a, target):
+    lo, hi = 0, len(a) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if a[mid] == target:
+            return True
+        if a[lo] == a[mid] == a[hi]:
+            lo += 1
+            hi -= 1                   # cannot decide, trim both ends
+        elif a[lo] <= a[mid]:
+            if a[lo] <= target < a[mid]:
+                hi = mid - 1
+            else:
+                lo = mid + 1
+        else:
+            if a[mid] < target <= a[hi]:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+    return False
+
+print(search_rotated_dups([2, 5, 6, 0, 0, 1, 2], 0))   #> True
+print(search_rotated_dups([2, 5, 6, 0, 0, 1, 2], 3))   #> False
+print(search_rotated_dups([1, 1, 1, 3, 1], 3))         #> True
+```
+The worst case becomes O(n): for an array of all 1s with one 2, each step may trim just two items. This is unavoidable; no algorithm can beat O(n) in the worst case here, because the odd value could be hidden anywhere among equal values.
+For the minimum with duplicates, when a[mid] == a[hi], do `hi -= 1`.
+```
+def find_min_dups(a):
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] > a[hi]:
+            lo = mid + 1
+        elif a[mid] < a[hi]:
+            hi = mid
+        else:
+            hi -= 1                   # a[hi] has a copy at mid, safe to drop
+    return a[lo]
+
+print(find_min_dups([2, 2, 2, 0, 1]))   #> 0
+print(find_min_dups([3, 3, 1, 3]))      #> 1
+```
+### Common mistakes
+- Using `a[lo] < a[mid]` instead of `<=`.
+- Using strict and non-strict comparisons wrongly in the range checks: `a[lo] <= target < a[mid]` (mid is already checked, so it is excluded).
+- Forgetting the unrotated case (rotation by 0 or by n).
+- Claiming O(log n) for the duplicate version.
+### Where it is used in real AI work
+Circular buffers store the last N values (for example, recent rewards in reinforcement learning or a rolling window of sensor data) in an array where the "start" moves around. When the stored timestamps are increasing, the buffer is exactly a rotated sorted array, and finding a time is this search.
+### Practice
+1. Return how many times a sorted array of distinct values was rotated. Answer: find_min_index.
+2. Find the maximum in a rotated sorted array. Hint: it sits just before the minimum, at index (p - 1) mod n.
+3. Check whether a given array is a rotation of a sorted array in O(n). Hint: count positions where a[i] > a[(i + 1) % n]; at most one is allowed.
+4. Trace search_rotated for target 5 in [6, 7, 1, 2, 3, 4, 5].
+Q In a rotated sorted array of distinct values, after picking mid, how many halves are guaranteed sorted? | At least one | Both | None | Exactly zero or two | The single drop point lies in only one half, so the other is sorted. | M
+Q To find the minimum of a rotated sorted array, if a[mid] > a[hi] then | lo = mid + 1 | hi = mid | hi = mid - 1 | return mid | The drop, and so the minimum, is strictly to the right of mid. | M
+Q The index of the minimum in a rotated sorted array equals | the number of right rotations | always 0 | n - 1 | the middle index | Rotating a sorted array right k times puts the smallest at index k. | M
+Q What is the worst-case time to search a rotated sorted array that may contain duplicates? | O(n) | O(log n) | O(1) | O(n log n) | When a[lo], a[mid] and a[hi] are equal, only one item can be discarded per side. | H
+Q Why is the test a[lo] <= a[mid] and not a[lo] < a[mid]? | When lo equals mid the single left item must count as sorted | It is faster | To support negative numbers | It handles duplicates fully | With two items, lo equals mid and the strict test would wrongly pick the right half. | H
+## Peak elements and searching unsorted data with structure
+Binary search does not strictly need sorted data. It needs a way to look at the middle and decide, with certainty, which half still contains an answer. This lesson shows problems where the array is not sorted but this decision is still possible.
+### Peak element
+A **peak** is an item that is strictly greater than its neighbours. Treat the positions outside the array as minus infinity, so the first or last item can be a peak. Assume neighbouring items are never equal. Find the index of any peak.
+Idea: look at a[mid] and a[mid + 1]. If a[mid] < a[mid + 1], we are on an upward slope. Walking right, the values must either keep rising until the end (the last item is then a peak) or fall at some point (the item before the fall is a peak). So a peak exists to the right of mid. Otherwise, a[mid] > a[mid + 1], and by the same reasoning a peak exists at mid or to its left.
+```
+def find_peak(a):
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] < a[mid + 1]:
+            lo = mid + 1              # climbing: peak to the right
+        else:
+            hi = mid                  # falling: peak at mid or left
+    return lo
+
+print(find_peak([1, 2, 3, 1]))          #> 2
+print(find_peak([1, 2, 1, 3, 5, 6, 4])) #> 5
+print(find_peak([5]))                   #> 0
+print(find_peak([3, 2, 1]))             #> 0
+```
+mid + 1 is always valid because mid < hi inside the loop.
+```diagram find_peak([1, 2, 1, 3, 5, 6, 4])
+size 190
+curve sky fill M10,10 L626,10 L626,44 L10,44 Z
+text 50 32 step
+text 122 32 lo
+text 187 32 hi
+text 258 32 mid
+text 343 32 a[mid]
+text 443 32 a[mid+1]
+text 561 32 action
+line 10 10 626 10
+text 50 66 1
+text 122 66 0
+text 187 66 6
+text 258 66 3
+text 343 66 3
+text 443 66 5
+text 561 66 rising, lo = 4
+line 10 44 626 44
+curve cream fill M10,78 L626,78 L626,112 L10,112 Z
+text 50 100 2
+text 122 100 4
+text 187 100 6
+text 258 100 5
+text 343 100 6
+text 443 100 4
+text 561 100 falling, hi = 5
+line 10 78 626 78
+text 50 134 3
+text 122 134 4
+text 187 134 5
+text 258 134 4
+text 343 134 5
+text 443 134 6
+text 561 134 rising, lo = 5
+line 10 112 626 112
+curve cream fill M10,146 L626,146 L626,180 L10,180 Z
+text 50 168 4
+text 122 168 5
+text 187 168 5
+text 258 168 -
+text 343 168 -
+text 443 168 -
+text 561 168 return 5
+line 10 146 626 146
+line 10 180 626 180
+line 10 10 10 180
+line 90 10 90 180
+line 154 10 154 180
+line 219 10 219 180
+line 296 10 296 180
+line 389 10 389 180
+line 496 10 496 180
+line 626 10 626 180
+```
+Index 1 (value 2) is also a peak; the problem accepts any. Time O(log n), space O(1).
+### Mountain array: the peak of a bitonic list
+A **bitonic** or mountain array strictly increases and then strictly decreases, like [1, 3, 8, 12, 4, 2]. It has exactly one peak, and find_peak finds it. Then you can search a value in O(log n) by doing ordinary binary search on the increasing part and reversed binary search on the decreasing part.
+```
+def search_ascending(a, x, lo, hi):
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if a[mid] == x: return mid
+        if a[mid] < x: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+
+def search_descending(a, x, lo, hi):
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if a[mid] == x: return mid
+        if a[mid] > x: lo = mid + 1    # values fall as index rises
+        else: hi = mid - 1
+    return -1
+
+def search_mountain(a, x):
+    p = find_peak(a)
+    i = search_ascending(a, x, 0, p)
+    return i if i != -1 else search_descending(a, x, p + 1, len(a) - 1)
+
+m = [1, 3, 8, 12, 4, 2]
+print(search_mountain(m, 4))    #> 4
+print(search_mountain(m, 3))    #> 1
+print(search_mountain(m, 12))   #> 3
+print(search_mountain(m, 7))    #> -1
+```
+Three binary searches, so still O(log n).
+### Single item among pairs
+In a sorted array, every value appears exactly twice except one, which appears once. Find it in O(log n). Example: [1, 1, 2, 3, 3, 4, 4, 8, 8] gives 2.
+Idea: before the single item, pairs start at even indices (a[0] == a[1], a[2] == a[3]). After it, pairs start at odd indices. So the predicate "pair starting at this even index is broken" is false, false, then true. Search on even indices only.
+```
+def single_non_duplicate(a):
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if mid % 2 == 1:
+            mid -= 1                  # make mid even
+        if a[mid] == a[mid + 1]:
+            lo = mid + 2              # pairs intact so far, single is right
+        else:
+            hi = mid                  # single is at mid or left
+    return a[lo]
+
+print(single_non_duplicate([1, 1, 2, 3, 3, 4, 4, 8, 8]))   #> 2
+print(single_non_duplicate([3, 3, 7, 7, 10, 11, 11]))      #> 10
+print(single_non_duplicate([5]))                           #> 5
+```
+XOR of all items also finds it, but in O(n). The binary search uses the sorted order to do better.
+### Missing number in a sorted sequence
+A sorted list holds 1..n+1 with one number missing, like [1, 2, 3, 5, 6]. At index i the value should be i + 1. Before the gap a[i] == i + 1, after it a[i] == i + 2. The predicate "a[i] != i + 1" is false then true, so find the first true.
+```
+def missing_number(a):
+    lo, hi = 0, len(a)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] != mid + 1:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo + 1
+
+print(missing_number([1, 2, 3, 5, 6]))   #> 4
+print(missing_number([2, 3, 4]))         #> 1
+print(missing_number([1, 2, 3]))         #> 4
+```
+### Searching in an array of unknown size
+Sometimes you can read a[i] but do not know n; reading beyond the end returns a special large value (or raises). Use **exponential search**: check indices 1, 2, 4, 8, ... until you pass the target, then binary search inside the last window. Time O(log p), where p is the target's position.
+```
+def exponential_search(read, target):
+    if read(0) == target:
+        return 0
+    bound = 1
+    while read(bound) < target:
+        bound *= 2                    # double until we overshoot
+    lo, hi = bound // 2, bound
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        v = read(mid)
+        if v == target: return mid
+        if v < target: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+
+data = [3, 5, 9, 14, 20, 31, 47, 60]
+read = lambda i: data[i] if i < len(data) else float("inf")
+print(exponential_search(read, 31))   #> 5
+print(exponential_search(read, 4))    #> -1
+```
+Exponential search is also good when the target is likely near the start of a huge sorted list.
+### Ternary search note
+For a strictly unimodal function on real numbers (rises then falls), **ternary search** checks two points m1 < m2 and drops a third of the range each time. On integer arrays, the peak method above (comparing mid and mid + 1) is simpler and faster, so prefer it.
+```
+def ternary_max(f, lo, hi, iters=100):
+    for _ in range(iters):
+        m1 = lo + (hi - lo) / 3
+        m2 = hi - (hi - lo) / 3
+        if f(m1) < f(m2):
+            lo = m1                   # max is not in [lo, m1]
+        else:
+            hi = m2
+    return (lo + hi) / 2
+
+print(round(ternary_max(lambda x: -(x - 2) ** 2 + 5, 0, 10), 6))   #> 2.0
+```
+### Where it is used in real AI work
+Hyperparameter search sometimes uses this idea: if validation score is roughly unimodal in a single parameter (say, a regularisation strength on a log scale), ternary-style narrowing finds a good value in few training runs. Real curves are noisy, so in practice people combine it with grid or random search.
+### Practice
+1. Find a peak in an array where a peak means "greater than or equal to its neighbours" and equal neighbours are allowed. Hint: the binary method can fail on plateaus; explain why with [1, 1, 1, 2, 1, 1, 1].
+2. Find the peak of a mountain array using only `a[mid] < a[mid + 1]`. Answer: find_peak.
+3. Write exponential search that also handles reading past the end by catching IndexError.
+4. In a sorted array of distinct integers, find an index i with a[i] == i (a "fixed point"). Hint: b[i] = a[i] - i is non-decreasing, so binary search for 0.
+Q For finding a peak, if a[mid] < a[mid + 1] then | a peak exists to the right of mid | a peak exists to the left only | mid is a peak | there is no peak | A rising step guarantees a peak further right, possibly at the end. | M
+Q Does binary search require the whole array to be sorted? | No, it needs a check at mid that safely discards one half | Yes, always | Only for integers | Only for even n | Peak finding works on unsorted data because the discard rule is still sound. | M
+Q In the single-item-among-pairs problem, before the single item, pairs start at | even indices | odd indices | random indices | the end | The single item shifts later pairs to start at odd indices. | H
+Q Exponential search finds a target at position p in | O(log p) time | O(p) time | O(1) time | O(n) time | Doubling reaches p in about log p steps and the final binary search is also O(log p). | M
+Q How many binary searches does the mountain array search use? | Three: peak, left part, right part | One | Two | log n | One to find the peak and one on each side. | E
+## Binary search on the answer: square roots and minimum speed
+So far we searched inside an array. Now comes the most powerful pattern of this module: **binary search on the answer**. We do not search for an item. We search for the best value of the answer itself, over a range of possible answers.
+### When does it apply?
+You need two things:
+1. A range [lo, hi] that surely contains the answer.
+2. A **feasibility check** `ok(x)` that says whether value x works, and that is **monotonic**: if x works, every larger x also works (or every smaller x, depending on the problem).
+Then the answers look like F F F T T T across the range, and the smallest feasible x is the first T. Each check may cost O(n), so the total is O(n log R), where R is the size of the range.
+```diagram Binary search on the answer
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 38 Guess a
+text 58 59 value x
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 38 Run the
+text 188 59 check ok(x)
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 38 If ok, try
+text 318 59 smaller
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 38 If not ok, try
+text 448 59 larger
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 Stop at the
+text 578 59 boundary
+line 499 43 527 43 thick arrow
+```
+A phrase like "minimise the maximum" or "maximise the minimum", or "find the smallest speed or capacity such that ...", is a strong hint for this pattern.
+### Integer square root
+Find floor(sqrt(n)) for a non-negative integer n without using floats. The answer is the largest x with x * x <= n. The predicate "x * x <= n" is true, true, then false: monotonic.
+```
+def isqrt(n):
+    lo, hi = 0, n                     # answer lies in [0, n]
+    while lo < hi:
+        mid = (lo + hi + 1) // 2      # round up: we set lo = mid
+        if mid * mid <= n:
+            lo = mid                  # mid works, try larger
+        else:
+            hi = mid - 1
+    return lo
+
+for n in [0, 1, 8, 9, 10, 99, 100, 10**18]:
+    print(n, isqrt(n))
+#> 0 0
+#> 1 1
+#> 8 2
+#> 9 3
+#> 10 3
+#> 99 9
+#> 100 10
+#> 1000000000000000000 1000000000
+```
+```diagram isqrt(10)
+size 224
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 57 32 step
+text 142 32 lo
+text 220 32 hi
+text 305 32 mid
+text 431 32 mid*mid <= 10?
+text 569 32 action
+line 10 10 627 10
+text 57 66 1
+text 142 66 0
+text 220 66 10
+text 305 66 5
+text 431 66 25, no
+text 569 66 hi = 4
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 57 100 2
+text 142 100 0
+text 220 100 4
+text 305 100 2
+text 431 100 4, yes
+text 569 100 lo = 2
+line 10 78 627 78
+text 57 134 3
+text 142 134 2
+text 220 134 4
+text 305 134 3
+text 431 134 9, yes
+text 569 134 lo = 3
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 57 168 4
+text 142 168 3
+text 220 168 4
+text 305 168 4
+text 431 168 16, no
+text 569 168 hi = 3
+line 10 146 627 146
+text 57 202 5
+text 142 202 3
+text 220 202 3
+text 305 202 -
+text 431 202 stop
+text 569 202 return 3
+line 10 180 627 180
+line 10 214 627 214
+line 10 10 10 214
+line 103 10 103 214
+line 180 10 180 214
+line 260 10 260 214
+line 350 10 350 214
+line 511 10 511 214
+line 627 10 627 214
+```
+Python already has `math.isqrt(n)`, which is exact for huge integers. Using `int(math.sqrt(n))` can be wrong for very large n because floats have about 15-16 significant digits. Use math.isqrt.
+In C++ or Java, `mid * mid` can overflow a 64-bit integer when n is near 10^18 and mid is large. Either use `mid <= n / mid` instead, or start with hi = min(n, 2 x 10^9).
+### Real-valued answers
+When the answer is a real number, loop a fixed number of times instead of comparing integers. Each step halves the error; 100 steps shrink any sensible range far below floating-point precision.
+```
+def cube_root(x, iters=100):
+    lo, hi = (0.0, max(1.0, x)) if x >= 0 else (min(-1.0, x), 0.0)
+    for _ in range(iters):
+        mid = (lo + hi) / 2
+        if mid ** 3 < x:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+print(round(cube_root(27), 9))    #> 3.0
+print(round(cube_root(2), 9))     #> 1.25992105
+print(round(cube_root(-8), 9))    #> -2.0
+print(round(cube_root(0.001), 9)) #> 0.1
+```
+Why `max(1.0, x)` for hi? For 0 < x < 1, the cube root is bigger than x, so hi = x would be too small. A common bug is a range that does not contain the answer.
+Avoid `while hi - lo > 1e-9` with huge values: floating-point gaps can be larger than 1e-9 and the loop never ends. A fixed iteration count is always safe.
+### Interview problem: minimum eating speed
+A well-known problem: there are piles of bananas, pile i has p[i] bananas. A person eats at speed k bananas per hour; each hour they pick one pile and eat up to k from it (if fewer remain, they finish the pile and wait for the hour to end). Find the smallest integer k that lets them finish all piles within h hours.
+Feasibility: at speed k, pile p takes ceil(p / k) hours. Total hours shrink as k grows, so "total <= h" is false then true. The answer lies in [1, max(p)]: at speed max(p), each pile takes one hour, and we assume h >= number of piles.
+```
+def hours_needed(piles, k):
+    return sum((p + k - 1) // k for p in piles)   # integer ceil(p / k)
+
+def min_speed(piles, h):
+    lo, hi = 1, max(piles)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if hours_needed(piles, mid) <= h:
+            hi = mid                  # fast enough, try slower
+        else:
+            lo = mid + 1
+    return lo
+
+print(min_speed([3, 6, 7, 11], 8))          #> 4
+print(min_speed([30, 11, 23, 4, 20], 5))    #> 30
+print(min_speed([30, 11, 23, 4, 20], 6))    #> 23
+```
+```diagram min_speed([3, 6, 7, 11], 8)
+size 224
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 50 32 lo
+text 129 32 hi
+text 214 32 mid
+text 335 32 hours at mid
+text 459 32 <= 8?
+text 568 32 action
+line 10 10 627 10
+text 50 66 1
+text 129 66 11
+text 214 66 6
+text 335 66 1+1+2+2 = 6
+text 459 66 yes
+text 568 66 hi = 6
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 50 100 1
+text 129 100 6
+text 214 100 3
+text 335 100 1+2+3+4 = 10
+text 459 100 no
+text 568 100 lo = 4
+line 10 78 627 78
+text 50 134 4
+text 129 134 6
+text 214 134 5
+text 335 134 1+2+2+3 = 8
+text 459 134 yes
+text 568 134 hi = 5
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 50 168 4
+text 129 168 5
+text 214 168 4
+text 335 168 1+2+2+3 = 8
+text 459 168 yes
+text 568 168 hi = 4
+line 10 146 627 146
+text 50 202 4
+text 129 202 4
+text 214 202 -
+text 335 202 -
+text 459 202 stop
+text 568 202 return 4
+line 10 180 627 180
+line 10 214 627 214
+line 10 10 10 214
+line 89 10 89 214
+line 168 10 168 214
+line 260 10 260 214
+line 409 10 409 214
+line 508 10 508 214
+line 627 10 627 214
+```
+Time O(n log M) where M = max(piles), space O(1). `(p + k - 1) // k` is integer ceiling division; it avoids floats. In Python you can also write `-(-p // k)`.
+### Interview problem: smallest divisor under a threshold
+Given numbers and a threshold t, find the smallest positive integer d such that the sum of ceil(x / d) over all x is at most t. It is the same shape: the sum falls as d grows.
+```
+def smallest_divisor(nums, t):
+    lo, hi = 1, max(nums)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if sum((x + mid - 1) // mid for x in nums) <= t:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+print(smallest_divisor([1, 2, 5, 9], 6))   #> 5
+print(smallest_divisor([44, 22, 33, 11, 1], 5))   #> 44
+```
+### Interview problem: minimum days to make bouquets
+Flowers bloom on given days. You need m bouquets, each made of k flowers that are next to each other and have all bloomed. Find the minimum day when this is possible, or -1.
+Feasibility for day d: scan left to right, count a run of bloomed flowers (bloom[i] <= d); every k in a row make one bouquet. More days means more bloomed flowers, so it is monotonic.
+```
+def min_days(bloom, m, k):
+    if m * k > len(bloom):
+        return -1
+    def can(d):
+        made = run = 0
+        for b in bloom:
+            if b <= d:
+                run += 1
+                if run == k:
+                    made += 1
+                    run = 0
+            else:
+                run = 0
+        return made >= m
+    lo, hi = min(bloom), max(bloom)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if can(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+print(min_days([1, 10, 3, 10, 2], 3, 1))          #> 3
+print(min_days([1, 10, 3, 10, 2], 3, 2))          #> -1
+print(min_days([7, 7, 7, 7, 12, 7, 7], 2, 3))     #> 12
+```
+### How to recognise and set up these problems
+1. Ask: "if I knew the answer x, could I check it quickly?"
+2. Check monotonicity: does a bigger x only make things easier (or harder)?
+3. Choose lo as a value that might work (or the smallest possible) and hi as a value that surely works.
+4. Write `ok(x)` as a separate function and test it alone.
+5. Use the first-true template.
+### Where it is used in real AI work
+Engineers size systems this way: "what is the smallest batch size or the smallest number of GPUs that meets a latency target?" If throughput only improves with more hardware, they binary search the resource count with a real benchmark as the check. Another example: finding the largest learning rate that does not make training diverge, when divergence is roughly monotonic in the rate.
+### Practice
+1. Find floor(log2(n)) for n >= 1 by binary search on the answer. Hint: largest x with 2^x <= n.
+2. Compute sqrt(2) to 10 decimal places with 60 iterations of real binary search.
+3. Given sorted positions of n houses and k heaters, find the minimum radius so every house is covered. Hint: check a radius greedily; binary search on the radius.
+4. Explain why min_speed's hi = max(piles) always works when h >= len(piles).
+Q Binary search on the answer needs the feasibility check to be | monotonic over the range of answers | fast in O(1) | defined only for even values | random | Monotonic means the answers look like false then true, which binary search can split. | E
+Q What is a safe way to compute floor(sqrt(n)) for a huge Python integer? | math.isqrt(n) | int(math.sqrt(n)) | n ** 0.5 | round(math.sqrt(n)) | Floats lose precision for large n; math.isqrt is exact. | M
+Q In the minimum eating speed problem, why is hi = max(piles)? | At that speed every pile takes one hour, which surely works | It is the average | It makes the loop shorter | Speeds above it are illegal | Any faster speed gives no improvement over one hour per pile. | M
+Q What does (p + k - 1) // k compute for positive integers? | The ceiling of p divided by k | The floor of p divided by k | p mod k | p times k | Adding k - 1 before floor division rounds up. | E
+Q For a real-valued binary search, why prefer a fixed number of iterations? | A tolerance loop may never end due to floating-point gaps | It is always more accurate | Python requires it | It uses less memory | With huge values the gap between floats can exceed the tolerance. | H
+Q Total time of binary search on the answer, with an O(n) check and answer range of size R, is | O(n log R) | O(n R) | O(log n) | O(R log n) | The check runs about log R times. | M
+## Binary search on the answer: capacity and allocation problems
+This lesson covers the family of problems that appear again and again in Indian product-company interviews and in contests: ship packages within D days, allocate books to students, split an array into k parts, paint boards with k painters, and place cows (or routers) as far apart as possible. They all use one greedy check plus binary search.
+### Minimum capacity to ship within D days
+Packages with weights w must be shipped in the given order. Each day the ship carries a contiguous group of packages whose total weight is at most its capacity C. Find the smallest C that ships everything within D days.
+Bounds: C must be at least max(w) (the heaviest package must fit) and sum(w) surely works (one day).
+Check for a capacity C: load packages greedily, starting a new day when the next package would overflow. Greedy is optimal here: putting as much as possible on each day can never make later days need more.
+```
+def days_needed(w, cap):
+    days, load = 1, 0
+    for x in w:
+        if load + x > cap:
+            days += 1                 # start a new day
+            load = 0
+        load += x
+    return days
+
+def ship_within_days(w, D):
+    lo, hi = max(w), sum(w)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if days_needed(w, mid) <= D:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+print(ship_within_days([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5))   #> 15
+print(ship_within_days([3, 2, 2, 4, 1, 4], 3))                #> 6
+print(ship_within_days([1, 2, 3, 1, 1], 4))                   #> 3
+```
+```diagram ship_within_days([3, 2, 2, 4, 1, 4], 3), lo = 4, hi = 16
+size 224
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 48 32 lo
+text 124 32 hi
+text 206 32 mid
+text 328 32 groups at mid
+text 452 32 days
+text 563 32 <= 3?
+line 10 10 627 10
+text 48 66 4
+text 124 66 16
+text 206 66 10
+text 328 66 [3,2,2] [4,1,4]
+text 452 66 2
+text 563 66 yes, hi = 10
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 48 100 4
+text 124 100 10
+text 206 100 7
+text 328 100 [3,2,2] [4,1] [4]
+text 452 100 3
+text 563 100 yes, hi = 7
+line 10 78 627 78
+text 48 134 4
+text 124 134 7
+text 206 134 5
+text 328 134 [3,2] [2] [4,1] [4]
+text 452 134 4
+text 563 134 no, lo = 6
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 48 168 6
+text 124 168 7
+text 206 168 6
+text 328 168 [3,2] [2,4] [1,4]
+text 452 168 3
+text 563 168 yes, hi = 6
+line 10 146 627 146
+text 48 202 6
+text 124 202 6
+text 206 202 -
+text 328 202 -
+text 452 202 -
+text 563 202 return 6
+line 10 180 627 180
+line 10 214 627 214
+line 10 10 10 214
+line 85 10 85 214
+line 162 10 162 214
+line 249 10 249 214
+line 406 10 406 214
+line 498 10 498 214
+line 627 10 627 214
+```
+Time O(n log(sum(w))), space O(1).
+Why lo = max(w) and not 1? With cap smaller than one package, days_needed would put that package alone on a day yet still overflow, and it would wrongly report a small number of days. Setting lo correctly keeps the check honest.
+### Book allocation (and split array largest sum)
+There are n books in order, book i has p[i] pages. Give them to k students so that each student gets a contiguous block of at least one book. Minimise the maximum pages any student reads. If k > n, it is impossible.
+This is exactly the shipping problem: "a student" is "a day" and the cap is the maximum pages. The same problem appears as "split an array into k non-empty contiguous parts to minimise the largest part sum" and as "painter's partition" (k painters, boards of given lengths, minimise the finishing time).
+```
+def students_needed(p, limit):
+    count, cur = 1, 0
+    for x in p:
+        if cur + x > limit:
+            count += 1
+            cur = 0
+        cur += x
+    return count
+
+def allocate_books(p, k):
+    if k > len(p):
+        return -1
+    lo, hi = max(p), sum(p)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if students_needed(p, mid) <= k:
+            hi = mid                  # limit works, try lower
+        else:
+            lo = mid + 1
+    return lo
+
+print(allocate_books([12, 34, 67, 90], 2))     #> 113
+print(allocate_books([7, 2, 5, 10, 8], 2))     #> 18
+print(allocate_books([10, 20, 30, 40], 4))     #> 40
+print(allocate_books([5, 5], 3))               #> -1
+```
+For [12, 34, 67, 90] with 2 students: the split [12, 34, 67] and [90] gives a maximum of 113, and no split does better.
+Why "<= k" and not "== k"? If a limit works with fewer students, we can always split a block further to use exactly k students (because k <= n), without raising the maximum.
+### Aggressive cows: maximise the minimum distance
+Stalls are at given positions on a line. Place c cows in stalls so that the smallest distance between any two cows is as large as possible.
+Now the predicate flips: "can we place all cows with every gap at least d?" is true for small d and false for large d. We want the **last true**.
+Check for distance d: sort the stalls, put the first cow in the first stall, then put each next cow in the first stall at least d away from the previous cow. Greedy is optimal because placing a cow as early as possible leaves the most room for the rest.
+```
+def can_place(stalls, c, d):
+    count, last = 1, stalls[0]
+    for s in stalls[1:]:
+        if s - last >= d:
+            count += 1
+            last = s
+            if count == c:
+                return True
+    return count >= c
+
+def aggressive_cows(stalls, c):
+    stalls = sorted(stalls)
+    lo, hi = 0, stalls[-1] - stalls[0]
+    while lo < hi:
+        mid = (lo + hi + 1) // 2      # round up: we set lo = mid
+        if can_place(stalls, c, mid):
+            lo = mid                  # works, try a larger gap
+        else:
+            hi = mid - 1
+    return lo
+
+print(aggressive_cows([1, 2, 4, 8, 9], 3))       #> 3
+print(aggressive_cows([0, 3, 4, 7, 10, 9], 4))   #> 3
+print(aggressive_cows([10, 1, 2, 7, 5], 2))      #> 9
+```
+For [1, 2, 4, 8, 9] with 3 cows: positions 1, 4, 8 (or 1, 4, 9) give minimum gap 3. Gap 4 is impossible: after 1, the next is 8 (gap 7), then 9 is only 1 away.
+```diagram Feasibility of gaps for stalls [1, 2, 4, 8, 9], 3 cows
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 64 32 d
+text 225 32 greedy placement
+text 419 32 cows placed
+text 567 32 ok?
+line 10 10 628 10
+text 64 66 1
+text 225 66 1, 2, 4
+text 419 66 3
+text 567 66 yes
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 64 100 2
+text 225 100 1, 4, 8
+text 419 100 3
+text 567 100 yes
+line 10 78 628 78
+text 64 134 3
+text 225 134 1, 4, 8
+text 419 134 3
+text 567 134 yes
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 64 168 4
+text 225 168 1, 8
+text 419 168 2
+text 567 168 no
+line 10 146 628 146
+text 64 202 5
+text 225 202 1, 8
+text 419 202 2
+text 567 202 no
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 118 10 118 214
+line 331 10 331 214
+line 506 10 506 214
+line 628 10 628 214
+```
+Time O(n log n) for sorting plus O(n log(range)) for the search.
+### Kth smallest in a multiplication table
+An m x n multiplication table holds i * j in row i, column j (1-based). Find the kth smallest value without building the table.
+Binary search on the value x: how many entries are <= x? Row i contributes min(x // i, n). The count grows with x, so find the smallest x whose count is at least k.
+```
+def kth_in_mult_table(m, n, k):
+    def count_le(x):
+        return sum(min(x // i, n) for i in range(1, m + 1))
+    lo, hi = 1, m * n
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if count_le(mid) >= k:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+print(kth_in_mult_table(3, 3, 5))   #> 3
+print(kth_in_mult_table(2, 3, 6))   #> 6
+```
+The 3 x 3 table sorted is 1, 2, 2, 3, 3, 4, 6, 6, 9, so the 5th is 3. Why is the answer always a real table value? The smallest x with count >= k must be a value in the table, because the count only changes at table values. Time O(m log(mn)).
+### A reusable template
+Most of these problems fit one helper.
+```
+def first_true(lo, hi, ok):
+    """Smallest x in [lo, hi] with ok(x) true; hi must be true."""
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if ok(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+w = [3, 2, 2, 4, 1, 4]
+print(first_true(max(w), sum(w), lambda c: days_needed(w, c) <= 3))   #> 6
+print(first_true(0, 100, lambda x: x * x >= 50))                       #> 8
+```
+For "last true" problems (maximise the minimum), you can use first_true on the negated check and subtract one: the last x with ok(x) is first_true(lo, hi + 1, not ok) - 1.
+### Common mistakes
+- Wrong lower bound (for example lo = 1 instead of max(w)), which breaks the greedy check.
+- Forgetting to sort positions in the cows problem.
+- Using `== k` instead of `<= k` in allocation checks.
+- Rounding mid down while using `lo = mid`, giving an infinite loop in "maximise" problems.
+- In C++ or Java, the sum of pages can exceed int range: use `long long` or `long`.
+### Where it is used in real AI work
+Splitting a model's layers across k GPUs so that the slowest GPU (the bottleneck stage) is as fast as possible is a contiguous partition problem: layers must stay in order, and the goal is to minimise the maximum stage cost. It is the book allocation problem with layer costs in place of pages, and the same binary search plus greedy check gives a good split.
+### Practice
+1. Painter's partition: boards [10, 20, 30, 40], 2 painters, each unit takes 1 hour. Answer: 60 ([10, 20, 30] and [40]).
+2. Place k routers in houses at given positions to maximise the minimum distance between routers. Same as aggressive cows.
+3. Given n jobs in order and k workers, each worker takes a contiguous block; minimise the maximum time. Write it using first_true.
+4. Find the minimum number of days to ship when capacity is fixed. Hint: this is just days_needed; no binary search needed. Explain why.
+5. Find the kth smallest pair distance in an array. Hint: sort, binary search on distance d, count pairs with difference <= d using two pointers in O(n).
+Q In the ship within D days problem, the lower bound of the capacity search is | max(weights) | 1 | min(weights) | sum(weights) / D | The heaviest package must fit in one day. | M
+Q Book allocation, split array largest sum and painter's partition are all | the same minimise-the-maximum contiguous partition problem | graph problems | sorting problems | unsolvable in polynomial time | They differ only in the story; the check is the same greedy split. | E
+Q In aggressive cows, the check "can place with gap at least d" is | true for small d and false for large d | false for small d and true for large d | always true | not monotonic | Smaller gaps are easier to satisfy, so we look for the last true. | M
+Q In a "maximise" search that sets lo = mid, mid must be | rounded up | rounded down | equal to hi | equal to lo | Rounding up prevents an infinite loop when hi equals lo + 1. | H
+Q Why is greedy correct for checking a capacity in the shipping problem? | Packing as much as possible each day never increases the days needed later | Greedy is always correct | It sorts the packages | It tries all splits | An exchange argument shows filling earlier days fully cannot hurt. | H
+Q In C++, what type should hold the sum of up to 10^5 values each up to 10^9? | long long | int | short | char | The sum can reach 10^14, which overflows a 32-bit int. | M
+## Searching in a 2D matrix
+Grids and matrices are everywhere: images, game boards, spreadsheets, distance tables. When their rows and columns have sorted order, we can search them much faster than scanning all m x n cells. There are two common kinds of sorted matrix, and they need different methods. Mixing them up is a classic interview mistake.
+### Kind 1: fully sorted (row-major) matrix
+Each row is sorted, and the first item of each row is greater than the last item of the previous row. Reading row by row gives one long sorted list.
+```diagram Kind 1 example
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 151 32 row
+text 461 32 values
+line 10 10 629 10
+text 151 66 0
+text 461 66 1, 3, 5, 7
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 151 100 1
+text 461 100 10, 11, 16, 20
+line 10 78 629 78
+text 151 134 2
+text 461 134 23, 30, 34, 60
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 292 10 292 146
+line 629 10 629 146
+```
+Treat it as a virtual 1D array of length m * n. Index k maps to row k // n and column k % n. Then run ordinary binary search.
+```
+def search_matrix_flat(mat, target):
+    if not mat or not mat[0]:
+        return False
+    m, n = len(mat), len(mat[0])
+    lo, hi = 0, m * n - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        v = mat[mid // n][mid % n]    # map 1D index to row, column
+        if v == target:
+            return True
+        if v < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return False
+
+M = [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]]
+print(search_matrix_flat(M, 16))   #> True
+print(search_matrix_flat(M, 13))   #> False
+print(search_matrix_flat([[5]], 5))  #> True
+```
+Time O(log(m n)), space O(1). Dry run for 16: lo = 0, hi = 11, mid = 5 maps to (1, 1) = 11 < 16, lo = 6; mid = 8 maps to (2, 0) = 23 > 16, hi = 7; mid = 6 maps to (1, 2) = 16, found.
+Another way: binary search the first column to find the row (last row whose first item <= target), then binary search that row. Also O(log m + log n).
+### Kind 2: rows and columns sorted separately
+Each row is sorted left to right and each column is sorted top to bottom, but a row may start smaller than the previous row ends.
+```diagram Kind 2 example
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 147 32 row
+text 457 32 values
+line 10 10 629 10
+text 147 66 0
+text 457 66 1, 4, 7, 11, 15
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 147 100 1
+text 457 100 2, 5, 8, 12, 19
+line 10 78 629 78
+text 147 134 2
+text 457 134 3, 6, 9, 16, 22
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 147 168 3
+text 457 168 10, 13, 14, 17, 24
+line 10 146 629 146
+text 147 202 4
+text 457 202 18, 21, 23, 26, 30
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 284 10 284 214
+line 629 10 629 214
+```
+Flattening fails here: row 0 ends with 15 but row 1 starts with 2. Use the **staircase search**. Start at the top-right corner. That cell is the largest in its row and the smallest in its column.
+- If it equals the target, done.
+- If it is larger than the target, everything below it in this column is even larger, so the whole column is useless: move left.
+- If it is smaller, everything to its left in this row is even smaller, so the whole row is useless: move down.
+Each step removes a full row or column.
+```
+def search_matrix_staircase(mat, target):
+    if not mat or not mat[0]:
+        return False
+    r, c = 0, len(mat[0]) - 1         # top-right corner
+    while r < len(mat) and c >= 0:
+        v = mat[r][c]
+        if v == target:
+            return True
+        if v > target:
+            c -= 1                    # drop this column
+        else:
+            r += 1                    # drop this row
+    return False
+
+G = [[1, 4, 7, 11, 15], [2, 5, 8, 12, 19], [3, 6, 9, 16, 22],
+     [10, 13, 14, 17, 24], [18, 21, 23, 26, 30]]
+print(search_matrix_staircase(G, 5))    #> True
+print(search_matrix_staircase(G, 20))   #> False
+```
+```diagram Staircase search for 5
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 67 32 step
+text 172 32 r
+text 266 32 c
+text 373 32 value
+text 531 32 action
+line 10 10 628 10
+text 67 66 1
+text 172 66 0
+text 266 66 4
+text 373 66 15
+text 531 66 15 > 5, move left
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 67 100 2
+text 172 100 0
+text 266 100 3
+text 373 100 11
+text 531 100 11 > 5, move left
+line 10 78 628 78
+text 67 134 3
+text 172 134 0
+text 266 134 2
+text 373 134 7
+text 531 134 7 > 5, move left
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 67 168 4
+text 172 168 0
+text 266 168 1
+text 373 168 4
+text 531 168 4 < 5, move down
+line 10 146 628 146
+text 67 202 5
+text 172 202 1
+text 266 202 1
+text 373 202 5
+text 531 202 found
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 124 10 124 214
+line 219 10 219 214
+line 313 10 313 214
+line 433 10 433 214
+line 628 10 628 214
+```
+Time O(m + n), because each step moves left or down and there are at most m + n such moves. Space O(1). Starting at the bottom-left corner also works (move up or right). Starting at the top-left does not: both moves (right and down) increase the value, so you cannot decide.
+Binary searching each row costs O(m log n), which is better only when m is much smaller than n.
+### Counting items less than or equal to x
+The staircase idea also counts in O(m + n): start at the bottom-left; if the value <= x, all items above it in this column are <= x too, so add r + 1 and move right; else move up.
+```
+def count_le(mat, x):
+    n = len(mat)
+    r, c, count = n - 1, 0, 0
+    while r >= 0 and c < len(mat[0]):
+        if mat[r][c] <= x:
+            count += r + 1            # whole column part above is <= x
+            c += 1
+        else:
+            r -= 1
+    return count
+
+print(count_le(G, 10))   #> 10
+```
+### Kth smallest in a sorted matrix
+Combine counting with binary search on the answer: find the smallest value x such that count_le(x) >= k. The range is [mat[0][0], mat[-1][-1]].
+```
+def kth_smallest_matrix(mat, k):
+    lo, hi = mat[0][0], mat[-1][-1]
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if count_le(mat, mid) >= k:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+S = [[1, 5, 9], [10, 11, 13], [12, 13, 15]]
+print(kth_smallest_matrix(S, 8))   #> 13
+print(kth_smallest_matrix(S, 1))   #> 1
+print(kth_smallest_matrix(G, 10))  #> 10
+```
+Time O((m + n) log(range)). This works for integers. For floats, use a fixed iteration count or binary search over the sorted list of candidate values.
+### Row with the most 1s
+In a binary matrix where each row is sorted (0s then 1s), find the row with the most 1s. Option 1: lower_bound for 1 in each row, O(m log n). Option 2: staircase from the top-right, moving left while you see 1 and down when you see 0, in O(m + n).
+```
+def row_with_max_ones(mat):
+    best_row, c = -1, len(mat[0]) - 1
+    for r in range(len(mat)):
+        while c >= 0 and mat[r][c] == 1:
+            c -= 1                    # more 1s found in this row
+            best_row = r
+    return best_row
+
+B = [[0, 0, 1, 1], [0, 1, 1, 1], [0, 0, 0, 1], [0, 0, 0, 0]]
+print(row_with_max_ones(B))   #> 1
+```
+### 2D peak
+A 2D peak is a cell larger than its up, down, left and right neighbours. A good method: binary search on columns. Take the middle column, find its maximum cell, and compare with its left and right neighbours. If a neighbour is larger, a peak exists on that side; otherwise this cell is a peak. Time O(m log n).
+```
+def find_peak_2d(mat):
+    lo, hi = 0, len(mat[0]) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        r = max(range(len(mat)), key=lambda i: mat[i][mid])   # max in column
+        left = mat[r][mid - 1] if mid > 0 else float("-inf")
+        right = mat[r][mid + 1] if mid + 1 < len(mat[0]) else float("-inf")
+        if mat[r][mid] > left and mat[r][mid] > right:
+            return r, mid
+        if left > mat[r][mid]:
+            hi = mid - 1
+        else:
+            lo = mid + 1
+    return -1, -1
+
+P = [[10, 20, 15], [21, 30, 14], [7, 16, 32]]
+r, c = find_peak_2d(P)
+print(r, c, P[r][c])   #> 1 1 30
+```
+### C++ and Java note
+In C++ a matrix is often `vector<vector<int>>`; the flattened index trick is the same. Watch for `m * n` overflowing int when both are large. Java: `int[][] mat`, and `mat[0].length` gives the column count; guard against `mat.length == 0` before reading it.
+### Where it is used in real AI work
+Images are 2D arrays, but pixels are not sorted, so these tricks do not apply directly. They do apply to sorted structures built from data: a matrix of pairwise distances where each row is sorted, or score tables in ranking systems where rows (users) and columns (items) are pre-sorted. The kth smallest trick is used for finding thresholds such as "the score below which 5% of pairs fall" without fully sorting m x n values.
+### Practice
+1. Search Kind 1 using two binary searches (first column, then row). Check against search_matrix_flat on random matrices.
+2. Count negative numbers in a matrix sorted in non-increasing order by rows and columns, in O(m + n). Hint: staircase from bottom-left.
+3. Return the position (r, c) instead of True in the staircase search.
+4. Explain why the top-left corner is a bad starting point for the staircase search.
+Q For a matrix where each row continues the sorted order of the previous row, the best search is | binary search on the flattened index, O(log(m n)) | staircase search, O(m + n) | linear scan only | sorting first | The matrix behaves like one sorted list of m times n items. | M
+Q In a flattened m by n matrix, index k maps to | row k // n, column k % n | row k % n, column k // n | row k // m, column k % m | row k, column 0 | n is the number of columns, so each row holds n items. | M
+Q Staircase search on a matrix with rows and columns sorted takes | O(m + n) | O(log(m n)) | O(m n) | O(m log n) | Each step removes a whole row or column. | M
+Q Why can the staircase search not start at the top-left corner? | Both moves, right and down, increase the value, so no decision is possible | It goes out of bounds | It is slower but still works | The top-left is always the target | From the top-left you cannot tell which direction discards cells safely. | H
+Q Kth smallest in a sorted matrix is usually solved by | binary search on the value with a staircase count | sorting each row | a single staircase walk | a hash map | Count of values at most x is monotonic in x. | H
+## Mini project: a fast search toolkit for logs and words
+Let us put the module together in a small, useful program. We will build three tools that real backend and data teams need, all powered by binary search and the standard library:
+1. **Time-window log queries:** "how many errors happened between 10:00 and 10:15?"
+2. **Prefix autocomplete:** "which words start with 'pre'?"
+3. **Capacity planner:** "what is the smallest number of workers that can process all jobs in a given time?"
+### Part 1: time-window queries on logs
+Logs arrive in time order, so their timestamps are already sorted. That is perfect for bisect. We store timestamps as seconds since midnight to keep the example simple.
+```
+import bisect
+
+def to_sec(hhmmss):
+    h, m, s = map(int, hhmmss.split(":"))
+    return h * 3600 + m * 60 + s
+
+class LogIndex:
+    def __init__(self):
+        self.times = []                # sorted timestamps
+        self.lines = []
+    def add(self, hhmmss, line):
+        t = to_sec(hhmmss)
+        if self.times and t < self.times[-1]:
+            raise ValueError("logs must arrive in time order")
+        self.times.append(t)           # O(1), order already correct
+        self.lines.append(line)
+    def between(self, start, end):     # inclusive window
+        i = bisect.bisect_left(self.times, to_sec(start))
+        j = bisect.bisect_right(self.times, to_sec(end))
+        return self.lines[i:j]
+    def count_between(self, start, end):
+        return len(range(bisect.bisect_left(self.times, to_sec(start)),
+                         bisect.bisect_right(self.times, to_sec(end))))
+
+log = LogIndex()
+log.add("09:58:10", "INFO start")
+log.add("10:00:00", "ERROR db timeout")
+log.add("10:05:30", "INFO retry")
+log.add("10:15:00", "ERROR disk full")
+log.add("10:20:00", "INFO done")
+print(log.between("10:00:00", "10:15:00"))
+#> ['ERROR db timeout', 'INFO retry', 'ERROR disk full']
+print(log.count_between("10:16:00", "11:00:00"))   #> 1
+print(log.count_between("08:00:00", "09:00:00"))   #> 0
+```
+Why bisect_left for the start and bisect_right for the end? Both ends are inclusive. bisect_left(start) is the first time >= start. bisect_right(end) is the first time > end, so the slice stops just after the last time equal to end. A query costs O(log n) to find the window plus the size of the output.
+### Part 2: prefix autocomplete
+In a sorted list of words, all words that start with a prefix p sit next to each other. They begin at bisect_left(words, p). They end before the first word that is greater than every word starting with p. A neat trick: append a character larger than any normal letter, such as "\uffff", to p and take bisect_left of that.
+```
+import bisect
+
+class Autocomplete:
+    def __init__(self, words):
+        self.words = sorted(set(w.lower() for w in words))
+    def complete(self, prefix, limit=5):
+        p = prefix.lower()
+        i = bisect.bisect_left(self.words, p)
+        j = bisect.bisect_left(self.words, p + "\uffff")
+        return self.words[i:min(j, i + limit)]
+    def count(self, prefix):
+        p = prefix.lower()
+        return (bisect.bisect_left(self.words, p + "\uffff")
+                - bisect.bisect_left(self.words, p))
+
+ac = Autocomplete(["predict", "prefix", "present", "python", "pandas",
+                   "precision", "Prompt", "pretrain", "probability"])
+print(ac.complete("pre"))      #> ['precision', 'predict', 'prefix', 'present', 'pretrain']
+print(ac.count("pr"))          #> 7
+print(ac.complete("py"))       #> ['python']
+print(ac.complete("zz"))       #> []
+```
+Each query is O(log n) comparisons of strings (each comparison may cost up to the prefix length) plus the output. A **trie** (a later module) answers prefix queries in time proportional to the prefix length, but for a static word list, sorted array plus bisect is simple, uses less memory and is fast.
+Caution: the "\uffff" trick assumes no word contains that character. It is a "non-character" in Unicode and does not appear in normal text.
+### Part 3: capacity planner
+A team has n jobs in a fixed queue with given durations. Each worker takes a contiguous block of the queue. Find the minimum number of workers needed so all work finishes within T minutes, and also the best finishing time with exactly k workers.
+The first question is a greedy count. The second is book allocation. Both share one check.
+```
+def workers_needed(jobs, limit):
+    count, cur = 1, 0
+    for d in jobs:
+        if d > limit:
+            return float("inf")       # a single job is too long
+        if cur + d > limit:
+            count += 1
+            cur = 0
+        cur += d
+    return count
+
+def best_time(jobs, k):
+    lo, hi = max(jobs), sum(jobs)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if workers_needed(jobs, mid) <= k:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+jobs = [30, 10, 40, 20, 50, 10, 30]
+print(workers_needed(jobs, 60))   #> 4
+print(best_time(jobs, 3))         #> 80
+print(best_time(jobs, 1))         #> 190
+```
+With a limit of 60 minutes, the greedy check builds [30, 10], [40, 20], [50, 10], [30]: 4 workers.
+With exactly 3 workers, the best finishing time is 80, for example [30, 10, 40], [20, 50, 10], [30]. Can 79 work? The greedy check at 79 builds [30, 10], [40, 20], [50, 10], [30], which needs 4 workers, so no. It is easy to guess wrong by hand here (a first guess of 70 or 90 is common), which is exactly why the next part checks the code against brute force.
+### Part 4: verify with brute force
+Never trust a binary search you have not tested. For small inputs, try every way to cut the queue into at most k blocks.
+```
+from itertools import combinations
+
+def brute_best_time(jobs, k):
+    n = len(jobs)
+    best = float("inf")
+    for parts in range(1, min(k, n) + 1):
+        for cuts in combinations(range(1, n), parts - 1):
+            edges = (0,) + cuts + (n,)
+            worst = max(sum(jobs[a:b]) for a, b in zip(edges, edges[1:]))
+            best = min(best, worst)
+    return best
+
+import random
+for _ in range(300):
+    js = [random.randint(1, 20) for _ in range(random.randint(1, 7))]
+    k = random.randint(1, 4)
+    assert best_time(js, k) == brute_best_time(js, k), (js, k)
+print("planner verified")   #> planner verified
+print(best_time(jobs, 3), brute_best_time(jobs, 3))   #> 80 80
+```
+The brute force tries every set of cut points, which is exponential, but for 7 jobs it is instant and its answer is certainly right. If the assert ever fails, it prints the failing input, which you can then trace by hand.
+### Putting the pieces together
+```diagram Toolkit summary
+size 211
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 64 32 tool
+text 274 32 pattern used
+text 530 32 cost per query
+line 10 10 629 10
+text 64 66 log window
+text 274 66 bisect_left and bisect_right
+text 530 66 O(log n + output)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,133 L10,133 Z
+text 64 111 autocomplete
+text 274 100 lower bound of prefix and of prefix plus a high
+text 274 121 character
+text 530 100 O(log n) string compares +
+text 530 121 output
+line 10 78 629 78
+text 64 155 planner
+text 274 155 binary search on the answer with greedy check
+text 530 155 O(n log(sum))
+line 10 133 629 133
+curve cream fill M10,167 L629,167 L629,201 L10,201 Z
+text 64 189 verification
+text 274 189 brute force stress test
+text 530 189 exponential, small n only
+line 10 167 629 167
+line 10 201 629 201
+line 10 10 10 201
+line 117 10 117 201
+line 430 10 430 201
+line 629 10 629 201
+```
+### A small command-line driver
+```
+def demo():
+    log = LogIndex()
+    for t, line in [("10:00:00", "ERROR a"), ("10:01:00", "INFO b"),
+                    ("10:02:00", "ERROR c")]:
+        log.add(t, line)
+    errors = [x for x in log.between("10:00:00", "10:02:00") if x.startswith("ERROR")]
+    print("errors:", len(errors))
+    ac = Autocomplete(["search", "sort", "set", "stack", "string"])
+    print("s* words:", ac.complete("st"))
+    print("time with 2 workers:", best_time([5, 9, 3, 7, 2], 2))
+
+demo()
+#> errors: 2
+#> s* words: ['stack', 'string']
+#> time with 2 workers: 14
+```
+With 2 workers and jobs [5, 9, 3, 7, 2], the best split is [5, 9] and [3, 7, 2], giving max(14, 12) = 14.
+### Ideas to extend the project
+- Support log lines that arrive slightly out of order: buffer the last few seconds and use `bisect.insort` for late lines.
+- Return the top 5 autocomplete words by popularity rather than alphabetically: keep a count per word and sort the slice by count (the slice is small, so this is cheap).
+- Add `first_error_after(t)`: keep a separate sorted list of error times and use bisect_left.
+- Planner: also print the actual split (rebuild it with the greedy pass at the final limit).
+### Interview angle: what this module taught
+- Linear search is O(n) and needs no order. Sets give O(1) average membership.
+- Binary search needs a monotonic predicate, not necessarily a sorted array.
+- Lower bound and upper bound answer first, last, count, floor and ceiling questions.
+- Rotated arrays, peaks and paired items are searchable because a check at mid safely discards half.
+- Binary search on the answer turns optimisation into repeated yes/no checks.
+- Sorted 2D matrices use either a flattened index or the staircase walk.
+- Always test with a brute force on small random inputs.
+### Practice
+1. Add a method `busiest_minute()` to LogIndex that returns the minute with the most lines. Hint: for each line's time t, count lines in [t, t + 59] with two bisects; O(n log n).
+2. Make Autocomplete case-preserving: store (lower, original) pairs and bisect on the lower forms using the key argument.
+3. Print the actual split of jobs for best_time. Hint: run the greedy grouping at the found limit and collect groups.
+4. Measure the speed of `x in list`, `x in set` and bisect on a sorted list for 10^6 items with `timeit`. Report what you see on your machine rather than expected numbers.
+Q In LogIndex.between, why use bisect_right for the end time? | So lines exactly at the end time are included | It is faster than bisect_left | bisect_left does not accept strings | To skip the last line | bisect_right returns the index just after the last equal timestamp. | M
+Q All words with a given prefix in a sorted word list are | next to each other in one block | spread randomly | at the end of the list | always at index 0 | Sorting groups words by their leading characters. | E
+Q The planner's best_time function is the same problem as | book allocation | aggressive cows | peak finding | search insert position | Contiguous blocks and a minimised maximum are the book allocation pattern. | M
+Q Why is the brute force used in the project? | To verify the fast solution on small random inputs | To replace binary search | Because it is faster | To sort the jobs | A slow but certainly correct method exposes bugs in the fast one. | E
+Q Appending a very high character such as \uffff to the prefix and taking bisect_left gives | the end of the block of words with that prefix | the start of the list | the count of all words | an error | Every word starting with the prefix sorts before prefix plus that character. | H

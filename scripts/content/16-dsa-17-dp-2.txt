@@ -1,0 +1,1913 @@
+# dsa17 | Dynamic programming 2: classic patterns
+## 0/1 knapsack: the mother of choice problems
+In the previous module you learnt the core idea of dynamic programming (DP): break a problem into overlapping subproblems, solve each subproblem once, and store the answer. This module is about **patterns**. Most DP questions asked in interviews are a small change to one of about ten classic problems. If you know these ten deeply, you can recognise a new question as "this is knapsack in disguise" or "this is LCS with a twist" and write the solution calmly.
+We start with the **0/1 knapsack** problem, because many other problems grow out of it.
+### The problem in plain words
+You have a bag (the knapsack) that can carry at most W kilograms. There are n items. Item i has a weight w[i] and a value v[i]. For each item you either take it whole or leave it. You cannot take half an item, and you cannot take the same item twice. That is why it is called "0/1": each item is taken 0 times or 1 time. Find the largest total value you can carry without going over W.
+Example: W = 7, weights = [1, 3, 4, 5], values = [1, 4, 5, 7]. Taking items with weights 3 and 4 gives value 4 + 5 = 9 and weight 7. Is there anything better? Weights 1 and 5 give value 8. Weights 1, 3 give 5. So the answer is 9.
+### Why greedy fails
+A natural idea is "take the item with the best value per kilogram first". Value per kg here is 1, 1.33, 1.25, 1.4. Greedy takes weight 5 (value 7), then only 2 kg is left, so it takes weight 1 (value 1). Total 8, but the best is 9. Greedy fails because taking one item changes what else can fit. We must consider both choices for every item, and DP lets us do that without trying all 2^n subsets.
+### Defining the state
+The **state** is the small set of numbers that fully describes a subproblem. Here we ask: "Using only the first i items, with capacity c, what is the best value?" Call it dp[i][c].
+For item i (the i-th item, at index i-1 in the lists) there are two choices:
+- **Skip it**: the answer is dp[i-1][c].
+- **Take it** (only if w[i-1] <= c): we get v[i-1] and the remaining capacity is c - w[i-1], so the answer is v[i-1] + dp[i-1][c - w[i-1]].
+dp[i][c] is the larger of the two. The **base case** is dp[0][c] = 0: with no items, value is 0.
+```diagram How one cell of the 0/1 knapsack table is filled
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 38 Look at item i and
+text 75 59 capacity c
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 Option A: skip,
+text 238 59 copy dp[i-1][c]
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 Option B: if it fits,
+text 401 59 v + dp[i-1][c-w]
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 Store the larger
+text 564 59 value in dp[i][c]
+line 468 43 496 43 thick arrow
+```
+### Dry run on a small input
+W = 7, weights = [1, 3, 4, 5], values = [1, 4, 5, 7]. Rows are "items used so far", columns are capacity 0 to 7.
+```diagram dp[i][c] for the knapsack example (rows = items considered, columns = capacity)
+size 224
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 71 32 i (item w,v)
+text 162 32 0
+text 224 32 1
+text 286 32 2
+text 348 32 3
+text 410 32 4
+text 472 32 5
+text 534 32 6
+text 596 32 7
+line 10 10 627 10
+text 71 66 0 (none)
+text 162 66 0
+text 224 66 0
+text 286 66 0
+text 348 66 0
+text 410 66 0
+text 472 66 0
+text 534 66 0
+text 596 66 0
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 71 100 1 (1,1)
+text 162 100 0
+text 224 100 1
+text 286 100 1
+text 348 100 1
+text 410 100 1
+text 472 100 1
+text 534 100 1
+text 596 100 1
+line 10 78 627 78
+text 71 134 2 (3,4)
+text 162 134 0
+text 224 134 1
+text 286 134 1
+text 348 134 4
+text 410 134 5
+text 472 134 5
+text 534 134 5
+text 596 134 5
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 71 168 3 (4,5)
+text 162 168 0
+text 224 168 1
+text 286 168 1
+text 348 168 4
+text 410 168 5
+text 472 168 6
+text 534 168 6
+text 596 168 9
+line 10 146 627 146
+text 71 202 4 (5,7)
+text 162 202 0
+text 224 202 1
+text 286 202 1
+text 348 202 4
+text 410 202 5
+text 472 202 7
+text 534 202 8
+text 596 202 9
+line 10 180 627 180
+line 10 214 627 214
+line 10 10 10 214
+line 131 10 131 214
+line 193 10 193 214
+line 255 10 255 214
+line 317 10 317 214
+line 379 10 379 214
+line 441 10 441 214
+line 503 10 503 214
+line 565 10 565 214
+line 627 10 627 214
+```
+Look at dp[3][7] = 9. Skipping item 3 gives dp[2][7] = 5. Taking it gives 5 + dp[2][3] = 5 + 4 = 9. So 9 wins. In the last row, dp[4][7]: skip gives 9, take gives 7 + dp[3][2] = 7 + 1 = 8. So 9 stays.
+### Clean code (2D table)
+```
+def knapsack_01(weights, values, W):
+    n = len(weights)
+    dp = [[0] * (W + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        w, v = weights[i - 1], values[i - 1]
+        for c in range(W + 1):
+            dp[i][c] = dp[i - 1][c]  # skip item i
+            if w <= c:
+                dp[i][c] = max(dp[i][c], v + dp[i - 1][c - w])  # take item i
+    return dp
+
+dp = knapsack_01([1, 3, 4, 5], [1, 4, 5, 7], 7)
+print(dp[-1][-1])
+#> 9
+```
+**Time**: O(n * W), because there are (n+1)(W+1) cells and each takes O(1) work. **Space**: O(n * W) for the table.
+Note: this is called **pseudo-polynomial** time. It is polynomial in the *value* of W, not in the number of digits of W. If W is 10^12, the table is far too big. Knapsack is NP-hard in general; the DP is fast only when W is small (say up to 10^5 or 10^6).
+### Reconstructing which items were taken
+The table tells us the best value. To find *which* items give it, walk backwards from dp[n][W]. If dp[i][c] equals dp[i-1][c], item i was not needed; move up. Otherwise item i was taken; record it, subtract its weight from c, and move up.
+```
+def knapsack_items(weights, values, W):
+    dp = knapsack_01(weights, values, W)
+    c, chosen = W, []
+    for i in range(len(weights), 0, -1):
+        if dp[i][c] != dp[i - 1][c]:  # value changed, so item i was taken
+            chosen.append(i - 1)
+            c -= weights[i - 1]
+    return chosen[::-1]
+
+def knapsack_01(weights, values, W):
+    n = len(weights)
+    dp = [[0] * (W + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        w, v = weights[i - 1], values[i - 1]
+        for c in range(W + 1):
+            dp[i][c] = dp[i - 1][c]
+            if w <= c:
+                dp[i][c] = max(dp[i][c], v + dp[i - 1][c - w])
+    return dp
+
+print(knapsack_items([1, 3, 4, 5], [1, 4, 5, 7], 7))
+#> [1, 2]
+```
+Indices 1 and 2 are the items with weights 3 and 4. This "walk back through the table" trick works for almost every DP in this module, and we will use it again and again.
+### Space optimisation to one row
+Row i only reads row i-1. So we can keep a single list dp[c]. The trick: loop capacity **from high to low**. When we compute dp[c], the cell dp[c - w] still holds the old value (from row i-1), because we have not reached it yet.
+```
+def knapsack_1d(weights, values, W):
+    dp = [0] * (W + 1)
+    for w, v in zip(weights, values):
+        for c in range(W, w - 1, -1):  # right to left keeps each item used at most once
+            dp[c] = max(dp[c], v + dp[c - w])
+    return dp[W]
+
+print(knapsack_1d([1, 3, 4, 5], [1, 4, 5, 7], 7))
+#> 9
+```
+Space is now O(W). If you loop left to right by mistake, dp[c - w] may already include the same item, so the item can be used many times. That gives the **unbounded** knapsack, which is a different problem (later in this module).
+### Edge cases
+- W = 0: answer 0.
+- No items: answer 0.
+- An item heavier than W: it is simply never taken; the `if w <= c` check handles it.
+- Zero-weight items: fine in the 2D version; in the 1D loop `range(W, -1, -1)` works for w = 0 too, but take care that a zero-weight item is still counted once per row.
+### Common mistakes
+- Looping capacity upwards in the 1D version (turns 0/1 into unbounded).
+- Off-by-one between "item i" in the table and index i-1 in the lists.
+- Using a greedy rule. It works only for the **fractional** knapsack, where you may cut items.
+### C++ and Java note
+In C++ use `vector<long long> dp(W + 1, 0)` if values can add up past about 2 * 10^9, because `int` overflows silently. In Java, use `long[]`. Python integers never overflow, which hides this bug when you practise in Python and then switch language in a contest.
+### Where it is used in real work
+Knapsack is the model for "choose under a budget": picking which features to compute under a latency budget, which ads to show in limited slots, which cached model shards to keep in limited GPU memory, or which tests to run in a fixed CI time.
+### Practice
+1. Print the table for W = 5, weights [2, 3], values [3, 4] by hand. Hint: the last cell is 7.
+2. Change knapsack_1d to also return the number of items used in the best answer. Hint: keep a second list count[c] updated together with dp[c].
+3. Some items have weight 0. Does the 1D version still work if you loop `range(W, w - 1, -1)`? Hint: yes, w - 1 = -1 so the loop reaches c = 0.
+4. Solve the case where W is huge (10^9) but values are small (sum of values up to 10^5). Hint: swap roles. Let dp[val] = the minimum weight needed to reach exactly value val; the answer is the largest val with dp[val] <= W.
+Q In 0/1 knapsack, what does dp[i][c] usually mean? | Best value using the first i items with capacity c | Best value using exactly i items | Number of ways to fill capacity c | Weight of the i-th item | It is defined over a prefix of items and a capacity limit. | E
+Q Why does the 1D 0/1 knapsack loop capacity from high to low? | So dp[c - w] still holds the value from the previous item row | To make the loop faster | Because Python lists must be filled from the end | To allow each item to be used many times | Going right to left reads old values, so each item is used at most once. | M
+Q What is the time complexity of the standard knapsack DP? | O(n * W) | O(n log n) | O(2^n) | O(n + W) | There are about n * W states and each is filled in constant time. | E
+Q Why is O(n * W) called pseudo-polynomial? | It depends on the numeric value of W, not on the number of digits needed to write W | It is slower than exponential | It uses random numbers | It only works for small n | Doubling the digits of W can square the running time, so it is not truly polynomial in input size. | H
+Q In the walk-back step, when is item i marked as taken? | When dp[i][c] differs from dp[i-1][c] | When its weight is the largest | When dp[i][c] equals dp[i-1][c] | When its value is positive | If skipping item i gives a different value, the best answer must have used item i. | M
+## Knapsack variants: subset sum, partition and counting
+Once you see knapsack as "for each item, take it or skip it, under a limit", many problems become small edits of the same loop. In these variants the items usually have only a weight (a number), and we ask a yes/no question or a counting question instead of a "maximum value" question.
+### Subset sum
+**Problem**: given a list of positive integers and a target T, is there a subset whose sum is exactly T?
+**State**: can[s] = True if some subset of the items seen so far adds up to s. Base case: can[0] = True (the empty subset).
+**Transition**: for each number x, for s from T down to x, can[s] = can[s] or can[s - x]. This is the 1D 0/1 knapsack loop with "or" in place of "max".
+```
+def subset_sum(nums, T):
+    can = [False] * (T + 1)
+    can[0] = True  # empty subset makes sum 0
+    for x in nums:
+        for s in range(T, x - 1, -1):
+            if can[s - x]:
+                can[s] = True
+    return can[T]
+
+print(subset_sum([3, 34, 4, 12, 5, 2], 9))
+print(subset_sum([3, 34, 4, 12, 5, 2], 30))
+#> True
+#> False
+```
+Dry run for nums = [3, 4, 2], T = 6. The set of reachable sums grows like this:
+```diagram Reachable sums in subset sum for nums 3, 4, 2 and T = 6
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 93 32 After item
+text 279 32 New sums added
+text 506 32 Reachable sums up to 6
+line 10 10 629 10
+text 93 66 start
+text 279 66 none
+text 506 66 0
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 93 100 3
+text 279 100 3
+text 506 100 0, 3
+line 10 78 629 78
+text 93 134 4
+text 279 134 4
+text 506 134 0, 3, 4
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 93 168 2
+text 279 168 2, 5, 6
+text 506 168 0, 2, 3, 4, 5, 6
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 175 10 175 180
+line 382 10 382 180
+line 629 10 629 180
+```
+After the last item, 6 is reachable (4 + 2), so the answer is True. **Time** O(n * T), **space** O(T).
+A neat Python trick: use one big integer as a bitset. Bit s is 1 if sum s is reachable. Shifting left by x and OR-ing adds x to every reachable sum at once.
+```
+def subset_sum_bits(nums, T):
+    bits = 1  # bit 0 set: sum 0 reachable
+    for x in nums:
+        bits |= bits << x
+    return (bits >> T) & 1 == 1
+
+print(subset_sum_bits([3, 34, 4, 12, 5, 2], 9))
+#> True
+```
+In C++ the same idea uses `bitset<100001>`; it is much faster than the boolean loop because one machine word holds 64 sums and they are all shifted together.
+### Interview problem 1: equal partition
+**Problem**: can a list of positive integers be split into two groups with equal sums?
+**Approach**: if the total is odd, it is impossible. Otherwise we need one group with sum total // 2; the rest automatically forms the other half. So this is subset sum with T = total // 2.
+```
+def can_partition(nums):
+    total = sum(nums)
+    if total % 2:
+        return False
+    T = total // 2
+    can = [False] * (T + 1)
+    can[0] = True
+    for x in nums:
+        for s in range(T, x - 1, -1):
+            can[s] = can[s] or can[s - x]
+    return can[T]
+
+print(can_partition([1, 5, 11, 5]))
+print(can_partition([1, 2, 3, 5]))
+#> True
+#> False
+```
+[1, 5, 5] and [11] both sum to 11. **Time** O(n * total), **space** O(total).
+### Interview problem 2: count subsets with a given sum
+Change the boolean to a count. ways[s] = number of subsets with sum s. Base ways[0] = 1. Transition ways[s] += ways[s - x].
+```
+def count_subsets(nums, T):
+    ways = [0] * (T + 1)
+    ways[0] = 1
+    for x in nums:
+        for s in range(T, x - 1, -1):
+            ways[s] += ways[s - x]
+    return ways[T]
+
+print(count_subsets([1, 2, 3, 3], 6))
+#> 3
+```
+The three subsets are {1, 2, 3} (with the first 3), {1, 2, 3} (with the second 3) and {3, 3}. Equal values at different positions count as different subsets.
+Edge case: if nums contains a 0, every zero doubles the count of each subset (take it or not). The loop still works: for x = 0 the inner range is `range(T, -1, -1)`, and ways[s] += ways[s - 0] doubles every count, which is exactly right. When you are unsure about such edge cases, compare with a brute force over all subsets on small inputs.
+### Interview problem 3: assign plus or minus signs to hit a target
+**Problem**: put a + or - in front of every number so that the total equals a target S. How many ways?
+**Approach**: let P be the sum of numbers with +, N the sum with -. Then P - N = S and P + N = total. Adding: P = (S + total) / 2. So we only need to count subsets with sum P. If S + total is odd or |S| > total, the answer is 0.
+```
+def target_sum_ways(nums, S):
+    total = sum(nums)
+    if abs(S) > total or (S + total) % 2:
+        return 0
+    P = (S + total) // 2
+    ways = [0] * (P + 1)
+    ways[0] = 1
+    for x in nums:
+        for s in range(P, x - 1, -1):
+            ways[s] += ways[s - x]
+    return ways[P]
+
+print(target_sum_ways([1, 1, 1, 1, 1], 3))
+#> 5
+```
+Five ways: choose which one of the five 1s gets the minus sign. This algebra trick turns a "signs" problem into a plain counting knapsack, and interviewers love it.
+### Interview problem 4: minimum difference partition
+**Problem**: split the numbers into two groups so that the absolute difference of their sums is as small as possible.
+**Approach**: find all reachable subset sums up to total // 2. The best is the largest reachable s; the difference is total - 2s.
+```
+def min_partition_diff(nums):
+    total = sum(nums)
+    half = total // 2
+    can = [False] * (half + 1)
+    can[0] = True
+    for x in nums:
+        for s in range(half, x - 1, -1):
+            can[s] = can[s] or can[s - x]
+    best = max(s for s in range(half + 1) if can[s])
+    return total - 2 * best
+
+print(min_partition_diff([1, 6, 11, 5]))
+#> 1
+```
+Groups {1, 5, 6} = 12 and {11} = 11 differ by 1.
+### Common mistakes
+- Forgetting the base case can[0] = True or ways[0] = 1. Without it nothing is ever reachable.
+- Looping upwards and so reusing a number twice.
+- Negative numbers: the plain table does not work. Shift all sums by an offset, or use a dictionary of reachable sums.
+### Where it is used in real work
+Subset sum ideas appear in load balancing (split jobs between two machines evenly), in batching requests so each GPU batch is close to a token limit, and in checking whether a set of payments can match an invoice amount in finance tools.
+### Practice
+1. Return one actual subset for subset sum, not just True. Hint: keep the 2D table, or store parent[s] = the number that first made s reachable.
+2. Solve equal partition into **three** groups for small inputs. Hint: state is (sum of group 1, sum of group 2); this is a 2D reachability.
+3. Count subsets with sum at most T. Hint: sum ways[0..T].
+4. Solve subset sum when numbers can be negative, using a set of reachable sums. Hint: `reach = {0}`, then `reach |= {r + x for r in reach}`.
+Q What is the base case in subset sum DP? | can[0] = True | can[T] = True | can[0] = False | All values start True | The empty subset always gives sum 0. | E
+Q The equal partition problem becomes subset sum with which target? | Half of the total sum | The total sum | The largest element | The number of elements | One group must equal total / 2, and the rest forms the other group. | E
+Q In the plus/minus signs problem, the plus-group sum P equals what? | (S + total) / 2 | (total - S) / 2 squared | S * total | total - S | From P - N = S and P + N = total we get P = (S + total) / 2. | M
+Q Why does the Python bitset trick bits |= bits << x work? | Shifting adds x to every reachable sum in one operation | It sorts the numbers | It removes duplicates | It finds the maximum sum | Each set bit is a reachable sum; shifting by x moves every sum to sum + x. | M
+Q What happens if the subset sum loop runs from small s to large s? | A number may be used more than once | The answer is always False | It becomes faster but stays correct | It finds only the empty subset | Upward order reads cells already updated in the same round, so an item can repeat. | M
+## Unbounded knapsack: coins and rod cutting
+In the **unbounded** knapsack, each item can be taken any number of times. Think of coins: you have an endless supply of each coin type.
+### The one change in the loop
+With unlimited copies, taking item i leaves us still allowed to take item i again. So the "take" option reads from the **same row**: dp[i][c] = max(dp[i-1][c], v + dp[i][c - w]). In the 1D form this simply means looping capacity **from low to high**.
+```diagram 0/1 versus unbounded knapsack
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 104 32 Feature
+text 306 32 0/1 knapsack
+text 522 32 Unbounded knapsack
+line 10 10 629 10
+text 104 66 Copies of each item
+text 306 66 at most one
+text 522 66 any number
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 104 100 Take option reads
+text 306 100 previous row dp[i-1][c-w]
+text 522 100 same row dp[i][c-w]
+line 10 78 629 78
+text 104 134 1D capacity loop
+text 306 134 high to low
+text 522 134 low to high
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 104 168 Typical problems
+text 306 168 subset sum, partition
+text 522 168 coin change, rod cutting
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 198 10 198 180
+line 414 10 414 180
+line 629 10 629 180
+```
+```
+def unbounded_knapsack(weights, values, W):
+    dp = [0] * (W + 1)
+    for w, v in zip(weights, values):
+        for c in range(w, W + 1):  # low to high allows reuse
+            dp[c] = max(dp[c], v + dp[c - w])
+    return dp[W]
+
+print(unbounded_knapsack([2, 3], [3, 5], 7))
+#> 11
+```
+Two items of weight 2 and one of weight 3 give weight 7 and value 3 + 3 + 5 = 11.
+### Interview problem 1: fewest coins
+**Problem**: coin types are given (for example 1, 2, 5 rupees) and an amount A. Find the fewest coins that make exactly A, or -1 if impossible.
+**State**: best[a] = fewest coins for amount a. Base best[0] = 0, all others "infinity".
+**Transition**: best[a] = min over coins c <= a of best[a - c] + 1.
+```
+def min_coins(coins, A):
+    INF = float('inf')
+    best = [0] + [INF] * A
+    for a in range(1, A + 1):
+        for c in coins:
+            if c <= a and best[a - c] + 1 < best[a]:
+                best[a] = best[a - c] + 1
+    return best[A] if best[A] != INF else -1
+
+print(min_coins([1, 2, 5], 11))
+print(min_coins([2], 3))
+#> 3
+#> -1
+```
+Dry run for coins [1, 2, 5]:
+```diagram Fewest coins for each amount with coins 1, 2, 5
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 82 32 Amount a
+text 329 32 Options best[a-1]+1, best[a-2]+1, best[a-5]+1
+text 567 32 best[a]
+line 10 10 629 10
+text 82 66 0
+text 329 66 base case
+text 567 66 0
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 82 100 1
+text 329 100 1
+text 567 100 1
+line 10 78 629 78
+text 82 134 2
+text 329 134 2, 1
+text 567 134 1
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 82 168 3
+text 329 168 2, 2
+text 567 168 2
+line 10 146 629 146
+text 82 202 4
+text 329 202 3, 2
+text 567 202 2
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 82 236 5
+text 329 236 3, 3, 1
+text 567 236 1
+line 10 214 629 214
+text 82 270 6
+text 329 270 2, 3, 2
+text 567 270 2
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 154 10 154 282
+line 504 10 504 282
+line 629 10 629 282
+```
+Continuing, best[11] = 3 (5 + 5 + 1). **Time** O(A * k) for k coin types, **space** O(A).
+Why not greedy? For Indian coins 1, 2, 5, 10 greedy works. But for coins [1, 3, 4] and A = 6, greedy takes 4 + 1 + 1 (3 coins) while 3 + 3 is 2 coins. DP is always correct.
+### Interview problem 2: number of ways to make an amount
+**Problem**: how many different combinations of coins make A? Order does not matter: 1 + 2 and 2 + 1 are the same combination.
+**Key point**: put the **coin loop outside** and the amount loop inside. Then each combination is built in a fixed coin order, so it is counted once.
+```
+def coin_combinations(coins, A):
+    ways = [1] + [0] * A
+    for c in coins:  # coin outside: combinations
+        for a in range(c, A + 1):
+            ways[a] += ways[a - c]
+    return ways[A]
+
+def coin_permutations(coins, A):
+    ways = [1] + [0] * A
+    for a in range(1, A + 1):  # amount outside: ordered sequences
+        for c in coins:
+            if c <= a:
+                ways[a] += ways[a - c]
+    return ways[A]
+
+print(coin_combinations([1, 2, 5], 5))
+print(coin_permutations([1, 2, 5], 5))
+#> 4
+#> 9
+```
+The 4 combinations of 5 are 5, 2+2+1, 2+1+1+1, 1+1+1+1+1. The 9 ordered sequences count 2+2+1, 2+1+2 and 1+2+2 separately, and so on. Swapping the loops is the most common bug in this problem, so remember: **coins outside = combinations, amount outside = permutations**.
+### Interview problem 3: rod cutting
+**Problem**: a rod of length n can be cut into pieces. A piece of length L sells for price[L]. Find the most money you can make.
+**Approach**: piece lengths are the items, each usable any number of times, and the capacity is n. This is exactly unbounded knapsack with weight L and value price[L].
+```
+def rod_cutting(price, n):
+    best = [0] * (n + 1)
+    cut = [0] * (n + 1)  # first piece length used for the best answer
+    for length in range(1, n + 1):
+        for L in range(1, length + 1):
+            if price[L] + best[length - L] > best[length]:
+                best[length] = price[L] + best[length - L]
+                cut[length] = L
+    pieces, length = [], n
+    while length > 0:
+        pieces.append(cut[length])
+        length -= cut[length]
+    return best[n], pieces
+
+price = [0, 1, 5, 8, 9, 10, 17, 17, 20]  # price[L] for L = 0..8
+print(rod_cutting(price, 8))
+#> (22, [2, 6])
+```
+Pieces 2 and 6 sell for 5 + 17 = 22. Note how the `cut` list lets us **reconstruct** the answer: we store the decision that gave each best value, then follow decisions back.
+**Time** O(n^2), **space** O(n).
+### Edge cases
+- Amount 0: one way (choose nothing) and zero coins.
+- A coin of value 0 would cause infinite loops in recursive versions; reject it.
+- Large counts: the number of ways can be huge. Contests often ask for the answer modulo 10^9 + 7. In C++ or Java take `% MOD` after each addition and use `long long`/`long`.
+### Where it is used in real work
+Unbounded knapsack appears in cutting stock problems (cutting steel or cloth to reduce waste), in choosing how many replicas of each server type to buy, and in chunking a long text into allowed chunk sizes for an LLM.
+### Practice
+1. Print the actual coins used in min_coins. Hint: store the coin that gave best[a], then walk back.
+2. Count the ways to climb n stairs taking 1, 2 or 3 steps at a time. Which loop order? Hint: order matters, so amount outside.
+3. Each coin type has a limited count (bounded knapsack). Hint: treat k copies as k separate items, or split into powers of two (1, 2, 4, ...) to get O(n W log k).
+4. Find the minimum number of perfect squares that sum to n. Hint: coins are 1, 4, 9, 16, ... up to n.
+Q In 1D unbounded knapsack, how is the capacity loop ordered? | From low to high | From high to low | In random order | It does not matter | Low to high lets the same item be reused within one pass. | E
+Q For counting coin combinations where order does not matter, which loop goes outside? | The coin loop | The amount loop | Either one | A third loop over counts | Coins outside build each combination in a fixed coin order, so it is counted once. | M
+Q With coins 1, 3, 4 and amount 6, what does greedy give and what is optimal? | Greedy 3 coins, optimal 2 coins | Greedy 2 coins, optimal 3 coins | Both give 2 coins | Both give 3 coins | Greedy takes 4+1+1 but 3+3 uses only two coins. | M
+Q Rod cutting is which kind of knapsack? | Unbounded knapsack | 0/1 knapsack | Fractional knapsack | It is not a knapsack problem | Each piece length can be used any number of times within the rod length. | E
+Q What is best[0] in the fewest-coins DP? | 0 | 1 | Infinity | -1 | Amount 0 needs no coins at all. | E
+## Longest common subsequence and longest common substring
+Now we move from "items and capacity" to **two strings**. Many string DPs use a 2D table where dp[i][j] describes the first i characters of string a and the first j characters of string b. Learn this one pattern well and edit distance, shortest common supersequence and many others become easy.
+### Subsequence versus substring
+A **subsequence** keeps characters in order but may skip some. "ace" is a subsequence of "abcde". A **substring** must be contiguous (no gaps). "bcd" is a substring of "abcde", but "ace" is not.
+### The LCS problem
+Given strings a and b, find the length of their **longest common subsequence** (LCS). For a = "ABCBDAB" and b = "BDCABA", one LCS is "BCBA", of length 4.
+### State and transition
+dp[i][j] = LCS length of a[:i] and b[:j]. Base: dp[0][j] = dp[i][0] = 0 (an empty string has nothing in common).
+- If a[i-1] == b[j-1], the last characters match. We can safely use this match: dp[i][j] = dp[i-1][j-1] + 1.
+- Otherwise at least one of the two last characters is not in the LCS. Drop one or the other: dp[i][j] = max(dp[i-1][j], dp[i][j-1]).
+Why is using a match always safe? If both strings end with the same character, any common subsequence that does not use this pair can be changed to use it without becoming shorter. This is a small "exchange argument", and it is why the rule is correct.
+```diagram Filling one LCS cell
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 38 Compare a[i-1]
+text 75 59 with b[j-1]
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 Equal: take
+text 238 59 diagonal + 1
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 Not equal: max of
+text 401 59 top and left
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 48 Store in dp[i][j]
+line 468 43 496 43 thick arrow
+```
+### Dry run
+Take a = "ABCD" and b = "ACBD".
+```diagram LCS table for a = ABCD (rows) and b = ACBD (columns)
+size 224
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 196 32 empty
+text 304 32 A
+text 396 32 C
+text 488 32 B
+text 581 32 D
+line 10 10 627 10
+text 72 66 empty
+text 196 66 0
+text 304 66 0
+text 396 66 0
+text 488 66 0
+text 581 66 0
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 72 100 A
+text 196 100 0
+text 304 100 1
+text 396 100 1
+text 488 100 1
+text 581 100 1
+line 10 78 627 78
+text 72 134 B
+text 196 134 0
+text 304 134 1
+text 396 134 1
+text 488 134 2
+text 581 134 2
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 72 168 C
+text 196 168 0
+text 304 168 1
+text 396 168 2
+text 488 168 2
+text 581 168 2
+line 10 146 627 146
+text 72 202 D
+text 196 202 0
+text 304 202 1
+text 396 202 2
+text 488 202 2
+text 581 202 3
+line 10 180 627 180
+line 10 214 627 214
+line 10 10 10 214
+line 134 10 134 214
+line 258 10 258 214
+line 350 10 350 214
+line 442 10 442 214
+line 534 10 534 214
+line 627 10 627 214
+```
+The bottom-right value 3 is the answer: "ABD" or "ACD". Row B, column B is 2 because B matches B and the diagonal (A, AC) was 1.
+### Code with reconstruction
+```
+def lcs(a, b):
+    n, m = len(a), len(b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    out, i, j = [], n, m  # walk back from the corner
+    while i > 0 and j > 0:
+        if a[i - 1] == b[j - 1]:
+            out.append(a[i - 1])
+            i -= 1
+            j -= 1
+        elif dp[i - 1][j] >= dp[i][j - 1]:
+            i -= 1
+        else:
+            j -= 1
+    return dp[n][m], ''.join(reversed(out))
+
+print(lcs("ABCBDAB", "BDCABA"))
+print(lcs("ABCD", "ACBD"))
+#> (4, 'BCBA')
+#> (3, 'ABD')
+```
+**Time** O(n * m), **space** O(n * m). If you only need the length, keep two rows and use O(min(n, m)) space. Rebuilding the string with only two rows needs a cleverer method (Hirschberg's algorithm), which splits the problem in half recursively.
+### Top-down version
+Some people find the recursive form easier to invent first. `functools.cache` stores results.
+```
+from functools import cache
+
+def lcs_len(a, b):
+    @cache
+    def go(i, j):  # LCS of a[i:] and b[j:]
+        if i == len(a) or j == len(b):
+            return 0
+        if a[i] == b[j]:
+            return 1 + go(i + 1, j + 1)
+        return max(go(i + 1, j), go(i, j + 1))
+    return go(0, 0)
+
+print(lcs_len("kitten", "sitting"))
+#> 4
+```
+"ittn" is a common subsequence of length 4. For long strings (thousands of characters) the recursion depth can pass Python's default limit of about 1000, so prefer the bottom-up table in contests.
+### Longest common substring
+Now the common part must be contiguous. The state changes meaning: dp[i][j] = length of the longest common substring that **ends exactly** at a[i-1] and b[j-1].
+- If a[i-1] == b[j-1]: dp[i][j] = dp[i-1][j-1] + 1 (extend the run).
+- Otherwise dp[i][j] = 0 (a mismatch breaks the run).
+The answer is the **maximum over all cells**, not the corner.
+```
+def longest_common_substring(a, b):
+    best, end = 0, 0
+    prev = [0] * (len(b) + 1)
+    for i in range(1, len(a) + 1):
+        cur = [0] * (len(b) + 1)
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                cur[j] = prev[j - 1] + 1
+                if cur[j] > best:
+                    best, end = cur[j], i
+        prev = cur
+    return a[end - best:end]
+
+print(longest_common_substring("abcdxyz", "xyzabcd"))
+print(longest_common_substring("banana", "ananas"))
+#> abcd
+#> anana
+```
+**Time** O(n * m), **space** O(m) with two rows. (A suffix automaton or suffix array can do this in near-linear time; those come in the advanced strings module.)
+```diagram LCS versus longest common substring
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 93 32 Question
+text 280 32 LCS (subsequence)
+text 506 32 Longest common substring
+line 10 10 628 10
+text 93 66 Gaps allowed?
+text 280 66 yes
+text 506 66 no
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 93 100 On mismatch
+text 280 100 max(top, left)
+text 506 100 reset to 0
+line 10 78 628 78
+text 93 134 Answer cell
+text 280 134 bottom-right corner
+text 506 134 maximum over the whole table
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 93 168 Meaning of dp[i][j]
+text 280 168 best for prefixes a[:i], b[:j]
+text 506 168 run ending exactly at i-1 and j-1
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 176 10 176 180
+line 383 10 383 180
+line 628 10 628 180
+```
+### Interview problem: shortest common supersequence
+**Problem**: find the shortest string that has both a and b as subsequences.
+**Approach**: characters in the LCS can be shared; everything else must appear separately. Length = len(a) + len(b) - LCS. To build it, walk back through the LCS table: on a match, output the character once; otherwise output the character from the side we move away from.
+```
+def shortest_supersequence(a, b):
+    n, m = len(a), len(b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            dp[i][j] = dp[i-1][j-1] + 1 if a[i-1] == b[j-1] else max(dp[i-1][j], dp[i][j-1])
+    i, j, out = n, m, []
+    while i > 0 and j > 0:
+        if a[i - 1] == b[j - 1]:
+            out.append(a[i - 1]); i -= 1; j -= 1
+        elif dp[i - 1][j] >= dp[i][j - 1]:
+            out.append(a[i - 1]); i -= 1
+        else:
+            out.append(b[j - 1]); j -= 1
+    out.extend(reversed(a[:i]))  # leftovers of a
+    out.extend(reversed(b[:j]))  # leftovers of b
+    return ''.join(reversed(out))
+
+s = shortest_supersequence("abac", "cab")
+print(s, len(s))
+#> cabac 5
+```
+Length 4 + 3 - 2 = 5. Check: "cabac" contains "abac" (positions 2-5) and "cab" (positions 1-3) as subsequences.
+### Common mistakes
+- Mixing up "prefix" and "ends at" meanings, and returning the corner for the substring problem.
+- Off-by-one: dp has n+1 rows; the character for row i is a[i-1].
+- In the reconstruction, the tie rule (>= or >) can change which LCS you print. Both are correct; interviewers accept any one LCS.
+### Where it is used in real work
+LCS is the engine of `diff` tools and of git's line-based merge views. In NLP, the **ROUGE-L** score used to judge summaries is based on the LCS of words between a model summary and a reference. In biology, sequence alignment (DNA, proteins) is a scored relative of LCS.
+### Practice
+1. Find the LCS of three strings. Hint: a 3D table dp[i][j][k], O(n^3).
+2. Print **all** distinct LCS strings for short inputs. Hint: on a tie, explore both directions and use a set.
+3. Find the minimum number of deletions to make a and b equal. Hint: len(a) + len(b) - 2 * LCS.
+4. Longest repeated subsequence: the longest subsequence that appears twice in one string at different positions. Hint: LCS of s with itself, but require i != j for a match.
+Q In LCS, what do we do when a[i-1] equals b[j-1]? | dp[i][j] = dp[i-1][j-1] + 1 | dp[i][j] = 0 | dp[i][j] = max(dp[i-1][j], dp[i][j-1]) | dp[i][j] = dp[i][j-1] + 1 | A matching last pair can always be used, extending the LCS of the shorter prefixes. | E
+Q In the longest common substring DP, where is the answer found? | The maximum value anywhere in the table | Always in the bottom-right cell | In the first row | In the main diagonal only | Each cell is a run ending at that position, so the best run can end anywhere. | M
+Q What is the length of the shortest common supersequence of a and b? | len(a) + len(b) - LCS(a, b) | len(a) + len(b) | LCS(a, b) | max(len(a), len(b)) | Shared LCS characters are written once and all others separately. | M
+Q What is the time complexity of LCS for strings of lengths n and m? | O(n * m) | O(n + m) | O(2^n) | O(n log m) | There are n * m cells and each is filled in constant time. | E
+Q Which metric for judging text summaries is based on LCS? | ROUGE-L | BLEU-4 only | Perplexity | Cross entropy | ROUGE-L measures the longest common subsequence of words with a reference. | M
+## Edit distance: turning one string into another
+**Edit distance** (also called Levenshtein distance) is the fewest single-character operations that turn string a into string b. The allowed operations are: **insert** a character, **delete** a character, **replace** a character. For "horse" to "ros" the answer is 3: replace h with r (rorse), delete r (rose), delete e (ros).
+### State and transition
+dp[i][j] = edit distance between a[:i] and b[:j].
+Base cases: dp[i][0] = i (delete all i characters) and dp[0][j] = j (insert all j characters).
+If a[i-1] == b[j-1], the last characters already agree: dp[i][j] = dp[i-1][j-1]. Otherwise we pay 1 for one of three moves:
+- **Replace** a[i-1] with b[j-1]: 1 + dp[i-1][j-1].
+- **Delete** a[i-1]: 1 + dp[i-1][j].
+- **Insert** b[j-1] at the end of a: 1 + dp[i][j-1].
+```diagram The three moves of edit distance from cell (i, j)
+size 107
+curve pale fill M10,10 L139,10 L139,97 L10,97 Z
+curve M10,10 L139,10 L139,97 L10,97 Z
+text 75 38 Diagonal (i-1, j-1):
+text 75 59 replace or free
+text 75 80 match
+curve cream fill M173,10 L302,10 L302,97 L173,97 Z
+curve M173,10 L302,10 L302,97 L173,97 Z
+text 238 48 Up (i-1, j): delete
+text 238 69 from a
+line 142 53.5 170 53.5 thick arrow
+curve mint fill M336,10 L465,10 L465,97 L336,97 Z
+curve M336,10 L465,10 L465,97 L336,97 Z
+text 401 48 Left (i, j-1): insert
+text 401 69 into a
+line 305 53.5 333 53.5 thick arrow
+curve pink fill M499,10 L628,10 L628,97 L499,97 Z
+curve M499,10 L628,10 L628,97 L499,97 Z
+text 564 48 Take the
+text 564 69 minimum
+line 468 53.5 496 53.5 thick arrow
+```
+### Dry run: "sun" to "sat"
+```diagram Edit distance table, a = sun (rows), b = sat (columns)
+size 190
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 225 32 empty
+text 352 32 s
+text 462 32 a
+text 572 32 t
+line 10 10 627 10
+text 82 66 empty
+text 225 66 0
+text 352 66 1
+text 462 66 2
+text 572 66 3
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 82 100 s
+text 225 100 1
+text 352 100 0
+text 462 100 1
+text 572 100 2
+line 10 78 627 78
+text 82 134 u
+text 225 134 2
+text 352 134 1
+text 462 134 1
+text 572 134 2
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 82 168 n
+text 225 168 3
+text 352 168 2
+text 462 168 2
+text 572 168 2
+line 10 146 627 146
+line 10 180 627 180
+line 10 10 10 180
+line 153 10 153 180
+line 296 10 296 180
+line 407 10 407 180
+line 517 10 517 180
+line 627 10 627 180
+```
+dp[1][1] = 0 because s matches s. dp[2][2] (su vs sa): u and a differ, so 1 + min(dp[1][1]=0, dp[1][2]=1, dp[2][1]=1) = 1. The answer dp[3][3] = 2: replace u with a and n with t.
+### Code with the list of operations
+```
+def edit_distance(a, b):
+    n, m = len(a), len(b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        dp[i][0] = i
+    for j in range(m + 1):
+        dp[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1]
+            else:
+                dp[i][j] = 1 + min(dp[i - 1][j - 1], dp[i - 1][j], dp[i][j - 1])
+    ops, i, j = [], n, m
+    while i > 0 or j > 0:
+        if i > 0 and j > 0 and a[i - 1] == b[j - 1]:
+            i, j = i - 1, j - 1
+        elif i > 0 and j > 0 and dp[i][j] == dp[i - 1][j - 1] + 1:
+            ops.append(f"replace {a[i-1]} with {b[j-1]}")
+            i, j = i - 1, j - 1
+        elif i > 0 and dp[i][j] == dp[i - 1][j] + 1:
+            ops.append(f"delete {a[i-1]}")
+            i -= 1
+        else:
+            ops.append(f"insert {b[j-1]}")
+            j -= 1
+    return dp[n][m], ops[::-1]
+
+d, ops = edit_distance("horse", "ros")
+print(d)
+for op in ops:
+    print(op)
+#> 3
+#> replace h with r
+#> delete r
+#> delete e
+```
+**Time** O(n * m), **space** O(n * m); for the distance alone, two rows give O(m).
+### Space-saving version
+```
+def edit_distance_2rows(a, b):
+    prev = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                cur[j] = prev[j - 1]
+            else:
+                cur[j] = 1 + min(prev[j - 1], prev[j], cur[j - 1])
+        prev = cur
+    return prev[-1]
+
+print(edit_distance_2rows("intention", "execution"))
+print(edit_distance_2rows("", "abc"))
+#> 5
+#> 3
+```
+### Edge cases
+- One string empty: answer is the length of the other (base cases cover this).
+- Equal strings: 0.
+- Different costs: if replace costs 2, change `1 + min(...)` into separate terms with their own costs. With replace = 2 and insert = delete = 1, the edit distance equals len(a) + len(b) - 2 * LCS.
+### Interview problem 1: one edit away
+**Problem**: are two strings at edit distance at most 1? The full DP works, but there is a linear solution. Walk both strings with two pointers; at the first mismatch, the rest must match after skipping one character in the longer string (or one in each if equal lengths).
+```
+def one_edit_away(a, b):
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a  # make a the shorter one
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    if len(a) == len(b):
+        return a[i + 1:] == b[i + 1:]  # one replace
+    return a[i:] == b[i + 1:]  # one insert into a
+
+print(one_edit_away("pale", "ple"), one_edit_away("pale", "bake"), one_edit_away("abc", "abc"))
+#> True False True
+```
+**Time** O(n), **space** O(n) for the slices (O(1) with index comparisons). The lesson: always ask if the special case allows something faster than the general DP.
+### Interview problem 2: delete-only distance
+**Problem**: the fewest deletions (from either string) to make them equal. This is len(a) + len(b) - 2 * LCS(a, b), because what remains must be a common subsequence, and we want the longest one.
+### C++ and Java note
+For two strings of length 10^4 each, the full table has 10^8 cells. In C++ an `int` table would take about 400 MB, too much for most judges. Use two rows (`vector<int> prev(m+1), cur(m+1)`) whenever you only need the number.
+### Where it is used in real work
+Spell checkers suggest words with small edit distance. Speech recognition is measured by **word error rate** (WER), which is edit distance over words divided by the number of reference words. Fuzzy search in tools and databases, and matching messy names in data cleaning (for example "Mumbai" vs "Mumbay"), use it too.
+### Practice
+1. Compute word-level edit distance between two sentences. Hint: split into lists and reuse the same code; it works on any sequences.
+2. Add a "swap two adjacent characters" operation with cost 1 (Damerau distance). Hint: if a[i-1] == b[j-2] and a[i-2] == b[j-1], also try dp[i-2][j-2] + 1.
+3. Return True if the distance is at most k, in O(n * k) time. Hint: only fill cells with |i - j| <= k.
+4. Find the word in a list nearest to a typed word. Hint: compute the distance to each word and take the minimum.
+Q What is dp[i][0] in edit distance? | i, since all i characters must be deleted | 0 | j | Infinity | Turning a prefix of length i into the empty string needs i deletions. | E
+Q Which cell does the delete move come from? | dp[i-1][j] | dp[i][j-1] | dp[i-1][j-1] | dp[i+1][j] | Deleting a[i-1] leaves a[:i-1] to be matched with b[:j]. | M
+Q What is the edit distance between "horse" and "ros"? | 3 | 2 | 4 | 5 | Replace h with r, delete r, delete e. | E
+Q Word error rate in speech recognition is based on what? | Edit distance between word sequences | Longest common substring of characters | Number of unique words | Cosine similarity | WER counts word insertions, deletions and substitutions against a reference. | M
+Q If two strings are equal, what is their edit distance? | 0 | 1 | Their length | Undefined | No operation is needed. | E
+## Longest increasing subsequence in O(n^2) and O(n log n)
+The **longest increasing subsequence** (LIS) of a list is the longest subsequence whose values strictly increase. For [10, 9, 2, 5, 3, 7, 101, 18], one LIS is [2, 3, 7, 18] (length 4). LIS is a top-three interview DP, and it has a beautiful faster solution.
+### O(n^2) DP
+dp[i] = length of the longest increasing subsequence that **ends at index i**. Every element alone is length 1. For each earlier j with nums[j] < nums[i], we may extend: dp[i] = max(dp[i], dp[j] + 1). The answer is max(dp).
+```diagram LIS ending at each index for 10, 9, 2, 5, 3, 7, 101, 18
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 47 32 i
+text 139 32 nums[i]
+text 293 32 Smaller earlier values
+text 439 32 dp[i]
+text 557 32 parent index
+line 10 10 628 10
+text 47 66 0
+text 139 66 10
+text 293 66 none
+text 439 66 1
+text 557 66 none
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 47 100 1
+text 139 100 9
+text 293 100 none
+text 439 100 1
+text 557 100 none
+line 10 78 628 78
+text 47 134 2
+text 139 134 2
+text 293 134 none
+text 439 134 1
+text 557 134 none
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 47 168 3
+text 139 168 5
+text 293 168 2
+text 439 168 2
+text 557 168 2
+line 10 146 628 146
+text 47 202 4
+text 139 202 3
+text 293 202 2
+text 439 202 2
+text 557 202 2
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 47 236 5
+text 139 236 7
+text 293 236 2, 5, 3
+text 439 236 3
+text 557 236 3
+line 10 214 628 214
+text 47 270 6
+text 139 270 101
+text 293 270 all before it
+text 439 270 4
+text 557 270 5
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 47 304 7
+text 139 304 18
+text 293 304 10, 9, 2, 5, 3, 7
+text 439 304 4
+text 557 304 5
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 83 10 83 316
+line 194 10 194 316
+line 392 10 392 316
+line 485 10 485 316
+line 628 10 628 316
+```
+```
+def lis_quadratic(nums):
+    n = len(nums)
+    if n == 0:
+        return []
+    dp = [1] * n
+    parent = [-1] * n
+    for i in range(n):
+        for j in range(i):
+            if nums[j] < nums[i] and dp[j] + 1 > dp[i]:
+                dp[i] = dp[j] + 1
+                parent[i] = j
+    k = max(range(n), key=lambda i: dp[i])  # where the best one ends
+    seq = []
+    while k != -1:
+        seq.append(nums[k])
+        k = parent[k]
+    return seq[::-1]
+
+print(lis_quadratic([10, 9, 2, 5, 3, 7, 101, 18]))
+#> [2, 5, 7, 101]
+```
+The parent list stores "which j gave my best value", so we can rebuild the sequence. **Time** O(n^2), **space** O(n). For n = 10^5 this is 10^10 steps, too slow; we need something better.
+### The O(n log n) idea: patience sorting
+Keep a list `tails` where tails[k] is the **smallest possible last value** of an increasing subsequence of length k+1 seen so far. Small tails are good because they are easier to extend later.
+For each new value x:
+- If x is bigger than every tail, it extends the longest subsequence: append it.
+- Otherwise find the first tail >= x and replace it with x. We now have a subsequence of the same length with a smaller end.
+`tails` always stays sorted, so we find the position with binary search (`bisect_left`). The length of `tails` is the LIS length.
+```diagram tails after each value of 10, 9, 2, 5, 3, 7, 101, 18
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 107 32 Value x
+text 313 32 Action
+text 525 32 tails
+line 10 10 628 10
+text 107 66 10
+text 313 66 append
+text 525 66 10
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 107 100 9
+text 313 100 replace 10
+text 525 100 9
+line 10 78 628 78
+text 107 134 2
+text 313 134 replace 9
+text 525 134 2
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 107 168 5
+text 313 168 append
+text 525 168 2, 5
+line 10 146 628 146
+text 107 202 3
+text 313 202 replace 5
+text 525 202 2, 3
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 107 236 7
+text 313 236 append
+text 525 236 2, 3, 7
+line 10 214 628 214
+text 107 270 101
+text 313 270 append
+text 525 270 2, 3, 7, 101
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 107 304 18
+text 313 304 replace 101
+text 525 304 2, 3, 7, 18
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 204 10 204 316
+line 421 10 421 316
+line 628 10 628 316
+```
+Important: `tails` is **not** always a real subsequence of the input. It is just the best end for each length. Its length (4) is what we trust.
+```
+from bisect import bisect_left
+
+def lis_length(nums):
+    tails = []
+    for x in nums:
+        k = bisect_left(tails, x)  # first tail >= x
+        if k == len(tails):
+            tails.append(x)
+        else:
+            tails[k] = x
+    return len(tails)
+
+print(lis_length([10, 9, 2, 5, 3, 7, 101, 18]))
+print(lis_length([7, 7, 7, 7]))
+print(lis_length([]))
+#> 4
+#> 1
+#> 0
+```
+**Time** O(n log n): n values, each with one binary search. **Space** O(n).
+Strictly increasing uses `bisect_left`. For **non-decreasing** (equal values allowed), use `bisect_right`; then [7, 7, 7, 7] gives 4.
+### Rebuilding the sequence in O(n log n)
+Store the **index** of the element at each tail, and for each element remember the index of the tail just before it.
+```
+from bisect import bisect_left
+
+def lis_sequence(nums):
+    tail_vals, tail_idx = [], []
+    parent = [-1] * len(nums)
+    for i, x in enumerate(nums):
+        k = bisect_left(tail_vals, x)
+        if k > 0:
+            parent[i] = tail_idx[k - 1]  # element before x in its subsequence
+        if k == len(tail_vals):
+            tail_vals.append(x); tail_idx.append(i)
+        else:
+            tail_vals[k] = x; tail_idx[k] = i
+    seq, k = [], tail_idx[-1] if tail_idx else -1
+    while k != -1:
+        seq.append(nums[k])
+        k = parent[k]
+    return seq[::-1]
+
+print(lis_sequence([10, 9, 2, 5, 3, 7, 101, 18]))
+print(lis_sequence([3, 1, 2]))
+#> [2, 3, 7, 18]
+#> [1, 2]
+```
+### Interview problem 1: nesting envelopes
+**Problem**: envelopes have (width, height). One fits inside another if both width and height are strictly smaller. What is the largest number of envelopes you can nest?
+**Approach**: sort by width ascending, and for equal widths by height **descending**. Then find the LIS of heights. The descending order for equal widths stops two envelopes of the same width from being chained (their heights would be decreasing, so LIS cannot take both).
+```
+from bisect import bisect_left
+
+def max_envelopes(env):
+    env.sort(key=lambda e: (e[0], -e[1]))
+    tails = []
+    for _, h in env:
+        k = bisect_left(tails, h)
+        if k == len(tails):
+            tails.append(h)
+        else:
+            tails[k] = h
+    return len(tails)
+
+print(max_envelopes([[5, 4], [6, 4], [6, 7], [2, 3]]))
+#> 3
+```
+(2,3) fits in (5,4) which fits in (6,7). **Time** O(n log n).
+### Interview problem 2: number of longest increasing subsequences
+**Problem**: count how many LIS there are. Extend the O(n^2) DP with cnt[i] = number of LIS ending at i. When dp[j] + 1 > dp[i], set cnt[i] = cnt[j]; when equal, add cnt[j].
+```
+def count_lis(nums):
+    n = len(nums)
+    dp, cnt = [1] * n, [1] * n
+    for i in range(n):
+        for j in range(i):
+            if nums[j] < nums[i]:
+                if dp[j] + 1 > dp[i]:
+                    dp[i], cnt[i] = dp[j] + 1, cnt[j]
+                elif dp[j] + 1 == dp[i]:
+                    cnt[i] += cnt[j]
+    best = max(dp, default=0)
+    return sum(c for d, c in zip(dp, cnt) if d == best)
+
+print(count_lis([1, 3, 5, 4, 7]))
+print(count_lis([2, 2, 2]))
+#> 2
+#> 3
+```
+[1, 3, 5, 7] and [1, 3, 4, 7]. For [2, 2, 2] each single element is an LIS of length 1, so 3.
+### Interview problem 3: fewest deletions to make a list sorted
+Keep the LIS and delete the rest: the answer is n - LIS (use non-decreasing LIS if equal values are allowed in sorted order).
+### Common mistakes
+- Thinking `tails` is the answer sequence. It is not; use parent links.
+- Using `bisect_right` for strictly increasing (it allows equal values).
+- In the envelope problem, sorting equal widths by ascending height.
+### C++ and Java note
+In C++ use `lower_bound(tails.begin(), tails.end(), x)` for strict LIS and `upper_bound` for non-decreasing. In Java, `Collections.binarySearch` returns a negative insertion point when the value is missing; for strict LIS with duplicates it is safer to write your own lower-bound loop.
+### Where it is used in real work
+LIS ideas appear in version control (patience diff, which anchors on unique matching lines), in matching sorted events across two logs, and in scheduling chains of tasks that must grow in size or time.
+### Practice
+1. Find the longest decreasing subsequence. Hint: negate all values, then run LIS.
+2. Longest bitonic subsequence (first increases, then decreases). Hint: LIS ending at i from the left plus LDS starting at i from the right, minus 1.
+3. Box stacking with rotations allowed. Hint: list all rotations, sort by base, then an O(n^2) LIS on height sums.
+4. Prove that `tails` stays sorted. Hint: replacing the first tail >= x with x keeps it greater than the tail before it.
+Q In the O(n log n) LIS method, what does tails[k] store? | The smallest last value of an increasing subsequence of length k+1 | The k-th element of the final answer | The number of subsequences of length k | The largest value seen so far | Keeping the smallest possible end for each length makes later extensions easiest. | M
+Q Which bisect function gives a strictly increasing LIS? | bisect_left | bisect_right | insort | bisect with key=-x | bisect_left replaces an equal tail, so equal values cannot extend a strict sequence. | M
+Q What is the LIS length of [10, 9, 2, 5, 3, 7, 101, 18]? | 4 | 3 | 5 | 8 | For example 2, 3, 7, 18. | E
+Q In the envelope nesting problem, why sort equal widths by height descending? | So two envelopes with the same width cannot be chained by the LIS | To make the sort stable | To find the widest envelope | It makes no difference | With descending heights, equal-width envelopes never form an increasing pair. | H
+Q What is the time complexity of the patience sorting LIS? | O(n log n) | O(n^2) | O(n) | O(log n) | Each of n elements needs one binary search over tails. | E
+## Palindromic subsequences and substrings
+A **palindrome** reads the same forwards and backwards, like "level" or "racecar". Palindrome questions bring in a new kind of state: an **interval** [i, j] of one string. dp[i][j] describes the piece s[i..j], and we fill shorter pieces before longer ones.
+### Longest palindromic subsequence (LPS)
+dp[i][j] = length of the longest palindromic subsequence inside s[i..j].
+- One character: dp[i][i] = 1.
+- If s[i] == s[j]: both ends can wrap a palindrome from the inside: dp[i][j] = dp[i+1][j-1] + 2.
+- Otherwise drop one end: dp[i][j] = max(dp[i+1][j], dp[i][j-1]).
+**Fill order**: dp[i][j] needs dp[i+1][...], so loop i from the end down to 0, and j from i+1 up. Equivalently, fill by interval length.
+```diagram LPS table for s = bbab (row i, column j, value for s[i..j])
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 73 32 i \ j
+text 198 32 0 (b)
+text 321 32 1 (b)
+text 443 32 2 (a)
+text 566 32 3 (b)
+line 10 10 628 10
+text 73 66 0 (b)
+text 198 66 1
+text 321 66 2
+text 443 66 2
+text 566 66 3
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 73 100 1 (b)
+text 198 100 -
+text 321 100 1
+text 443 100 1
+text 566 100 3
+line 10 78 628 78
+text 73 134 2 (a)
+text 198 134 -
+text 321 134 -
+text 443 134 1
+text 566 134 1
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 73 168 3 (b)
+text 198 168 -
+text 321 168 -
+text 443 168 -
+text 566 168 1
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 135 10 135 180
+line 260 10 260 180
+line 382 10 382 180
+line 504 10 504 180
+line 628 10 628 180
+```
+dp[1][3] is "bab": the ends b and b match, inside is "a" with value 1, so 1 + 2 = 3. The answer dp[0][3] = 3 ("bbb" or "bab").
+```
+def longest_pal_subseq(s):
+    n = len(s)
+    if n == 0:
+        return 0
+    dp = [[0] * n for _ in range(n)]
+    for i in range(n - 1, -1, -1):
+        dp[i][i] = 1
+        for j in range(i + 1, n):
+            if s[i] == s[j]:
+                dp[i][j] = dp[i + 1][j - 1] + 2  # for j = i+1 the inside is empty and holds 0
+            else:
+                dp[i][j] = max(dp[i + 1][j], dp[i][j - 1])
+    return dp[0][n - 1]
+
+print(longest_pal_subseq("bbbab"))
+print(longest_pal_subseq("character"))
+#> 4
+#> 5
+```
+"bbbb" for the first; "carac" for the second. **Time** O(n^2), **space** O(n^2).
+A second way to see it: LPS(s) = LCS(s, reversed s). A common subsequence of a string and its reverse is a palindrome, so the LCS code from earlier also works.
+### Interview problem 1: fewest insertions to make a palindrome
+Characters already in the LPS can be paired up; every other character needs a partner inserted. So the answer is n - LPS(s). For "mbadm", LPS is 3 ("mam" or "mdm"), so we need 2 insertions (e.g. "mbdadbm").
+### Longest palindromic substring
+Now the palindrome must be contiguous. A DP table works (pal[i][j] = s[i] == s[j] and pal[i+1][j-1]), but the **expand around centre** method is simpler and uses O(1) extra space. Every palindrome has a centre: a character (odd length) or a gap between two characters (even length). There are 2n - 1 centres. From each, expand while the two ends match.
+```
+def longest_pal_substring(s):
+    if not s:
+        return ""
+    start, end = 0, 0
+    def expand(lo, hi):
+        while lo >= 0 and hi < len(s) and s[lo] == s[hi]:
+            lo -= 1
+            hi += 1
+        return lo + 1, hi - 1  # last matching window
+    for c in range(len(s)):
+        for lo, hi in (expand(c, c), expand(c, c + 1)):  # odd and even centres
+            if hi - lo > end - start:
+                start, end = lo, hi
+    return s[start:end + 1]
+
+print(longest_pal_substring("babad"))
+print(longest_pal_substring("cbbd"))
+print(longest_pal_substring("forgeeksskeegfor"))
+#> bab
+#> bb
+#> geeksskeeg
+```
+**Time** O(n^2) in the worst case (like "aaaa...a"), **space** O(1). Manacher's algorithm solves it in O(n), which you will meet in the advanced strings module.
+### Interview problem 2: count palindromic substrings
+Same expansion; count every successful step instead of tracking the longest.
+```
+def count_pal_substrings(s):
+    total = 0
+    for c in range(len(s)):
+        for lo, hi in ((c, c), (c, c + 1)):
+            while lo >= 0 and hi < len(s) and s[lo] == s[hi]:
+                total += 1
+                lo -= 1
+                hi += 1
+    return total
+
+print(count_pal_substrings("abc"), count_pal_substrings("aaa"))
+#> 3 6
+```
+For "aaa": a, a, a, aa, aa, aaa = 6.
+### Interview problem 3: fewest cuts for palindrome partitioning
+**Problem**: cut a string into pieces so that every piece is a palindrome, with the fewest cuts.
+**Approach**: first build pal[i][j] (is s[i..j] a palindrome?) in O(n^2). Then cuts[j] = fewest cuts for s[0..j]: if s[0..j] is a palindrome it is 0, else the minimum of cuts[i-1] + 1 over all i where s[i..j] is a palindrome.
+```
+def min_pal_cuts(s):
+    n = len(s)
+    pal = [[False] * n for _ in range(n)]
+    for i in range(n - 1, -1, -1):
+        for j in range(i, n):
+            pal[i][j] = s[i] == s[j] and (j - i < 2 or pal[i + 1][j - 1])
+    cuts = [0] * n
+    for j in range(n):
+        if pal[0][j]:
+            cuts[j] = 0
+        else:
+            cuts[j] = min(cuts[i - 1] + 1 for i in range(1, j + 1) if pal[i][j])
+    return cuts[-1] if n else 0
+
+print(min_pal_cuts("aab"), min_pal_cuts("abccbc"), min_pal_cuts("a"))
+#> 1 2 0
+```
+"aab" becomes "aa" | "b" (1 cut). "abccbc" becomes "a" | "bccb" | "c" (2 cuts). The `min` always has at least one candidate, because the last character alone (i = j) is a palindrome. **Time** O(n^2), **space** O(n^2).
+### Common mistakes
+- Wrong fill order: reading dp[i+1][j-1] before it is computed. Loop i downwards.
+- Forgetting even-length centres in the expansion method ("abba" has its centre between the two b's).
+- Treating LPS (subsequence) and longest palindromic substring as the same problem.
+### Where it is used in real work
+Palindrome checks are mostly a teaching tool, but the **interval DP** idea is very real: it parses sentences in NLP (the CKY parser fills a table over word spans), and RNA secondary-structure prediction in biology pairs bases inside intervals of a sequence.
+### Practice
+1. Print the longest palindromic subsequence itself. Hint: walk the table from (0, n-1); on a match take both ends and move inward.
+2. Can a string become a palindrome by deleting at most one character? Hint: two pointers; on the first mismatch try skipping either side.
+3. List every way to partition a short string into palindromes. Hint: backtracking with the pal table to check pieces in O(1).
+4. Fewest deletions to make a string a palindrome. Hint: same as fewest insertions, n - LPS.
+Q For LPS, what is dp[i][j] when s[i] == s[j] and i < j? | dp[i+1][j-1] + 2 | dp[i+1][j] + 1 | max(dp[i+1][j], dp[i][j-1]) | 2 | Matching ends wrap the best palindrome inside. | E
+Q How many centres does the expand-around-centre method check for a string of length n? | 2n - 1 | n | n / 2 | n^2 | There are n character centres and n - 1 gaps between characters. | M
+Q The longest palindromic subsequence of s equals which other quantity? | LCS of s and its reverse | Edit distance of s and its reverse | Length of s minus one | Number of distinct characters | A common subsequence of s and reversed s reads the same both ways. | M
+Q The fewest insertions to make a string a palindrome equals what? | n - LPS(s) | LPS(s) | n / 2 | The number of distinct characters | Characters outside the LPS each need a partner. | M
+Q In interval DP over s[i..j], in which order must i be looped? | From the end down to 0 | From 0 up to the end | Randomly | Only even values | dp[i][j] uses dp[i+1][...], which must be ready first. | M
+## Matrix chain multiplication and interval DP
+Some problems ask for the best way to **split** a range into two parts, again and again. The state is an interval [i, j], and we try every split point k between i and j. The classic example is matrix chain multiplication.
+### The problem
+Multiplying a p x q matrix by a q x r matrix costs p * q * r scalar multiplications and gives a p x r matrix. For a chain A1 A2 ... An, the result is the same for any bracketing (matrix multiplication is associative), but the **cost** changes a lot.
+Example: A is 10 x 30, B is 30 x 5, C is 5 x 60.
+- (AB)C: 10*30*5 + 10*5*60 = 1500 + 3000 = 4500.
+- A(BC): 30*5*60 + 10*30*60 = 9000 + 18000 = 27000.
+Same answer, six times the work. We want the cheapest bracketing.
+### State and transition
+Store dimensions in a list d of length n+1, where matrix i (1-based) is d[i-1] x d[i]. cost[i][j] = cheapest way to multiply matrices i..j.
+- cost[i][i] = 0 (a single matrix needs no work).
+- cost[i][j] = min over k in [i, j-1] of cost[i][k] + cost[k+1][j] + d[i-1] * d[k] * d[j].
+The last term is the price of multiplying the two results: a d[i-1] x d[k] matrix by a d[k] x d[j] matrix.
+```diagram Interval DP recipe
+size 107
+curve pale fill M10,10 L139,10 L139,97 L10,97 Z
+curve M10,10 L139,10 L139,97 L10,97 Z
+text 75 59 Fix the interval i..j
+curve cream fill M173,10 L302,10 L302,97 L173,97 Z
+curve M173,10 L302,10 L302,97 L173,97 Z
+text 238 59 Try every split k
+line 142 53.5 170 53.5 thick arrow
+curve mint fill M336,10 L465,10 L465,97 L336,97 Z
+curve M336,10 L465,10 L465,97 L336,97 Z
+text 401 38 Cost = left part +
+text 401 59 right part +
+text 401 80 joining cost
+line 305 53.5 333 53.5 thick arrow
+curve pink fill M499,10 L628,10 L628,97 L499,97 Z
+curve M499,10 L628,10 L628,97 L499,97 Z
+text 564 38 Keep the
+text 564 59 cheapest,
+text 564 80 remember k
+line 468 53.5 496 53.5 thick arrow
+```
+### Dry run
+d = [10, 30, 5, 60] (three matrices A1 10x30, A2 30x5, A3 5x60).
+```diagram Matrix chain costs for d = 10, 30, 5, 60
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 68 32 Interval
+text 193 32 Splits tried
+text 385 32 Cost of each split
+text 570 32 Best
+line 10 10 629 10
+text 68 66 A1..A2
+text 193 66 k = 1
+text 385 66 0 + 0 + 10*30*5 = 1500
+text 570 66 1500
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 68 100 A2..A3
+text 193 100 k = 2
+text 385 100 0 + 0 + 30*5*60 = 9000
+text 570 100 9000
+line 10 78 629 78
+text 68 134 A1..A3
+text 193 134 k = 1
+text 385 134 0 + 9000 + 10*30*60 = 27000
+text 570 134 not best
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 68 168 A1..A3
+text 193 168 k = 2
+text 385 168 1500 + 0 + 10*5*60 = 4500
+text 570 168 4500
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 125 10 125 180
+line 260 10 260 180
+line 510 10 510 180
+line 629 10 629 180
+```
+### Code with the bracketing
+```
+def matrix_chain(d):
+    n = len(d) - 1
+    INF = float('inf')
+    cost = [[0] * (n + 1) for _ in range(n + 1)]
+    split = [[0] * (n + 1) for _ in range(n + 1)]
+    for length in range(2, n + 1):  # short chains first
+        for i in range(1, n - length + 2):
+            j = i + length - 1
+            cost[i][j] = INF
+            for k in range(i, j):
+                c = cost[i][k] + cost[k + 1][j] + d[i - 1] * d[k] * d[j]
+                if c < cost[i][j]:
+                    cost[i][j], split[i][j] = c, k
+    def show(i, j):
+        if i == j:
+            return f"A{i}"
+        k = split[i][j]
+        return f"({show(i, k)} x {show(k + 1, j)})"
+    return cost[1][n], show(1, n)
+
+print(matrix_chain([10, 30, 5, 60]))
+print(matrix_chain([40, 20, 30, 10, 30]))
+#> (4500, '((A1 x A2) x A3)')
+#> (26000, '((A1 x (A2 x A3)) x A4)')
+```
+**Time** O(n^3): O(n^2) intervals, each tries O(n) splits. **Space** O(n^2). The `split` table is how we reconstruct the answer: it remembers the best decision for each interval.
+### Why the fill order is "by length"
+cost[i][j] needs cost[i][k] and cost[k+1][j], which are strictly shorter intervals. Looping by length guarantees they are ready. This is the standard order for every interval DP.
+### Interview problem 1: bursting balloons
+**Problem** (a well-known one): balloons in a row have numbers. Bursting balloon i earns left * nums[i] * right, where left and right are its current neighbours (1 if none). Burst all balloons for the most coins.
+**Key insight**: thinking about which balloon to burst **first** is hard, because neighbours change. Instead pick which balloon k is burst **last** inside the open interval (i, j). When k is last, its neighbours are exactly the fixed borders i and j. So best(i, j) = max over k of best(i, k) + best(k, j) + v[i] * v[k] * v[j], with padding 1s at both ends.
+```
+def max_coins(nums):
+    v = [1] + nums + [1]
+    n = len(v)
+    best = [[0] * n for _ in range(n)]
+    for length in range(2, n):  # gap between borders i and j
+        for i in range(0, n - length):
+            j = i + length
+            for k in range(i + 1, j):
+                best[i][j] = max(best[i][j], best[i][k] + best[k][j] + v[i] * v[k] * v[j])
+    return best[0][n - 1]
+
+print(max_coins([3, 1, 5, 8]))
+#> 167
+```
+**Time** O(n^3), **space** O(n^2). The "choose the last action" trick turns many hopeless-looking problems into interval DP.
+### Interview problem 2: cheapest way to cut a stick
+**Problem**: a stick of length L must be cut at given positions. Each cut costs the current length of the piece being cut. Choose the order of cuts to minimise total cost.
+**Approach**: add 0 and L to the sorted cut list. best(i, j) = cheapest way to make all cuts strictly between positions c[i] and c[j] = min over k of best(i, k) + best(k, j) + (c[j] - c[i]).
+```
+def min_cut_cost(L, cuts):
+    c = [0] + sorted(cuts) + [L]
+    n = len(c)
+    best = [[0] * n for _ in range(n)]
+    for length in range(2, n):
+        for i in range(n - length):
+            j = i + length
+            best[i][j] = min(best[i][k] + best[k][j] for k in range(i + 1, j)) + c[j] - c[i]
+    return best[0][n - 1]
+
+print(min_cut_cost(7, [1, 3, 4, 5]))
+#> 16
+```
+### Common mistakes
+- Using d[k-1] instead of d[k] in the joining cost. Write the dimensions on paper first.
+- Filling by i and j in plain row order; shorter intervals may not be ready.
+- Forgetting that interval DP is O(n^3): fine for n up to about 500 in C++, often less in Python.
+### Where it is used in real work
+Deep learning libraries face the same question when evaluating chains of tensor products: `numpy.einsum` with `optimize=True` (and similar tools) searches for a cheap contraction order, which is matrix chain thinking in many dimensions. Query optimisers in databases pick join orders with related DP over subsets.
+### Practice
+1. For d = [5, 10, 3, 12, 5, 50, 6], compute the cheapest cost with the code. Then try all bracketings by brute force for n = 4 and compare.
+2. Merge stones: adjacent piles can be merged at a cost equal to their total; minimise total cost. Hint: interval DP with prefix sums for the joining cost.
+3. Boolean parenthesisation: count ways to bracket an expression of T, F with and, or, xor so it becomes True. Hint: keep two tables, ways to be True and ways to be False, for each interval.
+4. Why does choosing the "first" balloon fail as a state? Hint: after bursting, the two sides become neighbours and depend on each other.
+Q What does multiplying a p x q matrix by a q x r matrix cost in scalar multiplications? | p * q * r | p + q + r | p * r | q squared | Each of the p * r entries is a dot product of length q. | E
+Q What is the time complexity of the matrix chain DP for n matrices? | O(n^3) | O(n^2) | O(2^n) | O(n log n) | There are O(n^2) intervals and each tries O(n) split points. | M
+Q In interval DP, why fill the table by interval length? | Every split uses strictly shorter intervals, which are then ready | It uses less memory | It avoids recursion limits only | Longer intervals are easier | The recurrence depends only on smaller intervals. | M
+Q What is the key insight in the balloon bursting problem? | Choose which balloon is burst last in each interval | Always burst the smallest balloon first | Sort the balloons | Use a greedy stack | If k is burst last, its neighbours are fixed as the interval borders. | H
+Q What does the split table in matrix chain store? | The best split point for each interval, for rebuilding the bracketing | The size of each matrix | The number of multiplications so far | The interval lengths | Storing each decision lets us print the optimal bracketing. | E
+## More DP on strings: matching, counting and breaking
+You now know the two big string shapes: **two prefixes** (dp[i][j] over a[:i] and b[:j]) and **one interval** (dp[i][j] over s[i..j]). There is a third common shape: **one prefix** (dp[i] over s[:i]). This lesson solves four classic interview problems with these shapes. For each, notice how we pick the state by asking "what do I need to know about the part already processed?".
+```diagram Three shapes of string DP
+size 156
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 62 32 Shape
+text 187 32 State
+text 379 32 Example problems
+text 562 32 Typical cost
+line 10 10 627 10
+text 62 66 One prefix
+text 187 66 dp[i] for s[:i]
+text 379 66 word break, decode ways
+text 562 66 O(n^2) or O(n)
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 62 100 Two prefixes
+text 187 100 dp[i][j] for a[:i], b[:j]
+text 379 100 LCS, edit distance, wildcard match
+text 562 100 O(n * m)
+line 10 78 627 78
+text 62 134 One interval
+text 187 134 dp[i][j] for s[i..j]
+text 379 134 palindromes, matrix chain
+text 562 134 O(n^2) to O(n^3)
+line 10 112 627 112
+line 10 146 627 146
+line 10 10 10 146
+line 114 10 114 146
+line 260 10 260 146
+line 497 10 497 146
+line 627 10 627 146
+```
+### Problem 1: wildcard pattern matching
+**Problem**: a pattern p contains letters, `?` (matches any one character) and `*` (matches any sequence, even empty). Does p match the whole text t?
+**State**: m[i][j] = does p[:j] match t[:i]?
+- m[0][0] = True. m[0][j] = True only if p[:j] is all stars.
+- If p[j-1] is a letter or `?`: m[i][j] = m[i-1][j-1] and (p[j-1] == '?' or p[j-1] == t[i-1]).
+- If p[j-1] is `*`: either the star matches nothing (m[i][j-1]) or it eats one more character of t (m[i-1][j]).
+```
+def wildcard_match(t, p):
+    n, k = len(t), len(p)
+    m = [[False] * (k + 1) for _ in range(n + 1)]
+    m[0][0] = True
+    for j in range(1, k + 1):
+        m[0][j] = m[0][j - 1] and p[j - 1] == '*'
+    for i in range(1, n + 1):
+        for j in range(1, k + 1):
+            if p[j - 1] == '*':
+                m[i][j] = m[i][j - 1] or m[i - 1][j]  # empty, or eat t[i-1]
+            else:
+                m[i][j] = m[i - 1][j - 1] and p[j - 1] in ('?', t[i - 1])
+    return m[n][k]
+
+print(wildcard_match("adceb", "*a*b"), wildcard_match("acdcb", "a*c?b"), wildcard_match("", "***"))
+#> True False True
+```
+**Time** O(n * k), **space** O(n * k) (two rows are enough). The star rule "empty or eat one more" is worth remembering: it avoids looping over every length the star could match, which would cost an extra factor of n.
+### Problem 2: counting distinct subsequences
+**Problem**: in how many ways can t be found as a subsequence of s? For s = "rabbbit", t = "rabbit", the answer is 3 (choose which of the three b's to skip).
+**State**: ways[i][j] = number of ways t[:j] appears in s[:i]. ways[i][0] = 1 (the empty t appears once, by choosing nothing).
+- Always: we may skip s[i-1], giving ways[i-1][j].
+- If s[i-1] == t[j-1]: we may also use it, adding ways[i-1][j-1].
+```
+def distinct_subsequences(s, t):
+    ways = [1] + [0] * len(t)  # one row; j loop goes right to left
+    for ch in s:
+        for j in range(len(t), 0, -1):
+            if t[j - 1] == ch:
+                ways[j] += ways[j - 1]
+    return ways[-1]
+
+print(distinct_subsequences("rabbbit", "rabbit"), distinct_subsequences("babgbag", "bag"))
+#> 3 5
+```
+Notice the **right-to-left** inner loop again. It is the same reason as in 0/1 knapsack: each character of s may be used at most once per position. **Time** O(n * m), **space** O(m). In C++ the counts can overflow quickly; use `unsigned long long` or a modulus as the problem says.
+### Problem 3: word break
+**Problem**: can a string be split into words from a dictionary? "applepenapple" with words {apple, pen} can: apple + pen + apple.
+**State** (one prefix): ok[i] = can s[:i] be split? ok[0] = True. ok[i] is True if some j < i has ok[j] True and s[j:i] in the dictionary. To be fast, only try word lengths that exist in the dictionary. We also store `prev[i] = j` to rebuild one split.
+```
+def word_break(s, words):
+    words = set(words)
+    lengths = sorted({len(w) for w in words})
+    ok = [True] + [False] * len(s)
+    prev = [-1] * (len(s) + 1)
+    for i in range(1, len(s) + 1):
+        for L in lengths:
+            if L > i:
+                break
+            if ok[i - L] and s[i - L:i] in words:
+                ok[i], prev[i] = True, i - L
+                break
+    if not ok[-1]:
+        return None
+    parts, i = [], len(s)
+    while i > 0:
+        parts.append(s[prev[i]:i])
+        i = prev[i]
+    return parts[::-1]
+
+print(word_break("applepenapple", ["apple", "pen"]))
+print(word_break("catsandog", ["cats", "dog", "sand", "and", "cat"]))
+#> ['apple', 'pen', 'apple']
+#> None
+```
+**Time** O(n * L * W), where L is the number of distinct word lengths and W the longest word (for slicing and hashing). **Space** O(n).
+### Problem 4: interleaving strings
+**Problem**: is c formed by merging a and b while keeping the order of characters inside each? For a = "aab", b = "axy", c = "aaxaby" the answer is True.
+**State**: il[i][j] = can a[:i] and b[:j] interleave into c[:i+j]? The next character of c, c[i+j-1], must come from a (if it equals a[i-1] and il[i-1][j]) or from b (if it equals b[j-1] and il[i][j-1]).
+```
+def is_interleave(a, b, c):
+    if len(a) + len(b) != len(c):
+        return False
+    il = [[False] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(len(a) + 1):
+        for j in range(len(b) + 1):
+            if i == 0 and j == 0:
+                il[i][j] = True
+                continue
+            from_a = i > 0 and il[i - 1][j] and a[i - 1] == c[i + j - 1]
+            from_b = j > 0 and il[i][j - 1] and b[j - 1] == c[i + j - 1]
+            il[i][j] = from_a or from_b
+    return il[-1][-1]
+
+print(is_interleave("aab", "axy", "aaxaby"), is_interleave("aab", "axy", "abaaxy"))
+#> True False
+```
+Why not two pointers? When the next character of c matches both a and b, a greedy choice can be wrong, and only DP tries both safely. **Time** O(n * m).
+### Choosing the state: a checklist
+1. What is the input shape: one string, two strings, or a piece of one string?
+2. What is the last decision? (Take this character or not, match a star or not, where to end the last word.)
+3. Which smaller states does that decision lead to? These give the transition.
+4. What are the empty cases? These give the base cases.
+5. In what order are smaller states ready? This gives the loop order.
+### Where it is used in real work
+Wildcard matching is how shell patterns like `*.txt` and many search filters work. Word break is the core of splitting text without spaces into words, which matters for languages like Chinese and Thai, and of how subword tokenizers for LLMs search for good segmentations. Distinct-subsequence counting appears in probabilistic models that sum over all alignments, such as the CTC loss used in speech models.
+### Practice
+1. Decode ways: digits map to letters (1 = A ... 26 = Z). Count decodings of a digit string. Hint: dp[i] = dp[i-1] (if s[i-1] != '0') + dp[i-2] (if s[i-2:i] is between 10 and 26).
+2. Return all possible sentences in word break for small inputs. Hint: memoised recursion returning lists.
+3. Add `+` meaning "one or more of the previous character" to the wildcard matcher. Hint: treat `x+` as `x` followed by `x*`.
+4. Make wildcard_match use two rows. Hint: you need m[i-1][j-1], m[i-1][j] and m[i][j-1] only.
+Q In wildcard matching, what does a star at p[j-1] do in the transition? | m[i][j] = m[i][j-1] or m[i-1][j] | m[i][j] = m[i-1][j-1] | m[i][j] = True always | m[i][j] = m[i-1][j-1] and t[i-1] == '*' | The star either matches nothing or eats one more text character. | M
+Q How many ways does "rabbit" appear as a subsequence of "rabbbit"? | 3 | 1 | 2 | 6 | Any one of the three b's can be skipped. | E
+Q What is the base case ok[0] in word break? | True, the empty prefix needs no words | False | The length of the longest word | None | An empty string is trivially split into zero words. | E
+Q Why is two pointers not enough for the interleaving problem? | When c's next character matches both strings, a greedy choice may be wrong | Strings cannot be compared with pointers | It needs sorting first | It is too slow | Only DP safely tries both choices without exponential work. | M
+Q Which state shape fits the word break problem? | One prefix dp[i] | Two prefixes dp[i][j] | One interval dp[i][j] | A bitmask over characters | We only need to know whether s[:i] can be split. | E
+## Reconstructing the answer and recognising patterns
+Interviewers often say "great, now print the actual items / the actual string / the actual path". A DP that only returns a number is half the solution. This lesson collects the reconstruction methods you have used so far and gives a short guide to recognising which classic pattern a new problem belongs to.
+### Method 1: walk back through the full table
+Keep the whole table. Start from the answer cell and ask at each step "which option produced this value?". Move to the cell that option came from. You used this for knapsack (did the value change from the row above?), LCS (match, up or left?) and edit distance (diagonal, up or left?).
+- Pro: no extra memory beyond the table.
+- Con: you cannot use the two-row space trick, because old rows are needed.
+### Method 2: store the decision
+Keep a second table (or list) with the choice made at each state: `parent` in LIS, `cut` in rod cutting, `split` in matrix chain, `prev` in word break. Reconstruction then simply follows these links.
+- Pro: simple and hard to get wrong, especially when several options could give the same value.
+- Con: one more table of the same size.
+### Method 3: recompute from the top-down function
+With memoised recursion, write a second function that calls the cached function to decide which branch is best, and then walks into that branch. Because results are cached, this costs only O(length of the answer) extra calls.
+```
+from functools import cache
+
+def knapsack_topdown(weights, values, W):
+    n = len(weights)
+    @cache
+    def best(i, c):  # best value from items i.. with capacity c
+        if i == n:
+            return 0
+        skip = best(i + 1, c)
+        if weights[i] <= c:
+            return max(skip, values[i] + best(i + 1, c - weights[i]))
+        return skip
+    chosen, c = [], W
+    for i in range(n):
+        if best(i, c) != best(i + 1, c):  # taking item i was necessary
+            chosen.append(i)
+            c -= weights[i]
+    return best(0, W), chosen
+
+print(knapsack_topdown([1, 3, 4, 5], [1, 4, 5, 7], 7))
+#> (9, [1, 2])
+```
+### Lexicographically smallest answer
+Sometimes the question wants the smallest answer in dictionary order among all optimal ones. Then the direction of the walk matters. Define the DP on **suffixes** (from i to the end), and walk **forwards** from the start, at each step picking the smallest choice that still keeps the optimal value. Walking forwards lets you make the earliest characters as small as possible.
+### Recognising the pattern
+```diagram Which classic pattern does a new problem match?
+size 410
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 138 32 Clue in the problem
+text 356 32 Likely pattern
+text 538 32 State
+line 10 10 629 10
+text 138 77 Choose items under a limit, each once
+text 356 77 0/1 knapsack
+text 538 66 dp[capacity] looped
+text 538 87 downwards
+line 10 44 629 44
+curve cream fill M10,99 L629,99 L629,154 L10,154 Z
+text 138 132 Unlimited copies, coins, cutting
+text 356 132 unbounded knapsack
+text 538 121 dp[amount] looped
+text 538 142 upwards
+line 10 99 629 99
+text 138 176 Split a set into two groups
+text 356 176 subset sum on total / 2
+text 538 176 can[sum]
+line 10 154 629 154
+curve cream fill M10,188 L629,188 L629,222 L10,222 Z
+text 138 210 Two strings, align or compare
+text 356 210 LCS or edit distance
+text 538 210 dp[i][j] over prefixes
+line 10 188 629 188
+text 138 244 Increasing chain, nesting, sorting by
+text 138 265 deletions
+text 356 255 LIS
+text 538 255 tails with binary search
+line 10 222 629 222
+curve cream fill M10,277 L629,277 L629,311 L10,311 Z
+text 138 299 Best way to split or bracket a range
+text 356 299 interval DP
+text 538 299 dp[i][j] with split k
+line 10 277 629 277
+text 138 344 Palindromes inside one string
+text 356 333 interval DP or centre
+text 356 354 expansion
+text 538 344 dp[i][j] over s[i..j]
+line 10 311 629 311
+curve cream fill M10,366 L629,366 L629,400 L10,400 Z
+text 138 388 Split a string into valid pieces
+text 356 388 one-prefix DP
+text 538 388 dp[i] over s[:i]
+line 10 366 629 366
+line 10 400 629 400
+line 10 10 10 400
+line 265 10 265 400
+line 446 10 446 400
+line 629 10 629 400
+```
+### A worked example of pattern spotting
+**Problem**: you have tasks with durations and a deadline of T minutes. You want to finish as many tasks as possible, and each task can be done at most once. Which pattern? "Choose items, each once, under a limit": 0/1 knapsack with weight = duration and value = 1. (Here, since every value is 1, a greedy "shortest task first" is also correct; checking for such a shortcut is always worth a minute.)
+**Problem**: two DNA strings; matching letters score +2, mismatches -1, gaps -2; find the best alignment score. Which pattern? Two strings, align: an edit-distance style table with max instead of min and these scores. This is the Needleman-Wunsch algorithm used in biology.
+```
+def align_score(a, b, match=2, mismatch=-1, gap=-2):
+    n, m = len(a), len(b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        dp[i][0] = i * gap
+    for j in range(1, m + 1):
+        dp[0][j] = j * gap
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            diag = dp[i - 1][j - 1] + (match if a[i - 1] == b[j - 1] else mismatch)
+            dp[i][j] = max(diag, dp[i - 1][j] + gap, dp[i][j - 1] + gap)
+    return dp[n][m]
+
+print(align_score("GATTACA", "GCATGCA"))
+#> 5
+```
+### Common mistakes
+- Printing during the forward fill instead of after it. The best choice for a state is only known once all options are compared.
+- Using the two-row trick and then trying to walk back. Keep the full table, or use stored decisions.
+- Ties: if several answers are optimal, decide which one you print and say so in the interview.
+### Practice
+1. Print the coins used in the fewest-coins problem, smallest coins first. Hint: store the coin used at each amount, collect, then sort.
+2. Print the lexicographically smallest LCS of two short strings. Hint: build LCS lengths on suffixes, then at each step choose the smallest letter that still allows the full length.
+3. Classify these quickly: (a) split an array into k parts with the smallest maximum sum; (b) longest chain of words where each adds one letter. Hint: (a) is a prefix DP (or binary search on the answer), (b) is LIS-like after sorting by length.
+4. Rebuild the alignment from align_score, writing a dash for gaps. Hint: walk back like edit distance.
+Q Why can you not walk back through a DP that kept only two rows? | The earlier rows needed for the walk were overwritten | Two rows give wrong answers | Walking back needs recursion | Two rows only work for strings | Reconstruction needs old cells, which the space trick throws away. | M
+Q What does a parent or split table store? | The decision made at each state | The final answer only | The input values | The number of states | Following stored decisions rebuilds the optimal solution. | E
+Q A problem says "two strings, find the best scored alignment". Which pattern fits? | Edit distance style two-prefix DP | 0/1 knapsack | Interval DP over one string | LIS with binary search | Alignment compares prefixes of two sequences, like edit distance. | E
+Q To get the lexicographically smallest optimal answer, which DP direction helps? | DP on suffixes, then walk forwards choosing the smallest valid option | DP on prefixes, then walk backwards | Any direction works the same | Sort the input first | Deciding the earliest characters first lets you keep them as small as possible. | H
+Q Splitting a set into two groups with equal sums is which pattern? | Subset sum on half the total | Matrix chain | Edit distance | LIS | One group must reach total / 2. | E
+## Mini project: a small diff and spell-suggestion tool
+Let us put the module to work in one small program. It does two jobs that real tools do every day:
+1. **Line diff**: given two versions of a text, show which lines were kept, removed or added. This is LCS over lines, with reconstruction.
+2. **Spell suggestions**: given a typed word and a word list, suggest the closest words by edit distance, with a quick length filter to save time.
+### Design
+```diagram How the tool works
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Read old and
+text 58 69 new text
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 Split into
+text 188 69 lines
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 LCS table
+text 318 69 over lines
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 Walk back:
+text 448 59 keep,
+text 448 80 remove, add
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Print diff
+text 578 69 with marks
+line 499 53.5 527 53.5 thick arrow
+```
+We mark lines with two spaces (kept), `- ` (removed) and `+ ` (added), like many diff tools.
+### Step 1: the line diff
+```
+def line_diff(old, new):
+    a, b = old.splitlines(), new.splitlines()
+    n, m = len(a), len(b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n - 1, -1, -1):  # suffix form, so we can walk forwards
+        for j in range(m - 1, -1, -1):
+            if a[i] == b[j]:
+                dp[i][j] = dp[i + 1][j + 1] + 1
+            else:
+                dp[i][j] = max(dp[i + 1][j], dp[i][j + 1])
+    out, i, j = [], 0, 0
+    while i < n and j < m:
+        if a[i] == b[j]:
+            out.append("  " + a[i]); i += 1; j += 1
+        elif dp[i + 1][j] >= dp[i][j + 1]:
+            out.append("- " + a[i]); i += 1
+        else:
+            out.append("+ " + b[j]); j += 1
+    out += ["- " + x for x in a[i:]] + ["+ " + x for x in b[j:]]
+    return out
+
+old = "import math\nx = 1\nprint(x)\n"
+new = "import math\nx = 2\nprint(x)\nprint('done')\n"
+for line in line_diff(old, new):
+    print(line)
+#>   import math
+#> - x = 1
+#> + x = 2
+#>   print(x)
+#> + print('done')
+```
+Here we used the **suffix** form of LCS, dp[i][j] for a[i:] and b[j:], so the walk goes forwards and the output comes out in reading order without reversing. **Time** O(n * m) line comparisons.
+### Step 2: spell suggestions
+```
+def edit_distance(a, b):
+    prev = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            cur[j] = min(prev[j - 1] + cost, prev[j] + 1, cur[j - 1] + 1)
+        prev = cur
+    return prev[-1]
+
+def suggest(word, vocab, max_dist=2, k=3):
+    scored = []
+    for w in vocab:
+        if abs(len(w) - len(word)) > max_dist:  # cheap filter: length gap is a lower bound
+            continue
+        d = edit_distance(word, w)
+        if d <= max_dist:
+            scored.append((d, w))
+    scored.sort()  # by distance, then alphabetically
+    return [w for d, w in scored[:k]]
+
+vocab = ["python", "pandas", "numpy", "pytorch", "typhoon", "matplotlib"]
+print(suggest("pyhton", vocab))
+print(suggest("numpi", vocab))
+print(suggest("xyz", vocab))
+#> ['python']
+#> ['numpy']
+#> []
+```
+The length filter is safe because the edit distance is always at least the difference in lengths. Such a **lower bound** prunes most of a large vocabulary before running the O(n * m) DP.
+### Step 3: ideas to extend
+- Show a word-level diff inside changed lines by running LCS on words of the two lines.
+- Give adjacent swaps (like "hte" for "the") cost 1 using the Damerau rule.
+- For a big vocabulary, group words by length or use a BK-tree (a tree indexed by edit distance) to avoid comparing with every word.
+- Report the similarity as 1 - distance / max(len(a), len(b)) to show a percentage.
+### What this project practised
+LCS with reconstruction (in suffix form), edit distance with two rows, pruning with a lower bound, and turning DP output into a useful report. These are the same steps you use when an interviewer says "now make it print the answer".
+### Practice
+1. Add line numbers to the diff output for both versions. Hint: keep counters for i and j while walking.
+2. Group consecutive changes into blocks ("hunks") with one line of context around them. Hint: first build the list of marks, then scan it.
+3. Make suggest() return the distance too and print "Did you mean python?" for the best match.
+4. Measure how many DP calls the length filter saves for a vocabulary of 10,000 random words. Hint: count calls with a counter variable.
+Q Why does the mini project use the suffix form of LCS for the diff? | So the walk goes forwards and prints lines in reading order | Because the prefix form is wrong for lines | It is faster by a factor of two | It needs less memory | With dp over a[i:] and b[j:], reconstruction starts at the top of both files. | M
+Q Why is skipping words whose length differs by more than max_dist safe? | Edit distance is at least the difference in lengths | Long words are always misspelt | It changes the answer slightly but is faster | Short words have no distance | Each extra character needs at least one insert or delete. | M
+Q In the diff output, what does a line starting with "+ " mean? | The line was added in the new version | The line was removed | The line is unchanged | The line has an error | Lines only in the new text are marked with a plus. | E
+Q What is a BK-tree useful for in spell suggestion? | Finding words within a small edit distance without comparing to every word | Sorting words alphabetically | Storing word frequencies | Compressing the vocabulary | It indexes words by edit distance to prune the search. | H
+Q Which DP from this module powers the line diff? | Longest common subsequence | Matrix chain multiplication | Unbounded knapsack | Longest increasing subsequence | Kept lines are the LCS of the two line lists. | E

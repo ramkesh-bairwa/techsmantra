@@ -1,0 +1,2514 @@
+# dsa08 | Linked lists
+
+## Why linked lists: nodes, pointers and the trade-off with arrays
+
+A Python list is a dynamic array. Its items sit side by side in one block of memory. That makes reading item number i very fast, because the computer can jump straight to it. But inserting at the front is slow, because every other item has to shift one place to the right.
+
+A linked list makes the opposite trade. Each item lives in its own small object called a node. A node holds two things: the value, and a reference (a pointer) to the next node. The nodes can be anywhere in memory. The list only remembers where the first node is. This first node is called the head. The last node points to nothing, which in Python is None. The last node is called the tail.
+
+### The idea in one picture
+
+```diagram
+size 65
+curve pale fill M10,10 L106,10 L106,55 L10,55 Z
+curve M10,10 L106,10 L106,55 L10,55 Z
+text 58 38 head
+curve cream fill M140,10 L236,10 L236,55 L140,55 Z
+curve M140,10 L236,10 L236,55 L140,55 Z
+text 188 38 [10 | next]
+line 109 32.5 137 32.5 thick arrow
+curve mint fill M270,10 L366,10 L366,55 L270,55 Z
+curve M270,10 L366,10 L366,55 L270,55 Z
+text 318 38 [20 | next]
+line 239 32.5 267 32.5 thick arrow
+curve pink fill M400,10 L496,10 L496,55 L400,55 Z
+curve M400,10 L496,10 L496,55 L400,55 Z
+text 448 38 [30 | next]
+line 369 32.5 397 32.5 thick arrow
+curve sky fill M530,10 L626,10 L626,55 L530,55 Z
+curve M530,10 L626,10 L626,55 L530,55 Z
+text 578 38 None
+line 499 32.5 527 32.5 thick arrow
+```
+
+To find the third value, you must start at the head and follow two links. You cannot jump. But to add a new value at the front, you only make a new node, point it at the old head, and move head to the new node. Nothing shifts.
+
+### Key terms
+
+- Node: one box that holds a value and a link.
+- Head: reference to the first node. If head is None, the list is empty.
+- Tail: the last node. Its next is None in a normal (non-circular) list.
+- Traversal: walking from the head, one link at a time, until you reach None.
+- Pointer or reference: a variable that names another object. In Python every variable is already a reference, so `node.next = other` simply makes the field refer to the other node object.
+
+### Arrays versus linked lists
+
+```diagram
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 101 32 Operation
+text 284 32 Python list (dynamic array)
+text 503 32 Singly linked list
+line 10 10 628 10
+text 101 66 Read item i
+text 284 66 O(1)
+text 503 66 O(n), must walk i links
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 101 100 Insert at front
+text 284 100 O(n), shifts all items
+text 503 100 O(1)
+line 10 78 628 78
+text 101 134 Insert at end
+text 284 134 O(1) amortised
+text 503 134 O(1) if we keep a tail pointer, else O(n)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 101 168 Insert after a known node
+text 284 168 O(n) shift
+text 503 168 O(1)
+line 10 146 628 146
+text 101 202 Delete front
+text 284 202 O(n)
+text 503 202 O(1)
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 101 236 Search for a value
+text 284 236 O(n)
+text 503 236 O(n)
+line 10 214 628 214
+text 101 270 Extra memory per item
+text 284 270 small
+text 503 270 one extra reference per node
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 101 304 Cache friendliness
+text 284 304 high, items are together
+text 503 304 low, nodes are scattered
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 191 10 191 316
+line 377 10 377 316
+line 628 10 628 316
+```
+
+Amortised O(1) means: most appends are instant, and now and then the array grows and copies everything, but averaged over many appends the cost per append is constant.
+
+### Why learn them if Python has lists?
+
+1. Interviews. Linked list questions test whether you can handle pointers without losing nodes. They are among the most common questions in product-company rounds.
+2. They are the building block of many other structures: stacks, queues, hash table chaining, adjacency lists for graphs, and the LRU cache you will build in this module.
+3. `collections.deque` in Python is implemented as a doubly linked list of fixed-size blocks. That is why appending and popping at both ends is fast.
+4. Real AI and systems work: a cache of model results (LRU), the free list in a memory allocator, and undo history in editors all use linked structures.
+
+### The node class
+
+```
+class Node:
+    def __init__(self, val, next=None):
+        self.val = val
+        self.next = next
+
+a = Node(10)
+b = Node(20)
+c = Node(30)
+a.next = b
+b.next = c
+
+cur = a
+while cur:                 # stop when cur becomes None
+    print(cur.val, end=" ")
+    cur = cur.next
+#> 10 20 30
+```
+
+The loop `while cur:` is the heart of every linked list algorithm. `cur` is a walking pointer. We read its value, then move it one step with `cur = cur.next`.
+
+### Common mistakes
+
+- Forgetting to move the pointer, so the loop never ends.
+- Writing `while cur.next:` when you meant `while cur:`. The first version skips the last node, and crashes on an empty list because `None.next` raises AttributeError.
+- Losing the rest of the list. If you write `head = head.next` without saving the old head where you need it, the old first node is gone for good.
+
+### C++ and Java note
+
+In C++ a node is usually `struct Node { int val; Node* next; };` and you must `delete` removed nodes yourself or use smart pointers. The STL `std::list` is a doubly linked list and `std::forward_list` is singly linked. In Java, `java.util.LinkedList` is doubly linked and also implements `Deque`. In interviews you are almost always expected to write your own node class.
+
+### Practice
+
+1. Build the list 5 > 6 > 7 by hand with three Node objects and print it. Hint: link them in order, then walk from the first.
+2. Write `to_list(head)` that returns a Python list of the values. Solution: start with `out = []`, walk with `cur`, append `cur.val`.
+3. Write `from_list(values)` that builds a linked list and returns its head. Hint: build from the back: `head = None; for v in reversed(values): head = Node(v, head)`.
+4. Why does reading the middle of a linked list cost O(n)? Answer: there is no index arithmetic; you must follow links one by one.
+
+Q What does the head of a singly linked list store? | A reference to the first node | The number of nodes | The value of the last node | A reference to the last node | The head is just a reference to the first node; if it is None the list is empty. | E
+Q Which operation is O(1) for a singly linked list but O(n) for a Python list? | Inserting at the front | Reading the item at index i | Searching for a value | Sorting | A new node points to the old head; nothing shifts. | E
+Q What is the next field of the tail node in a normal singly linked list? | None | The head | Itself | Zero | The tail marks the end by pointing to None. | E
+Q Why are linked lists less cache friendly than arrays? | Their nodes are scattered in memory | They use more CPU instructions to add numbers | Python forbids caching them | They are always sorted | Arrays keep items side by side, so the CPU loads neighbours together; linked nodes can be anywhere. | M
+Q What error happens if you run while cur.next on an empty list where cur is None? | AttributeError | IndexError | KeyError | No error | None has no attribute next, so Python raises AttributeError. | M
+
+## Singly linked list: a full class with insert, delete and search
+
+Now we wrap the nodes in a class so the user does not touch pointers directly. We keep both head and tail, plus a size counter, so that appending and asking the length are both O(1).
+
+### The class
+
+```
+class Node:
+    def __init__(self, val, next=None):
+        self.val = val
+        self.next = next
+
+class SinglyLinkedList:
+    def __init__(self):
+        self.head = None
+        self.tail = None
+        self.size = 0
+
+    def __len__(self):
+        return self.size
+
+    def __iter__(self):
+        cur = self.head
+        while cur:
+            yield cur.val
+            cur = cur.next
+
+    def __repr__(self):
+        return " -> ".join(map(str, self)) or "empty"
+
+    def push_front(self, val):
+        node = Node(val, self.head)
+        self.head = node
+        if self.tail is None:           # list was empty
+            self.tail = node
+        self.size += 1
+
+    def push_back(self, val):
+        node = Node(val)
+        if self.tail is None:
+            self.head = self.tail = node
+        else:
+            self.tail.next = node
+            self.tail = node
+        self.size += 1
+
+    def insert_at(self, index, val):
+        if index < 0 or index > self.size:
+            raise IndexError("index out of range")
+        if index == 0:
+            return self.push_front(val)
+        if index == self.size:
+            return self.push_back(val)
+        prev = self.head
+        for _ in range(index - 1):      # stop at the node before the gap
+            prev = prev.next
+        prev.next = Node(val, prev.next)
+        self.size += 1
+
+    def pop_front(self):
+        if self.head is None:
+            raise IndexError("pop from empty list")
+        node = self.head
+        self.head = node.next
+        if self.head is None:
+            self.tail = None
+        self.size -= 1
+        return node.val
+
+    def remove(self, val):
+        dummy = Node(0, self.head)      # sentinel before head
+        prev = dummy
+        while prev.next and prev.next.val != val:
+            prev = prev.next
+        if prev.next is None:
+            return False                # not found
+        if prev.next is self.tail:
+            self.tail = prev if prev is not dummy else None
+        prev.next = prev.next.next
+        self.head = dummy.next
+        self.size -= 1
+        return True
+
+    def find(self, val):
+        for i, v in enumerate(self):
+            if v == val:
+                return i
+        return -1
+
+s = SinglyLinkedList()
+for x in [3, 5, 7]:
+    s.push_back(x)
+s.push_front(1)
+s.insert_at(2, 4)
+print(s, len(s))          #> 1 -> 3 -> 4 -> 5 -> 7 5
+print(s.find(5))          #> 3
+s.remove(7)
+print(s, s.tail.val)      #> 1 -> 3 -> 4 -> 5 5
+print(s.pop_front(), s)   #> 1 3 -> 4 -> 5
+```
+
+### Dry run of insert_at(2, 4) on 1 > 3 > 5 > 7
+
+```diagram
+size 177
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 39 32 Step
+text 122 32 prev points to
+text 345 32 Action
+text 572 32 List after step
+line 10 10 628 10
+text 39 66 start
+text 122 66 node 1
+text 345 66 index is 2, so walk index-1 = 1 time
+text 572 66 1 > 3 > 5 > 7
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 39 100 loop 1
+text 122 100 node 3
+text 345 100 moved one step
+text 572 100 1 > 3 > 5 > 7
+line 10 78 628 78
+text 39 145 link
+text 122 145 node 3
+text 345 134 new node 4 gets next = node 5; node 3 next = node
+text 345 155 4
+text 572 145 1 > 3 > 4 > 5 > 7
+line 10 112 628 112
+line 10 167 628 167
+line 10 10 10 167
+line 68 10 68 167
+line 175 10 175 167
+line 515 10 515 167
+line 628 10 628 167
+```
+
+The order of the two link changes matters. `Node(val, prev.next)` first saves the rest of the list inside the new node. Only then do we change `prev.next`. If you changed `prev.next` first, you would lose node 5 and everything after it.
+
+### The dummy (sentinel) node trick
+
+Deleting the head is a special case: there is no node before it. A dummy node is a fake node placed before the head. Now every real node, including the head, has a previous node, and one piece of code handles all cases. At the end we return `dummy.next` as the new head. You will use this trick in almost every interview problem that may change the head.
+
+### Complexity
+
+```diagram
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 104 32 Method
+text 239 32 Time
+text 455 32 Why
+line 10 10 628 10
+text 104 66 push_front, pop_front
+text 239 66 O(1)
+text 455 66 touch only the head
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 104 100 push_back
+text 239 100 O(1)
+text 455 100 we keep a tail reference
+line 10 78 628 78
+text 104 134 insert_at(i)
+text 239 134 O(i)
+text 455 134 walk to position i-1
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 104 168 remove(val), find(val)
+text 239 168 O(n)
+text 455 168 may scan the whole list
+line 10 146 628 146
+text 104 202 len
+text 239 202 O(1)
+text 455 202 stored counter
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 104 236 pop_back
+text 239 236 O(n)
+text 455 236 singly linked, must find the node before the tail
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 197 10 197 248
+line 281 10 281 248
+line 628 10 628 248
+```
+
+Space is O(n) for n nodes; each operation uses O(1) extra space.
+
+Notice that pop_back is O(n) here. To find the new tail we must walk from the head, because nodes do not know who is before them. The doubly linked list in the next lesson fixes this.
+
+### Edge cases to always test
+
+- Empty list (head is None).
+- One node (head is tail).
+- Operating on the first node and on the last node.
+- Value not present.
+- Duplicates: remove deletes only the first match.
+
+### Interview problem 1: delete all nodes with a given value
+
+Problem: given the head of a list and a value k, remove every node whose value equals k and return the new head.
+
+Approach: use a dummy node. Walk with prev. If prev.next has value k, skip it by linking past it, and do not move prev (the new next may also be k). Otherwise move prev.
+
+```
+def remove_all(head, k):
+    dummy = Node(0, head)
+    prev = dummy
+    while prev.next:
+        if prev.next.val == k:
+            prev.next = prev.next.next
+        else:
+            prev = prev.next
+    return dummy.next
+
+def build(vals):
+    head = None
+    for v in reversed(vals):
+        head = Node(v, head)
+    return head
+
+def show(head):
+    out = []
+    while head:
+        out.append(head.val)
+        head = head.next
+    return out
+
+print(show(remove_all(build([6, 1, 6, 6, 2, 6]), 6)))   #> [1, 2]
+print(show(remove_all(build([6, 6]), 6)))               #> []
+```
+
+Time O(n), space O(1).
+
+### Interview problem 2: remove duplicates from a sorted list
+
+Problem: the list is sorted. Keep one copy of each value.
+
+Approach: since equal values sit next to each other, compare each node with its next. If equal, skip the next.
+
+```
+def dedupe_sorted(head):
+    cur = head
+    while cur and cur.next:
+        if cur.val == cur.next.val:
+            cur.next = cur.next.next
+        else:
+            cur = cur.next
+    return head
+
+print(show(dedupe_sorted(build([1, 1, 2, 3, 3, 3]))))   #> [1, 2, 3]
+```
+
+Time O(n), space O(1). A harder variant removes every value that appears more than once (so 1 1 2 3 3 becomes 2). Solve it with a dummy node and a prev pointer that stays before each run of duplicates.
+
+### Delete a node when you only have that node
+
+A classic trick question: you are given only a reference to a node in the middle (not the head) and asked to delete it. You cannot reach the previous node. Solution: copy the next node's value into this node, then skip the next node.
+
+```
+def delete_given(node):
+    node.val = node.next.val
+    node.next = node.next.next
+```
+
+This fails for the tail node, which is why the question always promises the node is not the last.
+
+### Where it is used
+
+Hash tables in many languages handle collisions by chaining: each bucket holds a small singly linked list of entries. Operating systems keep free memory blocks in linked free lists. Sparse data in ML pipelines is sometimes stored as linked chains of non-zero entries.
+
+### Practice
+
+1. Add `pop_back()` to the class. Hint: if size is 1 handle it directly; otherwise walk until `cur.next is self.tail`, then cut.
+2. Add `get(i)` that returns the value at index i, raising IndexError when out of range.
+3. Write `count(head, k)` returning how many nodes hold k. Time O(n).
+4. Remove the dummy node from `remove_all` and handle the head separately. Compare how long the code becomes. This shows why dummies help.
+5. Solve the harder dedupe variant (drop all values that repeat). Hint: when `prev.next.val == prev.next.next.val`, remember the value and skip all nodes with it.
+
+Q Why do we keep a tail reference in the list class? | To make push_back O(1) | To make search O(1) | To make pop_back O(1) | To save memory | With a tail pointer we can attach a new last node without walking the list. | E
+Q What is the main purpose of a dummy node before the head? | Removing the special case when the head itself changes | Storing the list length | Making the list circular | Speeding up search to O(log n) | Every real node now has a previous node, so one piece of code handles deleting or inserting at the front. | M
+Q In insert_at, why must the new node take prev.next before prev.next is changed? | Otherwise the rest of the list is lost | Python requires that order for syntax | It makes the code faster | It keeps the list sorted | Changing prev.next first would drop the only reference to the remaining nodes. | M
+Q What is the time complexity of pop_back on a singly linked list with a tail pointer? | O(n) | O(1) | O(log n) | O(n squared) | We must find the node before the tail, which needs a walk from the head. | M
+Q How can you delete a given middle node when you have no access to the head? | Copy the next node's value into it and skip the next node | Set the node to None | Walk back to the previous node | It is impossible in every case | Copying the successor's value and bypassing the successor removes the value in O(1); it fails only for the tail. | H
+
+## Doubly linked lists: links in both directions
+
+In a doubly linked list each node has two links: next (to the following node) and prev (to the one before). This costs one extra reference per node, but it buys a lot. From any node we can step backwards. We can delete a node in O(1) when we hold a reference to it, because we can reach its neighbour on both sides. And pop_back becomes O(1).
+
+```diagram A doubly linked list: next links go right (blue), prev links go left (red).
+size 170
+curve thick M90,60 L190,60 L190,110 L90,110 Z
+text 140 90 middle 10
+curve thick M270,60 L370,60 L370,110 L270,110 Z
+text 320 90 middle 20
+curve thick M450,60 L550,60 L550,110 L450,110 Z
+text 500 90 middle 30
+line 190 72 270 72 blue arrow
+line 370 72 450 72 blue arrow
+line 270 98 190 98 red arrow
+line 450 98 370 98 red arrow
+text 40 90 middle muted None
+line 90 98 62 98 red arrow
+text 600 90 middle muted None
+line 550 72 578 72 blue arrow
+text 140 140 middle head
+text 500 140 middle tail
+```
+
+### Sentinels at both ends
+
+The cleanest implementation uses two dummy nodes: a head sentinel and a tail sentinel. Real nodes always live between them. The list is empty when `head.next is tail`. Because every real node always has a real prev and a real next (possibly a sentinel), insert and delete never need an if for the edges. This is the exact design we will reuse for the LRU cache.
+
+```
+class DNode:
+    __slots__ = ("val", "prev", "next")       # saves memory per node
+    def __init__(self, val=None):
+        self.val = val
+        self.prev = None
+        self.next = None
+
+class DoublyLinkedList:
+    def __init__(self):
+        self.head = DNode()                     # sentinel
+        self.tail = DNode()                     # sentinel
+        self.head.next = self.tail
+        self.tail.prev = self.head
+        self.size = 0
+
+    def _insert_after(self, node, new):
+        new.prev = node
+        new.next = node.next
+        node.next.prev = new
+        node.next = new
+        self.size += 1
+        return new
+
+    def _unlink(self, node):
+        node.prev.next = node.next
+        node.next.prev = node.prev
+        node.prev = node.next = None            # help catch bugs
+        self.size -= 1
+        return node.val
+
+    def push_front(self, val):
+        return self._insert_after(self.head, DNode(val))
+
+    def push_back(self, val):
+        return self._insert_after(self.tail.prev, DNode(val))
+
+    def pop_front(self):
+        if self.size == 0:
+            raise IndexError("empty")
+        return self._unlink(self.head.next)
+
+    def pop_back(self):
+        if self.size == 0:
+            raise IndexError("empty")
+        return self._unlink(self.tail.prev)
+
+    def remove_node(self, node):
+        return self._unlink(node)
+
+    def __iter__(self):
+        cur = self.head.next
+        while cur is not self.tail:
+            yield cur.val
+            cur = cur.next
+
+    def backwards(self):
+        cur = self.tail.prev
+        while cur is not self.head:
+            yield cur.val
+            cur = cur.prev
+
+d = DoublyLinkedList()
+for x in [2, 3, 4]:
+    d.push_back(x)
+n1 = d.push_front(1)
+print(list(d))              #> [1, 2, 3, 4]
+print(list(d.backwards()))  #> [4, 3, 2, 1]
+print(d.pop_back())         #> 4
+d.remove_node(n1)
+print(list(d), d.size)      #> [2, 3] 2
+```
+
+### Dry run of _insert_after(A, X) where A is followed by B
+
+```diagram
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 81 32 Step
+text 255 32 Code
+text 493 32 Effect
+line 10 10 628 10
+text 81 66 1
+text 255 66 X.prev = A
+text 493 66 X looks back to A
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 81 100 2
+text 255 100 X.next = A.next
+text 493 100 X looks forward to B
+line 10 78 628 78
+text 81 134 3
+text 255 134 A.next.prev = X
+text 493 134 B now looks back to X
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 81 168 4
+text 255 168 A.next = X
+text 493 168 A now looks forward to X
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 152 10 152 180
+line 358 10 358 180
+line 628 10 628 180
+```
+
+Steps 3 and 4 must stay in this order. Step 3 uses `A.next` to find B. If you did step 4 first, `A.next` would already be X, and you would set `X.prev = X`, which breaks the list silently.
+
+### Complexity
+
+```diagram
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 119 32 Operation
+text 324 32 Singly (head + tail)
+text 524 32 Doubly with sentinels
+line 10 10 629 10
+text 119 66 push_front / pop_front
+text 324 66 O(1)
+text 524 66 O(1)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 119 100 push_back
+text 324 100 O(1)
+text 524 100 O(1)
+line 10 78 629 78
+text 119 134 pop_back
+text 324 134 O(n)
+text 524 134 O(1)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 119 168 delete a node you hold
+text 324 168 O(n), need its prev
+text 524 168 O(1)
+line 10 146 629 146
+text 119 202 walk backwards
+text 324 202 not possible
+text 524 202 O(n)
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 119 236 memory per node
+text 324 236 value + 1 link
+text 524 236 value + 2 links
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 228 10 228 248
+line 419 10 419 248
+line 629 10 629 248
+```
+
+### Common mistakes
+
+- Updating only one direction. After every change, both `x.next.prev is x` and `x.prev.next is x` must hold for every real node. A good debug helper checks this invariant.
+- Forgetting to update size.
+- Iterating with `while cur:` in a sentinel list. The sentinels are real objects, so that loop would walk into the sentinel and then crash on None. Stop when `cur is self.tail`.
+
+```
+def check(dll):
+    cur = dll.head
+    count = 0
+    while cur.next is not None:
+        assert cur.next.prev is cur, "broken back link"
+        cur = cur.next
+        count += 1
+    assert count - 1 == dll.size, "size mismatch"   # minus the tail sentinel
+    return True
+
+print(check(d))   #> True
+```
+
+### Where it is used
+
+Browser back and forward history, text editor buffers, the LRU caches inside databases and web servers, and `collections.deque`. In model-serving code, an LRU of recent prompts or embeddings is a doubly linked list plus a dict.
+
+### Interview problem: flatten a multilevel doubly linked list
+
+Problem: each node has next, prev and also a child pointer that may start another doubly linked list, which can have children too. Flatten it so that each child list appears right after its parent node, in depth-first order, and all child pointers become None.
+
+Approach: walk the main list. When a node has a child, find the tail of the child list, splice the child list between the node and node.next, set child to None, and continue walking (the walk will now enter the spliced part and handle deeper children). Time O(n) because each node is visited a constant number of times overall (the tail search walks each child list once). Space O(1).
+
+```
+class MNode:
+    def __init__(self, val):
+        self.val, self.prev, self.next, self.child = val, None, None, None
+
+def flatten(head):
+    cur = head
+    while cur:
+        if cur.child:
+            child = cur.child
+            tail = child
+            while tail.next:
+                tail = tail.next
+            tail.next = cur.next
+            if cur.next:
+                cur.next.prev = tail
+            cur.next = child
+            child.prev = cur
+            cur.child = None
+        cur = cur.next
+    return head
+
+def chain(vals):
+    nodes = [MNode(v) for v in vals]
+    for a, b in zip(nodes, nodes[1:]):
+        a.next, b.prev = b, a
+    return nodes
+
+top = chain([1, 2, 3])
+mid = chain([4, 5])
+low = chain([6])
+top[1].child = mid[0]
+mid[0].child = low[0]
+h = flatten(top[0])
+out = []
+while h:
+    out.append(h.val)
+    h = h.next
+print(out)    #> [1, 2, 4, 6, 5, 3]
+```
+
+### C++ and Java note
+
+`std::list` gives O(1) `splice`, `erase(iterator)` and `insert(iterator, value)`. Java's `LinkedList.remove(Object)` is O(n) because it searches first; to get O(1) removal you must keep your own node references, which is why Java's `LinkedHashMap` builds its own internal doubly linked list.
+
+### Practice
+
+1. Add `insert_before(node, val)` to DoublyLinkedList. Hint: it is `_insert_after(node.prev, DNode(val))`.
+2. Write `reverse()` for the doubly linked list. Hint: for every node including sentinels swap `prev` and `next`, then swap `head` and `tail`.
+3. Write `move_to_front(node)`: unlink it and insert it after the head sentinel. This is the core LRU step.
+4. Why does a doubly linked list make deleting a held node O(1) while a singly linked list makes it O(n)? Answer: the doubly linked node knows its prev, so no search is needed.
+
+Q What does a doubly linked list add compared with a singly linked list? | A prev link in every node | A second head | An index for every node | Automatic sorting | Each node stores a reference to the previous node as well as the next one. | E
+Q When is a sentinel-based doubly linked list empty? | When head.next is tail | When head is None | When tail.next is head | When size is negative | With two sentinels, no real nodes lie between them when head.next is the tail sentinel. | E
+Q What is the cost of deleting a node you already hold a reference to in a doubly linked list? | O(1) | O(n) | O(log n) | O(n log n) | Its prev and next are known, so two link changes remove it. | M
+Q In inserting X after A, what goes wrong if you set A.next = X before A.next.prev = X? | X.prev becomes X and B never points back to X | Nothing, the order does not matter | Python raises an error | The list becomes sorted | A.next already refers to X, so the back link update hits the wrong node. | H
+Q Which invariant must hold for every real node x in a correct doubly linked list? | x.next.prev is x and x.prev.next is x | x.next is x.prev | x.val is greater than x.prev.val | x.prev is None | Both directions must agree for every node. | M
+
+## Circular linked lists and the Josephus problem
+
+In a circular linked list the tail does not point to None. It points back to the head. You can start at any node and walk around the whole ring and come back to where you started.
+
+```diagram A circular singly linked list: the last node links back to the first.
+size 230
+circle 150 110 32 blue pale
+text 150 116 middle 10
+circle 320 60 32 blue pale
+text 320 66 middle 20
+circle 490 110 32 blue pale
+text 490 116 middle 30
+circle 320 180 32 blue pale
+text 320 186 middle 40
+line 180 98 288 70 ink arrow
+line 352 70 460 98 ink arrow
+line 460 125 352 172 ink arrow
+line 288 172 180 125 ink arrow
+text 150 165 middle red head
+```
+
+### Why circular?
+
+- Round-robin scheduling: an operating system gives each process a time slice in turn and then wraps around.
+- Multiplayer turn order in games.
+- Circular buffers for streaming audio or sensor data (often built on arrays, but the ring idea is the same).
+- Some problems, like Josephus, are naturally a ring.
+
+### Keep only a tail pointer
+
+A neat trick: store only `tail`. Then `tail.next` is the head, so we reach both ends in O(1). Insert at front and insert at back are both O(1).
+
+```
+class Node:
+    def __init__(self, val, next=None):
+        self.val = val
+        self.next = next
+
+class CircularList:
+    def __init__(self):
+        self.tail = None
+        self.size = 0
+
+    def push_front(self, val):
+        node = Node(val)
+        if self.tail is None:
+            node.next = node                    # ring of one
+            self.tail = node
+        else:
+            node.next = self.tail.next
+            self.tail.next = node
+        self.size += 1
+
+    def push_back(self, val):
+        self.push_front(val)
+        self.tail = self.tail.next              # new front becomes the tail
+
+    def pop_front(self):
+        if self.tail is None:
+            raise IndexError("empty")
+        head = self.tail.next
+        if head is self.tail:
+            self.tail = None
+        else:
+            self.tail.next = head.next
+        self.size -= 1
+        return head.val
+
+    def rotate(self):
+        if self.tail:
+            self.tail = self.tail.next          # head moves to the back
+
+    def __iter__(self):
+        if self.tail is None:
+            return
+        cur = self.tail.next
+        while True:
+            yield cur.val
+            if cur is self.tail:
+                break
+            cur = cur.next
+
+c = CircularList()
+for x in [1, 2, 3]:
+    c.push_back(x)
+c.push_front(0)
+print(list(c))        #> [0, 1, 2, 3]
+c.rotate()
+print(list(c))        #> [1, 2, 3, 0]
+print(c.pop_front())  #> 1
+print(list(c))        #> [2, 3, 0]
+```
+
+The push_back trick is worth a second look. Inserting at the front puts the node right after the tail. If we then move tail one step forward, that same node becomes the tail, which is the back. So one function serves both.
+
+### Traversal mistake
+
+`while cur:` never stops in a circular list, because no node points to None. Always stop when you come back to the start node. The `while True ... break` pattern above is the safe way.
+
+### The Josephus problem
+
+n people stand in a circle, numbered 1 to n. Starting from person 1, count k people (the counting includes the starting person); the k-th person leaves. Counting starts again from the next person. Who is the last one left?
+
+Simulation with a circular list: keep a pointer to the node before the current person. Move k-1 steps, then delete the next node.
+
+```
+def josephus_sim(n, k):
+    head = Node(1)
+    prev = head
+    for i in range(2, n + 1):
+        prev.next = Node(i)
+        prev = prev.next
+    prev.next = head                            # close the ring, prev is the tail
+    order = []
+    while prev.next is not prev:
+        for _ in range(k - 1):
+            prev = prev.next
+        out = prev.next
+        order.append(out.val)
+        prev.next = out.next
+    return prev.val, order
+
+print(josephus_sim(7, 3))    #> (4, [3, 6, 2, 7, 5, 1])
+```
+
+### Dry run for n = 5, k = 2
+
+```diagram
+size 190
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 55 32 Round
+text 179 32 Circle before
+text 329 32 Count lands on
+text 454 32 Removed
+text 568 32 Circle after
+line 10 10 627 10
+text 55 66 1
+text 179 66 1 2 3 4 5
+text 329 66 1, 2
+text 454 66 2
+text 568 66 1 3 4 5
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 55 100 2
+text 179 100 1 3 4 5 (start at 3)
+text 329 100 3, 4
+text 454 100 4
+text 568 100 1 3 5
+line 10 78 627 78
+text 55 134 3
+text 179 134 1 3 5 (start at 5)
+text 329 134 5, 1
+text 454 134 1
+text 568 134 3 5
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 55 168 4
+text 179 168 3 5 (start at 3)
+text 329 168 3, 5
+text 454 168 5
+text 568 168 3
+line 10 146 627 146
+line 10 180 627 180
+line 10 10 10 180
+line 100 10 100 180
+line 257 10 257 180
+line 400 10 400 180
+line 508 10 508 180
+line 627 10 627 180
+```
+
+Survivor is 3. The simulation costs O(n k) time and O(n) space.
+
+### The O(n) formula
+
+There is a recurrence. Use 0-based positions. With one person the survivor is position 0. When there are m people, after the first removal the problem becomes the same problem with m-1 people, shifted by k places. So J(1) = 0 and J(m) = (J(m-1) + k) mod m.
+
+```
+def josephus(n, k):
+    pos = 0
+    for m in range(2, n + 1):
+        pos = (pos + k) % m
+    return pos + 1                              # back to 1-based
+
+print(josephus(7, 3), josephus(5, 2))           #> 4 3
+```
+
+Time O(n), space O(1). For k = 2 there is even a closed form: write n = 2^a + l with l < 2^a; the survivor is 2l + 1.
+
+### Interview problem: split a circular list into two halves
+
+Approach: use slow and fast pointers (explained fully in a later lesson) to find the middle, then make two rings. Slow moves one step, fast moves two, both start at head; stop when fast returns near head. The first half ends at slow.
+
+```
+def split_circle(head):
+    slow = fast = head
+    while fast.next is not head and fast.next.next is not head:
+        slow = slow.next
+        fast = fast.next.next
+    if fast.next.next is head:
+        fast = fast.next                        # even count, fast to the last node
+    second = slow.next
+    slow.next = head
+    fast.next = second
+    return head, second
+
+def ring(vals):
+    nodes = [Node(v) for v in vals]
+    for a, b in zip(nodes, nodes[1:] + nodes[:1]):
+        a.next = b
+    return nodes[0]
+
+def ring_vals(h):
+    out = [h.val]
+    cur = h.next
+    while cur is not h:
+        out.append(cur.val)
+        cur = cur.next
+    return out
+
+a, b = split_circle(ring([1, 2, 3, 4, 5]))
+print(ring_vals(a), ring_vals(b))   #> [1, 2, 3] [4, 5]
+```
+
+### Practice
+
+1. Write `length(tail)` for a circular list given its tail. Hint: walk from `tail.next` until you reach tail again, counting.
+2. Insert a value into a sorted circular list so it stays sorted. Hint: find a node where `cur.val <= x <= cur.next.val`, or the wrap point where `cur.val > cur.next.val` and x is beyond either end.
+3. Convert a normal singly linked list into a circular one. Hint: walk to the tail and set `tail.next = head`.
+4. Using the recurrence, compute the Josephus survivor for n = 10, k = 3. Answer: 4.
+
+Q What does the tail of a circular singly linked list point to? | The head | None | Itself always | The middle node | The ring closes when the last node links back to the first. | E
+Q Why is keeping only a tail pointer enough in a circular list? | tail.next is the head, so both ends are reachable in O(1) | The tail stores the list length | The head is never needed | It makes search O(1) | From the tail one step reaches the head. | M
+Q What happens with while cur: on a circular list? | It loops forever | It visits each node once | It raises IndexError | It visits only the head | No node points to None, so the condition never becomes false. | E
+Q What is the Josephus recurrence in 0-based form? | J(m) = (J(m-1) + k) mod m with J(1) = 0 | J(m) = J(m-1) times k | J(m) = m minus k | J(m) = (J(m-1) minus k) mod m with J(1) = 1 | After one removal the problem shrinks by one and shifts by k positions. | H
+Q Who survives Josephus with n = 5 and k = 2 (1-based)? | 3 | 5 | 1 | 4 | Removal order is 2, 4, 1, 5, leaving 3. | M
+
+## Reversing a linked list: iterative and recursive
+
+Reversing a list is the most asked linked list question. It looks easy, but it tests whether you can change links without losing nodes. Many harder problems (palindrome check, reverse in groups, add two numbers, reorder list) use reversal as a step.
+
+For all code in the rest of this module we use these helpers.
+
+```
+class Node:
+    def __init__(self, val, next=None):
+        self.val = val
+        self.next = next
+
+def build(vals):
+    head = None
+    for v in reversed(vals):
+        head = Node(v, head)
+    return head
+
+def show(head):
+    out = []
+    while head:
+        out.append(head.val)
+        head = head.next
+    return out
+```
+
+### Iterative idea: three pointers
+
+Walk through the list once. At each node, turn its arrow around so it points to the previous node instead of the next. To do this safely we need three references:
+
+- prev: the part already reversed (starts as None).
+- cur: the node we are fixing now.
+- nxt: saved copy of cur.next, so we do not lose the rest of the list.
+
+```
+def reverse(head):
+    prev = None
+    cur = head
+    while cur:
+        nxt = cur.next      # 1. save the rest
+        cur.next = prev     # 2. turn the arrow
+        prev = cur          # 3. grow the reversed part
+        cur = nxt           # 4. move on
+    return prev             # prev is the new head
+
+print(show(reverse(build([1, 2, 3, 4]))))   #> [4, 3, 2, 1]
+print(show(reverse(None)))                  #> []
+```
+
+### Dry run on 1 > 2 > 3
+
+```diagram
+size 190
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 50 32 Iteration
+text 137 32 prev before
+text 214 32 cur
+text 285 32 nxt saved
+text 404 32 Link changed
+text 555 32 Reversed part after
+line 10 10 627 10
+text 50 66 1
+text 137 66 None
+text 214 66 1
+text 285 66 2
+text 404 66 1 now points to None
+text 555 66 1
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 50 100 2
+text 137 100 1
+text 214 100 2
+text 285 100 3
+text 404 100 2 now points to 1
+text 555 100 2 > 1
+line 10 78 627 78
+text 50 134 3
+text 137 134 2
+text 214 134 3
+text 285 134 None
+text 404 134 3 now points to 2
+text 555 134 3 > 2 > 1
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 50 168 end
+text 137 168 3
+text 214 168 None
+text 285 168 -
+text 404 168 loop stops
+text 555 168 return 3
+line 10 146 627 146
+line 10 180 627 180
+line 10 10 10 180
+line 89 10 89 180
+line 185 10 185 180
+line 243 10 243 180
+line 326 10 326 180
+line 482 10 482 180
+line 627 10 627 180
+```
+
+Time O(n): each node is visited once. Space O(1): only three references.
+
+### Recursive idea
+
+Think of the list as head followed by a smaller list. Reverse the smaller list first; trust the recursion to return its new head (the old last node). Now head.next is still the old second node, which is now the tail of the reversed part. Make that node point back to head, and make head point to None.
+
+```
+def reverse_rec(head):
+    if head is None or head.next is None:
+        return head                 # empty or one node is already reversed
+    new_head = reverse_rec(head.next)
+    head.next.next = head           # the old second node points back
+    head.next = None                # head becomes the tail
+    return new_head
+
+print(show(reverse_rec(build([1, 2, 3, 4]))))   #> [4, 3, 2, 1]
+```
+
+Time O(n). Space O(n) for the call stack, one frame per node. Python's default recursion limit is about 1000 frames, so the recursive version crashes with RecursionError on long lists. In interviews mention this and prefer the iterative version in production. You can raise the limit with `sys.setrecursionlimit`, but that only moves the problem.
+
+### Unwinding trace of the recursive version on 1 > 2 > 3
+
+```diagram
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 68 32 Call
+text 201 32 Returns from below
+text 410 32 Action on the way back
+text 586 32 Result
+line 10 10 628 10
+text 68 66 reverse_rec(3)
+text 201 66 -
+text 410 66 base case
+text 586 66 returns 3
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 68 100 reverse_rec(2)
+text 201 100 3
+text 410 100 2.next is 3, set 3.next = 2, 2.next = None
+text 586 100 3 > 2
+line 10 78 628 78
+text 68 134 reverse_rec(1)
+text 201 134 3
+text 410 134 1.next is 2, set 2.next = 1, 1.next = None
+text 586 134 3 > 2 > 1
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 125 10 125 146
+line 276 10 276 146
+line 544 10 544 146
+line 628 10 628 146
+```
+
+### Common mistakes
+
+- Returning `head` instead of `prev` at the end. head is now the tail.
+- Forgetting `head.next = None` in the recursive version, which leaves a two-node cycle between the first two nodes.
+- Not saving `nxt` before changing `cur.next`.
+
+### Interview problem 1: reverse only positions left to right
+
+Problem: reverse the nodes from position left to position right (1-based), leaving the rest as is, in one pass.
+
+Approach: dummy node; walk `before` to the node at position left-1. Then repeatedly take the node after the current first node of the segment and move it to the front of the segment (head insertion). Doing this right-left times reverses the segment.
+
+```
+def reverse_between(head, left, right):
+    dummy = Node(0, head)
+    before = dummy
+    for _ in range(left - 1):
+        before = before.next
+    first = before.next                     # will end up last in the segment
+    for _ in range(right - left):
+        move = first.next
+        first.next = move.next
+        move.next = before.next
+        before.next = move
+    return dummy.next
+
+print(show(reverse_between(build([1, 2, 3, 4, 5]), 2, 4)))   #> [1, 4, 3, 2, 5]
+```
+
+Dry run for left 2, right 4: start 1 > 2 > 3 > 4 > 5 with before at 1 and first at 2. Move 3 to the front of the segment: 1 > 3 > 2 > 4 > 5. Move 4: 1 > 4 > 3 > 2 > 5. Done after two moves. Time O(n), space O(1).
+
+### Interview problem 2: palindrome linked list
+
+Problem: tell whether the values read the same forwards and backwards, using O(1) extra space.
+
+Approach: find the middle with slow and fast pointers, reverse the second half, compare the two halves, then (good manners) reverse the second half back so the input is unchanged.
+
+```
+def is_palindrome(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    second = reverse(slow)
+    p, q, ok = head, second, True
+    while q:
+        if p.val != q.val:
+            ok = False
+            break
+        p, q = p.next, q.next
+    reverse(second)                         # restore
+    return ok
+
+print(is_palindrome(build([1, 2, 3, 2, 1])), is_palindrome(build([1, 2, 2, 1])), is_palindrome(build([1, 2])))
+#> True True False
+```
+
+Time O(n), space O(1). The simple alternative copies values into a Python list and checks `vals == vals[::-1]`, which is O(n) space; say it first, then improve.
+
+### Interview problem 3: reverse in groups of k
+
+Problem: reverse every block of k nodes; if fewer than k nodes remain at the end, leave them.
+
+Approach: for each block, first check that k nodes exist. Reverse those k nodes with the three-pointer loop, then connect the previous block's tail to the new block head, and move on.
+
+```
+def reverse_k_group(head, k):
+    dummy = Node(0, head)
+    group_prev = dummy
+    while True:
+        kth = group_prev
+        for _ in range(k):
+            kth = kth.next
+            if kth is None:
+                return dummy.next
+        group_next = kth.next
+        prev, cur = group_next, group_prev.next
+        while cur is not group_next:
+            nxt = cur.next
+            cur.next = prev
+            prev, cur = cur, nxt
+        old_first = group_prev.next
+        group_prev.next = kth
+        group_prev = old_first
+
+print(show(reverse_k_group(build([1, 2, 3, 4, 5, 6, 7, 8]), 3)))   #> [3, 2, 1, 6, 5, 4, 7, 8]
+```
+
+Note the trick `prev = group_next`: the first node of the block, after reversal, should point to the start of the next block, so we start prev there instead of None. Time O(n), space O(1).
+
+### Where it is used
+
+Reversal appears inside many list manipulations in systems code, for example reversing a singly linked chain of log entries collected newest-first so they can be processed oldest-first. In AI work, beam search implementations often store each partial answer as a back-pointer chain from the last token to the first; recovering the sequence means walking the chain and reversing it.
+
+### Practice
+
+1. Reverse a list and print it twice: reversed, then reversed back. Check you get the original.
+2. Write `print_reverse(head)` that prints values from last to first without changing the list. Hint: recursion, or push onto a Python list used as a stack.
+3. Swap every two adjacent nodes (1 2 3 4 becomes 2 1 4 3) by changing links, not values. Hint: it is reverse_k_group with k = 2, or a simpler loop with a dummy.
+4. Rotate a list right by k places. Hint: find length n, connect tail to head, then cut at position n - (k mod n).
+
+Q What does the iterative reversal return? | prev, the old tail | head | cur | None always | When cur becomes None, prev points to the last node visited, which is the new head. | E
+Q What is the space complexity of recursive reversal? | O(n) for the call stack | O(1) | O(log n) | O(n squared) | One stack frame is kept for each node until the base case is reached. | M
+Q In recursive reversal, what bug appears if you omit head.next = None? | A two-node cycle at the new tail | The list becomes empty | The values change | Nothing, it is optional | The old first node would still point to the second node, which points back to it. | H
+Q Why is nxt saved before cur.next = prev? | Changing cur.next drops the only reference to the rest of the list | To make the code faster | Python requires three variables | To count the nodes | Without the saved copy the unreversed remainder becomes unreachable. | M
+Q For the O(1) space palindrome check, what is reversed? | The second half of the list | The whole list | Only the first node | Nothing is reversed | Reversing the second half lets us compare it with the first half from both ends. | M
+
+## Fast and slow pointers: middle and nth from the end
+
+Many list problems are solved with two pointers that move through the list at different speeds or with a fixed gap. This avoids counting the length first, so the problem is solved in one pass.
+
+### Middle of the list
+
+Slow moves one step, fast moves two steps. When fast reaches the end, slow has covered half the distance, so it stands at the middle.
+
+```
+def middle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    return slow
+
+print(middle(build([1, 2, 3, 4, 5])).val)   #> 3
+print(middle(build([1, 2, 3, 4, 5, 6])).val)   #> 4
+```
+
+For an even count, this version returns the second of the two middle nodes. If you need the first middle (useful when splitting for merge sort), use `while fast.next and fast.next.next:` and start both at head.
+
+### Dry run on 1 2 3 4 5
+
+```diagram
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 73 32 Step
+text 194 32 slow
+text 310 32 fast
+text 497 32 Condition fast and fast.next
+line 10 10 628 10
+text 73 66 start
+text 194 66 1
+text 310 66 1
+text 497 66 true
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 73 100 1
+text 194 100 2
+text 310 100 3
+text 497 100 true
+line 10 78 628 78
+text 73 134 2
+text 194 134 3
+text 310 134 5
+text 497 134 fast.next is None, stop
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 73 168 result
+text 194 168 3
+text 310 168 -
+text 497 168 middle is 3
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 135 10 135 180
+line 253 10 253 180
+line 366 10 366 180
+line 628 10 628 180
+```
+
+Time O(n), space O(1).
+
+### Remove the nth node from the end
+
+Problem: delete the n-th node counting from the end, in one pass.
+
+Idea: keep a gap. Move a lead pointer n steps ahead. Then move lead and a trailing pointer together. When lead reaches the last node, the trailing pointer is just before the node to delete. A dummy node handles deleting the head.
+
+```
+def remove_nth_from_end(head, n):
+    dummy = Node(0, head)
+    lead = trail = dummy
+    for _ in range(n):
+        lead = lead.next
+    while lead.next:
+        lead = lead.next
+        trail = trail.next
+    trail.next = trail.next.next
+    return dummy.next
+
+print(show(remove_nth_from_end(build([1, 2, 3, 4, 5]), 2)))   #> [1, 2, 3, 5]
+print(show(remove_nth_from_end(build([1]), 1)))               #> []
+print(show(remove_nth_from_end(build([1, 2]), 2)))            #> [2]
+```
+
+### Dry run for n = 2 on 1 2 3 4 5
+
+```diagram
+size 292
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 80 32 Phase
+text 207 32 lead
+text 322 32 trail
+text 503 32 Note
+line 10 10 627 10
+text 80 66 start
+text 207 66 dummy
+text 322 66 dummy
+text 503 66 both before head
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 80 100 gap move 1
+text 207 100 1
+text 322 100 dummy
+text 503 100 -
+line 10 78 627 78
+text 80 134 gap move 2
+text 207 134 2
+text 322 134 dummy
+text 503 134 gap of 2 created
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 80 168 together
+text 207 168 3
+text 322 168 1
+text 503 168 -
+line 10 146 627 146
+text 80 202 together
+text 207 202 4
+text 322 202 2
+text 503 202 -
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 80 236 together
+text 207 236 5
+text 322 236 3
+text 503 236 lead.next is None, stop
+line 10 214 627 214
+text 80 270 delete
+text 207 270 -
+text 322 270 3
+text 503 270 3.next = 5, node 4 is removed
+line 10 248 627 248
+line 10 282 627 282
+line 10 10 10 282
+line 149 10 149 282
+line 264 10 264 282
+line 379 10 379 282
+line 627 10 627 282
+```
+
+Why does it work? The gap between lead and trail is always n nodes. When lead is at the last node (position L), trail is at position L - n, which is the node just before the n-th from the end.
+
+Edge cases: n equal to the length (delete the head, which the dummy handles), a single node list, and n larger than the length (the problem usually promises this does not happen; if it might, check that lead is not None during the gap loop).
+
+### Common mistakes
+
+- Without a dummy, deleting the head needs a special case, and many people forget it.
+- Off by one: moving the gap n-1 or n+1 steps. Dry-run with n = 1 (delete the last node) to check.
+
+### Interview problem: reorder list
+
+Problem: rearrange L0, L1, ..., Ln into L0, Ln, L1, Ln-1, L2, ... in place.
+
+Approach: three tools from this module combined. Find the middle, reverse the second half, then merge the two halves by alternating nodes.
+
+```
+def reorder(head):
+    if not head or not head.next:
+        return head
+    slow, fast = head, head
+    while fast.next and fast.next.next:      # slow ends at first middle
+        slow = slow.next
+        fast = fast.next.next
+    second = slow.next
+    slow.next = None
+    prev = None
+    while second:                            # reverse second half
+        nxt = second.next
+        second.next = prev
+        prev, second = second, nxt
+    first, second = head, prev
+    while second:                            # weave
+        n1, n2 = first.next, second.next
+        first.next = second
+        second.next = n1
+        first, second = n1, n2
+    return head
+
+print(show(reorder(build([1, 2, 3, 4, 5]))))   #> [1, 5, 2, 4, 3]
+print(show(reorder(build([1, 2, 3, 4]))))      #> [1, 4, 2, 3]
+```
+
+Time O(n), space O(1).
+
+### Interview problem: kth node from the end (return its value)
+
+Same gap technique: move lead k steps, then move both until lead is None; trail is then the k-th from the end.
+
+```
+def kth_from_end(head, k):
+    lead = trail = head
+    for _ in range(k):
+        if lead is None:
+            return None             # k is larger than the length
+        lead = lead.next
+    while lead:
+        lead, trail = lead.next, trail.next
+    return trail.val
+
+print(kth_from_end(build([10, 20, 30, 40]), 1), kth_from_end(build([10, 20, 30, 40]), 4))   #> 40 10
+```
+
+### C++ and Java note
+
+In C++ the check `while (fast && fast->next)` relies on short-circuit evaluation: if fast is null, `fast->next` is never touched. Python's `and` short-circuits the same way, so the order of the two tests matters in both languages.
+
+### Where it is used
+
+The gap technique is how you take "the last n items" from a stream you can read only once, without storing the whole stream: keep a lead and a trail. Fast and slow pointers also detect loops in iterative processes, which the next lesson covers.
+
+### Practice
+
+1. Change `middle` so it returns the first middle for even lengths. Test on 1 2 3 4 (answer 2).
+2. Delete the middle node of a list in one pass. Hint: keep a `prev` for slow, or start fast two steps ahead.
+3. Return the values of the last k nodes in order, in one pass, O(1) extra space besides the output.
+4. Split a list into two halves (first half gets the extra node). Hint: first middle, then cut.
+
+Q When fast reaches the end, where is slow in the middle algorithm? | At the middle node | At the head | At the tail | One step before the head | Slow covers half the distance fast covers. | E
+Q For 1 2 3 4 5 6 with the loop while fast and fast.next, which node does slow return? | 4 | 3 | 5 | 6 | For even lengths this loop stops at the second of the two middle nodes. | M
+Q In remove nth from end, how far ahead is lead moved before both pointers move together? | n steps | n minus 1 steps | n plus 1 steps | Half the length | With both starting at a dummy, a gap of n leaves trail just before the target when lead hits the last node. | M
+Q Why does remove nth from end use a dummy node? | So that deleting the head needs no special case | To make the list circular | To store n | To reverse the list | The dummy gives the head a previous node. | E
+Q Which three steps solve the reorder list problem in O(1) space? | Find middle, reverse second half, weave the halves | Sort, reverse, merge | Copy to array, shuffle, rebuild | Reverse whole list twice | These three in-place tools rearrange the nodes without extra memory. | H
+
+## Cycle detection with Floyd's tortoise and hare
+
+A cycle exists when some node's next points back to an earlier node. Then walking with `while cur:` never ends. Bugs that create cycles are common in pointer code, and interviewers love this question.
+
+```diagram A list with a cycle. The tail 6 links back to node 3, the cycle entry.
+size 220
+circle 60 110 26 blue pale
+text 60 116 middle 1
+circle 160 110 26 blue pale
+text 160 116 middle 2
+circle 260 110 26 green mint
+text 260 116 middle 3
+circle 360 50 26 blue pale
+text 360 56 middle 4
+circle 460 110 26 blue pale
+text 460 116 middle 5
+circle 360 170 26 blue pale
+text 360 176 middle 6
+line 86 110 134 110 ink arrow
+line 186 110 234 110 ink arrow
+line 282 96 336 62 ink arrow
+line 384 62 438 96 ink arrow
+line 438 124 384 160 ink arrow
+line 336 160 282 124 red arrow
+text 260 160 middle green entry
+```
+
+### Simple approach: remember visited nodes
+
+Store every node object in a set. If you meet a node already in the set, there is a cycle. We store the node objects, not their values, because different nodes may have equal values.
+
+```
+def has_cycle_set(head):
+    seen = set()
+    cur = head
+    while cur:
+        if cur in seen:         # node identity, hashable by default
+            return True
+        seen.add(cur)
+        cur = cur.next
+    return False
+```
+
+Time O(n), space O(n).
+
+### Floyd's algorithm: O(1) space
+
+Slow moves one step, fast moves two. If there is no cycle, fast reaches None. If there is a cycle, both pointers enter it, and inside the cycle fast gains one node on slow every step. The distance between them shrinks by one each step, so fast must land exactly on slow; it cannot jump over it.
+
+```
+def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:        # compare identity, not values
+            return True
+    return False
+
+def build_cycle(vals, pos):
+    nodes = [Node(v) for v in vals]
+    for a, b in zip(nodes, nodes[1:]):
+        a.next = b
+    if pos >= 0:
+        nodes[-1].next = nodes[pos]
+    return nodes[0]
+
+print(has_cycle(build_cycle([1, 2, 3, 4, 5, 6], 2)))   #> True
+print(has_cycle(build_cycle([1, 2, 3], -1)))           #> False
+```
+
+### Dry run on the picture (tail 6 back to 3)
+
+```diagram
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 80 32 Step
+text 219 32 slow
+text 355 32 fast
+text 525 32 Same?
+line 10 10 628 10
+text 80 66 start
+text 219 66 1
+text 355 66 1
+text 525 66 -
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 80 100 1
+text 219 100 2
+text 355 100 3
+text 525 100 no
+line 10 78 628 78
+text 80 134 2
+text 219 134 3
+text 355 134 5
+text 525 134 no
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 80 168 3
+text 219 168 4
+text 355 168 3
+text 525 168 no
+line 10 146 628 146
+text 80 202 4
+text 219 202 5
+text 355 202 5
+text 525 202 yes, cycle found
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 150 10 150 214
+line 288 10 288 214
+line 421 10 421 214
+line 628 10 628 214
+```
+
+### Finding where the cycle starts
+
+After they meet, put one pointer back at the head and leave the other at the meeting point. Move both one step at a time. They meet again exactly at the cycle entry.
+
+Why? Let a be the distance from head to the entry, c the cycle length, and b the distance from the entry to the meeting point along the cycle. When they meet, slow walked a + b steps and fast walked 2(a + b). Fast's extra distance, a + b, must be a whole number of laps: a + b = m c for some integer m ≥ 1. So a = m c - b. Starting at the meeting point and walking a steps means walking m c - b steps, which is b short of m full laps. Being b steps into the cycle and walking b short of full laps lands you on the entry. The pointer from the head also reaches the entry after a steps. So they meet there.
+
+```
+def cycle_start(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            p = head
+            while p is not slow:
+                p = p.next
+                slow = slow.next
+            return p
+    return None
+
+def cycle_length(head):
+    start = cycle_start(head)
+    if start is None:
+        return 0
+    n, cur = 1, start.next
+    while cur is not start:
+        n += 1
+        cur = cur.next
+    return n
+
+h = build_cycle([1, 2, 3, 4, 5, 6], 2)
+print(cycle_start(h).val, cycle_length(h))   #> 3 4
+```
+
+On the example: a = 2 (1 to 3), c = 4 (3 4 5 6). They met at node 5, so b = 2 and a + b = 4 = 1 × 4. Check.
+
+### Removing the cycle
+
+Find the entry, then walk around the cycle to the node whose next is the entry, and set its next to None.
+
+```
+def remove_cycle(head):
+    start = cycle_start(head)
+    if start is None:
+        return head
+    cur = start
+    while cur.next is not start:
+        cur = cur.next
+    cur.next = None
+    return head
+
+print(show(remove_cycle(build_cycle([1, 2, 3, 4, 5, 6], 2))))   #> [1, 2, 3, 4, 5, 6]
+print(show(remove_cycle(build_cycle([1, 2, 3], 0))))            #> [1, 2, 3]
+```
+
+The second test is the tricky case where the whole list is the cycle (entry is the head). The code handles it because it searches for the node pointing to the entry.
+
+### Interview problem: find the duplicate number
+
+A well-known problem: an array of n + 1 integers holds values from 1 to n, so at least one value repeats. Find it without changing the array and with O(1) extra space.
+
+Approach: treat index i as a node whose next is `nums[i]`. Because values are in 1..n and index 0 has no incoming value that can be 0, starting from index 0 we walk into a cycle, and the cycle entry is the repeated value (two indices point to it). Use Floyd.
+
+```
+def find_duplicate(nums):
+    slow = fast = nums[0]
+    while True:
+        slow = nums[slow]
+        fast = nums[nums[fast]]
+        if slow == fast:
+            break
+    p = nums[0]
+    while p != slow:
+        p = nums[p]
+        slow = nums[slow]
+    return p
+
+print(find_duplicate([1, 3, 4, 2, 2]), find_duplicate([3, 1, 3, 4, 2]))   #> 2 3
+```
+
+Time O(n), space O(1).
+
+### Interview problem: happy number
+
+Repeatedly replace a number by the sum of squares of its digits. It is happy if it reaches 1. Otherwise the sequence falls into a cycle. This is cycle detection on an implicit list where next(x) is the digit-square sum.
+
+```
+def happy(n):
+    nxt = lambda x: sum(int(d) ** 2 for d in str(x))
+    slow, fast = n, nxt(n)
+    while fast != 1 and slow != fast:
+        slow = nxt(slow)
+        fast = nxt(nxt(fast))
+    return fast == 1
+
+print(happy(19), happy(2))   #> True False
+```
+
+### Where it is used
+
+Floyd's idea works on any function that maps a finite set to itself. Pollard's rho factoring method uses it. Random number generator testing uses it to find the period of a generator. In AI agents and simulations, detecting that a state sequence has started repeating (an agent stuck in a loop) is the same problem; with states that are cheap to hash a set is simpler, and Floyd is used when memory is tight.
+
+### Common mistakes
+
+- Comparing `slow.val == fast.val` instead of `slow is fast`. Equal values do not mean the same node.
+- Checking `slow is fast` before moving: both start at head, so the test would be true at once.
+- Forgetting `fast.next` in the loop test, which crashes on even-length lists without a cycle.
+
+### Practice
+
+1. Run has_cycle on a single node pointing to itself. Expected True.
+2. Prove that in a cycle the gap between fast and slow shrinks by exactly 1 per step.
+3. Write cycle_length directly from the meeting point without finding the entry. Hint: keep one pointer fixed, walk the other until it returns, counting.
+4. Brent's algorithm is another cycle finder that moves a pointer in powers of two. Read the idea and compare: both are O(n) time and O(1) space.
+
+Q Why does fast never jump over slow inside a cycle? | The gap shrinks by exactly one node per step | Fast moves three steps | Slow stops moving | Python forbids it | Fast gains one node each step, so the gap reaches zero exactly. | M
+Q What is the space complexity of Floyd's cycle detection? | O(1) | O(n) | O(log n) | O(n squared) | Only two pointers are used. | E
+Q After slow and fast meet, how is the cycle entry found? | Move one pointer to head and step both by one until they meet | Move both by two steps | Count the nodes in the list | Reverse the list | The math a = mc minus b makes them meet at the entry. | H
+Q Why compare nodes with is instead of comparing values? | Different nodes can hold equal values | is is faster to type | Values cannot be compared in Python | Values are always None | Identity tells us it is the same node object. | M
+Q In the find duplicate problem, what plays the role of next? | nums at the current index | The index plus one | The sum of digits | The array length | Each index points to the index named by its value. | H
+
+## Merging sorted lists and sorting a linked list
+
+### Merge two sorted lists
+
+Problem: given two sorted lists, join them into one sorted list by re-linking the nodes (no new nodes needed).
+
+Idea: keep a dummy node and a tail pointer. Compare the fronts of both lists, attach the smaller one to the tail, and move forward in that list. When one list runs out, attach the rest of the other in one step.
+
+```
+def merge_two(a, b):
+    dummy = Node(0)
+    tail = dummy
+    while a and b:
+        if a.val <= b.val:          # <= keeps the merge stable
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next
+    tail.next = a if a else b       # attach whichever is left
+    return dummy.next
+
+print(show(merge_two(build([1, 4, 7]), build([2, 3, 8, 9]))))   #> [1, 2, 3, 4, 7, 8, 9]
+print(show(merge_two(None, build([5]))))                        #> [5]
+```
+
+A careful note on `tail.next, a = a, a.next`: Python evaluates the right side first (the old a and old a.next), then assigns left to right. So tail.next gets the old a and a moves forward. This is safe here. Writing it as two separate lines is clearer for beginners.
+
+### Dry run
+
+```diagram
+size 258
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 61 32 Step
+text 169 32 a front
+text 284 32 b front
+text 405 32 Attach
+text 547 32 Merged so far
+line 10 10 627 10
+text 61 66 1
+text 169 66 1
+text 284 66 2
+text 405 66 1
+text 547 66 1
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 61 100 2
+text 169 100 4
+text 284 100 2
+text 405 100 2
+text 547 100 1 2
+line 10 78 627 78
+text 61 134 3
+text 169 134 4
+text 284 134 3
+text 405 134 3
+text 547 134 1 2 3
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 61 168 4
+text 169 168 4
+text 284 168 8
+text 405 168 4
+text 547 168 1 2 3 4
+line 10 146 627 146
+text 61 202 5
+text 169 202 7
+text 284 202 8
+text 405 202 7
+text 547 202 1 2 3 4 7
+line 10 180 627 180
+curve cream fill M10,214 L627,214 L627,248 L10,248 Z
+text 61 236 6
+text 169 236 None
+text 284 236 8
+text 405 236 rest of b
+text 547 236 1 2 3 4 7 8 9
+line 10 214 627 214
+line 10 248 627 248
+line 10 10 10 248
+line 111 10 111 248
+line 226 10 226 248
+line 342 10 342 248
+line 467 10 467 248
+line 627 10 627 248
+```
+
+Time O(m + n), space O(1). The recursive version is short but uses O(m + n) stack:
+
+```
+def merge_rec(a, b):
+    if not a or not b:
+        return a or b
+    if a.val <= b.val:
+        a.next = merge_rec(a.next, b)
+        return a
+    b.next = merge_rec(a, b.next)
+    return b
+```
+
+### Merge sort on a linked list
+
+Merge sort fits linked lists perfectly. Splitting needs no copying (find the middle, cut), and merging re-links nodes with O(1) extra space. Quick sort, by contrast, needs random access to pick good pivots and is awkward on lists.
+
+```
+def sort_list(head):
+    if not head or not head.next:
+        return head
+    slow, fast = head, head.next        # slow ends at first middle
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    right = slow.next
+    slow.next = None                    # cut into two lists
+    return merge_two(sort_list(head), sort_list(right))
+
+print(show(sort_list(build([4, 1, 3, 9, 7, 2]))))   #> [1, 2, 3, 4, 7, 9]
+```
+
+Time O(n log n): log n levels of splitting, each level merges n nodes in total. Space O(log n) for recursion. A bottom-up version (merge runs of length 1, 2, 4, ...) achieves O(1) extra space.
+
+Why `fast = head.next`? With two nodes, starting fast at head would leave slow at the second node, and the cut would produce a list of two and a list of zero forever: infinite recursion. Starting fast one ahead makes slow stop at the first middle.
+
+### Merge k sorted lists
+
+Problem: merge k sorted lists with N nodes in total.
+
+Approach: a min-heap holds the current front of each list. Pop the smallest, attach it, and push its successor. Python's heapq compares tuples, and nodes cannot be compared, so we put a unique counter as a tie breaker.
+
+```
+import heapq
+
+def merge_k(lists):
+    heap = []
+    for i, node in enumerate(lists):
+        if node:
+            heap.append((node.val, i, node))
+    heapq.heapify(heap)
+    dummy = tail = Node(0)
+    count = len(lists)
+    while heap:
+        _, _, node = heapq.heappop(heap)
+        tail.next = node
+        tail = node
+        if node.next:
+            heapq.heappush(heap, (node.next.val, count, node.next))
+            count += 1
+    return dummy.next
+
+print(show(merge_k([build([1, 4, 5]), build([1, 3, 4]), build([2, 6]), None])))
+#> [1, 1, 2, 3, 4, 4, 5, 6]
+```
+
+Time O(N log k): each of N nodes passes through a heap of size at most k. Space O(k). An alternative is divide and conquer: merge lists in pairs, then pairs of results, also O(N log k). Merging one by one into a growing result is O(N k), which is slower.
+
+Common mistake: pushing `(node.val, node)` only. On a tie in val, Python tries to compare two Node objects and raises TypeError.
+
+### Interview problem: add two numbers stored in lists
+
+Problem: two non-negative numbers are stored as lists of digits, least significant digit first (so 342 is 2 > 4 > 3). Return their sum as a list in the same form.
+
+Approach: walk both lists together like adding by hand, with a carry.
+
+```
+def add_numbers(a, b):
+    dummy = tail = Node(0)
+    carry = 0
+    while a or b or carry:
+        s = carry + (a.val if a else 0) + (b.val if b else 0)
+        carry, digit = divmod(s, 10)
+        tail.next = Node(digit)
+        tail = tail.next
+        a = a.next if a else None
+        b = b.next if b else None
+    return dummy.next
+
+print(show(add_numbers(build([2, 4, 3]), build([5, 6, 4]))))   #> [7, 0, 8]
+print(show(add_numbers(build([9, 9]), build([1]))))            #> [0, 0, 1]
+```
+
+342 + 465 = 807, stored as 7 0 8. Time O(max(m, n)), space O(max(m, n)) for the output. The `or carry` in the loop condition handles the final carry, as in 99 + 1.
+
+### C++ and Java note
+
+Python integers never overflow, which is why someone might "cheat" by converting the lists to ints. In C++ or Java a 100-digit number does not fit in `long long` or `long` (about 9.2 × 10^18 maximum), so the digit-by-digit method is required. For merge k, C++ uses `priority_queue` with a custom comparator (it is a max-heap by default) and Java uses `PriorityQueue<ListNode>` with `(x, y) -> x.val - y.val`.
+
+### Practice
+
+1. Merge two lists sorted in descending order. Hint: flip the comparison.
+2. Write the bottom-up merge sort for a list. Hint: for size in 1, 2, 4...: split off pieces of length size, merge pairs, link results.
+3. Add two numbers stored most significant digit first. Hint: reverse both, add, reverse the answer; or use two stacks.
+4. Partition a list around x so all nodes less than x come first, keeping relative order. Hint: two dummy lists, then join.
+
+Q What is the time to merge two sorted lists of lengths m and n? | O(m + n) | O(m n) | O(log(m + n)) | O(m log n) | Each step attaches one node, and there are m + n nodes. | E
+Q Why is merge sort a natural fit for linked lists? | Splitting and merging only re-link nodes with no random access | It needs random access | It sorts in O(n) | It never uses recursion | Finding the middle and merging work by walking, which lists do well. | M
+Q What is the time complexity of merging k lists with N total nodes using a heap? | O(N log k) | O(N k) | O(k log N) | O(N) | Each node is pushed and popped once in a heap of size at most k. | M
+Q Why add a counter to the heap tuples in merge k? | To avoid comparing Node objects when values tie | To sort by list index | To count the lists | heapq requires three items | Without a tie breaker Python would compare nodes and raise TypeError. | H
+Q In add two numbers, why does the loop also run while carry is nonzero? | To output the final carry digit, as in 99 plus 1 | To skip zeros | To stop early | To reverse the list | After both lists end a leftover carry still needs a node. | M
+
+## Intersection of two lists and copying a list with random pointers
+
+### The intersection problem
+
+Two singly linked lists may merge at some node and share all nodes after it, like two roads joining into one. Find the first shared node, or None. Shared means the same node object, not just equal values.
+
+```diagram List A: its own nodes, then the shared tail
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 a1
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 a2
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 c1
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 c2
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 c3
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 None
+```
+
+```diagram List B: its own nodes, then the same shared tail
+size 423
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 b1
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 b2
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 b3
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 c1
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 c2
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 c3
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 None
+```
+
+Here c1 is the intersection: both lists contain that very node. Once two lists meet they can never split again, because each node has only one next.
+
+### Approach 1: a set of nodes
+
+Put every node of A in a set, then walk B and return the first node found in the set. Time O(m + n), space O(m).
+
+### Approach 2: length difference
+
+Count both lengths. Move the pointer of the longer list ahead by the difference. Now both are the same distance from the end, so walk them together until they are the same node. Time O(m + n), space O(1).
+
+### Approach 3: the two-pointer switch (elegant)
+
+Walk p through A then B, and q through B then A. Each pointer travels m + n nodes in total. If the lists intersect, both pointers reach the shared node after the same number of steps. If not, both reach None at the same time (after m + n steps), and the loop stops.
+
+```
+def intersection(a, b):
+    p, q = a, b
+    while p is not q:
+        p = p.next if p else b
+        q = q.next if q else a
+    return p
+
+shared = build([8, 4, 5])
+a = Node(4, Node(1, shared))
+b = Node(5, Node(6, Node(1, shared)))
+print(intersection(a, b).val)                       #> 8
+print(intersection(build([1, 2]), build([3])))      #> None
+```
+
+### Why the switch works
+
+Let A have x private nodes, B have y private nodes, and both share z nodes. Pointer p walks x + z nodes of A and then y more nodes of B before reaching the shared part: x + z + y steps. Pointer q walks y + z then x: y + z + x steps. Equal. So they arrive at the first shared node together. With no intersection (z = 0), both become None after x + y steps.
+
+```diagram
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 66 32 Step count
+text 258 32 p walks
+text 512 32 q walks
+line 10 10 629 10
+text 66 66 first lap
+text 258 66 A: x private + z shared
+text 512 66 B: y private + z shared
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 66 100 switch
+text 258 100 jumps to head of B
+text 512 100 jumps to head of A
+line 10 78 629 78
+text 66 134 second lap
+text 258 134 y private nodes of B
+text 512 134 x private nodes of A
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 66 168 meets at
+text 258 168 first shared node after x + y + z steps
+text 512 168 same node after y + x + z steps
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 121 10 121 180
+line 394 10 394 180
+line 629 10 629 180
+```
+
+Common mistake: switching with `p = p.next or b`. If p.next is None, that jumps directly to b and skips the None step; then two non-intersecting lists loop forever. The version above becomes None for one step, which is what makes the "no intersection" case end.
+
+### Interview problem: copy a list with random pointers
+
+Problem: each node has next and also random, which points to any node in the list or None. Make a deep copy: new nodes with the same structure, none pointing into the old list.
+
+Approach A (hash map): first pass creates a copy of every node in a dict old to new. Second pass sets `copy.next = mp[old.next]` and `copy.random = mp[old.random]`. Time O(n), space O(n).
+
+Approach B (interleave, O(1) extra): insert each copy right after its original (A A' B B' ...). Then `orig.next.random = orig.random.next` sets every random. Finally split the two lists apart.
+
+```
+class RNode:
+    def __init__(self, val, next=None, random=None):
+        self.val, self.next, self.random = val, next, random
+
+def copy_random(head):
+    if not head:
+        return None
+    cur = head
+    while cur:                                  # 1. interleave copies
+        cur.next = RNode(cur.val, cur.next)
+        cur = cur.next.next
+    cur = head
+    while cur:                                  # 2. set random of copies
+        if cur.random:
+            cur.next.random = cur.random.next
+        cur = cur.next.next
+    new_head = head.next
+    cur = head
+    while cur:                                  # 3. separate the lists
+        cp = cur.next
+        cur.next = cp.next
+        cp.next = cp.next.next if cp.next else None
+        cur = cur.next
+    return new_head
+
+n1, n2, n3 = RNode(7), RNode(13), RNode(11)
+n1.next, n2.next = n2, n3
+n2.random, n3.random = n1, n1
+c = copy_random(n1)
+print(c.val, c.next.val, c.next.random.val, c.next.random is n1)   #> 7 13 7 False
+```
+
+The last check `is n1` is False: the copy points into the new list, not the old one, which is what deep copy means.
+
+### Where it is used
+
+Shared tails appear in persistent (immutable) data structures: when you add an item to the front of an immutable list, the new list shares all old nodes. Functional languages and version-control systems rely on this sharing, and Git's commit history is a graph in which branches share ancestor commits, with "merge base" as a relative of this intersection idea. Deep copying object graphs with arbitrary references is exactly what `copy.deepcopy` does, using a memo dict like approach A.
+
+### Practice
+
+1. Implement approach 2 (length difference) and test it on the example. Expected 8.
+2. Write the hash map version of copy_random. Hint: `mp = {None: None}` saves you two if statements.
+3. Can two lists intersect and then separate again? Explain why not.
+4. Given two lists that may contain cycles, how would you check if they share any node? Hint: find each cycle entry first; think about the cases.
+
+Q When do two singly linked lists intersect? | When they share the same node object | When any values are equal | When they have the same length | When both end in None | Intersection means a common node, after which all nodes are shared. | E
+Q How many steps does each pointer take in the switch method before they meet at the intersection? | x + y + z, the same for both | x for one and y for the other | Always m times n | It depends on the values | Both walk all private nodes of both lists plus the shared part once. | H
+Q Why must the switch method step through None instead of using p = p.next or b? | Otherwise non-intersecting lists loop forever | It makes the code shorter | None is not allowed in Python | To save memory | Reaching None together is how the no intersection case stops. | H
+Q What is the extra space of the interleaving method for copying a random-pointer list? | O(1) besides the new nodes | O(n) for a dict | O(log n) | O(n squared) | Copies sit next to originals, so random links are found without a map. | M
+Q What does orig.next.random = orig.random.next achieve? | Points each copy's random at the copy of the original's random target | Reverses the list | Deletes the random pointers | Points copies back to originals | In the interleaved list, the node after any original is its copy. | M
+
+## LRU cache: a dict plus a doubly linked list
+
+### The problem
+
+A cache keeps a limited number of results so we do not recompute them. When it is full and a new item arrives, something must be evicted. LRU (Least Recently Used) evicts the item that has gone unused the longest. The usual interview requirement: get(key) and put(key, value), both in O(1) average time.
+
+### Why two structures?
+
+- A dict gives O(1) lookup by key but has no cheap way to find the least recently used key.
+- A doubly linked list keeps items in order of use: most recent near the head, least recent near the tail. Moving a node to the front and removing the tail are O(1) when we hold the node.
+- Combine them: the dict maps key to its node. Every access moves the node to the front. Eviction removes the node before the tail sentinel.
+
+```diagram LRU: the dict points straight to list nodes. Most recent at the left, least recent at the right.
+size 250
+curve thick M30,20 L170,20 L170,130 L30,130 Z
+text 100 42 middle dict
+text 100 72 middle key 3 -> node
+text 100 97 middle key 1 -> node
+text 100 122 middle key 2 -> node
+curve thick M230,170 L290,170 L290,215 L230,215 Z
+text 260 198 middle muted head
+curve thick M320,170 L380,170 L380,215 L320,215 Z
+text 350 198 middle 3
+curve thick M410,170 L470,170 L470,215 L410,215 Z
+text 440 198 middle 1
+curve thick M500,170 L560,170 L560,215 L500,215 Z
+text 530 198 middle 2
+line 290 192 320 192 ink arrow
+line 380 192 410 192 ink arrow
+line 470 192 500 192 ink arrow
+line 170 70 350 170 blue dash arrow
+line 170 95 440 170 blue dash arrow
+line 170 120 530 170 blue dash arrow
+text 350 240 middle green newest
+text 530 240 middle red evict next
+```
+
+### Implementation
+
+```
+class LNode:
+    __slots__ = ("key", "val", "prev", "next")
+    def __init__(self, key=None, val=None):
+        self.key, self.val = key, val
+        self.prev = self.next = None
+
+class LRUCache:
+    def __init__(self, capacity):
+        if capacity <= 0:
+            raise ValueError("capacity must be positive")
+        self.cap = capacity
+        self.map = {}
+        self.head, self.tail = LNode(), LNode()     # sentinels
+        self.head.next, self.tail.prev = self.tail, self.head
+
+    def _remove(self, node):
+        node.prev.next = node.next
+        node.next.prev = node.prev
+
+    def _add_front(self, node):
+        node.prev, node.next = self.head, self.head.next
+        self.head.next.prev = node
+        self.head.next = node
+
+    def get(self, key):
+        node = self.map.get(key)
+        if node is None:
+            return -1
+        self._remove(node)
+        self._add_front(node)                       # now most recent
+        return node.val
+
+    def put(self, key, val):
+        node = self.map.get(key)
+        if node:
+            node.val = val
+            self._remove(node)
+            self._add_front(node)
+            return
+        if len(self.map) == self.cap:
+            lru = self.tail.prev
+            self._remove(lru)
+            del self.map[lru.key]                   # why nodes store the key
+        node = LNode(key, val)
+        self.map[key] = node
+        self._add_front(node)
+
+    def keys(self):
+        cur, out = self.head.next, []
+        while cur is not self.tail:
+            out.append(cur.key)
+            cur = cur.next
+        return out
+
+c = LRUCache(2)
+c.put(1, "one")
+c.put(2, "two")
+print(c.get(1))      #> one
+c.put(3, "three")    # evicts key 2, the least recently used
+print(c.get(2))      #> -1
+print(c.keys())      #> [3, 1]
+c.put(1, "uno")      # update moves 1 to front
+c.put(4, "four")     # evicts 3
+print(c.keys(), c.get(1))   #> [4, 1] uno
+```
+
+### Dry run (capacity 2)
+
+```diagram
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 64 32 Operation
+text 211 32 List after (newest first)
+text 354 32 Dict keys
+text 516 32 Note
+line 10 10 628 10
+text 64 66 put 1
+text 211 66 1
+text 354 66 1
+text 516 66 first item
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 64 100 put 2
+text 211 100 2 1
+text 354 100 1 2
+text 516 100 now full
+line 10 78 628 78
+text 64 134 get 1
+text 211 134 1 2
+text 354 134 1 2
+text 516 134 1 moves to front, returns one
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 64 168 put 3
+text 211 168 3 1
+text 354 168 1 3
+text 516 168 full, evict tail 2
+line 10 146 628 146
+text 64 202 get 2
+text 211 202 3 1
+text 354 202 1 3
+text 516 202 miss, returns -1
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 64 236 put 1 uno
+text 211 236 1 3
+text 354 236 1 3
+text 516 236 update and move
+line 10 214 628 214
+text 64 270 put 4
+text 211 270 4 1
+text 354 270 1 4
+text 516 270 evict tail 3
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 118 10 118 282
+line 304 10 304 282
+line 404 10 404 282
+line 628 10 628 282
+```
+
+### Why each node stores its key
+
+When we evict the tail node we must also delete its entry from the dict. The node is all we have at that moment, so it must carry the key. Forgetting this is the most common LRU bug.
+
+### Complexity
+
+get and put are O(1) average: one dict lookup (average O(1) for hashing) and a constant number of link changes. Space O(capacity).
+
+### The Python shortcut: OrderedDict
+
+`collections.OrderedDict` keeps insertion order and has `move_to_end(key)` and `popitem(last=False)`. Internally CPython's OrderedDict uses a doubly linked list too.
+
+```
+from collections import OrderedDict
+
+class LRU2:
+    def __init__(self, cap):
+        self.cap, self.d = cap, OrderedDict()
+    def get(self, key):
+        if key not in self.d:
+            return -1
+        self.d.move_to_end(key)             # end means most recent here
+        return self.d[key]
+    def put(self, key, val):
+        if key in self.d:
+            self.d.move_to_end(key)
+        self.d[key] = val
+        if len(self.d) > self.cap:
+            self.d.popitem(last=False)      # remove the oldest
+
+c2 = LRU2(2)
+c2.put(1, 1); c2.put(2, 2); c2.get(1); c2.put(3, 3)
+print(list(c2.d))    #> [1, 3]
+```
+
+In interviews, mention OrderedDict, then implement the manual version, because that is what the interviewer wants to see. For caching function results, the standard library has `functools.lru_cache`, a decorator:
+
+```
+from functools import lru_cache
+
+@lru_cache(maxsize=128)
+def slow_square(n):
+    return n * n
+
+slow_square(4); slow_square(4)
+print(slow_square.cache_info().hits)   #> 1
+```
+
+### Where it is used in AI and systems
+
+- Model serving: caching embeddings or responses for repeated prompts, with a fixed memory budget.
+- Feature stores and data loaders: keeping the most recently used shards in RAM.
+- Operating systems use approximations of LRU for page replacement; databases use LRU-like buffer pools.
+- Browsers and CDNs cache recently requested resources.
+
+### C++ and Java note
+
+In C++ the classic solution is `std::list<pair<int,int>>` plus `unordered_map<int, list<pair<int,int>>::iterator>`; `list::splice` moves a node to the front in O(1) without invalidating iterators. In Java, `LinkedHashMap` with `accessOrder = true` and an overridden `removeEldestEntry` gives an LRU cache in a few lines.
+
+### Variant: LFU (least frequently used)
+
+LFU evicts the key used the fewest times, breaking ties by least recent. The O(1) design keeps a dict from key to node, and a dict from frequency to a doubly linked list of nodes with that frequency, plus the current minimum frequency. Every access moves a node from the list for f to the list for f + 1. This is a common follow-up question.
+
+### Practice
+
+1. Add `__len__` and `peek(key)` (read without changing order) to LRUCache.
+2. Make the cache evict by total size instead of count: each value has a size and the cache has a byte budget. Hint: evict from the tail in a loop until the new item fits.
+3. Add a time-to-live: entries older than t seconds count as missing. Hint: store a timestamp in the node, check it in get.
+4. Sketch the LFU design on paper for capacity 2 and the operations put 1, put 2, get 1, put 3. Which key is evicted? Answer: key 2 (frequency 1, while key 1 has frequency 2).
+
+Q Which two structures give an O(1) LRU cache? | A hash map and a doubly linked list | Two arrays | A heap and a stack | A binary search tree and a queue | The map finds nodes, the list keeps use order with O(1) moves. | E
+Q Why does each LRU list node store the key? | To delete the dict entry when the node is evicted | To sort the list | To compute hash values | It is not needed | On eviction we only have the tail node, so it must tell us which key to delete. | M
+Q Where is the least recently used item in the design above? | Just before the tail sentinel | Just after the head sentinel | In the middle | In the dict only | Every access moves a node to the front, so the oldest drifts to the back. | E
+Q Which OrderedDict method marks a key as most recently used? | move_to_end | popitem | setdefault | update | move_to_end moves the key to the end, which our LRU2 treats as newest. | M
+Q What is the time complexity of get in the manual LRU cache? | O(1) average | O(n) | O(log n) | O(capacity) | One hash lookup and a fixed number of pointer changes. | E
+
+## Mini project: a music playlist engine
+
+We now combine everything into one small program: a playlist that supports play next, previous, add, remove, shuffle-free reorder operations, repeat-all mode (circular behaviour), and a "recently played" LRU list. This is the kind of design question asked in machine coding rounds.
+
+### Requirements
+
+1. Songs are stored in a doubly linked list so we can go forward and back in O(1).
+2. A dict maps song title to its node, so remove(title) and jump(title) are O(1).
+3. repeat mode: when on, next() after the last song wraps to the first (circular behaviour without changing links).
+4. recent(): the last 3 distinct songs played, newest first, using an LRU of capacity 3.
+5. reverse(): reverse the playlist order in place.
+
+### Design table
+
+```diagram
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 119 32 Feature
+text 371 32 Structure
+text 572 32 Cost
+line 10 10 629 10
+text 119 66 next and previous
+text 371 66 prev and next links
+text 572 66 O(1)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 119 100 add to end, add after current
+text 371 100 insert after a node
+text 572 100 O(1)
+line 10 78 629 78
+text 119 134 remove by title
+text 371 134 dict lookup then unlink
+text 572 134 O(1) average
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 119 168 repeat mode
+text 371 168 wrap from tail sentinel to first real node
+text 572 168 O(1)
+line 10 146 629 146
+text 119 202 recently played
+text 371 202 LRUCache from the previous lesson
+text 572 202 O(1)
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 119 236 reverse
+text 371 236 swap prev and next in every node
+text 572 236 O(n)
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 228 10 228 248
+line 514 10 514 248
+line 629 10 629 248
+```
+
+### Code
+
+```
+class Song:
+    __slots__ = ("title", "prev", "next")
+    def __init__(self, title=None):
+        self.title, self.prev, self.next = title, None, None
+
+class Playlist:
+    def __init__(self, recent_size=3):
+        self.head, self.tail = Song(), Song()
+        self.head.next, self.tail.prev = self.tail, self.head
+        self.index = {}
+        self.current = None
+        self.repeat = False
+        self.history = LRUCache(recent_size)
+
+    def _insert_after(self, node, song):
+        song.prev, song.next = node, node.next
+        node.next.prev = song
+        node.next = song
+
+    def add(self, title):
+        if title in self.index:
+            raise ValueError("duplicate title")
+        song = Song(title)
+        self._insert_after(self.tail.prev, song)
+        self.index[title] = song
+
+    def add_next(self, title):
+        if self.current is None:
+            return self.add(title)
+        song = Song(title)
+        self._insert_after(self.current, song)
+        self.index[title] = song
+
+    def remove(self, title):
+        song = self.index.pop(title)
+        if song is self.current:
+            self.current = None
+        song.prev.next = song.next
+        song.next.prev = song.prev
+
+    def _play(self, song):
+        self.current = song
+        self.history.put(song.title, True)
+        return song.title
+
+    def jump(self, title):
+        return self._play(self.index[title])
+
+    def next(self):
+        if self.head.next is self.tail:
+            return None                              # empty playlist
+        nxt = self.current.next if self.current else self.head.next
+        if nxt is self.tail:
+            if not self.repeat:
+                return None
+            nxt = self.head.next                     # wrap around
+        return self._play(nxt)
+
+    def previous(self):
+        if self.current is None:
+            return None
+        prv = self.current.prev
+        if prv is self.head:
+            if not self.repeat:
+                return None
+            prv = self.tail.prev
+        return self._play(prv)
+
+    def reverse(self):
+        cur = self.head
+        while cur:
+            cur.prev, cur.next = cur.next, cur.prev
+            cur = cur.prev                           # old next
+        self.head, self.tail = self.tail, self.head
+
+    def titles(self):
+        out, cur = [], self.head.next
+        while cur is not self.tail:
+            out.append(cur.title)
+            cur = cur.next
+        return out
+
+    def recent(self):
+        return self.history.keys()
+
+p = Playlist()
+for t in ["Kesariya", "Tum Hi Ho", "Ilahi", "Kun Faya Kun"]:
+    p.add(t)
+print(p.next(), "|", p.next())       #> Kesariya | Tum Hi Ho
+p.add_next("Agar Tum Saath Ho")
+print(p.titles())
+#> ['Kesariya', 'Tum Hi Ho', 'Agar Tum Saath Ho', 'Ilahi', 'Kun Faya Kun']
+p.jump("Kun Faya Kun")
+print(p.next())                      #> None
+p.repeat = True
+print(p.next())                      #> Kesariya
+print(p.previous())                  #> Kun Faya Kun
+print(p.recent())                    #> ['Kun Faya Kun', 'Kesariya', 'Tum Hi Ho']
+p.remove("Ilahi")
+p.reverse()
+print(p.titles())
+#> ['Kun Faya Kun', 'Agar Tum Saath Ho', 'Tum Hi Ho', 'Kesariya']
+```
+
+### Walking through the tricky parts
+
+- reverse(): we swap prev and next in every node, including both sentinels, and then swap the head and tail references. After swapping, the old next is stored in `cur.prev`, so we advance with `cur = cur.prev`. The loop ends when it steps past the old tail sentinel, whose old next was None.
+- repeat mode does not create a real cycle. Keeping the list acyclic means every other method (titles, reverse) stays simple and safe; the wrap happens only in next() and previous().
+- recent() uses the LRU cache: playing a song is a put, so the song moves to the front, and at most 3 distinct titles are kept.
+- remove() of the current song sets current to None, so the next call to next() starts again from the first song. Another valid design moves current to the following song; state your choice in an interview.
+
+### Testing checklist
+
+```diagram
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 198 32 Test
+text 507 32 Expected
+line 10 10 629 10
+text 198 66 next on an empty playlist
+text 507 66 None, no crash
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 198 100 previous before anything played
+text 507 100 None
+line 10 78 629 78
+text 198 134 remove the only song then next
+text 507 134 None
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 198 168 repeat on, previous at the first song
+text 507 168 wraps to last
+line 10 146 629 146
+text 198 202 add a duplicate title
+text 507 202 ValueError
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 198 236 reverse twice
+text 507 236 original order
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 385 10 385 248
+line 629 10 629 248
+```
+
+### Extensions (try them)
+
+1. Shuffle: copy the nodes into a Python list, use `random.shuffle`, then re-link them in the new order. Time O(n).
+2. Undo for remove: keep a stack of (song, prev node) and re-insert after prev. Be careful if prev itself was removed later.
+3. Save and load the playlist as a text file, one title per line.
+4. Replace the history LRU with a "most played" counter and show the top 3 with `heapq.nlargest`.
+
+### Practice
+
+1. Add `move_up(title)` that swaps a song with the one before it. Hint: unlink it and insert it after `song.prev.prev`; check you are not at the front.
+2. Add `length()` in O(1). Hint: `len(self.index)`.
+3. Write a test that calls next() n + 1 times with repeat on and checks the first title appears twice.
+4. Explain why a dict plus doubly linked list beats a Python list for remove(title) when the playlist has 100,000 songs. Answer: list.remove is O(n) search plus shifting; the dict finds the node in O(1) average and unlinking is O(1).
+
+Q Why does the playlist use a dict from title to node? | To find and remove a song in O(1) average | To keep songs sorted | To allow duplicate titles | To save memory | Direct node access avoids an O(n) search. | E
+Q How is repeat mode implemented in the project? | next and previous wrap from a sentinel to the other end without creating a real cycle | The tail is linked to the head permanently | Songs are copied to a new list | A recursive call restarts playback | Keeping the list acyclic keeps other methods safe and simple. | M
+Q In reverse, why does the loop advance with cur = cur.prev? | After swapping, the old next link is stored in prev | prev always points to the head | It walks the list backwards on purpose | It is a bug | The swap moved the forward link into the prev field. | H
+Q What is the cost of reversing the playlist? | O(n) | O(1) | O(log n) | O(n log n) | Every node's two links must be swapped once. | E
+Q Which earlier lesson's structure powers recent()? | The LRU cache | Floyd's cycle detection | Merge k lists | The Josephus ring | Each play is a put, so the most recent titles stay at the front. | E

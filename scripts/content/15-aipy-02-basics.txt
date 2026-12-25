@@ -1,0 +1,2001 @@
+# aipy02 | Python basics: values, variables and strings
+## Values, variables and names
+Every program works with data. In Python, each piece of data is called a value (or an object). The number 42, the text "Jaipur" and the answer True are all values. A variable is a name that points to a value, so you can use the value again later without typing it each time.
+
+In AI work you will handle values all day: a learning rate such as 0.001, a file path such as "data/train.csv", a model name, a count of rows, a flag that says whether to use a GPU. Learning how names and values behave is the first real step.
+
+### Making a variable
+You make a variable with the assignment operator `=`. The name goes on the left and the value on the right.
+```
+city = "Jaipur"
+students = 42
+learning_rate = 0.001
+print(city, students, learning_rate)
+#> Jaipur 42 0.001
+```
+In this course, a comment line that starts with `#>` inside a code block shows what the code prints. Python ignores everything after `#`, so you can paste the whole block and run it.
+
+Read `students = 42` as "the name students now points to the value 42". It is not the maths statement "students equals 42". It is an action: Python does the right side first, then attaches the name on the left to the result.
+
+That is why this line is valid in Python even though it looks wrong in maths:
+```
+count = 10
+count = count + 1
+print(count)
+#> 11
+```
+Python first works out `count + 1`, which is 11, and then moves the name `count` to that new value.
+
+### Names are labels, not boxes
+Many books say a variable is a box that holds a value. A better picture for Python is a label tied to a value. Two labels can be tied to the same value.
+```
+a = [1, 2, 3]
+b = a          # b is a second label on the same list
+b.append(4)
+print(a)
+#> [1, 2, 3, 4]
+```
+We changed the list through `b`, and `a` saw the change, because both names point to one list. Lists come in the next module. For now remember: assignment never copies a value, it only adds a name.
+
+```diagram Names and values
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 127 32 Name
+text 346 32 Points to
+text 539 32 Type
+line 10 10 628 10
+text 127 66 city
+text 346 66 "Jaipur"
+text 539 66 str
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 127 100 students
+text 346 100 42
+text 539 100 int
+line 10 78 628 78
+text 127 134 learning_rate
+text 346 134 0.001
+text 539 134 float
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 127 168 use_gpu
+text 346 168 True
+text 539 168 bool
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 243 10 243 180
+line 449 10 449 180
+line 628 10 628 180
+```
+
+### Dynamic typing
+Python does not ask you to declare a type. The type belongs to the value, not to the name. The same name can point to an int now and a string later.
+```
+x = 5
+print(type(x))
+#> <class 'int'>
+x = "five"
+print(type(x))
+#> <class 'str'>
+```
+This is called dynamic typing. It makes Python quick to write, which is one reason it became the main language for AI research. The cost is that mistakes such as adding a number to a string show up only when the line runs, not before.
+
+### Seeing the identity of a value
+The built-in `id()` gives a number that identifies an object while it exists. You rarely need it, but it proves the label idea.
+```
+a = [1, 2]
+b = a
+c = [1, 2]
+print(id(a) == id(b))   # True   same object
+print(id(a) == id(c))   # False  equal content, different object
+```
+
+### Rules for names
+- A name can contain letters, digits and the underscore `_`.
+- It cannot start with a digit: `2nd_score` is an error, `score_2` is fine.
+- Names are case sensitive: `Total` and `total` are two different names.
+- You cannot use a keyword such as `if`, `for`, `class`, `True`, `None`, `def`, `return`, `import` as a name.
+- Do not reuse names of built-in functions such as `list`, `str`, `sum`, `max`, `input`. Python allows it, but it hides the original.
+```
+sum = 10            # bad idea: hides the built-in sum()
+print(sum([1, 2]))
+#> TypeError: 'int' object is not callable
+```
+If this happens in a notebook, run `del sum` to remove your name and get the built-in back.
+
+You can see the full keyword list from Python itself:
+```
+import keyword
+print(len(keyword.kwlist) > 30)   # True
+print("class" in keyword.kwlist)  # True
+```
+
+### Multiple assignment and swapping
+Python lets you assign several names on one line. The right side is built first, then unpacked into the names.
+```
+x, y = 3, 7
+x, y = y, x      # swap without a temporary variable
+print(x, y)
+#> 7 3
+
+a = b = 0        # both names point to 0
+```
+
+### Augmented assignment
+Short forms update a name in place of writing it twice.
+```
+total = 100
+total += 20   # total = total + 20  -> 120
+total -= 5    # 115
+total *= 2    # 230
+total //= 3   # 76
+print(total)
+#> 76
+```
+
+### Constants
+Python has no true constant. By custom, a name written in capitals tells other programmers "do not change this".
+```
+MAX_EPOCHS = 50
+BATCH_SIZE = 32
+```
+You will see this style at the top of almost every training script.
+
+### Common mistakes
+- Using a name before giving it a value gives `NameError: name 'x' is not defined`.
+- Writing `=` when you mean to compare. Comparing uses `==`.
+- Expecting `b = a` to make a copy of a list. It only adds a label.
+- Spaces in names: `learning rate = 0.1` is a syntax error. Use `learning_rate`.
+
+### Where this is used in AI work
+A training script usually starts with a block of settings stored in variables, for example `epochs = 10`, `lr = 3e-4`, `model_name = "resnet18"`. Clear names make experiments easy to read and repeat.
+
+### Practice
+1. Make variables for your name, age and city, and print them on one line. Hint: `print(name, age, city)`.
+2. Swap the values of `p = 4` and `q = 9` in one line. Solution: `p, q = q, p`.
+3. Start with `score = 50`. Add 15, then double it, using augmented assignment. Answer: 130.
+4. Which of these names are valid: `_temp`, `3d_model`, `model-v2`, `modelV2`? Answer: `_temp` and `modelV2`.
+5. Explain in one sentence why `count = count + 1` is not a contradiction. Hint: the right side runs first.
+
+Q What does the line students = 42 do in Python? | Ties the name students to the value 42 | Checks whether students equals 42 | Declares students as an integer type forever | Copies 42 into a fixed memory box that cannot change | Assignment attaches a name to the value on the right; the name can later point elsewhere. | E
+Q Which name is NOT valid in Python? | 2nd_score | score_2 | _score | Score | Names cannot start with a digit. | E
+Q After a = [1, 2]; b = a; b.append(3), what is a? | [1, 2, 3] | [1, 2] | [3] | An error | b and a point to the same list, so a change through b is seen through a. | M
+Q What is printed by x, y = 3, 7 then x, y = y, x then print(x, y)? | 7 3 | 3 7 | 7 7 | 3 3 | The right side (7, 3) is built first and then unpacked into x and y. | M
+Q Why is writing sum = 10 a bad idea? | It hides the built-in sum function | It is a syntax error | sum is a keyword | Python forbids numbers in variable names | Built-in names can be reused but then the original function is hidden until you delete your name. | M
+Q In Python, the type of a variable belongs to | the value it points to | the name | the line where it was made | the file | Python is dynamically typed: the value carries the type, the name can point to any type. | H
+
+## Numbers: int, float and complex
+Numbers are everywhere in AI: pixel values, probabilities, losses, weights, counts of samples. Python has three built-in number types. Knowing their limits saves you from bugs that are hard to see.
+
+### Integers (int)
+An int is a whole number with no decimal point. Python ints have no fixed size limit; they grow as large as memory allows.
+```
+a = 17
+b = -4
+big = 2 ** 100
+print(big)
+#> 1267650600228229401496703205376
+print(type(a))
+#> <class 'int'>
+```
+You can write long numbers with underscores to make them readable. Python ignores the underscores.
+```
+population = 1_400_000_000
+print(population)
+#> 1400000000
+```
+Ints can also be written in other bases: `0b1010` is binary (10), `0o17` is octal (15), `0xFF` is hex (255). You will see hex in colour codes and memory addresses.
+```
+print(0b1010, 0o17, 0xFF)
+#> 10 15 255
+print(bin(10), hex(255))
+#> 0b1010 0xff
+```
+
+### Floating point numbers (float)
+A float is a number with a decimal point or an exponent. `3.5`, `0.001` and `2e-3` are all floats. `2e-3` means 2 times 10 to the power -3, which is 0.002. Learning rates are often written this way, such as `3e-4`.
+```
+lr = 3e-4
+print(lr)
+#> 0.0003
+print(type(1.0))
+#> <class 'float'>
+```
+A float is stored in binary with about 15 to 17 significant decimal digits. Many decimal fractions, such as 0.1, cannot be stored exactly in binary, just as 1/3 cannot be written exactly in decimal. So small errors appear:
+```
+print(0.1 + 0.2)
+#> 0.30000000000000004
+print(0.1 + 0.2 == 0.3)
+#> False
+```
+This is not a Python bug; every language that uses standard (IEEE 754) floats does the same. The fix is to compare with a tolerance.
+```
+import math
+print(math.isclose(0.1 + 0.2, 0.3))
+#> True
+print(abs((0.1 + 0.2) - 0.3) < 1e-9)
+#> True
+```
+
+### Special float values
+Floats have values for infinity and "not a number" (nan). You will meet nan when a training loss blows up.
+```
+inf = float("inf")
+nan = float("nan")
+print(inf > 10**100)    # True
+print(nan == nan)       # False  nan is not equal even to itself
+import math
+print(math.isnan(nan))  # True
+```
+Because `nan == nan` is False, always test with `math.isnan()` (or `numpy.isnan()` later).
+
+### Complex numbers
+A complex number has a real part and an imaginary part. Python writes the imaginary unit as `j`, as engineers do.
+```
+z = 3 + 4j
+print(z.real, z.imag)
+#> 3.0 4.0
+print(abs(z))
+#> 5.0
+print(z * (1 - 2j))
+#> (11-2j)
+```
+You will rarely write complex numbers in everyday AI code, but they appear in signal processing, audio features (the Fourier transform gives complex values) and some physics-inspired models.
+
+```diagram The three number types
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 58 32 Type
+text 169 32 Example
+text 320 32 Exact?
+text 519 32 Common AI use
+line 10 10 629 10
+text 58 66 int
+text 169 66 42, -7, 10_000
+text 320 66 Yes, any size
+text 519 66 counts, indexes, epochs
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 58 100 float
+text 169 100 0.5, 3e-4
+text 320 100 No, about 15-17 digits
+text 519 100 weights, losses, probabilities
+line 10 78 629 78
+text 58 134 complex
+text 169 134 3+4j
+text 320 134 Parts are floats
+text 519 134 FFT, signal processing
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 106 10 106 146
+line 232 10 232 146
+line 408 10 408 146
+line 629 10 629 146
+```
+
+### Mixing types
+When you combine an int and a float, Python turns the result into a float. Int with complex gives complex.
+```
+print(2 + 3.0)      # 5.0
+print(2 * (1+1j))   # (2+2j)
+```
+
+### Useful number functions
+```
+print(abs(-7))            # 7
+print(round(3.14159, 2))  # 3.14
+print(round(2.5))         # 2   banker's rounding: ties go to the even number
+print(round(3.5))         # 4
+print(max(3, 9, 1))       # 9
+print(min(3, 9, 1))       # 1
+print(pow(2, 10))         # 1024
+print(divmod(17, 5))      # (3, 2)
+import math
+print(math.sqrt(16))      # 4.0
+print(math.floor(2.7), math.ceil(2.1))  # 2 3
+print(math.pi)            # 3.141592653589793
+print(math.log(math.e))   # 1.0
+```
+The rounding rule surprises many people: `round(2.5)` gives 2, not 3. Python rounds ties to the nearest even number, which avoids a bias upward when you round many values.
+
+### Common mistakes
+- Comparing floats with `==`. Use `math.isclose()`.
+- Expecting `round(2.5)` to be 3.
+- Writing `1,000` for one thousand. That makes a tuple `(1, 0)`. Write `1000` or `1_000`.
+- Thinking `0.1 * 3` prints `0.3`. It prints `0.30000000000000004`.
+
+### Where this is used in AI work
+Deep learning frameworks store weights as floats, often 32-bit or even 16-bit, which have fewer digits than Python's 64-bit float. That is why tiny rounding issues and nan losses are common topics when training models. Understanding floats here makes those later problems less mysterious.
+
+### Practice
+1. Print `2 ** 64`. Is there an overflow? Answer: no, Python ints have no size limit.
+2. Show that `0.1 + 0.7` is not exactly `0.8`, then compare them correctly with `math.isclose`.
+3. Find the real part, imaginary part and size (`abs`) of `6 - 8j`. Answer: 6.0, -8.0, 10.0.
+4. What do `round(0.5)`, `round(1.5)` and `round(2.675, 2)` give? Answer: 0, 2 and 2.67 (2.675 is stored slightly below 2.675).
+5. Write the learning rate 0.00005 in exponent form. Answer: `5e-5`.
+
+Q What does print(0.1 + 0.2 == 0.3) show? | False | True | 0.3 | An error | 0.1 and 0.2 are not stored exactly in binary, so the sum is 0.30000000000000004. | E
+Q What is the safest way to compare two floats? | math.isclose(a, b) | a == b | a is b | int(a) == int(b) | isclose allows a small tolerance for rounding errors. | E
+Q What does round(2.5) return in Python 3? | 2 | 3 | 2.5 | 3.0 | Python rounds exact ties to the nearest even number. | M
+Q What is the type of 2 + 3.0? | float | int | complex | str | Mixing int and float gives a float. | E
+Q What does nan == nan give? | False | True | nan | An error | nan is never equal to anything, even itself; use math.isnan. | M
+Q How does Python write the imaginary unit in a complex number? | j | i | im | I | Python follows the engineering custom and uses j, as in 3+4j. | E
+
+## Operators and precedence
+An operator is a symbol that does work on values, such as `+` or `*`. The values it works on are called operands. Precedence is the rule that decides which operator runs first when an expression has several of them.
+
+### Arithmetic operators
+```
+print(7 + 2)    # 9    addition
+print(7 - 2)    # 5    subtraction
+print(7 * 2)    # 14   multiplication
+print(7 / 2)    # 3.5  true division, always a float
+print(7 // 2)   # 3    floor division
+print(7 % 2)    # 1    remainder (modulo)
+print(7 ** 2)   # 49   power
+print(-7 // 2)  # -4   floor goes down, toward minus infinity
+print(-7 % 2)   # 1    remainder takes the sign of the divisor
+```
+`/` always gives a float, even for `6 / 2`, which is `3.0`. Floor division `//` rounds down, so for negative numbers it may look strange: -3.5 rounds down to -4.
+
+Python keeps this rule always true: `(a // b) * b + (a % b) == a`. For -7 and 2 that is `-4 * 2 + 1 = -7`.
+
+### Where floor division and modulo help
+```
+seconds = 3725
+hours = seconds // 3600
+minutes = (seconds % 3600) // 60
+secs = seconds % 60
+print(hours, minutes, secs)
+#> 1 2 5
+
+step = 250
+if step % 100 == 0:
+    print("save checkpoint")
+#> (nothing printed, 250 is not a multiple of 100)
+```
+In training loops, `step % N == 0` is the standard way to do something every N steps, such as logging or saving.
+
+### Comparison operators
+They compare two values and give a bool (True or False).
+```
+print(5 > 3, 5 < 3, 5 >= 5, 5 <= 4, 5 == 5.0, 5 != 6)
+#> True False True False True True
+```
+Python lets you chain comparisons, which reads like maths:
+```
+x = 0.7
+print(0 <= x <= 1)
+#> True
+```
+This means `0 <= x and x <= 1`. It is handy for checking that a probability is valid.
+
+### Logical operators
+`and`, `or` and `not` combine conditions.
+```
+age, has_id = 20, True
+print(age >= 18 and has_id)   # True
+print(age < 18 or has_id)     # True
+print(not has_id)             # False
+```
+They stop early. In `a and b`, if `a` is false, Python never looks at `b`. This is called short-circuit evaluation and it protects you from errors:
+```
+n = 0
+print(n != 0 and 10 / n > 1)
+#> False   (10 / n never runs, so no ZeroDivisionError)
+```
+
+### Identity and membership
+- `is` checks whether two names point to the same object. Use it for `None`: `x is None`.
+- `in` checks whether a value is inside a collection or a string.
+```
+print("py" in "python")       # True
+print(3 in [1, 2, 3])         # True
+print("z" not in "python")    # True
+```
+
+### Bitwise operators (brief)
+`&` (and), `|` (or), `^` (xor), `~` (not), `<<` and `>>` (shifts) work on the binary digits of ints. You will see `&` and `|` again in pandas and NumPy, where they combine True/False masks.
+```
+print(6 & 3, 6 ^ 3, 1 << 4)
+#> 2 5 16
+```
+
+### Precedence
+When an expression mixes operators, Python follows a fixed order, highest first:
+
+```diagram Operator precedence, highest first
+size 394
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 76 32 Level
+text 274 32 Operators
+text 518 32 Example
+line 10 10 629 10
+text 76 66 1
+text 274 66 ( ) parentheses
+text 518 66 (2 + 3) * 4 = 20
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 76 100 2
+text 274 100 ** power
+text 518 100 2 ** 3 ** 2 = 512
+line 10 78 629 78
+text 76 134 3
+text 274 134 unary -x, +x, ~x
+text 518 134 -2 ** 2 = -4
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 76 168 4
+text 274 168 * / // %
+text 518 168 2 + 3 * 4 = 14
+line 10 146 629 146
+text 76 202 5
+text 274 202 + -
+text 518 202 10 - 4 - 3 = 3
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 76 236 6
+text 274 236 shifts, then &, ^, bitwise or
+text 518 236 1 + 1 << 2 = 8
+line 10 214 629 214
+text 76 270 7
+text 274 270 comparisons, in, is
+text 518 270 1 + 2 == 3 is True
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 76 304 8
+text 274 304 not
+text 518 304 not 1 == 2 is True
+line 10 282 629 282
+text 76 338 9
+text 274 338 and
+text 518 338 evaluated before or
+line 10 316 629 316
+curve cream fill M10,350 L629,350 L629,384 L10,384 Z
+text 76 372 10
+text 274 372 or
+text 518 372 lowest of these
+line 10 350 629 350
+line 10 384 629 384
+line 10 10 10 384
+line 142 10 142 384
+line 406 10 406 384
+line 629 10 629 384
+```
+Notes on the table:
+- `**` groups from the right: `2 ** 3 ** 2` is `2 ** 9`, which is 512, not 64.
+- `**` binds tighter than a minus on its left: `-2 ** 2` is `-(2 ** 2)`, which is -4. Write `(-2) ** 2` to get 4.
+- Most other operators group from the left: `10 - 4 - 3` is `(10 - 4) - 3`, which is 3.
+- `and` runs before `or`: `True or False and False` is `True or (False and False)`, which is True.
+
+```
+print(2 + 3 * 4)        # 14
+print((2 + 3) * 4)      # 20
+print(2 ** 3 ** 2)      # 512
+print(-2 ** 2)          # -4
+print(100 / 10 * 2)     # 20.0  same level, left to right
+print(True or False and False)  # True
+```
+When in doubt, add parentheses. They cost nothing and make your intent clear to readers.
+
+```diagram How Python evaluates 2 + 3 * 4 ** 2
+size 65
+curve pale fill M10,10 L194,10 L194,55 L10,55 Z
+curve M10,10 L194,10 L194,55 L10,55 Z
+text 102 38 4 ** 2 = 16
+curve cream fill M228,10 L412,10 L412,55 L228,55 Z
+curve M228,10 L412,10 L412,55 L228,55 Z
+text 320 38 3 * 16 = 48
+line 197 32.5 225 32.5 thick arrow
+curve mint fill M446,10 L630,10 L630,55 L446,55 Z
+curve M446,10 L630,10 L630,55 L446,55 Z
+text 538 38 2 + 48 = 50
+line 415 32.5 443 32.5 thick arrow
+```
+
+### Common mistakes
+- Using `^` for power. In Python `^` is bitwise xor: `2 ^ 3` is 1. Power is `**`.
+- Expecting `/` to give an int. Use `//` when you need whole parts, for example to compute a number of batches.
+- Forgetting that `-2 ** 2` is -4.
+- Writing `x == 1 or 2`. This is always truthy because it means `(x == 1) or 2`. Write `x == 1 or x == 2`, or `x in (1, 2)`.
+
+### Where this is used in AI work
+The number of batches in an epoch is `num_samples // batch_size` (plus one if there is a remainder). Formulas such as the mean squared error `((y - p) ** 2)` and learning rate decay `lr * 0.95 ** epoch` rely on correct precedence.
+
+### Practice
+1. Work out `10 - 2 * 3 ** 2` by hand, then check in Python. Answer: 10 - 2*9 = -8.
+2. Convert 500 minutes into hours and minutes with `//` and `%`. Answer: 8 hours 20 minutes.
+3. You have 1050 samples and batch size 32. How many full batches, and how many samples are left over? Answer: `1050 // 32 = 32` full batches, `1050 % 32 = 26` left.
+4. Fix the bug: `if colour == "red" or "blue":`. Solution: `if colour in ("red", "blue"):`.
+5. Predict `-7 // 3` and `-7 % 3`. Answer: -3 and 2.
+
+Q What is 7 // 2 in Python? | 3 | 3.5 | 4 | 1 | Floor division gives the whole part rounded down. | E
+Q What is 2 ** 3 ** 2? | 512 | 64 | 36 | 12 | Power groups from the right: 2 ** 9 = 512. | M
+Q What does -2 ** 2 evaluate to? | -4 | 4 | -2 | An error | Power binds tighter than the unary minus, so it is -(2 ** 2). | M
+Q Which operator gives the remainder of a division? | % | // | / | ** | The modulo operator % returns the remainder, e.g. 7 % 2 is 1. | E
+Q Why does n != 0 and 10 / n > 1 not crash when n is 0? | and stops early when the left side is False | Python ignores division by zero | / returns inf for zero | The comparison runs first | Short-circuit evaluation skips the right side once the result is known. | M
+Q What is the value of True or False and False? | True | False | None | An error | and runs before or, so it is True or (False and False), which is True. | H
+
+## Booleans, comparisons and None
+A bool (Boolean) is a value that is either `True` or `False`. Every decision a program makes, from "is the loss still falling?" to "is this email spam?", ends in a bool. `None` is a separate special value that means "no value here yet".
+
+### True and False
+```
+is_trained = False
+has_gpu = True
+print(type(has_gpu))
+#> <class 'bool'>
+```
+Capital letters matter: `true` is just an undefined name and gives a NameError.
+
+Comparisons produce bools:
+```
+accuracy = 0.91
+print(accuracy > 0.9)
+#> True
+passed = accuracy >= 0.95
+print(passed)
+#> False
+```
+
+### bool is a kind of int
+In Python, `True` behaves like 1 and `False` like 0. This looks odd, but it is very useful: you can count True values by adding them.
+```
+print(True + True)      # 2
+print(isinstance(True, int))  # True
+predictions_correct = [True, False, True, True]
+print(sum(predictions_correct))                       # 3
+print(sum(predictions_correct) / len(predictions_correct))  # 0.75
+```
+That last line is exactly how accuracy is computed: the share of predictions that were right. NumPy and PyTorch use the same trick with arrays of bools.
+
+### Truthiness
+Python can treat any value as true or false inside an `if` or with `bool()`. The rule is simple: empty or zero values are falsy, everything else is truthy.
+
+```diagram Falsy values (everything else is truthy)
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 108 32 Value
+text 321 32 Type
+text 533 32 bool(value)
+line 10 10 628 10
+text 108 66 False
+text 321 66 bool
+text 533 66 False
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 108 100 None
+text 321 100 NoneType
+text 533 100 False
+line 10 78 628 78
+text 108 134 0, 0.0, 0j
+text 321 134 numbers
+text 533 134 False
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 108 168 ""
+text 321 168 empty string
+text 533 168 False
+line 10 146 628 146
+text 108 202 [], (), {}, set()
+text 321 202 empty collections
+text 533 202 False
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 205 10 205 214
+line 437 10 437 214
+line 628 10 628 214
+```
+```
+print(bool(0), bool(7), bool(""), bool(" "), bool([]), bool([0]))
+#> False True False True False True
+```
+Note that a string with one space `" "` is truthy, and a list holding a zero `[0]` is truthy, because neither is empty.
+
+Truthiness lets you write short checks:
+```
+name = ""
+if not name:
+    print("Please enter a name")
+#> Please enter a name
+```
+
+### What and/or really return
+`and` and `or` do not always return True or False. They return one of their operands.
+- `a or b` returns `a` if `a` is truthy, else `b`.
+- `a and b` returns `a` if `a` is falsy, else `b`.
+```
+print(0 or 5)          # 5
+print("" or "default") # default
+print(3 and 4)         # 4
+print(0 and 4)         # 0
+```
+`value or default` is a common pattern for filling a missing setting, but be careful: if 0 is a valid value, `0 or 10` gives 10, which may be wrong.
+
+### None
+`None` is Python's way to say "nothing". It is the only value of its type, `NoneType`. Functions that do not return anything give back None.
+```
+result = print("hi")
+#> hi
+print(result)
+#> None
+```
+Typical uses:
+- A setting that is not chosen yet: `best_model = None`.
+- An optional argument: `def train(seed=None):`.
+- A missing value before it is filled in.
+
+Check for None with `is`, not `==`:
+```
+best_score = None
+if best_score is None:
+    best_score = 0.0
+print(best_score)
+#> 0.0
+```
+`is` checks identity. There is only one None object, so `x is None` is fast and cannot be fooled by objects that redefine `==` (NumPy arrays and pandas objects do this).
+
+### None versus 0 versus empty
+These three mean different things and good code keeps them apart.
+```diagram None, zero and empty
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 76 32 Value
+text 277 32 Meaning
+text 521 32 Example
+line 10 10 629 10
+text 76 66 None
+text 277 66 not known or not set
+text 521 66 no score yet
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 76 100 0
+text 277 100 a real number that is zero
+text 521 100 score was zero
+line 10 78 629 78
+text 76 134 ""
+text 277 134 text that exists but is empty
+text 521 134 user typed nothing
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 141 10 141 146
+line 413 10 413 146
+line 629 10 629 146
+```
+
+### Comparing different types
+Equality between different types is allowed: `1 == 1.0` is True, and `1 == "1"` is False. Ordering between unrelated types is an error.
+```
+print(1 == 1.0)    # True
+print(1 == "1")    # False
+print("apple" < "banana")  # True  (alphabetical, by character codes)
+print("Zebra" < "apple")   # True  (capital letters come first)
+#print(1 < "2")   # TypeError: '<' not supported between instances of 'int' and 'str'
+```
+
+### Common mistakes
+- Writing `if x == True:`. Just write `if x:`.
+- Writing `if x == None:`. Write `if x is None:`.
+- Using `is` to compare numbers or strings, such as `a is 1000`. `is` checks identity, not value; use `==`.
+- Forgetting that `0 or default` replaces a valid zero.
+
+### Where this is used in AI work
+Accuracy is `sum(correct) / len(correct)`. Data cleaning is full of None (and its pandas cousin NaN) checks. Early stopping uses comparisons: `if val_loss < best_loss: best_loss = val_loss`.
+
+### Practice
+1. Predict `bool("False")`. Answer: True, because the string is not empty.
+2. Given `results = [True, True, False, True, False]`, compute the accuracy. Answer: 0.6.
+3. Write a line that sets `batch = user_batch or 32`. What happens when `user_batch` is 0? Answer: batch becomes 32, which may be a bug; use `32 if user_batch is None else user_batch`.
+4. What does a function without `return` give back? Answer: None.
+5. Is `[] == False`? Is `bool([]) == False`? Answer: False, then True. A falsy value is not equal to False.
+
+Q What does sum([True, False, True]) return? | 2 | True | 3 | An error | True counts as 1 and False as 0. | E
+Q Which value is truthy? | " " (a string with one space) | 0 | "" | [] | Only empty or zero values are falsy; a space makes the string non-empty. | M
+Q What is the correct way to test whether x is None? | x is None | x == "None" | x = None | type(x) == None | None is a single object, so the identity check is used. | E
+Q What does 0 or 5 return? | 5 | True | 0 | False | or returns the first truthy operand, or the last one. | M
+Q What does a function with no return statement give back? | None | 0 | False | An empty string | Python returns None by default. | E
+Q What is the result of 1 < "2"? | TypeError | True | False | 1 | Python 3 does not order an int and a str. | H
+
+## Type conversion
+Type conversion (also called casting) means making a value of one type from a value of another type, such as turning the text "25" into the number 25. Data from files, forms and the web almost always arrives as text, so this is a daily task.
+
+### The conversion functions
+```
+print(int("25"))       # 25
+print(float("3.5"))    # 3.5
+print(str(42))         # '42' shown as 42 by print
+print(int(3.99))       # 3     cuts toward zero, does not round
+print(int(-3.99))      # -3
+print(float(7))        # 7.0
+print(bool(1), bool(0))  # True False
+print(complex(2, 3))   # (2+3j)
+```
+`int()` on a float drops the decimal part (truncates toward zero). If you want rounding, use `round()` first: `int(round(3.99))` is 4.
+
+### Implicit conversion
+Python converts automatically only when no information is lost, such as int to float in `2 + 0.5`. It never converts text to numbers for you.
+```
+print(2 + 0.5)    # 2.5
+#print("2" + 3)  # TypeError: can only concatenate str (not "int") to str
+print("2" + str(3))   # 23
+print(int("2") + 3)   # 5
+```
+This strictness is a feature. Some languages guess, and their guesses cause hidden bugs.
+
+### Converting text carefully
+`int()` accepts spaces around a number and a sign, but not a decimal point or commas.
+```
+print(int("  42 "))   # 42
+print(int("-7"))      # -7
+#int("3.5")          # ValueError: invalid literal for int() with base 10: '3.5'
+print(int(float("3.5")))  # 3
+#int("1,000")        # ValueError
+print(int("1,000".replace(",", "")))  # 1000
+print(int("ff", 16))  # 255  base 16
+print(int("1010", 2)) # 10   base 2
+```
+
+### Handling bad input safely
+When text might not be a number, catch the error with `try` and `except`. Error handling gets its own lesson later; here is the basic pattern.
+```
+raw = "abc"
+try:
+    value = int(raw)
+except ValueError:
+    value = None
+print(value)
+#> None
+```
+String methods can also check first:
+```
+print("123".isdigit(), "12.5".isdigit(), "-3".isdigit())
+#> True False False
+```
+`isdigit()` fails for negatives and decimals, so `try/except` is the more reliable choice.
+
+### Converting to bool
+`bool()` follows the truthiness rules from the last lesson. A classic trap: `bool("False")` is True, because the string is not empty. To read a yes/no setting from text, compare the text:
+```
+flag_text = "False"
+use_gpu = flag_text.strip().lower() in ("true", "1", "yes")
+print(use_gpu)
+#> False
+```
+
+### Checking types
+- `type(x)` gives the exact type.
+- `isinstance(x, int)` asks "is x an int (or a subtype)?" and is preferred in real code.
+```
+x = 3.0
+print(type(x) is float)              # True
+print(isinstance(x, (int, float)))   # True  a tuple means "any of these"
+print(isinstance(True, int))         # True  bool is a subtype of int
+```
+
+```diagram Common conversions and their results
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 105 32 Expression
+text 291 32 Result
+text 506 32 Note
+line 10 10 629 10
+text 105 66 int("25")
+text 291 66 25
+text 506 66 text to int
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 105 100 int(3.99)
+text 291 100 3
+text 506 100 truncates
+line 10 78 629 78
+text 105 134 float("1e-3")
+text 291 134 0.001
+text 506 134 exponent text is fine
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 105 168 str(0.5)
+text 291 168 '0.5'
+text 506 168 number to text
+line 10 146 629 146
+text 105 202 int("3.5")
+text 291 202 ValueError
+text 506 202 go through float first
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 105 236 bool("0")
+text 291 236 True
+text 506 236 non-empty string
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 199 10 199 248
+line 382 10 382 248
+line 629 10 629 248
+```
+
+### Common mistakes
+- Forgetting that `input()` returns text, then doing maths with it.
+- Using `int()` to round. It truncates.
+- Using `bool()` on text like "False" or "0".
+- Converting money with float. For exact decimal money use the `decimal` module; floats are fine for model weights, not for bank balances.
+
+### Where this is used in AI work
+CSV files, JSON from web APIs and command-line arguments all hand you strings. Before training, you convert columns to numbers. Later, pandas will do bulk conversion with functions such as `pd.to_numeric(..., errors="coerce")`, which follows the same idea as the `try/except` pattern above.
+
+### Practice
+1. Convert `" 3.75 "` into the float 3.75. Answer: `float(" 3.75 ")`.
+2. Turn `"2,50,000"` (Indian digit grouping) into the int 250000. Answer: `int("2,50,000".replace(",", ""))`.
+3. Write a `try/except` that turns `"12x"` into None. 
+4. What is `int(-2.7)`? Answer: -2.
+5. Read the string `"yes"` as a bool flag correctly. Hint: compare after `.lower()`.
+
+Q What does int(3.99) return? | 3 | 4 | 3.99 | An error | int() truncates toward zero; it does not round. | E
+Q What happens with "2" + 3? | TypeError | 5 | "23" | 23 | Python does not mix str and int with +; convert one of them. | E
+Q Why does int("3.5") fail? | int() cannot parse text with a decimal point | 3.5 is too large | Strings cannot be converted | int() needs a second argument | Parse it with float() first, then int(). | M
+Q What is bool("False")? | True | False | None | An error | Any non-empty string is truthy. | M
+Q Which check is preferred for testing whether x is a number? | isinstance(x, (int, float)) | type(x) == "number" | x.isnumber() | x is int | isinstance accepts a tuple of types and respects subtypes. | M
+Q What does int("ff", 16) return? | 255 | 15 | 16 | An error | The second argument is the base; ff in hex is 255. | H
+
+## Input and output
+Output means showing results; input means getting data from the user. Most AI code reads from files and APIs, but `print()` stays your main tool for checking what a program is doing.
+
+### print() in depth
+`print()` takes any number of values, turns each into text, puts a space between them and ends with a new line.
+```
+print("loss", 0.25, "epoch", 3)
+#> loss 0.25 epoch 3
+```
+Two keyword arguments change this:
+- `sep` is the text placed between values (default a space).
+- `end` is the text added at the end (default a new line `"\n"`).
+```
+print("2026", "12", "25", sep="-")
+#> 2026-12-25
+print("Loading", end="...")
+print("done")
+#> Loading...done
+print("a", "b", "c", sep="")
+#> abc
+```
+`print()` with no arguments prints an empty line.
+
+### Escape sequences
+Inside a string, a backslash starts an escape sequence, a code for a special character.
+```diagram Common escape sequences
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 142 32 Code
+text 452 32 Meaning
+line 10 10 629 10
+text 142 66 \n
+text 452 66 new line
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 142 100 \t
+text 452 100 tab
+line 10 78 629 78
+text 142 134 \\
+text 452 134 one backslash
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 142 168 \' and \"
+text 452 168 a quote inside a string
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 274 10 274 180
+line 629 10 629 180
+```
+```
+print("Name:\tAsha\nCity:\tPune")
+#> Name:	Asha
+#> City:	Pune
+```
+Windows paths contain backslashes, so `"C:\new"` contains a new line! Use a raw string `r"C:\new"` (backslashes are kept as is) or forward slashes `"C:/new"`, which Python accepts on Windows too.
+
+### input()
+`input(prompt)` shows the prompt, waits for the user to type and press Enter, and returns the typed text as a str, always.
+```
+name = input("Your name: ")
+age = int(input("Your age: "))
+print("Hello", name, "next year you will be", age + 1)
+#> Your name: Ravi
+#> Your age: 20
+#> Hello Ravi next year you will be 21
+```
+(The lines after `#` show one possible run where the user typed Ravi and 20.)
+
+Reading several values from one line:
+```
+#> user types: 3 4
+a, b = input("Two numbers: ").split()
+print(int(a) + int(b))
+#> 7
+```
+`split()` cuts the text at spaces and gives a list of pieces. Strings are covered fully later in this module.
+
+In Jupyter notebooks `input()` shows a small text box. In scripts that run on servers or in training pipelines there is no user, so values come from command-line arguments, config files or environment variables instead.
+
+### Printing for debugging
+When something goes wrong, print the value and its type.
+```
+x = "5"
+print(x, type(x))
+#> 5 <class 'str'>
+print(repr(x))
+#> '5'
+```
+`repr()` shows the value as code would write it, with quotes for strings. That shows hidden spaces or new lines at once: `repr("hi\n")` is `'hi\n'`.
+
+Python 3.8 added a debugging shortcut inside f-strings: `f"{x=}"` prints the name and the value. You will meet f-strings in the next lesson.
+```
+loss = 0.42
+print(f"{loss=}")
+#> loss=0.42
+```
+
+### Writing to standard error
+Programs have two output streams: standard output for normal results and standard error for warnings and errors. Logs and progress bars often go to standard error so they do not mix with data.
+```
+import sys
+print("Warning: low memory", file=sys.stderr)
+```
+
+```diagram The input to output cycle
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 38 input() returns
+text 75 59 text
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 convert with int()
+text 238 59 or float()
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 48 compute
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 print() shows
+text 564 59 result
+line 468 43 496 43 thick arrow
+```
+
+### Common mistakes
+- Forgetting the conversion after `input()`: `input("n: ") * 2` repeats the text, it does not double the number.
+- Using `print` with `+` to join text and numbers: `print("Age " + 20)` fails. Use commas or f-strings.
+- Backslashes in Windows paths without a raw string.
+
+### Where this is used in AI work
+During training, you print the epoch, loss and accuracy every few steps. Clean output with `sep`, `end` and formatting turns a wall of numbers into a readable log. Many command-line tools you write later will read small inputs and print results.
+
+### Practice
+1. Print the date 25/12/2026 from three values using `sep`. Answer: `print(25, 12, 2026, sep="/")`.
+2. Ask the user for the length and width of a room and print the area. Hint: convert both with `float()`.
+3. Print three words on one line using three separate `print` calls. Hint: `end=" "`.
+4. Show the hidden characters in the string `"data \t"`. Answer: `print(repr("data \t"))` shows `'data \t'`.
+5. What does `print("5" * 3)` print? Answer: 555.
+
+Q What type does input() always return? | str | int | float | It depends on what the user types | input gives text; convert it yourself. | E
+Q What does print("a", "b", sep="-") show? | a-b | a b | a-b- | ab | sep is placed between the values. | E
+Q How do you stop print() from adding a new line at the end? | Pass end="" | Pass sep="" | Pass newline=False | Use input() instead | end controls what comes after the last value. | E
+Q Why is "C:\new" a problem as a Windows path? | \n inside it becomes a new line | Python does not allow colons | Paths must use double backslashes only in Linux | It is not a problem | A backslash starts an escape sequence; use r"C:\new" or forward slashes. | M
+Q What does repr("hi\n") help you see? | Hidden characters such as the new line | The memory address | The type only | Nothing more than print | repr shows the string as code, including escapes and quotes. | M
+Q What does f"{loss=}" print when loss = 0.42? | loss=0.42 | 0.42 | {loss=} | loss | The = specifier prints both the expression and its value. | M
+
+## f-strings and formatting
+Formatting means turning values into neat text: a fixed number of decimals, aligned columns, percentages, thousands separators. The modern tool is the f-string (formatted string literal), added in Python 3.6. Put an `f` before the opening quote and write any expression inside curly braces `{}`.
+
+### The basics
+```
+name = "Asha"
+score = 87.456
+print(f"{name} scored {score}")
+#> Asha scored 87.456
+print(f"Next year: {2026 + 1}")
+#> Next year: 2027
+print(f"{name.upper()} has {len(name)} letters")
+#> ASHA has 4 letters
+```
+Anything that is a valid expression can go inside the braces: maths, method calls, even a conditional expression.
+```
+marks = 72
+print(f"Result: {'pass' if marks >= 40 else 'fail'}")
+#> Result: pass
+```
+Use the other kind of quote inside the braces than the one around the f-string (Python 3.12 relaxed this rule, but mixing quote types still reads more clearly and works on all versions).
+
+### The format specifier
+After the expression, a colon `:` starts the format specifier, a small code that controls how the value looks.
+```
+pi = 3.14159265
+print(f"{pi:.2f}")      # 3.14       2 digits after the point
+print(f"{pi:.4f}")      # 3.1416
+print(f"{1234567:,}")   # 1,234,567  thousands separator
+print(f"{0.8734:.1%}")  # 87.3%      multiply by 100 and add %
+print(f"{0.000123:.2e}")# 1.23e-04   scientific notation
+print(f"{42:05d}")      # 00042      pad with zeros to width 5
+print(f"{255:x}")       # ff         hex
+print(f"{5:b}")         # 101        binary
+```
+
+### Width and alignment
+A number before the type sets the minimum width. `<` aligns left, `>` right, `^` centre. A character before the arrow is the fill.
+```
+print(f"[{'cat':<8}]")   # [cat     ]
+print(f"[{'cat':>8}]")   # [     cat]
+print(f"[{'cat':^8}]")   # [  cat   ]
+print(f"[{'cat':*^9}]")  # [***cat***]
+print(f"[{3.5:8.2f}]")   # [    3.50]  numbers align right by default
+```
+This lets you print tidy tables:
+```
+rows = [("resnet18", 0.912, 11.7), ("vit_small", 0.934, 22.1)]
+print(f"{'model':<10}{'acc':>7}{'params(M)':>11}")
+for model, acc, params in rows:
+    print(f"{model:<10}{acc:>7.3f}{params:>11.1f}")
+#> model         acc  params(M)
+#> resnet18    0.912       11.7
+#> vit_small   0.934       22.1
+```
+(The numbers in this example are made up for practice.)
+
+### The format mini-language at a glance
+```diagram Format specifier pieces, in order
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 87 32 Piece
+text 234 32 Example
+text 467 32 Meaning
+line 10 10 629 10
+text 87 66 fill and align
+text 234 66 *^
+text 467 66 fill with * and centre
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 87 100 sign
+text 234 100 +
+text 467 100 always show the sign
+line 10 78 629 78
+text 87 134 width
+text 234 134 10
+text 467 134 at least 10 characters
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 87 168 grouping
+text 234 168 , or _
+text 467 168 thousands separator
+line 10 146 629 146
+text 87 202 precision
+text 234 202 .3
+text 467 202 3 digits after the point
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 87 236 type
+text 234 236 f e % d x b
+text 467 236 fixed, exponent, percent, int, hex, binary
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 163 10 163 248
+line 305 10 305 248
+line 629 10 629 248
+```
+They combine: `f"{x:+10,.2f}"` means sign, width 10, commas, 2 decimals.
+```
+x = 12345.678
+print(f"[{x:+12,.2f}]")
+#> [  +12,345.68]
+```
+
+### Dynamic formats
+The width or precision can itself come from a variable, using nested braces.
+```
+digits = 3
+print(f"{2/3:.{digits}f}")
+#> 0.667
+```
+
+### Debugging with =
+```
+epoch, loss = 4, 0.3125
+print(f"{epoch=} {loss=:.3f}")
+#> epoch=4 loss=0.312
+```
+(0.3125 rounds to 0.312 because the tie goes to the even digit, and 0.3125 is exactly representable.)
+
+### Older styles you will still meet
+Older code and some libraries use `str.format()` or the `%` operator. Read them, but write f-strings.
+```
+print("{} scored {:.1f}".format("Ravi", 91.25))
+#> Ravi scored 91.2
+print("%s scored %.1f" % ("Ravi", 91.25))
+#> Ravi scored 91.2
+```
+`str.format()` is still useful when the template is stored before the values are known, for example a prompt template for a language model:
+```
+template = "Summarise this review in {n} words: {text}"
+prompt = template.format(n=10, text="Great phone, poor battery.")
+print(prompt)
+#> Summarise this review in 10 words: Great phone, poor battery.
+```
+You will build many prompt templates like this in the generative AI modules.
+
+### Printing braces
+To show a literal brace in an f-string, double it.
+```
+print(f"{{value}} = {5}")
+#> {value} = 5
+```
+
+### Common mistakes
+- Forgetting the `f`: `"{name}"` prints the braces literally.
+- Writing `{score:.2}` and expecting two decimals. `.2` without `f` means two significant digits in general format: `f"{87.456:.2}"` is `'8.7e+01'`. Write `.2f`.
+- Formatting a value as `%` when it is already a percentage: `f"{87.3:.1%}"` gives `8730.0%`.
+- Building long strings with many `+` signs. f-strings are faster and clearer.
+
+### Where this is used in AI work
+Training logs (`f"epoch {e:3d} loss {loss:.4f} acc {acc:.2%}"`), file names for checkpoints (`f"model_epoch{e:03d}.pt"` gives names that sort correctly), and prompt templates for LLMs are all built with formatting.
+
+### Practice
+1. Print 0.05678 as a percentage with 2 decimals. Answer: `f"{0.05678:.2%}"` gives 5.68%.
+2. Print the number 9876543.21 with commas and one decimal. Answer: 9,876,543.2.
+3. Make checkpoint names for epochs 1, 10 and 100 padded to three digits. Answer: `f"ckpt_{e:03d}.pt"`.
+4. Centre the word "AI" in a field of 10 using `-` as fill. Answer: `----AI----`.
+5. Rewrite `"Hi " + name + ", you are " + str(age)` as an f-string.
+
+Q What does f"{3.14159:.2f}" produce? | 3.14 | 3.1 | 3.14159 | 3.15 | .2f means fixed point with two digits after the decimal point. | E
+Q What does f"{0.25:.0%}" produce? | 25% | 0.25% | 0% | 25.0 | The % type multiplies by 100 and adds a percent sign. | E
+Q What is the output of f"{7:03d}"? | 007 | 7.00 | 700 | 7 | 0 fill with width 3 pads on the left with zeros. | E
+Q Which f-string centres text in a width of 8? | f"{s:^8}" | f"{s:<8}" | f"{s:>8}" | f"{s:8c}" | ^ means centre, < left, > right. | M
+Q What does f"{87.456:.2}" show? | 8.7e+01 | 87.46 | 87.45 | 87.0 | Without f the precision counts significant digits in general format, and two digits of 87.456 are shown as 8.7e+01. | H
+Q How do you print a literal { inside an f-string? | Write {{ | Write \{ | Write {"{"} only | It is impossible | Doubled braces are printed as one brace. | M
+
+## Strings in depth: indexing, slicing and immutability
+A string (type `str`) is an ordered sequence of characters. Text is the raw material of natural language processing and of large language models, so you will handle strings constantly.
+
+### Creating strings
+```
+a = 'single quotes'
+b = "double quotes"
+c = """triple quotes
+can span lines"""
+d = str(3.5)
+e = ""          # empty string
+print(len(c))
+#> 28
+```
+Single and double quotes mean the same thing. Choose the one that avoids escaping: `"It's fine"` or `'He said "yes"'`. Triple quotes are used for long text and for docstrings (documentation inside functions).
+
+### Indexing
+Each character has a position called an index. Counting starts at 0. Negative indexes count from the end, with -1 the last character.
+
+```diagram Indexes of the string "PYTHON"
+size 170
+line 80 50 560 50 grey
+line 80 110 560 110 grey
+line 80 50 80 110 grey
+line 160 50 160 110 grey
+line 240 50 240 110 grey
+line 320 50 320 110 grey
+line 400 50 400 110 grey
+line 480 50 480 110 grey
+line 560 50 560 110 grey
+text 120 86 middle ink P
+text 200 86 middle ink Y
+text 280 86 middle ink T
+text 360 86 middle ink H
+text 440 86 middle ink O
+text 520 86 middle ink N
+text 120 36 middle blue 0
+text 200 36 middle blue 1
+text 280 36 middle blue 2
+text 360 36 middle blue 3
+text 440 36 middle blue 4
+text 520 36 middle blue 5
+text 120 136 middle red -6
+text 200 136 middle red -5
+text 280 136 middle red -4
+text 360 136 middle red -3
+text 440 136 middle red -2
+text 520 136 middle red -1
+text 40 36 middle blue index
+text 40 136 middle red negative
+```
+```
+s = "PYTHON"
+print(s[0], s[3], s[-1], s[-2])
+#> P H N O
+print(len(s))
+#> 6
+#s[6]  -> IndexError: string index out of range
+```
+The last valid index is `len(s) - 1`. Asking for an index beyond it is an IndexError.
+
+### Slicing
+A slice takes a part of a string: `s[start:stop:step]`. The start is included and the stop is left out. Any of the three can be skipped.
+```
+s = "PYTHON"
+print(s[0:2])    # PY      indexes 0 and 1
+print(s[2:])     # THON    from 2 to the end
+print(s[:3])     # PYT     from the start up to 3
+print(s[-3:])    # HON     last three
+print(s[::2])    # PTO     every second character
+print(s[::-1])   # NOHTYP  reversed
+print(s[1:-1])   # YTHO    drop first and last
+print(s[10:20])  # ''      slices never raise IndexError
+```
+Why is the stop left out? Because then `s[:k] + s[k:]` always gives back `s`, and `s[a:b]` has exactly `b - a` characters. These rules make slicing code free of plus-one and minus-one errors.
+
+```diagram Slicing cheat sheet for s = "learning"
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 83 32 Slice
+text 237 32 Result
+text 474 32 Meaning
+line 10 10 629 10
+text 83 66 s[:5]
+text 237 66 learn
+text 474 66 first 5
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 83 100 s[5:]
+text 237 100 ing
+text 474 100 everything after the first 5
+line 10 78 629 78
+text 83 134 s[-3:]
+text 237 134 ing
+text 474 134 last 3
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 83 168 s[::-1]
+text 237 168 gninrael
+text 474 168 reversed
+line 10 146 629 146
+text 83 202 s[1::2]
+text 237 202 erig
+text 474 202 every second, starting at index 1
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 155 10 155 214
+line 318 10 318 214
+line 629 10 629 214
+```
+
+### Strings are immutable
+Immutable means "cannot be changed after it is made". You cannot change one character in place.
+```
+s = "cat"
+#s[0] = "b"     # TypeError: 'str' object does not support item assignment
+s = "b" + s[1:]  # make a new string instead
+print(s)
+#> bat
+```
+Methods such as `upper()` also return a new string and leave the old one alone:
+```
+word = "data"
+word.upper()
+print(word)
+#> data   (unchanged)
+word = word.upper()
+print(word)
+#> DATA
+```
+Immutability makes strings safe to share between parts of a program and lets Python use them as dictionary keys, which you will see in the next module.
+
+### Operations on strings
+```
+print("AI" + " " + "course")   # AI course     concatenation
+print("ha" * 3)                # hahaha        repetition
+print("gram" in "programming") # True          membership
+print("a" < "b")               # True          compares by character code
+for ch in "abc":
+    print(ch, end=" ")
+#> a b c
+```
+
+### Building strings efficiently
+Adding strings in a long loop creates many temporary strings. For many pieces, collect them in a list and join once.
+```
+parts = []
+for i in range(5):
+    parts.append(str(i))
+print(",".join(parts))
+#> 0,1,2,3,4
+```
+
+### Common mistakes
+- Off-by-one with slices: `s[0:3]` has three characters, indexes 0, 1 and 2.
+- Expecting a method to change the string in place. Assign the result.
+- Using `s[len(s)]` for the last character. Use `s[-1]`.
+- Confusing `"5" * 3` (text repeat) with `5 * 3`.
+
+### Where this is used in AI work
+Slicing is used to trim text to a maximum length before sending it to a model, to take file extensions (`name[-4:]`) and to cut long documents into chunks. The same `[start:stop:step]` notation works on lists, NumPy arrays and PyTorch tensors, so learning it well here pays back many times.
+
+### Practice
+1. From `s = "MACHINE"`, get "MAC", "INE" and "ENIHCAM". Answer: `s[:3]`, `s[-3:]`, `s[::-1]`.
+2. Check whether a word is a palindrome (reads the same both ways). Hint: `w == w[::-1]`.
+3. Change "jaipur" to "Jaipur" without `capitalize()`. Answer: `s[0].upper() + s[1:]`.
+4. What is `"abcdef"[1:5:2]`? Answer: "bd".
+5. Take the first 20 characters of a long string safely, even if it is shorter. Answer: `text[:20]`, slices never fail.
+
+Q What is "PYTHON"[-1]? | N | P | O | An error | Negative index -1 is the last character. | E
+Q What does "PYTHON"[1:4] give? | YTH | YTHO | PYT | PYTH | Start index 1 is included and stop index 4 is left out. | E
+Q What is the result of "abc"[::-1]? | cba | abc | c | An error | A step of -1 walks the string backwards. | E
+Q What happens with s = "cat"; s[0] = "b"? | TypeError, strings are immutable | s becomes bat | s becomes bcat | Nothing happens | Strings cannot be changed in place; build a new one. | M
+Q What does "hello"[10:20] return? | An empty string | IndexError | hello | None | Slices that go past the end simply return what exists, here nothing. | M
+Q Why does Python leave out the stop index in slices? | So s[:k] + s[k:] always equals s and lengths are stop minus start | It is a historical bug | To make slices faster | Because indexes start at 1 | Half-open ranges avoid off-by-one errors. | H
+
+## String methods for cleaning and searching text
+A method is a function that belongs to a value and is called with a dot: `text.lower()`. Strings have dozens of methods. This lesson covers the ones you will use most for cleaning text before it goes into a model. Remember: every string method returns a new string (or another value); the original never changes.
+
+### Changing case
+```
+s = "Machine Learning in INDIA"
+print(s.lower())       #> machine learning in india
+print(s.upper())       #> MACHINE LEARNING IN INDIA
+print(s.title())       #> Machine Learning In India
+print(s.capitalize())  #> Machine learning in india
+print(s.swapcase())    #> mACHINE lEARNING IN india
+print("Straße".casefold())  #> strasse
+```
+`lower()` is the usual first step in text cleaning, so that "Good", "GOOD" and "good" count as one word. `casefold()` is a stronger version for comparing text in many languages; the German letter ß becomes "ss".
+
+### Removing whitespace
+Whitespace means spaces, tabs and new lines. Text from files and forms often carries extra whitespace at the ends.
+```
+raw = "   hello world \n"
+print(repr(raw.strip()))    #> 'hello world'
+print(repr(raw.lstrip()))   #> 'hello world \n'
+print(repr(raw.rstrip()))   #> '   hello world'
+print("xxdataxx".strip("x"))  #> data
+```
+`strip("x")` removes any of the given characters from both ends, not a whole word. `"xyhixy".strip("xy")` is "hi". To remove an exact prefix or suffix, Python 3.9 added `removeprefix()` and `removesuffix()`:
+```
+print("model_v2.pt".removesuffix(".pt"))   #> model_v2
+print("img_001.png".removeprefix("img_"))  #> 001.png
+```
+
+### Splitting and joining
+`split()` cuts a string into a list of pieces. With no argument it splits on any run of whitespace and drops empty pieces. With an argument it splits on that exact text.
+```
+print("the  quick brown\tfox".split())
+#> ['the', 'quick', 'brown', 'fox']
+print("a,b,,c".split(","))
+#> ['a', 'b', '', 'c']
+print("2026-12-25".split("-"))
+#> ['2026', '12', '25']
+print("k=v=w".split("=", 1))
+#> ['k', 'v=w']
+print("line one\nline two".splitlines())
+#> ['line one', 'line two']
+```
+`join()` does the opposite. It is called on the separator, which surprises beginners.
+```
+words = ["deep", "learning", "rocks"]
+print(" ".join(words))   #> deep learning rocks
+print("-".join(words))   #> deep-learning-rocks
+print("".join(["a", "b"]))  #> ab
+```
+`join()` needs a list of strings. `",".join([1, 2])` is a TypeError; convert first with `str()`.
+
+Splitting text into words is the simplest form of tokenization: breaking text into units (tokens) that a model can count or look up. Real language models use smarter tokenizers that split words into sub-word pieces, but the idea starts here.
+
+### Searching
+```
+s = "data science and data engineering"
+print(s.find("data"))       #> 0      first position
+print(s.find("data", 1))    #> 17     search from index 1
+print(s.rfind("data"))      #> 17     last position
+print(s.find("ai"))         #> -1     not found
+print(s.count("data"))      #> 2
+print(s.startswith("data")) #> True
+print(s.endswith(("ing", "ed")))  #> True   a tuple means any of these
+print("science" in s)       #> True
+#s.index("ai")  -> ValueError, it does not return -1
+```
+Use `in` when you only need yes or no. Use `find()` when you need the position. Use `index()` when "not found" should be an error.
+
+### Replacing
+```
+s = "I love tea. Tea is great."
+print(s.replace("tea", "coffee"))      #> I love coffee. Tea is great.
+print(s.lower().replace("tea", "coffee"))
+#> i love coffee. coffee is great.
+print("a-b-c-d".replace("-", "", 2))   #> abc-d   only the first 2
+```
+`replace()` is case sensitive, so lowering first is common. For complex patterns (such as "any phone number") you will use regular expressions in the text processing module.
+
+### Testing what a string contains
+These methods return True or False.
+```diagram Character test methods
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 98 32 Method
+text 318 32 True when
+text 539 32 Example giving True
+line 10 10 629 10
+text 98 66 isdigit()
+text 318 66 all characters are digits
+text 539 66 "2026"
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 98 100 isalpha()
+text 318 100 all characters are letters
+text 539 100 "Pune"
+line 10 78 629 78
+text 98 134 isalnum()
+text 318 134 letters or digits only
+text 539 134 "R2D2"
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 98 168 isspace()
+text 318 168 only whitespace
+text 539 168 " \t"
+line 10 146 629 146
+text 98 202 isupper() / islower()
+text 318 202 all cased letters are upper / lower
+text 539 202 "AI" / "ml"
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 98 236 istitle()
+text 318 236 title case
+text 539 236 "Deep Learning"
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 186 10 186 248
+line 449 10 449 248
+line 629 10 629 248
+```
+They all return False for an empty string. `"12.5".isdigit()` is False because of the dot.
+
+### Padding and aligning
+```
+print("7".zfill(3))         #> 007
+print("ai".center(8, "*"))  #> ***ai***
+print("ai".ljust(5) + "|")  #> ai   |
+print("ai".rjust(5))        #>    ai
+```
+
+### Chaining methods
+Because each method returns a string, you can chain them in one line. Python runs them left to right.
+```
+raw = "  Hello, World!!  "
+clean = raw.strip().lower().replace("!", "").replace(",", "")
+print(clean)           #> hello world
+print(clean.split())   #> ['hello', 'world']
+```
+
+```diagram A simple text cleaning pipeline
+size 86
+curve pale fill M10,10 L106,10 L106,76 L10,76 Z
+curve M10,10 L106,10 L106,76 L10,76 Z
+text 58 48 raw text
+curve cream fill M140,10 L236,10 L236,76 L140,76 Z
+curve M140,10 L236,10 L236,76 L140,76 Z
+text 188 48 strip()
+line 109 43 137 43 thick arrow
+curve mint fill M270,10 L366,10 L366,76 L270,76 Z
+curve M270,10 L366,10 L366,76 L270,76 Z
+text 318 48 lower()
+line 239 43 267 43 thick arrow
+curve pink fill M400,10 L496,10 L496,76 L400,76 Z
+curve M400,10 L496,10 L496,76 L400,76 Z
+text 448 38 replace()
+text 448 59 punctuation
+line 369 43 397 43 thick arrow
+curve sky fill M530,10 L626,10 L626,76 L530,76 Z
+curve M530,10 L626,10 L626,76 L530,76 Z
+text 578 38 split() into
+text 578 59 tokens
+line 499 43 527 43 thick arrow
+```
+
+### A word counter with only string tools
+```
+review = "Good phone. Good camera, but battery is not good."
+text = review.lower()
+for mark in ".,!?":
+    text = text.replace(mark, "")
+tokens = text.split()
+print(tokens)
+#> ['good', 'phone', 'good', 'camera', 'but', 'battery', 'is', 'not', 'good']
+print(len(tokens), tokens.count("good"))
+#> 9 3
+```
+`tokens.count()` is a list method; lists are the next module's topic. Counting word frequencies like this is the base of the "bag of words" model you will build later for text classification.
+
+### Common mistakes
+- Calling a method and throwing away the result: `s.strip()` alone does nothing useful.
+- Writing `words.join(" ")`. The separator comes first: `" ".join(words)`.
+- Thinking `strip("abc")` removes the word "abc". It removes the characters a, b and c from the ends.
+- Forgetting that `find()` returns -1, which is a valid index in slicing. `s[s.find("x")]` silently gives the last character when "x" is missing.
+
+### Where this is used in AI work
+Almost every NLP pipeline begins with these methods: lowercasing, stripping, removing punctuation, splitting into tokens. Reading CSV lines (`line.strip().split(",")`), checking file names (`name.endswith(".jpg")`) and building prompts with `join()` are daily tasks.
+
+### Practice
+1. Turn `"  PYTHON for AI  "` into `"python-for-ai"`. Answer: `"-".join(s.strip().lower().split())`.
+2. Count how many times "the" appears in `"The cat and the hat and THE bat"`, ignoring case. Answer: 3.
+3. From `"report_final.pdf"`, get the name without the extension. Answer: `s.removesuffix(".pdf")` or `s.rsplit(".", 1)[0]`.
+4. Check whether a mobile number string has exactly 10 digits. Hint: `len(m) == 10 and m.isdigit()`.
+5. Split `"name: Asha"` into the key and value without spaces. Answer: `k, v = s.split(":", 1)` then `v.strip()`.
+
+Q What does " Hi ".strip() return? | "Hi" | " Hi" | "Hi " | " Hi " | strip removes whitespace from both ends. | E
+Q What is "-".join(["a", "b", "c"])? | "a-b-c" | "-a-b-c-" | ["a-b-c"] | "abc-" | join is called on the separator and places it between items. | E
+Q What does "hello".find("z") return? | -1 | None | 0 | ValueError | find returns -1 when the text is not found; index raises an error instead. | M
+Q What does "a,b,,c".split(",") give? | ['a', 'b', '', 'c'] | ['a', 'b', 'c'] | ['a,b,,c'] | ['a', 'b', ',', 'c'] | With an explicit separator, empty pieces are kept. | M
+Q What does "xyhixy".strip("xy") return? | "hi" | "xyhixy" | "hixy" | "xyhi" | strip with an argument removes any of those characters from both ends. | H
+Q Which method removes an exact ending such as ".pt"? | removesuffix | strip | rstrip | cut | removesuffix removes the given text only if the string ends with it. | M
+
+## Unicode, encodings and text from many languages
+Text is not only English. Indian users write in Hindi, Tamil, Bengali and many other scripts, and mix them with emoji. Python 3 handles all of this through Unicode, but you need a few ideas to avoid broken characters.
+
+### Characters and code points
+Unicode is a worldwide standard that gives every character a number called a code point. "A" is 65, "a" is 97, the Hindi letter "क" is 2325.
+```
+print(ord("A"), ord("a"), ord("क"))   #> 65 97 2325
+print(chr(65), chr(2325))             #> A क
+print(hex(ord("क")))                  #> 0x915
+print("\u0915")                       #> क   written by code point
+```
+`ord()` gives the code point of one character and `chr()` does the reverse. A Python `str` is a sequence of code points, so `len()` counts code points, not bytes.
+```
+word = "नमस्ते"
+print(len(word))   #> 6
+```
+Why 6 when you see fewer letters? Devanagari joins vowel signs and the virama (the sign that joins consonants) onto letters. Each sign is its own code point. What a reader sees as one "letter" can be several code points. Keep this in mind when you slice Hindi text: a slice can cut a letter in half and leave a lone vowel sign.
+
+### Bytes and encodings
+Computers store and send bytes, not characters. An encoding is a rule that turns code points into bytes and back. UTF-8 is the standard encoding of the web and of most files today. It uses 1 byte for English letters and 2 to 4 bytes for other characters.
+```
+s = "AI क"
+b = s.encode("utf-8")
+print(b)          #> b'AI \xe0\xa4\x95'
+print(len(s), len(b))  #> 4 6
+print(b.decode("utf-8"))  #> AI क
+```
+`encode()` turns a `str` into `bytes`; `decode()` turns `bytes` back into a `str`. A bytes value is written with a `b` prefix.
+
+```diagram str versus bytes
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 87 32 Feature
+text 277 32 str
+text 510 32 bytes
+line 10 10 629 10
+text 87 66 Holds
+text 277 66 Unicode code points
+text 510 66 numbers 0 to 255
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 87 100 Literal
+text 277 100 "text"
+text 510 100 b"text"
+line 10 78 629 78
+text 87 134 Made by
+text 277 134 decode()
+text 510 134 encode()
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 87 168 Used for
+text 277 168 all text work
+text 510 168 files, network, hashing
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 163 10 163 180
+line 390 10 390 180
+line 629 10 629 180
+```
+
+### When decoding goes wrong
+Decoding bytes with the wrong encoding gives errors or garbled text (often called mojibake).
+```
+b = "क".encode("utf-8")
+#b.decode("ascii")   -> UnicodeDecodeError
+print(repr(b.decode("latin-1")))   #> 'à¤\x95'  garbled
+print(b.decode("utf-8", errors="replace"))  #> क
+```
+The rule: always say the encoding when you open text files, and use UTF-8 unless you know otherwise.
+```
+with open("notes.txt", "w", encoding="utf-8") as f:
+    f.write("नमस्ते AI\n")
+with open("notes.txt", encoding="utf-8") as f:
+    print(f.read().strip())
+#> नमस्ते AI
+```
+`with open(...)` opens a file and closes it automatically; files get their own lesson later. On Windows the default encoding can differ from UTF-8, which is why you should always pass `encoding="utf-8"`.
+
+### Same look, different code points
+Some characters can be written in two ways: "é" can be one code point, or "e" plus a combining accent. They look the same but compare as different. Normalization fixes this.
+```
+import unicodedata
+a = "\u00e9"           # é as one code point
+b = "e\u0301"          # e plus combining accent
+print(a == b, len(a), len(b))   #> False 1 2
+na = unicodedata.normalize("NFC", a)
+nb = unicodedata.normalize("NFC", b)
+print(na == nb)        #> True
+print(unicodedata.name("क"))   #> DEVANAGARI LETTER KA
+```
+Text cleaning pipelines for search and NLP often normalize to NFC (or NFKC, which also folds look-alike forms) before comparing words.
+
+### Emoji
+Emoji are ordinary Unicode characters, many outside the first 65,536 code points.
+```
+smile = "\U0001F600"   # the grinning face emoji, written by code point
+print(len(smile), ord(smile), len(smile.encode("utf-8")))
+#> 1 128512 4
+```
+Some emoji, such as family or flag emoji, are several code points joined together, so `len()` can be more than 1 for what looks like one picture.
+
+### Common mistakes
+- Opening files without `encoding="utf-8"` and getting errors on another machine.
+- Mixing `str` and `bytes`: `"a" + b"b"` is a TypeError.
+- Assuming `len()` equals the number of visible letters in Indian scripts or emoji.
+- Comparing text from different sources without normalizing.
+
+### Where this is used in AI work
+Multilingual models are trained on text in many scripts, and tokenizers for language models often work on UTF-8 bytes directly. Data scraped from the web arrives as bytes that must be decoded correctly. Building Indian-language chatbots or search tools starts with clean, normalized Unicode text.
+
+### Practice
+1. Print the code points of every character in "AI". Answer: 65 and 73.
+2. Encode "भारत" in UTF-8 and print the number of bytes. Answer: 12 (4 code points of 3 bytes each).
+3. Write `chr(2309)` and see which letter appears. Answer: अ.
+4. Decode `b"caf\xc3\xa9"` with UTF-8. Answer: café.
+5. Why should a file opened for an Indian-language dataset always use `encoding="utf-8"`? Hint: the default may not be UTF-8.
+
+Q What does ord("A") return? | 65 | "A" | 97 | 1 | ord gives the Unicode code point of a character. | E
+Q Which method turns a str into bytes? | encode | decode | bytes.str | ord | encode uses an encoding such as UTF-8 to make bytes from text. | E
+Q How many bytes does UTF-8 use for an English letter like A? | 1 | 2 | 3 | 4 | UTF-8 keeps ASCII characters at one byte each. | M
+Q Why can len("नमस्ते") be larger than the letters you see? | Vowel signs and the virama are separate code points | Python counts bytes | Hindi letters are stored twice | len counts words | A visible letter in Devanagari can be several code points. | M
+Q Two strings look identical but == gives False. What is the likely fix? | Normalize both with unicodedata.normalize | Use is instead of == | Convert both to int | Add .strip() only | The same character can be written with different code points; NFC makes them match. | H
+Q What happens with "a" + b"b"? | TypeError | "ab" | b"ab" | "a b" | str and bytes cannot be mixed; decode or encode first. | M
+
+## Comments, readable code and PEP 8
+Code is read far more often than it is written: by teammates, by reviewers and by you six months later. Python has a shared style guide called PEP 8 (PEP means Python Enhancement Proposal). Following it makes your code look like everyone else's, which makes it easier to read and to get hired.
+
+### Comments
+A comment starts with `#` and runs to the end of the line. Python ignores it.
+```
+x = 128 / 255   # scale a pixel from 0-255 to 0-1
+y = x * 2       # inline comments need two spaces before the hash
+```
+A comment can also sit on its own line above the code it explains; then it starts at the same indentation as that code. Good comments explain why, not what. The code already says what.
+```
+i = 0
+i = i + 1   # bad: adds one to i
+i = i + 1   # good: skip the header row of the CSV
+```
+(Both lines run the same code; only the comment differs. The first comment repeats the code. The second tells the reader something the code cannot.)
+
+### Docstrings
+A docstring is a string placed as the first line inside a function, class or file. It documents what the code does, and tools can read it with `help()`.
+```
+def to_celsius(f):
+    """Convert a temperature from Fahrenheit to Celsius."""
+    return (f - 32) * 5 / 9
+
+print(to_celsius(98.6))
+#> 37.0
+help(to_celsius)
+```
+Functions are taught in a later module; for now notice the triple-quoted line under `def`.
+
+The exact output of `to_celsius(98.6)` may show a tiny float error on some inputs; here it prints 37.0.
+
+### The main PEP 8 rules
+```diagram Key PEP 8 rules
+size 478
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 94 32 Topic
+text 312 32 Rule
+text 537 32 Example
+line 10 10 628 10
+text 94 66 Indentation
+text 312 66 4 spaces per level, no tabs
+text 537 66 if x: then 4 spaces
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,133 L10,133 Z
+text 94 111 Line length
+text 312 100 up to 79 characters (many teams allow
+text 312 121 88 or 99)
+text 537 100 break long lines inside
+text 537 121 brackets
+line 10 78 628 78
+text 94 155 Variable and function
+text 94 176 names
+text 312 166 lower_case_with_underscores
+text 537 166 learning_rate, load_data
+line 10 133 628 133
+curve cream fill M10,188 L628,188 L628,222 L10,222 Z
+text 94 210 Constants
+text 312 210 UPPER_CASE
+text 537 210 MAX_EPOCHS
+line 10 188 628 188
+text 94 244 Class names
+text 312 244 CapitalisedWords
+text 537 244 ImageClassifier
+line 10 222 628 222
+curve cream fill M10,256 L628,256 L628,311 L10,311 Z
+text 94 278 Spaces around
+text 94 299 operators
+text 312 289 one space each side
+text 537 289 x = a + b
+line 10 256 628 256
+text 94 333 No space before
+text 94 354 brackets
+text 312 344 call and index
+text 537 344 print(x), s[0]
+line 10 311 628 311
+curve cream fill M10,366 L628,366 L628,400 L10,400 Z
+text 94 388 After commas
+text 312 388 one space
+text 537 388 f(a, b)
+line 10 366 628 366
+text 94 422 Blank lines
+text 312 422 2 between top-level functions
+text 537 422 -
+line 10 400 628 400
+curve cream fill M10,434 L628,434 L628,468 L10,468 Z
+text 94 456 Imports
+text 312 456 at the top, one per line
+text 537 456 import math
+line 10 434 628 434
+line 10 468 628 468
+line 10 10 10 468
+line 178 10 178 468
+line 446 10 446 468
+line 628 10 628 468
+```
+
+### Before and after
+```
+#hard to read
+LearningRate=0.01;Epochs=10
+def Train(x,y):return x*LearningRate+y
+```
+```
+learning_rate = 0.01   # easier to read
+epochs = 10
+
+
+def train(x, y):
+    return x * learning_rate + y
+```
+Both run, but the second one follows the rules: clear names, spaces around operators, one statement per line and blank lines around the function.
+
+### Names that explain themselves
+The best comment is often a better name.
+```
+d = 7          # unclear
+t = d * 24
+
+days = 7       # clear
+hours = days * 24
+```
+Short names like `i`, `j`, `x`, `y` are fine for loop counters and maths. Otherwise choose names that say what the value is: `num_samples`, `val_accuracy`, `image_path`.
+
+### Breaking long lines
+Python joins lines that are inside brackets, so you can split long expressions without a backslash.
+```
+total_loss = (classification_loss
+              + 0.5 * box_loss
+              + 0.1 * regularization_loss)
+```
+(This is a fragment; the three loss names would come from your own code.)
+
+### Tools that check style for you
+You do not have to remember every rule. Tools do it for you:
+- A linter reads code and warns about style and likely bugs. Common ones are flake8, pylint and ruff.
+- A formatter rewrites code into a standard style automatically. black and ruff format are common.
+Most teams run a formatter on save in their editor and in their CI (the automatic checks run on every code change).
+```
+pip install ruff
+ruff check my_script.py
+ruff format my_script.py
+```
+These are terminal commands, not Python code. Tool options change between versions, so check each tool's documentation.
+
+### The Zen of Python
+Type `import this` in Python to read a short poem of design ideas, such as "Readability counts" and "Explicit is better than implicit". They explain many of Python's choices.
+
+### Common mistakes
+- Mixing tabs and spaces. Python 3 refuses inconsistent indentation with a TabError.
+- Comments that repeat the code, or that are out of date and now wrong.
+- One-letter names for important values.
+- Very long lines that need horizontal scrolling.
+
+### Where this is used in AI work
+Research code is shared on GitHub and in notebooks read by many people. Teams at companies expect PEP 8 style and run linters before merging. Clean, named settings and helpful comments make it possible to repeat an experiment months later.
+
+### Practice
+1. Rename these to PEP 8 style: `BatchSize`, `numberofepochs`, `MAXLEN` (a constant). Answer: `batch_size`, `number_of_epochs`, `MAXLEN` stays.
+2. Rewrite `a=b*c+d` with correct spacing. Answer: `a = b * c + d`.
+3. Write a useful "why" comment for `pixels = pixels / 255`. Example: "scale to 0-1 so training is stable".
+4. Run `import this` and pick one line that you agree with.
+5. Split a long sum of five variables over three lines using brackets.
+
+Q How many spaces does PEP 8 recommend per indentation level? | 4 | 2 | 8 | 1 tab | PEP 8 uses four spaces and no tabs. | E
+Q Which name follows PEP 8 for a variable? | learning_rate | LearningRate | learningRate | LEARNING-RATE | Variables and functions use lower case with underscores. | E
+Q What should a good comment usually explain? | Why the code does something | Exactly what each operator does | The Python version | Nothing; comments are bad | The code shows what happens; the comment adds the reason. | M
+Q How should a constant be named? | MAX_EPOCHS | max_epochs | MaxEpochs | maxEpochs | Constants are written in upper case by custom. | E
+Q What does a formatter such as black do? | Rewrites code into a standard style automatically | Runs the program faster | Finds all logic bugs | Converts Python to C | A formatter only changes layout, not behaviour. | M
+Q What is a docstring? | A string at the start of a function or file that documents it | Any comment starting with # | A string variable named doc | A file of documentation | Docstrings are triple-quoted strings that help() can show. | M
+
+## Mini project: a text report card and a tiny text cleaner
+This project uses everything from the module: variables, numbers, operators, bools, None, conversion, input and output, f-strings and string methods. It has two parts. Type the code yourself instead of copying; typing builds memory.
+
+### Part 1: student report card
+The program reads a name and three marks, works out the total, percentage and grade, and prints a neat report.
+```
+name = input("Student name: ").strip().title()
+maths = float(input("Maths (out of 100): "))
+science = float(input("Science (out of 100): "))
+english = float(input("English (out of 100): "))
+
+total = maths + science + english
+percent = total / 300
+passed = maths >= 33 and science >= 33 and english >= 33
+
+if percent >= 0.9:
+    grade = "A+"
+elif percent >= 0.75:
+    grade = "A"
+elif percent >= 0.6:
+    grade = "B"
+elif percent >= 0.33:
+    grade = "C"
+else:
+    grade = "F"
+
+if not passed:
+    grade = "F"
+
+line = "-" * 30
+print(line)
+print(f"{'REPORT CARD':^30}")
+print(line)
+print(f"{'Name':<12}{name:>18}")
+print(f"{'Maths':<12}{maths:>18.1f}")
+print(f"{'Science':<12}{science:>18.1f}")
+print(f"{'English':<12}{english:>18.1f}")
+print(line)
+print(f"{'Total':<12}{total:>18.1f}")
+print(f"{'Percent':<12}{percent:>18.1%}")
+print(f"{'Grade':<12}{grade:>18}")
+print(f"{'Result':<12}{('PASS' if passed else 'FAIL'):>18}")
+print(line)
+```
+A sample run (user typed "  asha verma", 82, 91 and 76):
+```
+#> ------------------------------
+#>          REPORT CARD
+#> ------------------------------
+#> Name               Asha Verma
+#> Maths                    82.0
+#> Science                  91.0
+#> English                  76.0
+#> ------------------------------
+#> Total                   249.0
+#> Percent                 83.0%
+#> Grade                       A
+#> Result                   PASS
+#> ------------------------------
+```
+`if`, `elif` and `else` choose one branch; control flow is covered fully in the next module, but you have already seen it in examples.
+
+### How it works
+- `strip().title()` cleans the name, whatever spacing or case the user types.
+- `float(input(...))` converts the text to a number. A wrong entry such as "abc" would crash; improving that is an exercise.
+- `passed` is a bool made with `and`. A student with 95, 95 and 20 has a high percentage but still fails.
+- The f-string specifiers `<12`, `>18`, `.1f` and `.1%` align everything into two neat columns of 30 characters.
+
+```diagram Report card program flow
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 read text
+text 58 69 input
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 48 convert to
+text 188 69 float
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 compute
+text 318 59 total and
+text 318 80 percent
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 decide grade
+text 448 69 and pass
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 print
+text 578 59 formatted
+text 578 80 report
+line 499 53.5 527 53.5 thick arrow
+```
+
+### Part 2: tiny text cleaner and statistics
+Before training any text model, you inspect and clean the text. This program does a first pass using only string tools.
+```
+text = """  Python is GREAT for AI!  Python is easy,
+and AI with Python is fun.   """
+
+clean = text.strip().lower()
+for mark in "!,.?":
+    clean = clean.replace(mark, "")
+tokens = clean.split()
+
+num_chars = len(text)
+num_tokens = len(tokens)
+num_unique = len(set(tokens))
+python_count = tokens.count("python")
+longest = max(tokens, key=len)
+avg_len = sum(len(t) for t in tokens) / num_tokens
+
+print(f"Characters       : {num_chars}")
+print(f"Tokens           : {num_tokens}")
+print(f"Unique tokens    : {num_unique}")
+print(f"'python' appears : {python_count} times")
+print(f"Longest token    : {longest}")
+print(f"Average length   : {avg_len:.2f}")
+print("Cleaned text     :", " ".join(tokens))
+```
+Output:
+```
+#> Characters       : 72
+#> Tokens           : 14
+#> Unique tokens    : 9
+#> 'python' appears : 3 times
+#> Longest token    : python
+#> Average length   : 3.57
+#> Cleaned text     : python is great for ai python is easy and ai with python is fun
+```
+Two new tools appear here. `set(tokens)` keeps one copy of each word, so its length is the number of unique words. `sum(len(t) for t in tokens)` adds up the length of every token. Both are explained in the next module; for now, read them as "unique words" and "total letters".
+
+### Extensions
+1. Ask the user for the marks again if they type something that is not a number, using `try` and `except ValueError`.
+2. Reject marks below 0 or above 100 with a chained comparison: `0 <= m <= 100`.
+3. In the text cleaner, also report the share of tokens that are "is", as a percentage with one decimal.
+4. Remove the stop words "is", "and", "for" and "with" before counting. Stop words are very common words that carry little meaning; removing them is a classic NLP step.
+5. Make the cleaner work on a Hindi sentence. Which steps still work, and why does `lower()` change nothing for Devanagari? Hint: Devanagari has no upper and lower case.
+
+### What you have learned
+- Names point to values; types belong to values.
+- int, float and complex numbers, and why floats are not exact.
+- Operators, precedence and short-circuit logic.
+- Bools, truthiness and None.
+- Converting text to numbers safely.
+- print, input, f-strings and the format mini-language.
+- Indexing, slicing, string methods and Unicode.
+- Writing readable code that follows PEP 8.
+
+In the next module you will store many values together in lists, tuples, dictionaries and sets, and control the flow of programs with conditions and loops.
+
+### Practice
+1. Change the grade boundaries so that 80% and above is "A". Test with marks 80, 80, 80.
+2. Add a fourth subject and update the percentage formula. Hint: divide by 400.
+3. Print the report card with a width of 40 instead of 30, using a variable `width` and nested braces such as `{name:>{width - 12}}`.
+4. In the text cleaner, print the five tokens in alphabetical order without repeats. Hint: `sorted(set(tokens))[:5]`.
+
+Q In the report card, why is passed computed with and? | A student must pass every subject, so all three conditions must be true | and adds the marks | and converts the marks to floats | or would crash | and is true only when every part is true. | E
+Q What does f"{0.83:.1%}" print? | 83.0% | 0.8% | 83% | 0.83% | The % type multiplies by 100 and shows one decimal here. | E
+Q Why is input() wrapped in float() for the marks? | input returns text, and arithmetic needs numbers | float makes input faster | It removes spaces | It is required by f-strings | Without conversion, maths + science would join two strings. | E
+Q What does len(set(tokens)) measure? | The number of unique tokens | The total number of tokens | The number of characters | The longest token | A set keeps one copy of each value. | M
+Q Why does lower() leave Devanagari text unchanged? | Devanagari has no upper and lower case | lower works only on bytes | Python cannot handle Hindi | lower deletes Hindi letters | Case exists only in some scripts, such as Latin and Greek. | H

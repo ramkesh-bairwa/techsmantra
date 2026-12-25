@@ -1,0 +1,1878 @@
+# aipy11 | Data visualisation and exploratory analysis
+## Why we visualise data before we model it
+In the last modules you learned to load and clean data with NumPy and pandas. You can now compute means, counts and group totals. So why do we need pictures? Because numbers summarise, and summaries hide things. A mean does not tell you whether the data has two peaks. A correlation number does not tell you whether one strange point created it. A picture shows the whole shape at once, and the human eye is very fast at spotting patterns, gaps and oddities.
+### The core idea
+**Data visualisation** means turning numbers into a picture: points, lines, bars or colours. **Exploratory Data Analysis (EDA)** means looking at a dataset with summaries and plots before building any model, so that you understand it. EDA answers questions such as:
+- How many rows and columns are there, and what type is each column?
+- Are there missing values, duplicates or impossible values (a negative age)?
+- What does each column's distribution look like?
+- Which columns move together?
+- How does each input relate to the thing we want to predict (the **target**)?
+A model trained without EDA is like a doctor prescribing medicine without examining the patient. It may work by luck, but it is risky.
+### A famous warning: same numbers, different pictures
+The statistician Francis Anscombe built four small datasets in 1973. All four have almost the same mean of x, mean of y, variance and correlation (about 0.82). Yet when you plot them, one is a clean straight-line trend, one is a curve, one is a straight line with a single outlier, and one is a vertical stack of points with one far-away point. If you only looked at the summary numbers, you would think the four datasets were the same. The lesson: **always plot your data.**
+We can build our own small version of this idea with NumPy.
+```
+import numpy as np
+
+rng = np.random.default_rng(0)
+x = np.linspace(0, 10, 50)
+y_line = 2 * x + rng.normal(0, 2, 50)      # straight trend with noise
+y_curve = (x - 5) ** 2 + rng.normal(0, 2, 50)  # U-shaped curve
+
+print(round(np.corrcoef(x, y_line)[0, 1], 2))   # close to 1, a strong straight-line link
+print(round(np.corrcoef(x, y_curve)[0, 1], 2))  # close to 0
+```
+The curve has a very strong relationship with x (y is almost fully decided by x), but the correlation is near zero, because correlation only measures **straight-line** relationships. A scatter plot would show the U shape at once. This is exactly the kind of mistake EDA protects you from.
+### Where this matters in real AI work
+- **Data bugs:** a sensor stuck at 0, a date column read as text, or prices in two currencies show up as odd spikes on a plot.
+- **Feature choice:** a plot of a feature against the target shows whether it carries signal.
+- **Model choice:** a curved relationship suggests a non-linear model or a transformed feature.
+- **Class imbalance:** a bar chart of the target shows if 98% of rows are one class, which changes how you train and measure.
+- **Communication:** managers and clients understand a good chart faster than a table of numbers.
+### The tools in this module
+We will use two libraries:
+- **Matplotlib**: the base plotting library for Python. Almost every other Python plotting tool builds on it. It gives full control.
+- **Seaborn**: a library built on top of Matplotlib that works directly with pandas DataFrames and makes statistical plots (distributions, group comparisons, heatmaps) in one line.
+Install them with pip if needed:
+```
+pip install matplotlib seaborn pandas scikit-learn
+```
+Check that they import:
+```
+import matplotlib
+import seaborn as sns
+print(matplotlib.__version__)  # prints the installed version, for example 3.9.x
+print(sns.__version__)         # for example 0.13.x
+```
+### Where plots appear
+- In **Jupyter Notebook** or **JupyterLab**, plots appear below the cell automatically.
+- In a normal `.py` script, you call `plt.show()` to open a window, or `fig.savefig("name.png")` to write an image file.
+- On a server with no screen (for example a cloud machine), use `savefig`. You can force a non-window backend with `matplotlib.use("Agg")` before importing pyplot.
+### Datasets we will use
+In code blocks, a comment that starts with `#>` shows the output or what the plot looks like; a normal `#` comment explains a line. To keep every example runnable without internet, we use datasets that ship inside scikit-learn, plus data we generate with NumPy:
+- **Iris**: 150 flowers, 4 measurements, 3 species (50 of each).
+- **Wine**: 178 wines, 13 chemical measurements, 3 classes.
+- **Breast cancer**: 569 tumour samples, 30 measurements, target malignant or benign.
+```
+from sklearn.datasets import load_iris
+
+iris = load_iris(as_frame=True)
+df = iris.frame                       # features plus a 'target' column
+df["species"] = df["target"].map(dict(enumerate(iris.target_names)))
+print(df.shape)                        # (150, 6)
+print(df["species"].value_counts())
+#> species
+#> setosa        50
+#> versicolor    50
+#> virginica     50
+#> Name: count, dtype: int64
+```
+Seaborn also has `sns.load_dataset("tips")` and similar, but that downloads from the internet the first time, so we avoid it here.
+```diagram The place of EDA in an AI project
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Collect data
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Clean data
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Explore with plots (EDA)
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Build features
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Train model
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Explain results with plots
+```
+### Common mistakes
+- Skipping EDA because "the model will figure it out". Models learn whatever is in the data, including errors.
+- Trusting a single summary number such as a correlation or mean.
+- Making plots but not writing down what you learned from them. Every EDA plot should end in a sentence such as "price is right-skewed, so try a log transform".
+### Practice
+1. In your own words, explain why a correlation near 0 does not mean "no relationship". Hint: think of the U-shaped curve.
+2. Load the wine dataset with `load_wine(as_frame=True)` and print its shape and class counts. Answer: shape (178, 14) for the frame including target; counts 59, 71 and 48.
+3. Write three questions you would ask about a dataset of house prices before training a model. Sample: are there missing areas? Is price skewed? Does price rise with area in a straight line?
+4. Explain when you would use `savefig` instead of `plt.show()`. Answer: in scripts, on servers, or whenever you need an image file for a report.
+Q What is the main purpose of exploratory data analysis? | To understand the data's structure, quality and patterns before modelling | To train the final model faster | To remove all outliers automatically | To replace the need for a test set | EDA is about understanding the data first, so later choices are informed. | E
+Q Anscombe's datasets teach which lesson? | Datasets with the same summary numbers can look very different, so always plot | Correlation is always reliable | The mean is better than the median | Small datasets cannot be plotted | The four sets share statistics but have very different shapes. | E
+Q A U-shaped relationship between x and y will usually have a correlation that is | Close to zero | Close to +1 | Close to -1 | Undefined | Correlation measures straight-line links; the two halves of a U cancel out. | M
+Q Which library is built on top of Matplotlib and works directly with DataFrames? | Seaborn | NumPy | scikit-learn | Requests | Seaborn wraps Matplotlib with DataFrame-aware statistical plots. | E
+Q On a cloud server with no screen, the safest way to keep a plot is | Save it with fig.savefig | Call plt.show() many times | Print the figure object | Take a screenshot | savefig writes an image file and needs no display. | M
+## Matplotlib basics: figure, axes and the line plot
+Matplotlib can feel confusing at first because there are two ways to use it. Once you understand the two main objects, figure and axes, everything becomes clear.
+### Figure and axes
+- A **Figure** is the whole image, the blank sheet of paper. It can hold one or many plots.
+- An **Axes** (note the "es", it is one object) is one plot area inside the figure, with its own x-axis, y-axis, title and data. Most of your work happens on an Axes.
+- **Axis** (singular) means one number line, the x-axis or the y-axis, which has ticks and a label.
+```diagram Matplotlib vocabulary
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 75 32 Term
+text 287 32 What it is
+text 531 32 Example call
+line 10 10 629 10
+text 75 66 Figure
+text 287 66 The whole image or canvas
+text 531 66 fig = plt.figure()
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 75 100 Axes
+text 287 100 One plot area with x and y axes
+text 531 100 ax.plot(x, y)
+line 10 78 629 78
+text 75 134 Axis
+text 287 134 A single number line with ticks
+text 531 134 ax.set_xlim(0, 10)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 75 168 Artist
+text 287 168 Anything drawn: line, text, patch
+text 531 168 ax.text(1, 2, "hi")
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 140 10 140 180
+line 433 10 433 180
+line 629 10 629 180
+```
+### Two interfaces: pyplot and object-oriented
+The **pyplot interface** uses functions such as `plt.plot` that draw on "the current axes" which Matplotlib tracks for you. It is quick for one plot.
+```
+import matplotlib.pyplot as plt
+
+plt.plot([1, 2, 3, 4], [1, 4, 9, 16])
+plt.title("Squares")
+plt.show()
+#> A window or notebook output shows a rising curve through (1,1), (2,4), (3,9), (4,16).
+```
+The **object-oriented (OO) interface** creates the figure and axes as variables, then calls methods on them. It is clearer and is the style used in real projects, especially when there is more than one plot.
+```
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(6, 4))   # width 6 inches, height 4 inches
+ax.plot([1, 2, 3, 4], [1, 4, 9, 16])
+ax.set_title("Squares")
+ax.set_xlabel("n")
+ax.set_ylabel("n squared")
+plt.show()
+```
+Notice the names change slightly: `plt.title` becomes `ax.set_title`, `plt.xlabel` becomes `ax.set_xlabel`. In this course we use the OO style from now on.
+### A real line plot: training loss
+A **line plot** connects points in order. Use it when the x-axis has a natural order, such as time, epochs or steps. In AI work the most common line plot is the training curve: loss on the y-axis, epoch on the x-axis.
+```
+import numpy as np
+import matplotlib.pyplot as plt
+
+epochs = np.arange(1, 21)
+train_loss = 1.0 / epochs + 0.05
+val_loss = 1.0 / epochs + 0.05 + 0.004 * (epochs - 8).clip(0) ** 1.5
+
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.plot(epochs, train_loss, label="train loss", color="tab:blue")
+ax.plot(epochs, val_loss, label="validation loss", color="tab:orange", linestyle="--")
+ax.set_xlabel("epoch")
+ax.set_ylabel("loss")
+ax.set_title("Training curve")
+ax.legend()
+ax.grid(alpha=0.3)
+plt.show()
+#> Both lines fall quickly. After about epoch 8 the dashed validation line starts rising
+#> while the train line keeps falling: the classic sign of overfitting.
+```
+This one picture tells you when to stop training. You will draw it again and again in the deep learning modules.
+### Styling lines
+The `plot` method accepts many keyword arguments:
+- `color`: a name ("red"), a hex code ("#1f77b4"), or Matplotlib's palette names "tab:blue", "tab:orange" and so on.
+- `linestyle`: "-" solid, "--" dashed, ":" dotted, "-." dash-dot.
+- `linewidth` (or `lw`): thickness in points.
+- `marker`: "o" circle, "s" square, "^" triangle, "x" cross. Markers show the actual data points.
+- `alpha`: transparency from 0 (invisible) to 1 (solid).
+- `label`: text for the legend.
+```
+import numpy as np
+import matplotlib.pyplot as plt
+
+x = np.linspace(0, 2 * np.pi, 100)
+fig, ax = plt.subplots()
+ax.plot(x, np.sin(x), color="tab:green", lw=2, label="sin")
+ax.plot(x[::10], np.cos(x[::10]), "o--", color="tab:red", label="cos (every 10th point)")
+ax.axhline(0, color="grey", lw=0.8)     # a horizontal reference line at y = 0
+ax.legend()
+plt.show()
+```
+The short string `"o--"` is a **format string**: marker "o" plus dashed line "--". It is a shortcut; keyword arguments are easier to read.
+### Axis limits and ticks
+```
+ax.set_xlim(0, 10)          # show x from 0 to 10
+ax.set_ylim(bottom=0)       # start y at 0, keep the top automatic
+ax.set_xticks([0, 5, 10])   # put ticks only at these positions
+ax.set_yscale("log")        # logarithmic y-axis
+```
+A **log scale** is useful when values span many orders of magnitude, such as learning rates (0.1, 0.01, 0.001) or city populations. On a log axis, equal steps mean equal multiplication.
+```
+import numpy as np
+import matplotlib.pyplot as plt
+
+lrs = np.array([1e-5, 1e-4, 1e-3, 1e-2, 1e-1])
+acc = np.array([0.62, 0.81, 0.90, 0.86, 0.40])
+fig, ax = plt.subplots()
+ax.plot(lrs, acc, marker="o")
+ax.set_xscale("log")
+ax.set_xlabel("learning rate (log scale)")
+ax.set_ylabel("validation accuracy")
+plt.show()
+#> Points are evenly spaced on the x-axis; the peak is at 0.001.
+```
+Without the log scale, four of the five points would be crushed into the left edge.
+### Adding text and annotations
+```
+ax.annotate("best", xy=(1e-3, 0.90), xytext=(1e-2, 0.95),
+            arrowprops=dict(arrowstyle="->"))
+```
+`xy` is the point you are pointing at; `xytext` is where the text sits. Annotations turn a plot into a message: they tell the reader where to look.
+### Common mistakes
+- Mixing styles: calling `plt.title` after creating `ax` usually works on the current axes, but in multi-plot figures it can label the wrong plot. Stick to `ax.` methods.
+- Forgetting `ax.legend()`: labels do nothing until you ask for the legend.
+- Using a line plot for unordered categories (cities, species). Lines suggest a continuous change between points that does not exist.
+- Writing `plt.subplots` result as `ax = plt.subplots()`. It returns a pair, so write `fig, ax = plt.subplots()`.
+### Practice
+1. Plot y = x squared and y = x cubed for x from -3 to 3 on the same axes with a legend. Hint: `np.linspace(-3, 3, 100)`.
+2. Make the same training-curve plot, but mark the epoch with the lowest validation loss with `ax.axvline`. Hint: `epochs[val_loss.argmin()]`.
+3. Plot the values 1, 10, 100, 1000, 10000 against 1 to 5 on a normal and on a log y-axis. Describe the difference. Answer: on the log axis the points form a straight line.
+4. Change line colour, style and marker on one plot until you can do it without looking up the names.
+Q In Matplotlib, an Axes object is | One plot area with its own x and y axes | The whole image file | A single number line | A colour palette | A figure can contain several Axes; each is one plot area. | E
+Q What does plt.subplots() return? | A figure and an axes (or array of axes) | Only an axes | Only a figure | A DataFrame | It returns a pair, so we write fig, ax = plt.subplots(). | E
+Q In the OO interface, the equivalent of plt.xlabel is | ax.set_xlabel | ax.xlabel | fig.xlabel | ax.label_x | Axes methods usually use the set_ prefix for titles and labels. | E
+Q When is a log scale on an axis most useful? | When values span several orders of magnitude | When values are all negative | When there are only two points | When data are categories | Log scales spread out values like 0.0001 to 1 evenly. | M
+Q A validation loss that rises while training loss keeps falling suggests | Overfitting | Underfitting | A plotting bug | Perfect training | The model fits training data better but generalises worse. | M
+Q What does the format string "o--" mean in ax.plot? | Circle markers joined by a dashed line | Orange dashed line | Open circles with no line | A dotted line | 'o' is the marker and '--' is the dashed line style. | M
+## Bar charts, scatter plots and histograms in Matplotlib
+Line plots are only one kind of chart. Three more cover most everyday needs: bar charts compare categories, scatter plots show how two numbers relate, and histograms show how one number is spread out. Each answers a different question, so learning when to use which is as important as learning the code.
+### Bar charts: comparing categories
+A **bar chart** draws one bar per category. The bar's length shows a number: a count, a total or a mean. Use it when the x-axis is a set of names, not a continuous scale.
+```
+import matplotlib.pyplot as plt
+
+models = ["Logistic", "Tree", "Forest", "Boosting"]
+accuracy = [0.86, 0.81, 0.90, 0.91]
+
+fig, ax = plt.subplots(figsize=(6, 4))
+bars = ax.bar(models, accuracy, color="tab:blue")
+ax.set_ylabel("test accuracy")
+ax.set_ylim(0, 1)
+ax.bar_label(bars, fmt="%.2f")   # writes the value on top of each bar
+ax.set_title("Model comparison")
+plt.show()
+#> Four bars of similar height with 0.86, 0.81, 0.90 and 0.91 printed on top.
+```
+Why `set_ylim(0, 1)`? Because a bar's **length** carries the meaning. If the y-axis started at 0.80, the "Tree" bar would look tiny and "Boosting" would look many times better, which is false. **Bar charts should start at zero.** This is one of the most common chart mistakes in reports.
+### Horizontal bars for long names
+When category names are long (feature names, product names), turn the chart sideways with `barh`. Sort the values so the reader sees the ranking at once.
+```
+import numpy as np
+import matplotlib.pyplot as plt
+
+features = ["petal width", "petal length", "sepal length", "sepal width"]
+importance = np.array([0.44, 0.42, 0.10, 0.04])
+order = importance.argsort()            # smallest first, so largest ends up at the top
+
+fig, ax = plt.subplots(figsize=(6, 3))
+ax.barh(np.array(features)[order], importance[order], color="tab:green")
+ax.set_xlabel("importance")
+plt.show()
+#> Four horizontal bars; petal width is the longest and sits at the top.
+```
+This is exactly how feature-importance plots are drawn for tree models in later modules. (The numbers here are made up for the example; real importances come from a trained model.)
+### Grouped bars
+To compare two numbers per category (say train and test accuracy), place two bars side by side by shifting their x positions.
+```
+import numpy as np
+import matplotlib.pyplot as plt
+
+models = ["Logistic", "Tree", "Forest"]
+train = [0.88, 1.00, 0.99]
+test = [0.86, 0.81, 0.90]
+x = np.arange(len(models))     # 0, 1, 2
+w = 0.38                       # width of each bar
+
+fig, ax = plt.subplots()
+ax.bar(x - w / 2, train, w, label="train")
+ax.bar(x + w / 2, test, w, label="test")
+ax.set_xticks(x, models)       # put the names under the groups
+ax.set_ylim(0, 1.05)
+ax.legend()
+plt.show()
+#> The Tree pair shows a big gap between train (1.00) and test (0.81): overfitting.
+```
+### Scatter plots: two numbers at once
+A **scatter plot** places one dot per row, with one numeric column on x and another on y. It answers: do these two quantities move together? Is the pattern straight, curved, or in clusters? Are there outliers?
+```
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+
+iris = load_iris(as_frame=True)
+df = iris.frame
+
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.scatter(df["petal length (cm)"], df["petal width (cm)"], alpha=0.7)
+ax.set_xlabel("petal length (cm)")
+ax.set_ylabel("petal width (cm)")
+plt.show()
+#> A tight rising band of points, with a separate small cluster at the bottom left.
+```
+The small separate cluster is the setosa species. A plot shows that in one second; a table of 150 rows would not.
+### Colour, size and colour bars
+A scatter plot can carry a third and fourth variable through colour (`c`) and marker size (`s`).
+```
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+
+iris = load_iris(as_frame=True)
+df = iris.frame
+
+fig, ax = plt.subplots(figsize=(6, 4))
+sc = ax.scatter(df["sepal length (cm)"], df["petal length (cm)"],
+                c=df["target"], cmap="viridis", s=30, edgecolor="k", linewidth=0.3)
+fig.colorbar(sc, ax=ax, label="target class")
+ax.set_xlabel("sepal length (cm)")
+ax.set_ylabel("petal length (cm)")
+plt.show()
+#> Three colour groups appear; class 0 (setosa) is clearly separated from the others.
+```
+A **colormap** (`cmap`) maps numbers to colours. "viridis" is a good default: it goes from dark to light evenly and stays readable for colour-blind readers and in black-and-white print. For categories, a better approach is to loop over groups and give each its own label, so the legend shows names:
+```
+fig, ax = plt.subplots()
+for name, group in df.groupby("target"):
+    ax.scatter(group["sepal length (cm)"], group["petal length (cm)"],
+               label=iris.target_names[name], alpha=0.7)
+ax.legend(title="species")
+plt.show()
+```
+### Overplotting
+When you have thousands of points, dots pile on top of each other and the plot becomes a solid blob. This is called **overplotting**. Fixes:
+- Lower `alpha` (for example 0.1) so dense areas look darker.
+- Use smaller markers (`s=5`).
+- Plot a random sample of rows.
+- Use a 2D histogram such as `ax.hexbin(x, y, gridsize=30)`, which counts points per hexagon.
+```
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(1)
+x = rng.normal(size=50_000)
+y = x + rng.normal(scale=0.5, size=50_000)
+
+fig, ax = plt.subplots()
+hb = ax.hexbin(x, y, gridsize=40, cmap="Blues")
+fig.colorbar(hb, ax=ax, label="points per cell")
+plt.show()
+#> A dark diagonal band fading outwards; you can see where most points are.
+```
+### Histograms: the shape of one variable
+A **histogram** splits the range of a numeric column into equal intervals called **bins** and draws a bar for how many values fall in each bin. Unlike a bar chart, the x-axis is continuous and bars touch. It shows the **distribution**: where values are centred, how spread out they are, whether there is one peak or two, and whether there is a long tail.
+```
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+heights = rng.normal(loc=165, scale=8, size=1000)     # centimetres
+
+fig, ax = plt.subplots()
+ax.hist(heights, bins=30, edgecolor="white")
+ax.axvline(heights.mean(), color="red", linestyle="--", label="mean")
+ax.set_xlabel("height (cm)")
+ax.set_ylabel("count")
+ax.legend()
+plt.show()
+#> A bell-shaped set of bars centred near 165, with the red dashed mean line in the middle.
+```
+### Choosing the number of bins
+Too few bins hide detail; too many make the picture noisy. Try a few values. Matplotlib also accepts rules such as `bins="auto"`.
+```
+fig, axes = plt.subplots(1, 3, figsize=(12, 3))
+for ax, b in zip(axes, [5, 30, 200]):
+    ax.hist(heights, bins=b)
+    ax.set_title(f"bins={b}")
+plt.show()
+#> With 5 bins the shape is a crude block; with 30 it is a clear bell; with 200 it is spiky noise.
+```
+### Skewed data
+Many real quantities, such as income, house price, or time spent on a website, have a long right tail: most values are small, a few are huge. This is called **right skew**. A histogram makes it obvious. A common fix before modelling is a log transform.
+```
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(0)
+income = rng.lognormal(mean=10, sigma=0.8, size=2000)
+
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3))
+a1.hist(income, bins=50)
+a1.set_title("income: right-skewed")
+a2.hist(np.log(income), bins=50)
+a2.set_title("log(income): roughly bell-shaped")
+plt.show()
+```
+```diagram Which basic chart answers which question
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 61 32 Chart
+text 249 32 Data it needs
+text 507 32 Question it answers
+line 10 10 628 10
+text 61 66 Line
+text 249 66 Ordered x (time, epoch) and a number
+text 507 66 How does it change over time?
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 61 100 Bar
+text 249 100 Categories and one number each
+text 507 100 Which group is bigger?
+line 10 78 628 78
+text 61 134 Scatter
+text 249 134 Two numeric columns
+text 507 134 Do two numbers move together?
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 61 168 Histogram
+text 249 168 One numeric column
+text 507 168 How are values spread out?
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 112 10 112 180
+line 385 10 385 180
+line 628 10 628 180
+```
+### Common mistakes
+- Bar chart y-axis not starting at zero, which exaggerates small differences.
+- Using `ax.bar` for a continuous variable instead of `ax.hist`. A histogram counts values in bins; a bar chart needs the counts already.
+- Trusting one bin setting. Always try at least two.
+- Overplotting large datasets without lowering alpha or sampling.
+- Colouring categories with a continuous colormap and no legend, so the reader cannot tell which colour means what.
+### Practice
+1. Load the wine dataset and draw a bar chart of how many wines are in each class. Hint: `df["target"].value_counts().sort_index()` then `ax.bar`.
+2. Draw a scatter plot of the first two breast-cancer features coloured by target. Which class has bigger values? Hint: the target 0 means malignant; malignant tumours tend to be larger.
+3. Draw a histogram of `rng.exponential(scale=2, size=1000)`. Is it skewed? Answer: yes, right-skewed, peak at the left.
+4. Recreate the grouped bar chart with a third bar for "validation".
+5. Make a hexbin of 100,000 random points and compare it with a plain scatter with alpha=1.
+Q Why should a bar chart's value axis usually start at zero? | Because bar length represents the value, and a cut axis exaggerates differences | Because Matplotlib cannot draw other limits | Because negative values are not allowed | To save space | Readers compare lengths; a truncated axis distorts them. | E
+Q Which chart best shows the distribution of a single numeric column? | Histogram | Pie chart | Line chart | Grouped bar chart | A histogram counts values in bins and shows the shape. | E
+Q What is overplotting? | Many points drawn on top of each other so the pattern is hidden | Plotting the same chart twice | Using too many colours | Adding too many titles | With thousands of points, dots overlap; alpha, sampling or hexbin help. | M
+Q The c argument of ax.scatter is used to | Colour each point by a value | Set the chart title | Choose the number of bins | Change the x limits | c maps a value per point to a colour via the colormap. | E
+Q A histogram of house prices has a long tail to the right. A common modelling step is | Apply a log transform | Delete all expensive houses | Use more bins until it disappears | Convert prices to categories always | Log transforms compress large values and reduce right skew. | M
+Q Why sort values before drawing a feature-importance bar chart? | So the ranking is readable at a glance | Because barh requires sorted data | To make the bars thinner | To change the colours | Sorted bars let the reader see the order immediately. | E
+## Subplots, labels, legends, styles and saving figures
+Real analysis rarely needs just one chart. You will compare several features side by side, show train and test curves next to a confusion matrix, or build a one-page summary. Matplotlib handles this with subplots. This lesson also covers the finishing touches that make a plot readable and the correct way to save it.
+### A grid of plots
+`plt.subplots(nrows, ncols)` returns a figure and a NumPy array of Axes.
+```
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+
+df = load_iris(as_frame=True).frame
+cols = df.columns[:4]
+
+fig, axes = plt.subplots(2, 2, figsize=(9, 6))
+print(axes.shape)               #> (2, 2)
+for ax, col in zip(axes.flat, cols):
+    ax.hist(df[col], bins=20, color="tab:purple", edgecolor="white")
+    ax.set_title(col)
+fig.suptitle("Iris feature distributions")
+fig.tight_layout()
+plt.show()
+#> Four histograms in a 2 x 2 grid; the two petal features show two clear groups.
+```
+Key points:
+- `axes.flat` walks through the grid in reading order, which is handy for loops.
+- `axes[0, 1]` picks row 0, column 1 directly.
+- With one row, `axes` is a 1D array: `axes[0]`, `axes[1]`.
+- `fig.suptitle` puts one title over the whole figure.
+- `fig.tight_layout()` adjusts spacing so titles and labels do not overlap. Alternatively pass `layout="constrained"` to `plt.subplots`.
+### Sharing axes
+When plots show the same quantity, sharing the axis makes comparison fair: equal heights mean equal values.
+```
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(3)
+a = rng.normal(0, 1, 500)
+b = rng.normal(1, 1.5, 500)
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 3), sharex=True, sharey=True)
+ax1.hist(a, bins=30)
+ax1.set_title("group A")
+ax2.hist(b, bins=30, color="tab:orange")
+ax2.set_title("group B")
+plt.show()
+#> Both panels use the same x and y ranges, so B is visibly shifted right and wider.
+```
+Without `sharex`, each panel would pick its own range, and the shift could disappear from view.
+### Plots of different sizes
+For layouts where one plot is larger, use `subplot_mosaic`, which names each panel with a letter:
+```
+import matplotlib.pyplot as plt
+
+fig, axd = plt.subplot_mosaic([["main", "main"], ["left", "right"]], figsize=(8, 6))
+axd["main"].plot([1, 2, 3], [3, 1, 2])
+axd["left"].bar(["a", "b"], [2, 3])
+axd["right"].scatter([1, 2, 3], [1, 4, 9])
+fig.tight_layout()
+plt.show()
+#> A wide plot across the top and two smaller plots below it.
+```
+### Labels that explain
+Every chart should let a reader understand it without you in the room. A checklist:
+- **Title** that states the point, not just the variables. "Validation loss rises after epoch 8" beats "Loss vs epoch".
+- **Axis labels with units**: "price (lakh rupees)", "time (ms)".
+- **Legend** when there is more than one series. Place it where it hides no data: `ax.legend(loc="upper right")` or `loc="best"`.
+- **Readable font sizes**: `ax.set_title("...", fontsize=14)`, or `plt.rcParams["font.size"] = 12` for everything.
+- **Tick labels** rotated when they are long: `ax.tick_params(axis="x", rotation=45)`.
+### Formatting tick numbers
+Large numbers are easier to read with separators or as percentages.
+```
+import matplotlib.pyplot as plt
+from matplotlib.ticker import PercentFormatter, StrMethodFormatter
+
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3))
+a1.bar(["Jan", "Feb", "Mar"], [1200000, 1850000, 1500000])
+a1.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))   # 1,200,000
+a2.plot([1, 2, 3], [0.12, 0.25, 0.31])
+a2.yaxis.set_major_formatter(PercentFormatter(xmax=1))         # 12%, 25%, 31%
+fig.tight_layout()
+plt.show()
+```
+### Styles and themes
+Matplotlib has built-in style sheets that change colours, grids and fonts together.
+```
+import matplotlib.pyplot as plt
+print(plt.style.available[:5])      #> a list of style names, for example ['Solarize_Light2', ...]
+plt.style.use("ggplot")             # grey background, white grid
+```
+You can apply a style to only one block with a context manager, which avoids changing every later plot:
+```
+with plt.style.context("dark_background"):
+    fig, ax = plt.subplots()
+    ax.plot([1, 2, 3], [2, 1, 3])
+    plt.show()
+```
+Use one consistent style across a report. Mixing styles looks careless.
+### Saving figures correctly
+```
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.plot([1, 2, 3], [1, 4, 9])
+ax.set_title("Saved figure")
+fig.savefig("squares.png", dpi=150, bbox_inches="tight")
+fig.savefig("squares.pdf", bbox_inches="tight")   # vector format, sharp at any zoom
+plt.close(fig)
+```
+- The file format comes from the extension: `.png`, `.jpg`, `.svg`, `.pdf`.
+- `dpi` (dots per inch) sets the resolution of raster images such as PNG. 150 to 300 is good for reports.
+- `bbox_inches="tight"` trims extra white space and stops labels being cut off.
+- **PNG** is best for plots with many points; **SVG or PDF** stays sharp at any size, which suits slides and papers.
+- Call `savefig` **before** `plt.show()`. In many setups `show` clears the figure, and saving afterwards gives a blank image.
+- `plt.close(fig)` frees memory. In a loop that makes hundreds of plots, forgetting to close them can use a lot of RAM, and Matplotlib warns you when more than 20 figures are open.
+### Saving many plots in a loop
+```
+from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")                 # no window needed, works on servers
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_wine
+
+df = load_wine(as_frame=True).frame
+out = Path("plots")
+out.mkdir(exist_ok=True)
+for col in df.columns[:5]:
+    fig, ax = plt.subplots(figsize=(5, 3))
+    ax.hist(df[col], bins=25)
+    ax.set_title(col)
+    fig.savefig(out / f"{col}.png", dpi=120, bbox_inches="tight")
+    plt.close(fig)
+print(sorted(p.name for p in out.iterdir()))
+#> ['alcalinity_of_ash.png', 'alcohol.png', 'ash.png', 'magnesium.png', 'malic_acid.png']
+```
+This pattern is common in automated reports and model-training pipelines, where plots are written to a folder and later attached to an experiment record.
+```diagram Steps to a finished figure
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Create fig and axes
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Draw the data
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Add title, labels, legend
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 tight_layout
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 savefig
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 close
+```
+### Common mistakes
+- Saving after `plt.show()` and getting a blank file.
+- Forgetting `tight_layout`, so long titles overlap the next subplot.
+- Indexing a 1-row subplot grid as `axes[0, 1]`; it is 1D, so use `axes[1]`.
+- Leaving dozens of figures open in a loop.
+- Panels that compare the same quantity but use different y ranges, which misleads readers.
+### Practice
+1. Make a 1 x 3 grid showing a line, a bar and a scatter plot, each with a title. Save it as a PNG at 200 dpi.
+2. Plot the 13 wine features as histograms in a 4 x 4 grid. Hide the 3 unused panels with `ax.axis("off")`. Hint: loop over `axes.flat` and check the index.
+3. Draw two histograms with and without `sharey=True` and describe how the impression changes.
+4. Format a y-axis showing values between 0 and 1 as percentages.
+5. Explain why PDF is better than PNG for a figure in a printed thesis. Answer: PDF is vector, so it stays sharp at any size.
+Q What does fig.tight_layout() do? | Adjusts spacing so labels and titles do not overlap | Saves the figure to disk | Shares the x-axis | Removes the legend | It recomputes padding between subplots. | E
+Q With fig, axes = plt.subplots(1, 3), how do you get the second plot? | axes[1] | axes[0, 1] | axes[2] | axes.second | A single row gives a 1D array of three axes. | M
+Q Why call savefig before plt.show()? | show may clear the figure, so saving afterwards can give a blank image | savefig is faster first | show deletes the file | It changes the dpi | In many backends the figure is gone once the window closes. | M
+Q Which format keeps a chart sharp at any zoom level? | SVG or PDF | PNG | JPG | BMP | Vector formats store shapes, not pixels. | E
+Q What is the purpose of sharey=True in subplots? | Make all panels use the same y range for fair comparison | Share data between figures | Copy titles to all panels | Hide the y-axis | Shared axes make equal heights mean equal values. | E
+Q What does bbox_inches="tight" do in savefig? | Trims extra white space and keeps labels inside the image | Sets the resolution | Makes the plot square | Compresses the file | It shrinks the saved area to the drawn content. | M
+## Seaborn basics and distribution plots
+Matplotlib can draw anything, but statistical plots often take many lines: grouping by a column, picking colours, adding a legend. **Seaborn** does this for you. You hand it a DataFrame and column names, and it handles grouping, colours, legends and axis labels. Because it draws on Matplotlib Axes, everything you learned in the last two lessons (titles, limits, saving) still works.
+### Setting up
+```
+import seaborn as sns
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+
+sns.set_theme(style="whitegrid")    # a clean default look for all later plots
+iris = load_iris(as_frame=True)
+df = iris.frame.rename(columns=lambda c: c.replace(" (cm)", "").replace(" ", "_"))
+df["species"] = df["target"].map(dict(enumerate(iris.target_names)))
+print(df.columns.tolist())
+#> ['sepal_length', 'sepal_width', 'petal_length', 'petal_width', 'target', 'species']
+```
+Renaming the columns to short names with underscores makes them easy to type. We will reuse this `df` in the next lessons.
+### The Seaborn pattern
+Almost every Seaborn function follows the same shape:
+```
+sns.some_plot(data=df, x="column", y="column", hue="column", ax=ax)
+```
+- `data` is the DataFrame.
+- `x` and `y` are column names (strings), not arrays.
+- `hue` is a column whose values get different colours, which splits the plot by group.
+- `ax` tells Seaborn which Matplotlib Axes to draw on. If you leave it out, it uses the current one.
+- The function returns the Axes, so you can keep customising it.
+This is called a **tidy** or **long** data style: one row per observation, one column per variable. Seaborn expects it. If your data is "wide" (one column per group), use `df.melt()` from pandas to reshape it first.
+### Histograms with histplot
+```
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.histplot(data=df, x="petal_length", hue="species", bins=25, ax=ax)
+ax.set_title("Petal length by species")
+plt.show()
+#> Three coloured groups of bars. Setosa sits alone near 1 to 2 cm; the other two overlap around 4 to 6 cm.
+```
+Useful options:
+- `kde=True` adds a smooth curve over the bars.
+- `stat="density"` scales bars so the total area is 1, which lets you compare groups of different sizes.
+- `element="step"` draws outlines instead of filled bars, so overlapping groups stay visible.
+- `multiple="stack"` stacks groups on top of each other; `multiple="dodge"` puts them side by side.
+```
+sns.histplot(data=df, x="petal_length", hue="species",
+             element="step", stat="density", common_norm=False)
+plt.show()
+```
+`common_norm=False` normalises each group separately, so each species' curve has area 1. With the default `True`, all groups share one total, and a small group looks tiny.
+### KDE plots: a smooth histogram
+A **kernel density estimate (KDE)** places a small smooth bump on every data point and adds them up. The result is a smooth curve that estimates the shape of the distribution. It is easier to compare several groups with KDE curves than with overlapping bars.
+```
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.kdeplot(data=df, x="sepal_width", hue="species", fill=True, alpha=0.3, ax=ax)
+plt.show()
+#> Three overlapping smooth hills. Setosa's hill is shifted to the right (wider sepals).
+```
+The `bw_adjust` parameter controls smoothness: `bw_adjust=0.5` is wigglier, `bw_adjust=2` smoother. A warning: KDE can draw a curve below zero or past the maximum even when values cannot go there (prices cannot be negative). Use `cut=0` to stop the curve at the data limits.
+### Box plots: five numbers in one picture
+A **box plot** summarises a distribution with five numbers:
+- the **median** (middle value), drawn as a line inside the box;
+- the **first quartile (Q1)** and **third quartile (Q3)**, the box edges. Half the data lies inside the box;
+- the **whiskers**, which extend to the furthest points within 1.5 times the **interquartile range (IQR = Q3 - Q1)** from the box;
+- points beyond the whiskers, drawn as dots, which are possible **outliers**.
+```
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.boxplot(data=df, x="species", y="petal_length", ax=ax)
+plt.show()
+#> Three boxes. Setosa's box is low and narrow; virginica's is highest.
+```
+We can compute the same numbers with pandas to see what the box means:
+```
+g = df.groupby("species")["petal_length"]
+print(g.median())
+#> species
+#> setosa        1.50
+#> versicolor    4.35
+#> virginica     5.55
+#> Name: petal_length, dtype: float64
+```
+Box plots are excellent for comparing many groups at once, for example the distribution of delivery time for 20 cities.
+### The 1.5 IQR rule in code
+```
+q1, q3 = df["sepal_width"].quantile([0.25, 0.75])
+iqr = q3 - q1
+low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+outliers = df[(df["sepal_width"] < low) | (df["sepal_width"] > high)]
+print(len(outliers))      #> 4
+```
+Treat these as "points worth checking", not "errors". A point outside the whiskers may be a typing mistake, a sensor glitch, or a perfectly real rare case. Deleting outliers without thinking is a common way to throw away important information, for example the rare fraud cases you actually want to detect.
+### Violin plots
+A **violin plot** is a box plot with a KDE drawn on each side, so you see the full shape, including two peaks, which a box plot hides.
+```
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.violinplot(data=df, x="species", y="sepal_length", inner="quartile", ax=ax)
+plt.show()
+#> Three violin shapes; dashed lines inside mark the quartiles.
+```
+### Strip and swarm plots: every point
+For small datasets, show every observation. `stripplot` scatters points with a little random sideways **jitter** so they do not overlap; `swarmplot` arranges them so none overlap. A common trick is to draw a box plot and lay the points on top.
+```
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.boxplot(data=df, x="species", y="petal_width", color="white", ax=ax)
+sns.stripplot(data=df, x="species", y="petal_width", alpha=0.5, ax=ax)
+plt.show()
+```
+Swarm plots become slow and crowded beyond a few hundred points per group; switch to box or violin plots then.
+### ECDF plots
+An **empirical cumulative distribution function (ECDF)** plot shows, for each value x, the fraction of data at or below x. It needs no bins and no smoothing, so it hides nothing.
+```
+sns.ecdfplot(data=df, x="petal_length", hue="species")
+plt.show()
+#> Three rising step curves. Reading at y = 0.5 gives each species' median.
+```
+### Figure-level functions
+Seaborn has two kinds of functions:
+- **Axes-level** functions (`histplot`, `kdeplot`, `boxplot`, `scatterplot` and so on) draw on one Axes and accept `ax=`.
+- **Figure-level** functions (`displot`, `catplot`, `relplot`) create a whole figure and can split it into a grid of panels by a column with `col=` or `row=`. They return a `FacetGrid` object, not an Axes.
+```
+g = sns.displot(data=df, x="petal_length", col="species", bins=15, height=3)
+g.set_axis_labels("petal length (cm)", "count")
+g.savefig("petal_by_species.png", dpi=120)
+#> Three small histograms side by side, one per species.
+```
+Splitting into panels is called **faceting** or "small multiples". It often reads better than one crowded plot with many colours.
+```diagram Distribution plots in Seaborn
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 96 32 Function
+text 277 32 Shows
+text 501 32 Best for
+line 10 10 629 10
+text 96 66 histplot
+text 277 66 Counts in bins
+text 501 66 First look at any numeric column
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 96 100 kdeplot
+text 277 100 Smooth density curve
+text 501 100 Comparing shapes of several groups
+line 10 78 629 78
+text 96 134 boxplot
+text 277 134 Median, quartiles, outliers
+text 501 134 Comparing many groups at once
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 96 168 violinplot
+text 277 168 Box plus full shape
+text 501 168 Groups with two peaks
+line 10 146 629 146
+text 96 202 stripplot or swarmplot
+text 277 202 Every point
+text 501 202 Small datasets
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 96 236 ecdfplot
+text 277 236 Fraction below each value
+text 501 236 Exact comparison with no bins
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 181 10 181 248
+line 373 10 373 248
+line 629 10 629 248
+```
+### Common mistakes
+- Passing arrays when you meant column names, or misspelling a column name. Seaborn raises an error naming the missing column; read it.
+- Using `ax=` with a figure-level function such as `displot`. It is ignored or raises a warning; use axes-level functions inside your own subplots.
+- Comparing groups of very different sizes with raw counts. Use `stat="density"` with `common_norm=False`, or a KDE.
+- Reading a KDE tail below zero as real data.
+- Treating every box-plot dot as an error to delete.
+### Practice
+1. Draw a histogram of `alcohol` from the wine dataset, split by `target` with `hue`. Which class has the highest alcohol? Hint: look where each colour peaks.
+2. Make box plots of all four iris features side by side. Hint: `df.melt(id_vars="species", value_vars=[...])` then `sns.boxplot(data=long, x="variable", y="value")`.
+3. Compute the median and IQR of `petal_width` per species with pandas and match them to the box plot.
+4. Draw a violin plot and a box plot of the same column and explain one thing the violin shows that the box hides.
+5. Use `sns.displot(..., kind="kde", col="species")` to make three KDE panels.
+Q In a box plot, the line inside the box marks | The median | The mean | The maximum | The standard deviation | The box spans Q1 to Q3 and the inner line is the median. | E
+Q What does the hue argument do in Seaborn? | Colours the plot by the values of another column | Sets the figure size | Chooses the plot type | Changes the bin count | hue splits the data into coloured groups. | E
+Q By the 1.5 IQR rule, a value is a possible outlier when it is | Below Q1 - 1.5 IQR or above Q3 + 1.5 IQR | Above the mean | More than 1.5 times the median | Equal to Q3 | These limits are where box-plot whiskers stop. | M
+Q What does a violin plot show that a box plot does not? | The full shape of the distribution, such as two peaks | The median | The quartiles | Outlier points | The KDE on each side reveals multiple modes. | M
+Q sns.displot is a figure-level function. What does that mean? | It creates its own figure and can facet into panels with col or row | It only draws on an existing Axes | It cannot be saved | It only works with NumPy arrays | Figure-level functions return a FacetGrid and manage the figure. | H
+Q Why set common_norm=False when comparing group densities? | So each group is normalised on its own and small groups are not shrunk | To remove the legend | To make bars wider | To add a KDE curve | With common_norm=True all groups share one total area. | H
+## Seaborn categorical, relational plots, heatmaps and pairplots
+The last lesson looked at one variable at a time. Most interesting questions involve two or more: does a number differ between groups, do two numbers move together, which pairs of features are linked? Seaborn has a family of functions for each. In this lesson we use the same iris `df` with short column names, plus the breast-cancer data.
+### Counting categories: countplot
+`countplot` is a bar chart of how many rows fall in each category. It is the first plot to draw for any classification target, because it shows **class balance**.
+```
+import seaborn as sns
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_breast_cancer
+
+bc = load_breast_cancer(as_frame=True)
+cancer = bc.frame
+cancer["diagnosis"] = cancer["target"].map({0: "malignant", 1: "benign"})
+
+fig, ax = plt.subplots(figsize=(5, 3))
+sns.countplot(data=cancer, x="diagnosis", ax=ax)
+ax.bar_label(ax.containers[0])
+plt.show()
+#> Two bars: benign 357, malignant 212.
+```
+Here the classes are about 63% and 37%, a mild imbalance. If one class were 1% of rows, plain accuracy would be a misleading score, and you would plan for that before training. The plot told you this in one line of code.
+### Comparing a mean across groups: barplot
+Seaborn's `barplot` is different from Matplotlib's `ax.bar`. It takes raw rows, computes an **estimate** (the mean by default) for each group, and draws an **error bar** showing uncertainty.
+```
+fig, ax = plt.subplots(figsize=(6, 4))
+sns.barplot(data=df, x="species", y="petal_length", errorbar="sd", ax=ax)
+plt.show()
+#> Three bars of mean petal length (about 1.5, 4.3, 5.6) with black lines showing one standard deviation.
+```
+- `errorbar="sd"` draws plus or minus one standard deviation (the spread of the data).
+- `errorbar=("ci", 95)` draws a 95% confidence interval for the mean, computed by bootstrapping (resampling the data many times). This is the default.
+- `errorbar=None` removes error bars.
+- `estimator="median"` uses the median instead of the mean.
+Always say in the caption what the error bars mean, because readers cannot guess.
+### Points instead of bars: pointplot
+`pointplot` shows the same estimate as a dot with an error bar, and joins groups with lines. It is useful when comparing a mean across groups for several `hue` levels, for example average test score by grade, split by school type.
+### Relationships: scatterplot and lineplot
+```
+fig, ax = plt.subplots(figsize=(6, 4))
+sns.scatterplot(data=df, x="petal_length", y="petal_width",
+                hue="species", style="species", size="sepal_length", ax=ax)
+plt.show()
+#> Coloured and shaped points per species; bigger markers for longer sepals.
+```
+`hue`, `style` and `size` let one scatter plot carry up to five columns. Do not overdo it: more than three encodings becomes hard to read.
+`lineplot` draws a line through the mean of y at each x. If there are several rows per x value (for example 5 training runs with different seeds), it also draws a shaded confidence band.
+```
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(7)
+rows = []
+for seed in range(5):
+    for epoch in range(1, 16):
+        rows.append({"seed": seed, "epoch": epoch,
+                     "accuracy": 0.95 - 0.5 / epoch + rng.normal(0, 0.01)})
+runs = pd.DataFrame(rows)
+
+fig, ax = plt.subplots(figsize=(6, 4))
+sns.lineplot(data=runs, x="epoch", y="accuracy", ax=ax)
+plt.show()
+#> A rising curve that levels off near 0.92, with a light shaded band around it.
+```
+The shaded band shows how much results vary between seeds. Reporting a single run hides this variation; plotting several runs is a much more honest picture of a model's behaviour.
+### Regression lines: regplot and lmplot
+`regplot` draws a scatter plot plus a fitted straight line and its confidence band. `lmplot` is the figure-level version that can facet by `hue` or `col`.
+```
+sns.regplot(data=df, x="petal_length", y="petal_width", scatter_kws={"alpha": 0.5})
+plt.show()
+#> Points with a rising straight line through them and a narrow shaded band.
+```
+### Heatmaps
+A **heatmap** shows a table of numbers as coloured cells. Two uses dominate AI work: correlation matrices and confusion matrices.
+```
+corr = df[["sepal_length", "sepal_width", "petal_length", "petal_width"]].corr()
+print(corr.round(2))
+#>               sepal_length  sepal_width  petal_length  petal_width
+#> sepal_length          1.00        -0.12          0.87         0.82
+#> sepal_width          -0.12         1.00         -0.43        -0.37
+#> petal_length          0.87        -0.43          1.00         0.96
+#> petal_width           0.82        -0.37          0.96         1.00
+
+fig, ax = plt.subplots(figsize=(6, 5))
+sns.heatmap(corr, annot=True, fmt=".2f", cmap="coolwarm", vmin=-1, vmax=1,
+            square=True, ax=ax)
+plt.show()
+#> A 4 x 4 grid. Dark red cells for strong positive links (petal length with petal width, 0.96),
+#> light blue for the weak negative links with sepal width.
+```
+Why these options?
+- `annot=True` writes the number in each cell, `fmt=".2f"` rounds it to two decimals.
+- `cmap="coolwarm"` is a **diverging** colormap: blue for negative, white near zero, red for positive. Diverging maps suit data with a meaningful middle, like correlation.
+- `vmin=-1, vmax=1` fixes the colour scale. Without it, Seaborn stretches colours to the data's range, and a weak 0.3 might look as strong as 0.9 would.
+The matrix is symmetric, so the top half repeats the bottom. A mask hides it:
+```
+mask = np.triu(np.ones_like(corr, dtype=bool))   # True on and above the diagonal
+sns.heatmap(corr, mask=mask, annot=True, fmt=".2f", cmap="coolwarm", vmin=-1, vmax=1)
+plt.show()
+```
+A confusion matrix heatmap looks like this; you will build real ones in the model-evaluation module:
+```
+cm = np.array([[50, 0, 0], [0, 47, 3], [0, 2, 48]])
+sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
+            xticklabels=iris.target_names, yticklabels=iris.target_names)
+plt.xlabel("predicted")
+plt.ylabel("actual")
+plt.show()
+```
+Here `fmt="d"` prints whole numbers. A **sequential** colormap such as "Blues" (light to dark) fits counts, which have no meaningful middle.
+### Pairplots: all pairs at once
+`pairplot` draws a grid with every numeric column against every other: scatter plots off the diagonal and distributions on the diagonal. It is the fastest first look at a small dataset.
+```
+g = sns.pairplot(df.drop(columns="target"), hue="species", corner=True, height=2)
+g.savefig("iris_pairplot.png", dpi=110)
+#> A triangle of 10 panels. In almost every panel setosa forms its own cluster,
+#> and petal features separate all three species better than sepal features.
+```
+- `corner=True` draws only the lower triangle, removing repeated panels.
+- With 30 features (like breast cancer) a pairplot has 900 panels and is unreadable and slow. Pick 4 to 6 interesting columns with `vars=[...]`.
+### Joint plots
+`jointplot` shows one scatter plot with the two distributions along its edges. It is a focused version of a single pairplot cell.
+```
+sns.jointplot(data=df, x="sepal_length", y="petal_length", hue="species", height=5)
+plt.show()
+```
+```diagram Matching the question to the Seaborn function
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 186 32 Question
+text 495 32 Function
+line 10 10 629 10
+text 186 66 How many rows per category?
+text 495 66 countplot
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 186 100 Mean of a number per group?
+text 495 100 barplot or pointplot
+line 10 78 629 78
+text 186 134 Two numbers together?
+text 495 134 scatterplot, regplot
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 186 168 A number over time or steps?
+text 495 168 lineplot
+line 10 146 629 146
+text 186 202 Table of numbers as colours?
+text 495 202 heatmap
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 186 236 All pairs of a few columns?
+text 495 236 pairplot
+line 10 214 629 214
+text 186 270 One pair with both distributions?
+text 495 270 jointplot
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 361 10 361 282
+line 629 10 629 282
+```
+### Common mistakes
+- Using Seaborn `barplot` and thinking the bar is a total. It is a mean unless you change `estimator`.
+- Not saying what the error bars mean.
+- Leaving `vmin` and `vmax` unset on a correlation heatmap, so colours exaggerate weak links.
+- Using a rainbow colormap such as "jet". It has uneven brightness that creates false boundaries and is hard for colour-blind readers.
+- A pairplot of 30 columns that takes minutes to draw and cannot be read.
+- Including the target column or an ID column in a pairplot by accident. Drop them, or use the target as `hue`.
+### Practice
+1. Draw a countplot of the wine target. Are the classes balanced? Answer: 59, 71 and 48, reasonably balanced.
+2. Using the breast-cancer data, draw a barplot of `mean radius` by diagnosis with standard-deviation error bars. Which diagnosis has the larger mean radius? Answer: malignant.
+3. Make a correlation heatmap of the first 10 breast-cancer features with a mask for the upper triangle. Find the strongest pair. Hint: radius, perimeter and area are almost perfectly correlated, because they measure size in related ways.
+4. Make a pairplot of `alcohol`, `color_intensity`, `proline` and `flavanoids` from wine, coloured by target.
+5. Simulate 10 training runs with lineplot and compare `errorbar="sd"` with the default band.
+Q What does Seaborn's barplot show by default? | The mean of y for each category with an error bar | The count of rows per category | The total sum per category | The median with no error bar | barplot computes an estimate (mean) per group; countplot counts rows. | M
+Q Which colormap type suits a correlation heatmap? | Diverging, such as coolwarm | Sequential, such as Blues | Qualitative, such as tab10 | Rainbow, such as jet | Correlation has a meaningful centre at zero, so a diverging map fits. | M
+Q Why set vmin=-1 and vmax=1 on a correlation heatmap? | So the colour scale is fixed and weak correlations do not look strong | To remove the diagonal | To print the numbers | To make the plot square | Without fixed limits, colours stretch to the data range. | M
+Q What does corner=True do in sns.pairplot? | Draws only the lower triangle to avoid repeated panels | Moves the legend to a corner | Adds regression lines | Removes the diagonal histograms | The upper triangle mirrors the lower one, so it is dropped. | E
+Q The first plot to draw for a classification target is usually | A countplot to check class balance | A line plot of the target | A heatmap of the target | A KDE of row numbers | Class balance affects training and which metric to trust. | E
+Q When lineplot gets several y values for each x, it | Draws their mean with a shaded confidence band | Draws only the first value | Raises an error | Draws one line per row | It aggregates repeated x values and shows uncertainty. | H
+## Choosing the right chart
+You now know a dozen chart types. The hard part is no longer the code; it is picking the chart that answers your question honestly and clearly. A good rule: **start from the question, then the data type, then the chart.** Never start from "I want a pie chart".
+### Step 1: what is the question?
+Most questions fall into five families:
+- **Distribution**: how is one variable spread out? (histogram, KDE, box, violin, ECDF)
+- **Comparison**: which group is bigger, or how do groups differ? (bar, box, point)
+- **Relationship**: do two numbers move together? (scatter, hexbin, regplot, heatmap of correlations)
+- **Change over time**: how does a value evolve? (line, area)
+- **Composition**: what are the parts of a whole? (stacked bar, sometimes a pie)
+### Step 2: what kind of data?
+- **Numeric continuous**: height, price, loss. Can take any value in a range.
+- **Numeric discrete**: number of rooms, number of clicks. Whole numbers.
+- **Categorical nominal**: city, species, colour. No natural order.
+- **Categorical ordinal**: size S, M, L; rating 1 to 5. Has an order.
+- **Time**: dates and timestamps. Ordered and evenly or unevenly spaced.
+```diagram From data types to charts
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 97 32 Variables
+text 314 32 Good choices
+text 537 32 Avoid
+line 10 10 628 10
+text 97 66 One numeric
+text 314 66 Histogram, KDE, box, ECDF
+text 537 66 Pie, line
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 97 100 One categorical
+text 314 100 Bar or countplot, sorted
+text 537 100 3D bars
+line 10 78 628 78
+text 97 134 Numeric by category
+text 314 134 Box, violin, strip, bar with error bars
+text 537 134 Line joining categories
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 97 168 Two numeric
+text 314 168 Scatter, hexbin, regplot
+text 537 168 Bar
+line 10 146 628 146
+text 97 202 Numeric over time
+text 314 202 Line
+text 537 202 Scatter without order
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 97 236 Many numeric
+text 314 236 Correlation heatmap, pairplot
+text 537 236 30 by 30 pairplot
+line 10 214 628 214
+text 97 270 Parts of a whole
+text 314 270 Stacked bar, pie with 2 to 4 slices
+text 537 270 Pie with 10 slices
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 183 10 183 282
+line 445 10 445 282
+line 628 10 628 282
+```
+### Step 3: check the chart against the eye
+People judge some visual features far more accurately than others. Research on graphical perception (for example the work of Cleveland and McGill in the 1980s) found roughly this order, from most to least accurate:
+1. Position along a common scale (bar ends, dots on one axis).
+2. Length.
+3. Angle and slope.
+4. Area.
+5. Colour intensity.
+That is why bar charts and dot plots usually beat pie charts: in a pie you compare angles and areas, which the eye judges poorly. Two slices of 23% and 27% look the same in a pie, but two bars of 23 and 27 are clearly different.
+### Pie charts: when they are acceptable
+A pie can work when there are only two to four parts and the message is a rough share, such as "about three quarters of users are on mobile". With more slices, or when parts must be compared with each other, use a sorted bar chart.
+```
+import matplotlib.pyplot as plt
+
+labels = ["Mobile", "Desktop", "Tablet"]
+share = [72, 24, 4]
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3))
+a1.pie(share, labels=labels, autopct="%d%%")
+a1.set_title("pie: fine for 3 parts")
+a2.barh(labels[::-1], share[::-1])
+a2.set_title("bar: easier to compare")
+plt.show()
+```
+### Ordered categories
+For ordinal data, keep the natural order instead of sorting by size. In Seaborn, pass `order=["S", "M", "L"]`. For nominal data, sorting bars by value usually helps.
+```
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+sales = pd.DataFrame({"size": ["M", "L", "S", "M", "S", "M", "L", "S", "M"]})
+sns.countplot(data=sales, x="size", order=["S", "M", "L"])
+plt.show()
+#> Bars in the order S, M, L with counts 3, 4, 2.
+```
+### Time series
+For time, always put time on the x-axis, from left to right, and use a line. With pandas, a datetime index makes Matplotlib format dates automatically.
+```
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(5)
+days = pd.date_range("2025-01-01", periods=120, freq="D")
+users = 1000 + np.arange(120) * 5 + rng.normal(0, 40, 120)
+s = pd.Series(users, index=days)
+
+fig, ax = plt.subplots(figsize=(8, 3))
+ax.plot(s.index, s.values, alpha=0.4, label="daily")
+ax.plot(s.index, s.rolling(7).mean(), lw=2, label="7-day average")
+ax.legend()
+fig.autofmt_xdate()          # tilts date labels so they fit
+plt.show()
+#> A noisy rising line with a smoother line through it.
+```
+A **rolling average** (here over 7 days) smooths out daily noise so the trend is visible. It is widely used for metrics like daily active users or sales.
+### Colour choices
+- **Qualitative** palettes (Matplotlib "tab10", Seaborn "deep" or "colorblind") give distinct colours to categories. Use them for `hue` with no order.
+- **Sequential** palettes ("viridis", "Blues") go light to dark. Use them for counts, densities, or ordered values.
+- **Diverging** palettes ("coolwarm", "RdBu") have two colours with a neutral middle. Use them when there is a meaningful centre, such as zero correlation or zero profit.
+- About 1 in 12 men and 1 in 200 women have some form of colour-vision deficiency, most often red-green. Avoid relying only on red versus green, and consider `sns.set_palette("colorblind")`.
+```diagram Choosing a chart
+size 170
+curve pale fill M10,10 L106,10 L106,160 L10,160 Z
+curve M10,10 L106,10 L106,160 L10,160 Z
+text 58 80 State the
+text 58 101 question
+curve cream fill M140,10 L236,10 L236,160 L140,160 Z
+curve M140,10 L236,10 L236,160 L140,160 Z
+text 188 80 Identify data
+text 188 101 types
+line 109 85 137 85 thick arrow
+curve mint fill M270,10 L366,10 L366,160 L270,160 Z
+curve M270,10 L366,10 L366,160 L270,160 Z
+text 318 80 Pick the
+text 318 101 chart family
+line 239 85 267 85 thick arrow
+curve pink fill M400,10 L496,10 L496,160 L400,160 Z
+curve M400,10 L496,10 L496,160 L400,160 Z
+text 448 38 Check
+text 448 59 position and
+text 448 80 length
+text 448 101 encode the
+text 448 122 key
+text 448 143 comparison
+line 369 85 397 85 thick arrow
+curve sky fill M530,10 L626,10 L626,160 L530,160 Z
+curve M530,10 L626,10 L626,160 L530,160 Z
+text 578 69 Label and
+text 578 90 test on a
+text 578 111 reader
+line 499 85 527 85 thick arrow
+```
+### Common mistakes
+- Choosing a chart because it looks impressive (3D, donut, radar) instead of because it answers the question.
+- Pie charts with many slices or slices of similar size.
+- Lines joining categories that have no order.
+- Sorting ordinal categories alphabetically, giving "L, M, S".
+- Using colour as the only way to tell groups apart in a printed black-and-white report. Add markers or labels too.
+### Practice
+1. For each question, name a chart: (a) Are older customers spending more? (b) What share of tickets are bugs, features, or questions? (c) How did server latency change last week? (d) How are exam scores spread? Answers: scatter, bar (or small pie), line, histogram.
+2. Redraw a 7-slice pie as a sorted horizontal bar chart and list two things that became easier to see.
+3. Generate a daily series with weekly seasonality, `np.sin(2 * np.pi * np.arange(90) / 7)`, add noise, and plot it with a 7-day rolling mean.
+4. Pick a qualitative, a sequential and a diverging palette and explain where each fits.
+Q Which visual feature does the eye compare most accurately? | Position along a common scale | Area | Colour intensity | Angle | Graphical-perception studies put position on a shared axis at the top. | M
+Q Which chart best shows how a metric changed day by day? | Line chart with time on the x-axis | Pie chart | Box plot | Heatmap of correlations | Time is ordered, and a line shows change between neighbours. | E
+Q For a numeric variable compared across 15 groups, a good choice is | Box plots per group | A 15-slice pie chart | A line joining groups | A single histogram | Box plots compare many distributions compactly. | M
+Q A diverging palette is suited to | Data with a meaningful centre such as zero | Unordered categories | Counts starting at zero | Dates | Diverging maps show two directions from a neutral middle. | M
+Q For sizes S, M, L the bars should be ordered | S, M, L in their natural order | Alphabetically L, M, S | By count | Randomly | Ordinal categories keep their natural order. | E
+Q What does a 7-day rolling mean do to a daily series? | Smooths out day-to-day noise to show the trend | Removes the trend | Doubles the number of points | Converts it to categories | It averages each value with its neighbours. | E
+## The EDA workflow: overview, data quality, univariate and bivariate analysis
+EDA is not random plotting. Experienced data scientists follow a routine, so nothing important is missed. In this lesson we follow that routine on a small made-up customer dataset that has realistic problems built in: missing values, impossible values and a skewed column.
+### The dataset
+```
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(0)
+n = 500
+data = pd.DataFrame({
+    "age": rng.integers(18, 70, n).astype(float),
+    "city": rng.choice(["Delhi", "Mumbai", "Jaipur", "Pune"], n, p=[0.4, 0.3, 0.2, 0.1]),
+    "income": rng.lognormal(10.5, 0.6, n).round(-2),
+    "visits": rng.poisson(4, n),
+})
+data.loc[rng.choice(n, 25, replace=False), "age"] = np.nan   # some missing ages
+data.loc[rng.choice(n, 3, replace=False), "age"] = -1        # data-entry errors
+data["bought"] = (rng.random(n) < 0.15 + 0.05 * data["visits"].clip(0, 10) / 2).astype(int)
+```
+`bought` is the **target**: 1 if the customer made a purchase. Think of this as a marketing team's table.
+### Step 1: the overview
+```
+print(data.shape)          #> (500, 5)
+print(data.head())         # shows the first five rows
+data.info()                # column names, non-null counts and types
+print(data.isna().sum())
+#> age       25
+#> city       0
+#> income     0
+#> visits     0
+#> bought     0
+#> dtype: int64
+print(data.duplicated().sum())   # number of fully repeated rows
+```
+`info()` is the single most useful first call: it shows whether a number column was read as text (its type would be object or string instead of float), and how many values are missing in each column.
+### Step 2: data quality checks
+```
+print(data.describe().round(1))
+```
+`describe()` gives count, mean, standard deviation, minimum, quartiles and maximum for every numeric column. Read the **min** and **max** first. Here the minimum age is -1, which is impossible.
+```
+print((data["age"] < 0).sum())     #> 3
+data.loc[data["age"] < 0, "age"] = np.nan    # treat impossible values as missing
+print(data["age"].isna().sum())    #> 28
+```
+Typical quality checks:
+- **Missing values**: how many, and are they random or concentrated in one group? A heatmap of `data.isna()` shows patterns: `sns.heatmap(data.isna(), cbar=False)`.
+- **Impossible values**: negative ages, dates in the future, percentages above 100.
+- **Duplicates**: the same customer entered twice.
+- **Wrong types**: numbers stored as text, dates stored as strings.
+- **Inconsistent labels**: "Delhi", "delhi" and "New Delhi" counted as three cities. Check with `value_counts()`.
+- **Constant columns**: a column with one value carries no information.
+Write down every problem you find and how you fixed it. This list becomes part of your data-cleaning code, so the same fixes run every time new data arrives.
+### Step 3: univariate analysis
+**Univariate** means one variable at a time. For each numeric column: a histogram plus summary numbers. For each categorical column: counts.
+```
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+num_cols = ["age", "income", "visits"]
+fig, axes = plt.subplots(1, 3, figsize=(12, 3))
+for ax, col in zip(axes, num_cols):
+    sns.histplot(data=data, x=col, ax=ax, bins=25)
+    ax.set_title(f"{col}  (skew {data[col].skew():.2f})")
+fig.tight_layout()
+plt.show()
+#> age: roughly flat between 18 and 69. income: right-skewed with a long tail.
+#> visits: whole numbers peaking near 4.
+print(data["income"].describe().round(0))
+#> count       500.0
+#> mean      41080.0
+#> std       26244.0
+#> min        5300.0
+#> 25%       24000.0
+#> 50%       34700.0
+#> 75%       50925.0
+#> max      203800.0
+#> Name: income, dtype: float64
+print(round(data["income"].skew(), 2))   #> 2.26
+```
+**Skewness** is a number that measures asymmetry. Zero means symmetric, positive means a long right tail, negative a long left tail. Notice that the income **mean (41,080) is above the median (34,700)**. This always happens with strong right skew, because a few large incomes pull the mean up. For skewed data, the median is the better "typical value".
+For the categorical columns:
+```
+print(data["city"].value_counts())
+#> city
+#> Delhi     189
+#> Mumbai    156
+#> Jaipur    113
+#> Pune       42
+#> Name: count, dtype: int64
+print(data["bought"].value_counts(normalize=True).round(2))
+#> bought
+#> 0    0.76
+#> 1    0.24
+#> Name: proportion, dtype: float64
+```
+About 24% of customers bought. This is the **base rate**. Any model must beat simply guessing "not bought" for everyone, which would already be 76% accurate.
+### Step 4: bivariate analysis
+**Bivariate** means two variables together. Each pair of data types has a natural plot:
+```diagram Bivariate plots by type pair
+size 177
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 103 32 Pair of types
+text 326 32 Plot
+text 543 32 Summary number
+line 10 10 629 10
+text 103 66 Numeric and numeric
+text 326 66 Scatter or hexbin
+text 543 66 Correlation
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 103 100 Numeric and categorical
+text 326 100 Box, violin or grouped histogram
+text 543 100 Group means or medians
+line 10 78 629 78
+text 103 145 Categorical and categorical
+text 326 134 Grouped countplot or crosstab
+text 326 155 heatmap
+text 543 145 Proportions per group
+line 10 112 629 112
+line 10 167 629 167
+line 10 10 10 167
+line 195 10 195 167
+line 457 10 457 167
+line 629 10 629 167
+```
+```
+fig, axes = plt.subplots(1, 3, figsize=(13, 3.5))
+sns.scatterplot(data=data, x="age", y="income", alpha=0.4, ax=axes[0])
+sns.boxplot(data=data, x="city", y="income", ax=axes[1])
+sns.countplot(data=data, x="city", hue="bought", ax=axes[2])
+fig.tight_layout()
+plt.show()
+#> No clear pattern between age and income; the city income boxes look similar;
+#> every city has many more 0s than 1s.
+```
+For two categorical columns, a **crosstab** (a table of counts or proportions) is often clearer than a chart:
+```
+print(pd.crosstab(data["city"], data["bought"], normalize="index").round(2))
+#- each row shows the share of 0 and 1 within that city
+print(data.groupby("city")["bought"].mean().round(2))
+#> city
+#> Delhi     0.24
+#> Jaipur    0.27
+#> Mumbai    0.22
+#> Pune      0.24
+#> Name: bought, dtype: float64
+```
+The purchase rate hardly changes by city. That is a finding too: city may not be a useful feature. Be careful with Pune, which has only 42 customers: rates from small groups jump around by chance.
+### Log scales for skewed columns
+When a column is skewed, plot it on a log axis so the bulk of the data is not squashed into one corner:
+```
+ax = sns.histplot(data=data, x="income", log_scale=True)
+plt.show()
+#> On a log x-axis, income looks roughly bell-shaped.
+```
+```diagram The EDA routine
+size 128
+curve pale fill M10,10 L106,10 L106,118 L10,118 Z
+curve M10,10 L106,10 L106,118 L10,118 Z
+text 58 48 Overview:
+text 58 69 shape, info,
+text 58 90 head
+curve cream fill M140,10 L236,10 L236,118 L140,118 Z
+curve M140,10 L236,10 L236,118 L140,118 Z
+text 188 38 Quality:
+text 188 59 missing,
+text 188 80 impossible,
+text 188 101 duplicates
+line 109 64 137 64 thick arrow
+curve mint fill M270,10 L366,10 L366,118 L270,118 Z
+curve M270,10 L366,10 L366,118 L270,118 Z
+text 318 48 Univariate:
+text 318 69 each column
+text 318 90 alone
+line 239 64 267 64 thick arrow
+curve pink fill M400,10 L496,10 L496,118 L400,118 Z
+curve M400,10 L496,10 L496,118 L400,118 Z
+text 448 48 Bivariate:
+text 448 69 pairs and
+text 448 90 target
+line 369 64 397 64 thick arrow
+curve sky fill M530,10 L626,10 L626,118 L530,118 Z
+curve M530,10 L626,10 L626,118 L530,118 Z
+text 578 48 Write
+text 578 69 findings and
+text 578 90 next steps
+line 499 64 527 64 thick arrow
+```
+### Common mistakes
+- Jumping to bivariate plots before checking quality, then "discovering" patterns caused by -1 placeholders or duplicates.
+- Filling missing values before asking **why** they are missing.
+- Reporting the mean of a skewed column as the typical value.
+- Drawing strong conclusions from tiny groups.
+- Forgetting the base rate, then celebrating a 76% accurate model that learned nothing.
+### Practice
+1. Run the routine on the wine dataset. Which columns have the largest skew? Hint: `df.skew().sort_values()`.
+2. Add 10 duplicate rows to `data` with `pd.concat([data, data.sample(10, random_state=1)])` and detect them with `duplicated()`.
+3. Plot a heatmap of `data.isna()` and say whether the missing ages look random.
+4. Compute mean and median income per city. Why are they far apart? Answer: income is right-skewed in every city.
+5. Write five bullet-point findings from the plots in this lesson, each followed by an action.
+Q What does univariate analysis study? | One variable at a time | Two variables together | Only the target | Only missing values | Uni means one: each column's own distribution. | E
+Q In a strongly right-skewed column, the mean is usually | Greater than the median | Less than the median | Equal to the median | Always zero | Large values in the right tail pull the mean upward. | M
+Q The minimum age in describe() is -1. What should you do first? | Treat it as an error, for example mark it missing, and record the fix | Ignore it | Delete the age column | Multiply all ages by -1 | Impossible values are data errors to handle explicitly. | E
+Q If 76% of customers did not buy, a model that always predicts "not bought" has accuracy | About 76% | About 24% | 50% | 100% | This base rate is the minimum any useful model must beat. | M
+Q Which plot fits a numeric variable against a categorical one? | Box plot per category | Scatter plot of two numbers | Pie chart | Line chart | Box plots compare a number's distribution across groups. | E
+Q Why be careful with a purchase rate from a group of only 42 people? | Small groups give rates that vary a lot by chance | Small groups always have higher rates | pandas cannot compute small groups | Rates need 1000 rows to compute | Estimates from small samples are noisy. | M
+## Correlation and target analysis
+Two questions sit at the heart of EDA for machine learning. Which features are related to each other? Which features are related to the target? This lesson shows how to answer both, and how to avoid the traps around correlation.
+### Pearson correlation
+The **Pearson correlation coefficient**, written r, measures how close two numeric variables are to a straight-line relationship. It ranges from -1 to +1:
+- r near +1: as one goes up, the other goes up along a straight line.
+- r near -1: as one goes up, the other goes down along a straight line.
+- r near 0: no straight-line relationship (there may still be a curved one).
+A rough guide used by many analysts: below 0.3 in absolute value is weak, 0.3 to 0.7 moderate, above 0.7 strong. These are conventions, not laws.
+```
+import numpy as np
+import pandas as pd
+from sklearn.datasets import load_breast_cancer
+
+cancer = load_breast_cancer(as_frame=True).frame
+print(cancer[["mean radius", "mean perimeter", "mean area"]].corr().round(3))
+#>                 mean radius  mean perimeter  mean area
+#> mean radius           1.000           0.998      0.987
+#> mean perimeter        0.998           1.000      0.987
+#> mean area             0.987           0.987      1.000
+```
+These three are almost perfectly correlated, which makes sense: they all measure tumour size. Features that carry the same information are called **redundant** or **collinear**. Linear models can give unstable coefficients when features are highly collinear, and dropping or combining them makes results easier to interpret.
+### Spearman correlation for curved but steady trends
+**Spearman correlation** replaces each value by its rank (1st, 2nd, 3rd...) and then computes Pearson on the ranks. It measures whether the relationship is **monotonic**: always going up (or always down), even if not in a straight line.
+```
+x = pd.Series(np.arange(1, 21))
+y = np.exp(x / 3)              # always increasing, but curved
+print(round(x.corr(y), 2))                       #> 0.8
+print(round(x.corr(y, method="spearman"), 2))    #> 1.0
+```
+Spearman is 1.0 because y always increases with x. Pearson is lower because the curve is not straight. Spearman is also less affected by outliers. Use `df.corr(method="spearman")` when data is skewed or relationships are curved.
+### One point can create a correlation
+```
+rng = np.random.default_rng(0)
+a = rng.normal(size=30)
+b = rng.normal(size=30)               # unrelated to a
+print(round(np.corrcoef(a, b)[0, 1], 2))    #> -0.33
+a2, b2 = np.append(a, 10), np.append(b, 10)  # add one extreme point
+print(round(np.corrcoef(a2, b2)[0, 1], 2))  #> 0.74
+```
+Two lessons in one example. First, two **unrelated** random variables gave r = -0.33 with only 30 points: small samples produce correlations by chance. Second, a single extreme point turned it into a strong-looking 0.74. Always look at the scatter plot behind a correlation number.
+### Correlation is not causation
+Ice-cream sales and drowning cases rise together in summer. Ice cream does not cause drowning; hot weather drives both. A hidden variable that drives two others is called a **confounder**. EDA finds associations, but it cannot prove that changing one feature will change the target. Proving cause needs controlled experiments (such as A/B tests) or careful causal methods. In reports, write "is associated with", not "causes".
+### Target analysis for classification
+For a classification target, compare each feature's distribution across classes. A feature whose class distributions barely overlap is likely to be useful.
+```
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+cancer["diagnosis"] = cancer["target"].map({0: "malignant", 1: "benign"})
+cols = ["mean radius", "mean texture", "mean smoothness"]
+print(cancer.groupby("diagnosis")[cols].mean().round(2))
+#>            mean radius  mean texture  mean smoothness
+#> diagnosis
+#> benign           12.15         17.91             0.09
+#> malignant        17.46         21.60             0.10
+
+fig, axes = plt.subplots(1, 3, figsize=(13, 3.5))
+for ax, col in zip(axes, cols):
+    sns.kdeplot(data=cancer, x=col, hue="diagnosis", fill=True, common_norm=False, ax=ax)
+fig.tight_layout()
+plt.show()
+#> mean radius: two hills clearly apart. mean texture: shifted but overlapping.
+#> mean smoothness: the hills overlap much more.
+```
+So radius looks like a strong signal, texture a moderate one and smoothness a weak one, at least on its own. A feature that is weak alone can still help in combination with others, so do not drop features on this evidence only.
+### Ranking features by correlation with the target
+For a quick ranking with a 0 and 1 target, correlate every feature with it:
+```
+corr_target = cancer.drop(columns="diagnosis").corr()["target"].drop("target")
+print(corr_target.sort_values().head(5).round(2))
+#> worst concave points   -0.79
+#> worst perimeter        -0.78
+#> mean concave points    -0.78
+#> worst radius           -0.78
+#> mean perimeter         -0.74
+#> Name: target, dtype: float64
+
+fig, ax = plt.subplots(figsize=(6, 8))
+corr_target.sort_values().plot.barh(ax=ax)
+ax.set_xlabel("correlation with target (1 = benign)")
+plt.show()
+```
+The signs are negative because target 1 means benign: bigger, more irregular tumours go with target 0, malignant. Always check what the target codes mean before reading signs.
+### Target analysis for regression
+For a numeric target, scatter each feature against it and look for straight lines, curves and groups. The diabetes dataset ships with scikit-learn: 442 patients, 10 pre-scaled features, and a numeric target measuring disease progression one year later.
+```
+from sklearn.datasets import load_diabetes
+
+diab = load_diabetes(as_frame=True).frame
+print(diab.corr()["target"].drop("target").sort_values().round(2).tail(3))
+#> bp     0.44
+#> s5     0.57
+#> bmi    0.59
+#> Name: target, dtype: float64
+fig, axes = plt.subplots(2, 3, figsize=(12, 6))
+for ax, col in zip(axes.flat, ["bmi", "s5", "bp", "s3", "age", "sex"]):
+    sns.regplot(data=diab, x=col, y="target", scatter_kws={"alpha": 0.3, "s": 10}, ax=ax)
+fig.tight_layout()
+plt.show()
+#> bmi, s5 and bp slope clearly upward; s3 slopes downward; age and sex are much flatter.
+```
+### Data leakage: the big warning
+**Data leakage** happens when a feature contains information that would not be available at prediction time, often because it was recorded after the outcome. Example: a "treatment given" column in a disease-prediction dataset. It is extremely correlated with the diagnosis, because doctors chose the treatment after diagnosing. A model using it looks brilliant in testing and fails in real use.
+In EDA, be suspicious of any feature with a near-perfect correlation with the target. Ask: when is this value recorded? Will we have it at the moment we need to predict?
+Also, make EDA decisions (which features to drop, how to transform) mainly from the training data. Studying the test set in detail lets its information leak into your choices, and the final test score becomes too optimistic.
+```diagram Correlation tools at a glance
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 123 32 Tool
+text 361 32 Measures
+text 558 32 Watch out for
+line 10 10 629 10
+text 123 66 Pearson r
+text 361 66 Straight-line link
+text 558 66 Outliers, curves
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 123 100 Spearman rho
+text 361 100 Monotonic link using ranks
+text 558 100 Ties in small data
+line 10 78 629 78
+text 123 134 Group means and KDE by class
+text 361 134 Feature signal for a class target
+text 558 134 Small groups
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 123 168 Scatter with regplot
+text 361 168 Feature signal for a number target
+text 558 168 Overplotting
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 235 10 235 180
+line 486 10 486 180
+line 629 10 629 180
+```
+### Common mistakes
+- Reading r = 0 as "no relationship".
+- Trusting a correlation from a small sample, or one driven by an outlier.
+- Writing "X causes Y" from a correlation.
+- Misreading signs because the target coding was not checked.
+- Celebrating a feature with r = 0.99 with the target without asking whether it is leakage.
+### Practice
+1. Compute Pearson and Spearman matrices for the wine data and find a pair where they differ by more than 0.1. Hint: subtract the two matrices and look at the largest absolute value.
+2. Make KDE plots of `alcohol` and `proline` per wine class. Which separates class 0 better? Answer: proline; class 0 averages about 1116 against about 520 and 630 for the others.
+3. Draw a target-correlation bar chart for wine, treating target as a number. Why is this questionable? Answer: the codes 0, 1, 2 are labels with no real numeric order.
+4. Invent a leakage example for a loan-default dataset. Sample: a "collection agency fee" column that only exists after a default.
+5. Compute the correlation of two independent random arrays of size 10 for 20 different seeds. How large do chance correlations get?
+Q Pearson correlation measures | How close two variables are to a straight-line relationship | Whether one variable causes another | The average of two variables | The number of outliers | r goes from -1 to +1 and captures linear association. | E
+Q Spearman is 1.0 but Pearson is 0.8. This means | The relationship always increases but is curved | There is no relationship | There is a calculation error | The relationship is perfectly straight | Spearman measures monotonic trends using ranks. | M
+Q Ice-cream sales and drownings rise together because of hot weather. Hot weather is a | Confounder | Target | Outlier | Leak | A confounder drives both variables. | M
+Q A feature has correlation 0.99 with the target. What should you check first? | Whether it is leakage recorded after the outcome | Whether to add more such features | Whether the plot colours are right | Nothing, it is a great feature | Near-perfect links often mean information from the future. | H
+Q In the breast-cancer data, why are size features negatively correlated with target? | Target 1 means benign, and larger tumours tend to be malignant | Size features are negative numbers | Medical correlations are always negative | It is a bug in pandas | Check what 0 and 1 mean before reading signs. | M
+Q Adding one extreme point changed r from -0.33 to 0.74. The lesson is | Always look at the scatter plot behind a correlation | Outliers never matter | Pearson ignores outliers | Spearman is always wrong | A single point can dominate Pearson correlation. | E
+## Telling a story with data and avoiding common chart mistakes
+EDA plots are for you. Report charts are for other people: a manager deciding on a budget, a client checking a model, a teammate reviewing your work. These readers have little time and no context. A good report chart makes **one point** clearly and honestly. This lesson turns exploration plots into explanation plots, then lists the mistakes that most often mislead readers.
+### Exploratory versus explanatory charts
+- **Exploratory** charts are quick, many, and rough. Their goal is to help you find something.
+- **Explanatory** charts are few and polished. Their goal is to help someone else understand one finding.
+You might draw 50 exploratory plots and put 3 in the final report.
+### The three-part story
+A simple structure works for most data stories:
+1. **Context**: what was the question, and why does it matter? "We want to know why sign-ups fell in March."
+2. **Finding**: what does the data show? "Sign-ups from mobile fell by half after the app update on 3 March; desktop was flat."
+3. **Action**: what should we do? "Roll back the update's new login screen and re-test."
+Each chart in the report supports one finding. Its title states that finding.
+### From default plot to clear message
+Start with a default plot:
+```
+import numpy as np
+import matplotlib.pyplot as plt
+
+weeks = np.arange(1, 13)
+mobile = np.array([520, 530, 515, 540, 535, 260, 250, 270, 255, 265, 260, 250])
+desktop = np.array([300, 310, 305, 298, 302, 306, 300, 304, 299, 301, 305, 303])
+
+fig, ax = plt.subplots()
+ax.plot(weeks, mobile)
+ax.plot(weeks, desktop)
+plt.show()
+#> Two lines with no title, labels or legend. The reader must guess everything.
+```
+Now improve it step by step:
+```
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(weeks, mobile, color="tab:red", lw=2.5)
+ax.plot(weeks, desktop, color="grey", lw=1.5)
+ax.axvline(5.5, color="black", lw=0.8, linestyle=":")
+ax.text(5.6, 480, "app update", fontsize=10)
+ax.text(12.2, mobile[-1], "mobile", color="tab:red", va="center")
+ax.text(12.2, desktop[-1], "desktop", color="grey", va="center")
+ax.set_title("Mobile sign-ups halved after the app update; desktop was steady", loc="left")
+ax.set_xlabel("week")
+ax.set_ylabel("sign-ups per week")
+ax.set_ylim(0, 600)
+ax.spines[["top", "right"]].set_visible(False)
+ax.set_xlim(1, 13.5)
+plt.show()
+#> The red mobile line drops sharply after a dotted line labelled "app update";
+#> the grey desktop line stays flat. The title says the finding.
+```
+What changed and why:
+- The **title states the conclusion**, so the reader knows what to look for.
+- **Colour highlights** the important line (red) and pushes the other to the background (grey). Using colour for emphasis, not decoration, is one of the most effective tricks.
+- **Direct labels** at the line ends replace a legend, so the eye does not jump back and forth.
+- An **annotation** marks the event that explains the change.
+- **Removing clutter** (top and right borders, called spines) leaves more attention for the data. This idea, removing ink that does not show data, is often linked with Edward Tufte's "data-ink ratio".
+### Show the comparison that matters
+If the point is a difference between two groups, plot the difference directly, or put the two bars next to each other. Do not make the reader compare bars across separate panels with different scales.
+### Honest axes
+- **Bar charts start at zero**, because length encodes the value.
+- **Line charts may start above zero** when the point is change over time, but say so clearly and do not exaggerate a tiny wiggle into a crash.
+- **Keep scales the same** across panels that the reader will compare (`sharey=True`).
+- **Two y-axes** (`ax.twinx()`) let you put any two lines on top of each other and suggest a link that may not exist. Avoid them unless the audience is used to them, and label each side clearly.
+### A tour of common chart mistakes
+```diagram Common chart mistakes and their fixes
+size 389
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 92 32 Mistake
+text 290 32 Why it misleads
+text 517 32 Fix
+line 10 10 628 10
+text 92 66 Truncated bar axis
+text 290 66 Small gaps look huge
+text 517 66 Start bars at zero
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 92 100 3D bars or pies
+text 290 100 Perspective distorts size
+text 517 100 Use flat 2D charts
+line 10 78 628 78
+text 92 134 Pie with many slices
+text 290 134 Angles are hard to compare
+text 517 134 Sorted bar chart
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,201 L10,201 Z
+text 92 179 Rainbow colormap
+text 290 168 False boundaries, colour-blind
+text 290 189 trouble
+text 517 179 viridis or a sequential map
+line 10 146 628 146
+text 92 223 No units or labels
+text 290 223 Reader cannot interpret values
+text 517 223 Label axes with units
+line 10 201 628 201
+curve cream fill M10,235 L628,235 L628,290 L10,290 Z
+text 92 268 Too many series
+text 290 268 Spaghetti, no clear message
+text 517 257 Highlight one, grey the rest, or
+text 517 278 facet
+line 10 235 628 235
+text 92 312 Cherry-picked time
+text 92 333 range
+text 290 323 Hides the real trend
+text 517 312 Show the full period, mark the
+text 517 333 focus
+line 10 290 628 290
+curve cream fill M10,345 L628,345 L628,379 L10,379 Z
+text 92 367 Mean without spread
+text 290 367 Hides variation
+text 517 367 Add error bars or show points
+line 10 345 628 345
+line 10 379 628 379
+line 10 10 10 379
+line 174 10 174 379
+line 405 10 405 379
+line 628 10 628 379
+```
+### Showing uncertainty
+A single number such as "model accuracy 0.91" hides how much it would change with different data. Whenever you can, show spread: error bars, a box plot of cross-validation scores, or several runs with `lineplot`. In the model-evaluation module, you will plot cross-validation scores like this:
+```
+import seaborn as sns
+
+scores = {"Logistic": [0.95, 0.96, 0.94, 0.97, 0.95],
+          "Tree": [0.92, 0.90, 0.95, 0.89, 0.93]}
+rows = [(m, s) for m, vals in scores.items() for s in vals]
+fig, ax = plt.subplots(figsize=(5, 3))
+sns.boxplot(x=[r[0] for r in rows], y=[r[1] for r in rows], ax=ax)
+sns.stripplot(x=[r[0] for r in rows], y=[r[1] for r in rows], color="black", ax=ax)
+ax.set_ylabel("accuracy per fold")
+plt.show()
+#> The Tree box is lower and wider: worse on average and less stable.
+```
+(These scores are invented for the example.)
+### Accessibility
+- Do not rely on red versus green alone. Add markers, line styles or direct labels.
+- Use font sizes that are readable on a projector: 12 points or more.
+- Write alt text or a caption that states the finding, so readers using screen readers, or reading the report without the image, still get the point.
+- Check charts in greyscale. If two groups look the same grey, change the colours or add patterns.
+```diagram Turning an EDA plot into a report chart
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Pick one finding
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Choose the chart that shows it
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Write the finding as the title
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Highlight, grey out, label directly
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Remove clutter
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Check honesty and accessibility
+```
+### Common mistakes
+- Putting every EDA plot in the report.
+- Titles that name variables ("Sales vs week") instead of findings.
+- Decoration that adds no information: shadows, gradients, 3D, clip art.
+- Hiding uncomfortable data by cropping the time range.
+- Reporting a single score with no sense of its variation.
+### Practice
+1. Take any plot from the EDA lesson and rewrite its title as a finding.
+2. Draw five lines on one chart, then redraw it with one highlighted line and four grey lines. Which is easier to read?
+3. Make a bar chart with the y-axis starting at 0.85 and the same chart starting at 0. Write one sentence about how each could mislead or inform.
+4. Convert a chart with a legend into one with direct labels using `ax.text`.
+5. Write a three-part story (context, finding, action) for the breast-cancer target-analysis results from the last lesson.
+Q What is the main goal of an explanatory chart? | Communicate one clear finding to a reader | Explore all possible patterns | Show every column of the data | Look as complex as possible | Explanatory charts are few, polished and focused. | E
+Q A good report chart title should | State the finding | Only name the variables | Be left empty | Repeat the axis labels | A finding as title tells the reader what to see. | E
+Q Why grey out less important lines and colour one line? | To direct attention to the key series | To save printer ink only | Because Matplotlib requires it | To hide data | Colour used for emphasis guides the eye. | M
+Q Why are 3D bar charts discouraged? | Perspective distorts the apparent size of bars | They cannot be saved | They are too slow | They need Seaborn | 3D effects make equal values look different. | E
+Q Why can a chart with two y-axes mislead? | Scales can be chosen to make any two lines appear linked | It needs two figures | It cannot show time | It has no legend | Independent scales let the author fake alignment. | H
+Q Reporting only "accuracy 0.91" without spread hides | How much the score varies across data splits or runs | The model's name | The test set size only | Nothing important | Error bars or box plots show uncertainty. | M
+## Mini project: a complete EDA report on the wine dataset
+In this project you run the full EDA routine on a real dataset and finish with a short report of findings and two polished charts. Every step uses only what this module taught. Work in a notebook or a script; if you use a script, save the figures with `savefig`.
+### The task
+The wine dataset in scikit-learn has 178 wines from three cultivars (grape growers), labelled class_0, class_1 and class_2, with 13 chemical measurements each. Imagine a client asks: "Can these chemical measurements tell the three cultivars apart, and which measurements matter most?" Before anyone trains a model, you will answer with EDA.
+### Step 1: load and overview
+```
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.datasets import load_wine
+
+sns.set_theme(style="whitegrid")
+wine = load_wine(as_frame=True)
+df = wine.frame
+df["cultivar"] = df["target"].map(dict(enumerate(wine.target_names)))
+print(df.shape)                        #> (178, 15)
+print(df.isna().sum().sum())           #> 0
+print(df.duplicated().sum())           #> 0
+print(df["cultivar"].value_counts().sort_index())
+#> cultivar
+#> class_0    59
+#> class_1    71
+#> class_2    48
+#> Name: count, dtype: int64
+```
+No missing values, no duplicates, and the classes are reasonably balanced (the largest is about 40% of rows). The base rate of always guessing class_1 is 71 / 178, about 40% accuracy.
+### Step 2: univariate look
+```
+features = wine.feature_names                 # the 13 measurement names
+fig, axes = plt.subplots(4, 4, figsize=(14, 11))
+for i, ax in enumerate(axes.flat):
+    if i < len(features):
+        sns.histplot(data=df, x=features[i], bins=20, ax=ax)
+        ax.set_title(features[i], fontsize=10)
+        ax.set_xlabel("")
+    else:
+        ax.axis("off")                        # hide the 3 unused panels
+fig.tight_layout()
+fig.savefig("wine_univariate.png", dpi=120)
+print(df[features].skew().sort_values().round(2).tail(3))
+#> color_intensity    0.87
+#> malic_acid         1.04
+#> magnesium          1.10
+#> dtype: float64
+```
+Most features are roughly symmetric; `magnesium`, `malic_acid` and `color_intensity` lean right. The scales are very different: `proline` is in the hundreds to over a thousand, while `hue` is around 1. Write this down: models that use distances (such as k-nearest neighbours) will need **scaled** features, which a later module covers.
+### Step 3: target analysis
+```
+key = ["alcohol", "flavanoids", "color_intensity", "proline"]
+print(df.groupby("cultivar")[key].mean().round(2))
+#>           alcohol  flavanoids  color_intensity  proline
+#> cultivar
+#> class_0     13.74        2.98             5.53  1115.71
+#> class_1     12.28        2.08             3.09   519.51
+#> class_2     13.15        0.78             7.40   629.90
+
+fig, axes = plt.subplots(1, 4, figsize=(15, 3.5))
+for ax, col in zip(axes, key):
+    sns.boxplot(data=df, x="cultivar", y=col, ax=ax)
+    ax.set_title(col)
+    ax.set_xlabel("")
+fig.tight_layout()
+plt.show()
+```
+Read each box plot and write a finding:
+- **proline** is far higher for class_0 (mean about 1116) than for the other two (about 520 and 630).
+- **flavanoids** step down from class_0 to class_1 to class_2, with class_2 very low (about 0.78).
+- **color_intensity** is lowest for class_1 and highest for class_2.
+- **alcohol** is lowest for class_1.
+No single feature separates all three classes, but combinations look promising: proline picks out class_0, flavanoids picks out class_2, and colour intensity helps with class_1.
+### Step 4: correlations between features
+```
+corr = df[features].corr()
+mask = np.triu(np.ones_like(corr, dtype=bool))
+fig, ax = plt.subplots(figsize=(10, 8))
+sns.heatmap(corr, mask=mask, cmap="coolwarm", vmin=-1, vmax=1,
+            annot=True, fmt=".1f", annot_kws={"size": 7}, ax=ax)
+fig.tight_layout()
+plt.show()
+
+pairs = corr.where(~mask).stack()             # the lower triangle as a Series
+print(pairs.abs().sort_values(ascending=False).head(3).round(2))
+#- the three most strongly linked pairs
+```
+The strongest pairs are `total_phenols` with `flavanoids` (about 0.86), `flavanoids` with `od280/od315_of_diluted_wines` (about 0.79) and `total_phenols` with `od280/od315_of_diluted_wines` (about 0.70). These three carry overlapping information about the wine's phenol content. For a linear model you might keep only one of them; for tree models it matters less.
+### Step 5: the separation picture
+A scatter plot of two strong features coloured by class shows whether the classes form separate groups:
+```
+fig, ax = plt.subplots(figsize=(7, 5))
+sns.scatterplot(data=df, x="flavanoids", y="proline", hue="cultivar",
+                style="cultivar", s=60, ax=ax)
+ax.set_title("Flavanoids and proline together separate the three cultivars well", loc="left")
+ax.set_xlabel("flavanoids")
+ax.set_ylabel("proline")
+ax.spines[["top", "right"]].set_visible(False)
+fig.savefig("wine_separation.png", dpi=150, bbox_inches="tight")
+plt.show()
+#> class_0 sits top-right (high proline, high flavanoids), class_2 at the left
+#> (low flavanoids), class_1 bottom-middle, with only a little overlap.
+```
+This is your headline chart: it answers the client's question in one picture. For a quick look at more features at once, try a pairplot of the four key features:
+```
+g = sns.pairplot(df[key + ["cultivar"]], hue="cultivar", corner=True, height=2.2)
+g.savefig("wine_pairplot.png", dpi=110)
+```
+### Step 6: write the report
+A short EDA report for the client could read:
+1. **Data**: 178 wines, 13 chemical features, 3 cultivars (59, 71, 48). No missing values or duplicates.
+2. **Scales differ widely** (proline in the hundreds to over a thousand, hue around 1), so features must be scaled for distance-based models.
+3. **Strong signals**: proline separates class_0; flavanoids separate class_2; colour intensity helps identify class_1.
+4. **Redundancy**: total phenols, flavanoids and OD280/OD315 are strongly correlated.
+5. **Conclusion**: the classes look well separated using two or three features, so a simple classifier should perform well. Next step: train and evaluate models with proper cross-validation.
+Notice how each finding came from a specific chart or table, and each points to an action.
+```diagram The mini project pipeline
+size 423
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Load and overview
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Quality checks
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Univariate histograms
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Target box plots
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Correlation heatmap
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Headline scatter
+line 320 353 320 375 thick arrow
+curve cream fill M105,376 L535,376 L535,413 L105,413 Z
+curve M105,376 L535,376 L535,413 L105,413 Z
+text 320 400 Written report
+```
+### Extensions
+1. Repeat the project on the breast-cancer dataset. Pick the four most target-correlated features and make box plots and a headline scatter. Hint: `worst concave points` and `worst perimeter` are near the top.
+2. Turn the code into a function `eda_report(df, target_col, out_dir)` that saves all plots to a folder and prints the summary tables. Test it on both datasets.
+3. Repeat Step 4 with `method="spearman"` and see whether the top pairs change.
+4. Write the report as a one-page PDF by placing two figures and the five findings on one Matplotlib figure with `fig.text`.
+5. Ask a friend to read only your headline chart and title, and say what they learned. If they cannot, improve the chart.
+### Practice
+1. Why is it useful to state the base rate (about 40%) in the report? Answer: any model must beat it to be useful.
+2. Which single feature best identifies class_0, and how can you tell? Answer: proline; its box is far above the others.
+3. Why did we hide three panels in the 4 x 4 grid? Answer: there are 13 features and 16 panels.
+4. Name one action that follows from the redundancy finding. Sample: keep one of the three phenol features for a linear model.
+Q In the wine data, which feature most clearly picks out class_0? | proline | hue | ash | magnesium | class_0 averages about 1116 proline against about 520 and 630. | M
+Q Why must wine features be scaled before a distance-based model? | Their ranges differ hugely, so large-scale features would dominate distances | Scaling removes missing values | Seaborn needs scaled data | Scaling adds more rows | Proline in the hundreds would swamp features near 1. | M
+Q Which pair of wine features is most strongly correlated? | total_phenols and flavanoids | alcohol and ash | hue and magnesium | proline and malic_acid | Their correlation is about 0.86. | H
+Q What is the base-rate accuracy of always predicting the largest wine class? | About 40% | About 33% | About 59% | 100% | The largest class has 71 of 178 rows. | M
+Q The final step of an EDA project should be | A written list of findings, each linked to an action | Deleting all plots | Training without looking at results | Adding more colours | Findings with actions make EDA useful to others. | E
+Q Why was a two-feature scatter chosen as the headline chart? | It shows in one picture that the classes form separate groups | It is the only chart Seaborn can save | It uses all 13 features | Box plots cannot show classes | One clear picture answers the client's question. | E

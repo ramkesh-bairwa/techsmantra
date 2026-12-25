@@ -1,0 +1,1974 @@
+# aipy03 | Control flow and functions
+## Making decisions with if, elif and else
+So far, our programs ran from the first line to the last line, one line after another. Real programs must make choices. A spam filter decides "spam" or "not spam". A chatbot decides which reply to send. A training loop decides when to stop. All of these choices are written with **control flow**. Control flow means the order in which Python runs your lines, and the tools that change that order.
+### The idea of a condition
+A **condition** is an expression that gives `True` or `False`. You already met comparison operators in the last module. Here they are again, because every `if` statement uses them.
+```diagram Comparison operators
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 81 32 Operator
+text 260 32 Meaning
+text 438 32 Example
+text 567 32 Result
+line 10 10 628 10
+text 81 66 ==
+text 260 66 equal to
+text 438 66 5 == 5
+text 567 66 True
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 81 100 !=
+text 260 100 not equal to
+text 438 100 5 != 3
+text 567 100 True
+line 10 78 628 78
+text 81 134 <
+text 260 134 less than
+text 438 134 2 < 7
+text 567 134 True
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 81 168 >
+text 260 168 greater than
+text 438 168 2 > 7
+text 567 168 False
+line 10 146 628 146
+text 81 202 <=
+text 260 202 less than or equal
+text 438 202 4 <= 4
+text 567 202 True
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 81 236 >=
+text 260 236 greater than or equal
+text 438 236 3 >= 9
+text 567 236 False
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 151 10 151 248
+line 369 10 369 248
+line 506 10 506 248
+line 628 10 628 248
+```
+### The if statement
+An `if` statement runs a block of code only when its condition is `True`. In this course, lines that start with `#>` show what the program prints. They are comments, so the code still runs if you copy them.
+```
+temperature = 41
+if temperature > 40:
+    print("Heat alert! Drink water.")
+print("Program finished")
+#> Heat alert! Drink water.
+#> Program finished
+```
+Look at three things:
+- The line `if temperature > 40:` ends with a colon `:`.
+- The next line is pushed to the right by 4 spaces. This push is called **indentation**. The indented lines form the **block** that belongs to the `if`.
+- The last `print` is not indented, so it runs every time, whatever the condition.
+
+Python uses indentation to know where a block starts and ends. Other languages use curly brackets `{ }` for this. In Python the spaces are not decoration. They are part of the grammar.
+### Adding else
+`else` gives the "otherwise" path. Exactly one of the two blocks runs.
+```
+marks = 28
+if marks >= 33:
+    print("Pass")
+else:
+    print("Fail. Try again.")
+#> Fail. Try again.
+```
+### Many choices with elif
+`elif` is short for "else if". Python checks the conditions from top to bottom and runs only the **first** block whose condition is `True`. After that, it skips the rest.
+```
+marks = 82
+if marks >= 90:
+    grade = "A+"
+elif marks >= 75:
+    grade = "A"
+elif marks >= 60:
+    grade = "B"
+elif marks >= 33:
+    grade = "C"
+else:
+    grade = "F"
+print(grade)
+#> A
+```
+Why is the output `A` and not `B`? Because 82 is also greater than 60, but Python stopped at the first true condition, `marks >= 75`. The order of `elif` branches matters. Always put the strictest test first.
+```diagram How Python walks an if-elif-else chain
+size 107
+curve pale fill M10,10 L139,10 L139,97 L10,97 Z
+curve M10,10 L139,10 L139,97 L10,97 Z
+text 75 48 Check first
+text 75 69 condition
+curve cream fill M173,10 L302,10 L302,97 L173,97 Z
+curve M173,10 L302,10 L302,97 L173,97 Z
+text 238 38 True? Run its
+text 238 59 block and skip the
+text 238 80 rest
+line 142 53.5 170 53.5 thick arrow
+curve mint fill M336,10 L465,10 L465,97 L336,97 Z
+curve M336,10 L465,10 L465,97 L336,97 Z
+text 401 48 False? Check the
+text 401 69 next condition
+line 305 53.5 333 53.5 thick arrow
+curve pink fill M499,10 L628,10 L628,97 L499,97 Z
+curve M499,10 L628,10 L628,97 L499,97 Z
+text 564 48 None true? Run
+text 564 69 else block
+line 468 53.5 496 53.5 thick arrow
+```
+### Combining conditions with and, or, not
+- `a and b` is `True` only when both are true.
+- `a or b` is `True` when at least one is true.
+- `not a` flips the value.
+```
+age = 20
+has_id = True
+if age >= 18 and has_id:
+    print("You may vote")
+#> You may vote
+
+day = "Sunday"
+if day == "Saturday" or day == "Sunday":
+    print("Weekend")
+#> Weekend
+```
+Python also lets you **chain comparisons**, which reads like maths:
+```
+x = 15
+print(10 <= x <= 20)   # True, same as 10 <= x and x <= 20
+```
+### Short-circuit evaluation
+Python stops checking an `and` as soon as one part is `False`, and stops an `or` as soon as one part is `True`. This is called **short-circuit** evaluation. It is useful to avoid errors:
+```
+items = []
+if len(items) > 0 and items[0] == "apple":
+    print("First is apple")
+else:
+    print("No apple first")
+#> No apple first
+```
+If the list is empty, `len(items) > 0` is `False`, so Python never runs `items[0]`, which would crash with an `IndexError`.
+### Truthy and falsy values
+Any value can be used as a condition. These values count as false (we call them **falsy**): `False`, `None`, `0`, `0.0`, `""` (empty string), `[]`, `()`, `{}`, `set()`. Everything else is **truthy**.
+```
+name = ""
+if name:
+    print("Hello", name)
+else:
+    print("Name is empty")
+#> Name is empty
+```
+### The conditional expression (one-line if)
+When you only need to pick one of two values, use a **conditional expression**, often called a ternary:
+```
+score = 0.73
+label = "positive" if score >= 0.5 else "negative"
+print(label)
+#> positive
+```
+This exact pattern appears in machine learning all the time: a model gives a probability, and a **threshold** like 0.5 turns it into a class label.
+### Nested if
+You can put an `if` inside another `if`. Keep nesting shallow, because deep nesting is hard to read.
+```
+is_member = True
+amount = 1200
+if is_member:
+    if amount > 1000:
+        discount = 0.10
+    else:
+        discount = 0.05
+else:
+    discount = 0.0
+print(discount)
+#> 0.1
+```
+### Common mistakes
+- Writing `=` instead of `==` inside a condition. `if x = 5:` is a `SyntaxError`.
+- Forgetting the colon at the end of `if`, `elif` or `else`.
+- Mixing tabs and spaces. Use 4 spaces every time; most editors do this for you.
+- Writing `if colour == "red" or "blue":`. This is always true, because the non-empty string `"blue"` is truthy on its own. Write `if colour in ("red", "blue"):`.
+- Comparing floats with `==`. `0.1 + 0.2 == 0.3` is `False` because of rounding. Use `abs(a - b) < 1e-9` or `math.isclose(a, b)`.
+### Where this is used in AI work
+- Turning model probabilities into labels with a threshold.
+- Checking input data: `if value is None: skip the row`.
+- Early stopping: `if validation_loss > best_loss: patience_counter += 1`.
+- Rule-based systems and guard rails around AI outputs, for example blocking an answer that is too long.
+### Practice
+1. Write a program that takes a number and prints "positive", "negative" or "zero". Hint: use `if`, `elif`, `else`.
+2. A year is a leap year if it is divisible by 4 and not by 100, or if it is divisible by 400. Write the condition. Solution: `(y % 4 == 0 and y % 100 != 0) or y % 400 == 0`.
+3. A model gives `prob = 0.42`. Use a conditional expression to set `label` to "cat" if `prob >= 0.5`, else "dog". Answer: "dog".
+4. Rewrite `if x == 1 or x == 2 or x == 3:` in a shorter way. Solution: `if x in (1, 2, 3):`.
+Q In an if-elif-else chain, how many blocks run at most? | One | All whose conditions are true | Two | None ever | Python runs only the first block whose condition is true, then skips the rest. | E
+Q What does Python use to mark the block of an if statement? | Indentation | Curly brackets | The word end | Semicolons | Python groups lines into a block by how far they are indented. | E
+Q Which of these values is falsy? | An empty list [] | The string "0" | The number -1 | The list [0] | Empty collections, 0, None and False are falsy; "0" and [0] are non-empty, so they are truthy. | M
+Q What is printed by: x = 82; print("A" if x >= 90 else "B") | B | A | True | An error | 82 is not at least 90, so the expression gives the value after else. | E
+Q Why is if colour == "red" or "blue" always true? | The string "blue" on its own is truthy | or always gives True | == has lower priority than or | Python compares colour with both | The expression is (colour == "red") or "blue", and a non-empty string is truthy. | M
+Q In len(items) > 0 and items[0] == 5, why is there no error when items is empty? | Short-circuit: the second part is not evaluated | Python skips IndexError in if statements | items[0] is None for empty lists | and checks the right side first | and stops at the first False, so items[0] is never looked up. | H
+## Pattern matching with match and case
+Python 3.10 added the `match` statement. It compares one value against several **patterns** and runs the block of the first pattern that fits. For simple cases it looks like a cleaner `if-elif` chain. For data with structure, such as tuples and dictionaries, it is much more powerful.
+### A simple match
+```
+command = "stop"
+match command:
+    case "start":
+        print("Starting the model server")
+    case "stop":
+        print("Stopping the model server")
+    case _:
+        print("Unknown command")
+#> Stopping the model server
+```
+- `match command:` names the value to test. This value is called the **subject**.
+- Each `case` gives one pattern.
+- `case _:` is the **wildcard**. The underscore matches anything, so it works like `else`. Put it last.
+### Several values in one case
+Use `|` inside a case pattern to mean "or":
+```
+day = "Sun"
+match day:
+    case "Sat" | "Sun":
+        print("Weekend")
+    case "Mon" | "Tue" | "Wed" | "Thu" | "Fri":
+        print("Weekday")
+#> Weekend
+```
+### Matching structure and capturing values
+A pattern can describe the **shape** of the data and pull values out of it into names. Pulling values out is called **capturing**.
+```
+point = (0, 7)
+match point:
+    case (0, 0):
+        print("Origin")
+    case (0, y):
+        print(f"On the y-axis at y={y}")
+    case (x, 0):
+        print(f"On the x-axis at x={x}")
+    case (x, y):
+        print(f"Point at {x}, {y}")
+#> On the y-axis at y=7
+```
+In `case (0, y):`, the `0` must match exactly, but `y` is a new name that captures whatever is in the second place.
+### Guards with if
+A **guard** adds an extra condition to a case:
+```
+reading = 105
+match reading:
+    case n if n < 0:
+        print("Sensor error")
+    case n if n > 100:
+        print("Too high:", n)
+    case n:
+        print("Normal:", n)
+#> Too high: 105
+```
+### Matching dictionaries
+This is handy for messages from APIs, which usually arrive as dictionaries (after reading JSON).
+```
+message = {"role": "user", "content": "Hi there"}
+match message:
+    case {"role": "system", "content": text}:
+        print("System says:", text)
+    case {"role": "user", "content": text}:
+        print("User says:", text)
+    case _:
+        print("Unknown message")
+#> User says: Hi there
+```
+A dictionary pattern matches if the listed keys exist with fitting values. Extra keys in the dictionary are allowed.
+```diagram match versus if-elif
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 172 32 Situation
+text 482 32 Better choice
+line 10 10 629 10
+text 172 66 Compare ranges like marks >= 75
+text 482 66 if-elif
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 172 100 One value against fixed options
+text 482 100 match or if-elif
+line 10 78 629 78
+text 172 134 Unpack tuples or dicts by shape
+text 482 134 match
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 172 168 Python older than 3.10
+text 482 168 if-elif (match does not exist)
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 334 10 334 180
+line 629 10 629 180
+```
+### Common mistakes
+- Writing a bare name as a pattern, like `case limit:`, hoping it compares with a variable called `limit`. A bare name **captures** anything, so it always matches. To compare with a constant, use a dotted name like `case Colour.RED:` or use a guard: `case x if x == limit:`.
+- Putting `case _:` before other cases. Python reports an error, because the cases after it could never run.
+- Using `match` on Python 3.9 or older. It gives a `SyntaxError`.
+### Where this is used in AI work
+- Routing chat messages by their `role` field.
+- Handling different kinds of tool calls in an AI agent, for example `{"tool": "search", "query": q}` versus `{"tool": "calculator", "expr": e}`.
+- Reading command-line options in a training script.
+### Practice
+1. Write a `match` that prints "small", "medium" or "large" for the strings "S", "M", "L", and "unknown" for anything else.
+2. Match a tuple `(status, value)` where `status` is "ok" or "error". Print the value for "ok" and "Failed: value" for "error". Hint: `case ("ok", v):`.
+3. Using a guard, print "even" or "odd" for a number. Hint: `case n if n % 2 == 0:`.
+4. Match `{"tool": "add", "a": a, "b": b}` and print `a + b`. Test with `{"tool": "add", "a": 2, "b": 5}`. Answer: 7.
+Q Which Python version first added the match statement? | 3.10 | 3.6 | 3.8 | 2.7 | Structural pattern matching arrived in Python 3.10. | E
+Q What does case _: do in a match statement? | Matches anything, like else | Matches only None | Matches an empty string | Raises an error | The underscore is the wildcard pattern and fits every subject. | E
+Q In case (0, y):, what happens to y? | It captures the second item of the tuple | It must equal a variable y defined earlier | It must be zero | It is ignored | A bare name in a pattern is a capture pattern; it binds the value found there. | M
+Q Why does case limit: match every value? | A bare name is a capture pattern, not a comparison | limit is a keyword | Python compares with the type only | It does not; it compares with the variable limit | Bare names capture; use a dotted constant or a guard to compare. | H
+Q Which symbol joins alternatives inside a single case pattern? | The vertical bar | The word or | A comma | The word and | Inside a pattern, alternatives are joined with the vertical bar, for example "Sat" or "Sun" written with that bar. | M
+## for loops and range
+A **loop** repeats a block of code. Computers are useful because they repeat work fast and without getting bored. A neural network is trained by repeating the same small update thousands of times, and that repetition is written with a loop.
+### The for loop
+A `for` loop goes through the items of a collection one by one. Each item is put into the **loop variable**, and then the block runs.
+```
+fruits = ["mango", "banana", "guava"]
+for fruit in fruits:
+    print("I like", fruit)
+#> I like mango
+#> I like banana
+#> I like guava
+```
+Read it as: "for each fruit in fruits, do this". One full run of the block is called an **iteration**. This loop has 3 iterations.
+
+Anything you can loop over is called an **iterable**. Lists, tuples, strings, sets, dictionaries, files and `range` objects are all iterables.
+```
+for ch in "AI":
+    print(ch)
+#> A
+#> I
+```
+### range for counting
+`range` produces a sequence of whole numbers. It has three forms:
+```diagram The three forms of range
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 92 32 Call
+text 272 32 Numbers produced
+text 500 32 Note
+line 10 10 628 10
+text 92 66 range(5)
+text 272 66 0 1 2 3 4
+text 500 66 starts at 0, stops before 5
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 92 100 range(2, 6)
+text 272 100 2 3 4 5
+text 500 100 from 2, stops before 6
+line 10 78 628 78
+text 92 134 range(0, 10, 3)
+text 272 134 0 3 6 9
+text 500 134 third value is the step
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 92 168 range(5, 0, -1)
+text 272 168 5 4 3 2 1
+text 500 168 negative step counts down
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 173 10 173 180
+line 371 10 371 180
+line 628 10 628 180
+```
+The stop value is never included. This matches list slicing, where `a[0:5]` gives five items.
+```
+for i in range(1, 6):
+    print(i, "squared is", i * i)
+#> 1 squared is 1
+#> 2 squared is 4
+#> 3 squared is 9
+#> 4 squared is 16
+#> 5 squared is 25
+```
+`range` does not build a big list in memory. It makes each number when the loop needs it. So `range(1_000_000_000)` is fine to loop over. You can see the numbers with `list(range(5))`, which gives `[0, 1, 2, 3, 4]`.
+### The accumulator pattern
+Very often you start with an empty or zero value and add to it in every iteration. The variable that collects the result is called an **accumulator**.
+```
+marks = [72, 85, 64, 90, 58]
+total = 0
+for m in marks:
+    total += m
+average = total / len(marks)
+print(total, average)
+#> 369 73.8
+```
+The same pattern builds lists:
+```
+squares = []
+for n in range(1, 6):
+    squares.append(n ** 2)
+print(squares)
+#> [1, 4, 9, 16, 25]
+```
+And counts things:
+```
+text = "machine learning is fun"
+vowels = 0
+for ch in text:
+    if ch in "aeiou":
+        vowels += 1
+print(vowels)
+#> 8
+```
+### Looping over a dictionary
+Looping over a dictionary gives its keys. Use `.items()` to get key and value together, and `.values()` for values only.
+```
+stock = {"pens": 40, "books": 12, "bags": 0}
+for item, qty in stock.items():
+    if qty == 0:
+        print(item, "is out of stock")
+    else:
+        print(item, qty)
+#> pens 40
+#> books 12
+#> bags is out of stock
+```
+`for item, qty in ...` works because each element of `.items()` is a tuple of two values, and Python **unpacks** the tuple into two names.
+### Nested loops
+A loop inside a loop runs the inner loop fully for each turn of the outer loop.
+```
+for row in range(1, 4):
+    line = ""
+    for col in range(1, 4):
+        line += str(row * col) + " "
+    print(line)
+#> 1 2 3
+#> 2 4 6
+#> 3 6 9
+```
+If the outer loop has `m` turns and the inner has `n`, the inner block runs `m * n` times. With large data this gets slow, which is one big reason libraries like NumPy exist: they replace nested Python loops with fast compiled code. You will meet NumPy in a later module.
+### List comprehensions: a loop in one line
+A **list comprehension** builds a list from a loop in a single expression.
+```
+squares = [n ** 2 for n in range(1, 6)]
+print(squares)          # [1, 4, 9, 16, 25]
+
+evens = [n for n in range(10) if n % 2 == 0]
+print(evens)            # [0, 2, 4, 6, 8]
+
+words = ["Data", "AI", "Python"]
+lower = [w.lower() for w in words]
+print(lower)            # ['data', 'ai', 'python']
+```
+Read `[n ** 2 for n in range(1, 6)]` as "n squared, for every n in range 1 to 5". Comprehensions also exist for dictionaries and sets:
+```
+lengths = {w: len(w) for w in words}
+print(lengths)          # {'Data': 4, 'AI': 2, 'Python': 6}
+```
+Use a comprehension when the loop only builds a collection. Use a normal loop when the body does many things, because a long comprehension is hard to read.
+### Common mistakes
+- Expecting `range(1, 10)` to include 10. It stops at 9.
+- Changing a list while looping over it, for example removing items. Items get skipped. Loop over a copy (`for x in items[:]`) or build a new list with a comprehension.
+- Forgetting to reset an accumulator inside an outer loop, so totals carry over from one row to the next.
+- Writing `for i in len(items):`. An integer is not iterable. Write `for i in range(len(items)):`, or better, loop over the items directly.
+### Where this is used in AI work
+- Training loops: `for epoch in range(num_epochs):` repeats training over the whole dataset.
+- Going through batches of data: `for batch in data_loader:`.
+- Cleaning text: `tokens = [t.lower() for t in tokens if t.isalpha()]`.
+- Computing metrics, such as counting correct predictions.
+### Practice
+1. Print the 7 times table from 7 x 1 to 7 x 10 using `range`.
+2. Find the largest number in `[4, 19, 7, 23, 11]` with a loop, without using `max`. Hint: start with `best = nums[0]` and update it.
+3. Using a comprehension, make a list of the lengths of each word in `"deep learning needs data".split()`. Answer: `[4, 8, 5, 4]`.
+4. Count how many numbers from 1 to 100 are divisible by both 3 and 5. Answer: 6.
+5. Print a right triangle of stars with 4 rows using nested loops or `"*" * i`.
+Q What numbers does range(2, 8, 2) produce? | 2, 4, 6 | 2, 4, 6, 8 | 2, 8 | 0, 2, 4, 6 | Start at 2, step by 2, stop before 8. | E
+Q What does list(range(3)) give? | [0, 1, 2] | [1, 2, 3] | [0, 1, 2, 3] | [3] | range(3) starts at 0 and stops before 3. | E
+Q When you loop over a dictionary d with for k in d:, what is k? | Each key | Each value | Each key-value pair | The index | Iterating a dictionary directly gives its keys. | E
+Q What is [n * 2 for n in range(4) if n != 2]? | [0, 2, 6] | [0, 2, 4, 6] | [2, 6] | [0, 4, 6] | n takes 0, 1, 3 after the filter; doubled gives 0, 2, 6. | M
+Q An outer loop runs 10 times and an inner loop 20 times. How many times does the inner body run? | 200 | 30 | 20 | 10 | The inner loop runs fully for each outer turn, so 10 times 20. | M
+Q Why is removing items from a list while looping over it risky? | The loop can skip items because positions shift | Python forbids it with an error always | It makes the list immutable | It doubles every item | Removing shifts later items left, so the loop jumps over the next one. | H
+## enumerate, zip and other loop helpers
+Python gives a few small built-in functions that make loops cleaner and safer. Professionals use them every day.
+### enumerate: position and item together
+Often you need the item and its position (its **index**). Beginners write this:
+```
+names = ["Asha", "Ravi", "Meena"]
+for i in range(len(names)):
+    print(i, names[i])
+```
+It works, but `enumerate` is cleaner and less error-prone:
+```
+names = ["Asha", "Ravi", "Meena"]
+for i, name in enumerate(names):
+    print(i, name)
+#> 0 Asha
+#> 1 Ravi
+#> 2 Meena
+```
+`enumerate` gives pairs `(index, item)`. Use `start=` to count from another number, for example for a numbered list shown to users:
+```
+for rank, name in enumerate(names, start=1):
+    print(f"{rank}. {name}")
+#> 1. Asha
+#> 2. Ravi
+#> 3. Meena
+```
+### zip: walk through lists side by side
+`zip` takes two or more iterables and gives tuples with one item from each.
+```
+students = ["Asha", "Ravi", "Meena"]
+marks = [88, 67, 92]
+for s, m in zip(students, marks):
+    print(s, "scored", m)
+#> Asha scored 88
+#> Ravi scored 67
+#> Meena scored 92
+```
+```diagram What zip pairs up
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 107 32 students
+text 292 32 marks
+text 504 32 tuple given by zip
+line 10 10 628 10
+text 107 66 Asha
+text 292 66 88
+text 504 66 ("Asha", 88)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 107 100 Ravi
+text 292 100 67
+text 504 100 ("Ravi", 67)
+line 10 78 628 78
+text 107 134 Meena
+text 292 134 92
+text 504 134 ("Meena", 92)
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 203 10 203 146
+line 380 10 380 146
+line 628 10 628 146
+```
+If the lists have different lengths, `zip` stops at the shortest one, silently. From Python 3.10 you can pass `strict=True` to get an error instead, which catches bugs where data went missing:
+```
+a = [1, 2, 3]
+b = ["x", "y"]
+print(list(zip(a, b)))
+try:
+    list(zip(a, b, strict=True))
+except ValueError as e:
+    print("ValueError:", e)
+#> [(1, 'x'), (2, 'y')]
+#> ValueError: zip() argument 2 is shorter than argument 1
+```
+`zip` also builds dictionaries quickly:
+```
+keys = ["name", "city"]
+values = ["Asha", "Jaipur"]
+person = dict(zip(keys, values))
+print(person)
+#> {'name': 'Asha', 'city': 'Jaipur'}
+```
+### Real example: accuracy of predictions
+This is a real AI task. We have true labels and a model's predictions, and we want the **accuracy**, which is the fraction of predictions that are correct.
+```
+y_true = [1, 0, 1, 1, 0, 1, 0, 0]
+y_pred = [1, 0, 0, 1, 0, 1, 1, 0]
+correct = 0
+for t, p in zip(y_true, y_pred):
+    if t == p:
+        correct += 1
+accuracy = correct / len(y_true)
+print(correct, accuracy)
+#> 6 0.75
+```
+Shorter, with `sum` over a generator (a comprehension without brackets):
+```
+accuracy = sum(t == p for t, p in zip(y_true, y_pred)) / len(y_true)
+print(accuracy)   # 0.75
+```
+This works because `True` counts as 1 and `False` as 0 when you add them.
+### sorted, reversed, sum, min, max, any, all
+```
+nums = [5, 2, 9, 1]
+print(sorted(nums))                 # [1, 2, 5, 9]   new list
+print(sorted(nums, reverse=True))   # [9, 5, 2, 1]
+print(list(reversed(nums)))         # [1, 9, 2, 5]
+print(sum(nums), min(nums), max(nums))   # 17 1 9
+print(any(n > 8 for n in nums))     # True  (at least one)
+print(all(n > 0 for n in nums))     # True  (every one)
+```
+`sorted` returns a new list and leaves the original alone. The list method `nums.sort()` changes the list itself and returns `None`.
+### Common mistakes
+- Writing `nums = nums.sort()`. Now `nums` is `None`. Use `nums.sort()` alone, or `nums = sorted(nums)`.
+- Forgetting that `zip` drops extra items. Use `strict=True` when lengths must match.
+- Using `enumerate` and then still indexing `names[i]`. You already have the item.
+- Trying to loop over the same `zip` object twice. A `zip` object is used up after one pass. Turn it into a list if you need it again.
+### Where this is used in AI work
+- `zip(features, labels)` keeps each data point next to its correct answer.
+- `enumerate(data_loader)` gives the batch number, used to print progress every 100 batches.
+- `any` and `all` check data quality, for example "are all values non-negative?".
+### Practice
+1. Given `cities = ["Jaipur", "Kota", "Ajmer"]`, print them numbered from 1 using `enumerate`.
+2. Given `prices = [100, 250, 80]` and `qty = [2, 1, 5]`, compute the total bill with `zip`. Answer: 850.
+3. Build a dictionary from `words = ["a", "b", "c"]` to their positions. Answer: `{'a': 0, 'b': 1, 'c': 2}`. Hint: `{w: i for i, w in enumerate(words)}`.
+4. Check with `all` whether every mark in `[45, 67, 33, 90]` is at least 33. Answer: `True`.
+Q What does enumerate(["a", "b"], start=1) produce? | (1, "a") and (2, "b") | (0, "a") and (1, "b") | 1 and 2 | "a" and "b" | start sets the first index, and each item is paired with its index. | E
+Q What does list(zip([1, 2, 3], ["x", "y"])) give? | [(1, "x"), (2, "y")] | [(1, "x"), (2, "y"), (3, None)] | An error | [1, 2, 3, "x", "y"] | zip stops at the shortest iterable unless strict=True is passed. | M
+Q What is the value of nums after nums = [3, 1]; nums = nums.sort()? | None | [1, 3] | [3, 1] | An error | list.sort() sorts in place and returns None, which is then assigned. | M
+Q Why does sum(t == p for t, p in zip(a, b)) count matches? | True adds as 1 and False as 0 | sum ignores False values only by design | == returns 1 or 0 strings | zip counts equal pairs | bool is a subtype of int, so True is 1 and False is 0. | H
+Q Which call checks that at least one element is negative? | any(x < 0 for x in xs) | all(x < 0 for x in xs) | min(xs) == 0 | sum(xs) < 0 | any returns True if at least one value is true. | E
+## while loops, break, continue and loop else
+A `for` loop is best when you know what to go through. A `while` loop is best when you do not know in advance how many turns you need. It keeps going **while** a condition stays true.
+### The while loop
+```
+count = 1
+while count <= 5:
+    print("Round", count)
+    count += 1
+print("Done")
+#> Round 1
+#> Round 2
+#> Round 3
+#> Round 4
+#> Round 5
+#> Done
+```
+Before every turn, Python checks `count <= 5`. When it becomes `False`, the loop ends. The line `count += 1` is essential. Without it, `count` stays 1 forever and the loop never ends. A loop that never ends is called an **infinite loop**. If you start one by mistake, press `Ctrl + C` in the terminal to stop the program.
+```diagram How a while loop runs
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 Check condition
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 True: run the
+text 238 59 block
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 38 Go back and
+text 401 59 check again
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 False: leave the
+text 564 59 loop
+line 468 43 496 43 thick arrow
+```
+### A real use: waiting for a target
+How many years does it take for Rs 10,000 to double at 8 percent interest per year? We do not know the number of years, so `while` fits.
+```
+money = 10000
+years = 0
+while money < 20000:
+    money = money * 1.08
+    years += 1
+print(years, round(money, 2))
+#> 10 21589.25
+```
+### break: leave the loop now
+`break` stops the loop immediately, even if the condition is still true. It is often used with `while True:`, a loop that only ends through `break`.
+```
+attempts = 0
+secret = 7
+guesses = [3, 9, 7, 5]      # pretend these come from a user
+while True:
+    guess = guesses[attempts]
+    attempts += 1
+    if guess == secret:
+        print("Correct after", attempts, "tries")
+        break
+    print(guess, "is wrong")
+#> 3 is wrong
+#> 9 is wrong
+#> Correct after 3 tries
+```
+In a real program, `guess` would come from `int(input("Guess: "))`. We used a list so you can run it without typing.
+### continue: skip to the next turn
+`continue` skips the rest of the current turn and goes to the next one.
+```
+readings = [12, -1, 15, -1, 9]   # -1 means the sensor failed
+total = 0
+good = 0
+for r in readings:
+    if r < 0:
+        continue
+    total += r
+    good += 1
+print(total / good)
+#> 12.0
+```
+This is the classic way to skip bad rows while cleaning data.
+### The else clause on loops
+This surprises many people: loops can have an `else`. The `else` block runs only if the loop ended **normally**, that is, without hitting `break`. Think of it as "no break happened".
+```
+nums = [4, 6, 8, 9, 10]
+for n in nums:
+    if n % 2 == 1:
+        print("Found an odd number:", n)
+        break
+else:
+    print("All numbers are even")
+#> Found an odd number: 9
+```
+Change `9` to `12` and the output becomes `All numbers are even`. This pattern is perfect for searching: the `else` handles "not found" without an extra flag variable.
+### Example: is a number prime?
+A **prime** number is greater than 1 and divisible only by 1 and itself. We only need to test divisors up to the square root of `n`, because if `n = a * b`, one of `a` or `b` must be at most the square root.
+```
+n = 97
+if n < 2:
+    print(n, "is not prime")
+else:
+    d = 2
+    while d * d <= n:
+        if n % d == 0:
+            print(n, "is not prime, divisible by", d)
+            break
+        d += 1
+    else:
+        print(n, "is prime")
+#> 97 is prime
+```
+```diagram break, continue and loop else
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 68 32 Keyword
+text 238 32 What it does
+text 490 32 Typical use
+line 10 10 629 10
+text 68 66 break
+text 238 66 ends the whole loop at once
+text 490 66 stop when found or when done
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 68 100 continue
+text 238 100 skips to the next turn
+text 490 100 skip bad or unwanted items
+line 10 78 629 78
+text 68 134 else on a loop
+text 238 134 runs only if no break happened
+text 490 134 handle the not-found case
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 68 168 pass
+text 238 168 does nothing at all
+text 490 168 placeholder for code you will write later
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 126 10 126 180
+line 350 10 350 180
+line 629 10 629 180
+```
+### Common mistakes
+- Forgetting to update the loop variable in a `while` loop, which causes an infinite loop.
+- Using `while` where `for` is simpler: `for i in range(10)` is clearer than a manual counter.
+- Thinking loop `else` means "if the loop did not run". It means "if the loop did not break".
+- `break` inside nested loops only leaves the **innermost** loop, not all of them.
+### Where this is used in AI work
+- Training until a goal: `while loss > 0.01 and step < max_steps:`.
+- Early stopping: `break` out of the epoch loop when validation loss stops improving.
+- Agent loops: an AI agent runs `while True:`, calls a tool, and breaks when the model says it has a final answer. A maximum step count stops it from running forever.
+- Retrying a network call a few times before giving up.
+### Practice
+1. Print the numbers from 10 down to 1 with a `while` loop.
+2. Keep halving 1000 (integer division by 2) until it is less than 1. Count the steps. Answer: 10 steps (1000, 500, 250, 125, 62, 31, 15, 7, 3, 1, then 0).
+3. From `[5, 8, -3, 7]`, print numbers until you meet a negative one, then stop. Use `break`.
+4. Print the numbers from 1 to 20 except multiples of 4. Use `continue`.
+5. Use a `for-else` to print "no vowel" if the word `"rhythm"` has no vowels. Answer: it prints "no vowel".
+Q When does the else block of a for loop run? | When the loop finishes without break | When the loop never runs | When break happens | Only when an error occurs | Loop else means no break happened; it also runs if the loop had zero turns. | H
+Q What does continue do? | Skips the rest of this turn and goes to the next | Ends the loop | Restarts the loop from the first item | Ends the program | continue jumps straight to the next iteration. | E
+Q Which loop is the natural choice when you do not know how many turns you need? | while | for with range | Nested for | A list comprehension | while repeats as long as a condition stays true. | E
+Q Inside two nested loops, what does a break in the inner loop do? | Leaves only the inner loop | Leaves both loops | Ends the program | Skips one outer turn | break affects only the loop it is directly inside. | M
+Q What is the safest key to stop a runaway infinite loop in a terminal? | Ctrl + C | Ctrl + Z then Enter in every case | Typing break | Closing the editor tab | Ctrl + C sends an interrupt that raises KeyboardInterrupt and stops the program. | E
+## Functions: define once, use many times
+A **function** is a named block of code that does one job. You define it once and **call** it as many times as you like. You have already used built-in functions such as `print`, `len` and `sum`. Now you will write your own.
+### Why functions matter
+- **No repetition.** Write the logic once. If there is a bug, fix it in one place.
+- **Readable code.** `clean_text(review)` says what happens far better than ten lines of string handling.
+- **Testing.** A small function with clear inputs and outputs is easy to test.
+- **Building blocks.** Every AI library is a huge collection of functions. `model.fit(X, y)` is a function call.
+### Defining and calling a function
+```
+def greet(name):
+    print("Namaste,", name)
+
+greet("Asha")
+greet("Ravi")
+#> Namaste, Asha
+#> Namaste, Ravi
+```
+- `def` starts the definition. `greet` is the function's name.
+- `name` inside the brackets is a **parameter**: a name that will hold the input.
+- `"Asha"` in the call is an **argument**: the actual value passed in.
+- The indented block is the **body**. It runs only when the function is called. Defining a function does not run it.
+### Returning a value
+`print` only shows a value on the screen. `return` sends a value back to the caller, so the caller can store it and use it.
+```
+def area_of_rectangle(length, width):
+    return length * width
+
+a = area_of_rectangle(5, 3)
+print(a)
+print(area_of_rectangle(2, 10) + 1)
+#> 15
+#> 21
+```
+`return` also ends the function at once. Any line after it in the same path does not run.
+```
+def sign(x):
+    if x > 0:
+        return "positive"
+    if x < 0:
+        return "negative"
+    return "zero"
+
+print(sign(-4), sign(0))
+#> negative zero
+```
+```diagram What happens in a function call
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Caller passes
+text 58 69 arguments
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Parameters
+text 188 59 get the
+text 188 80 values
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 59 Body runs
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 return sends
+text 448 69 a value back
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Caller
+text 578 69 continues
+line 499 53.5 527 53.5 thick arrow
+```
+### Functions without return give None
+If a function has no `return`, or a bare `return`, it gives back `None`.
+```
+def show(x):
+    print("Value:", x)
+
+result = show(5)
+print(result)
+#> Value: 5
+#> None
+```
+This is the most common beginner confusion: a function that **prints** is not the same as a function that **returns**. If you need the value later, return it.
+### Returning several values
+Return several values separated by commas. Python packs them into a tuple, and you can unpack them on the other side.
+```
+def min_max(numbers):
+    return min(numbers), max(numbers)
+
+low, high = min_max([7, 2, 9, 4])
+print(low, high)
+#> 2 9
+```
+### Functions are values too
+In Python a function is an object, like a number or a list. You can store it in a variable, put it in a list, or pass it to another function.
+```
+def double(x):
+    return 2 * x
+
+f = double          # no brackets: the function itself, not a call
+print(f(21))
+#> 42
+
+def apply_to_all(func, items):
+    return [func(x) for x in items]
+
+print(apply_to_all(double, [1, 2, 3]))
+#> [2, 4, 6]
+```
+A function that takes or returns another function is called a **higher-order function**. You will see this idea again with `sorted(key=...)`, with callbacks in training libraries, and with "tools" given to AI agents.
+### A useful AI function: normalising data
+**Min-max normalisation** squeezes numbers into the range 0 to 1, using `(x - min) / (max - min)`. Many machine learning models train better on scaled data.
+```
+def min_max_scale(values):
+    lo, hi = min(values), max(values)
+    if hi == lo:
+        return [0.0 for _ in values]
+    return [(v - lo) / (hi - lo) for v in values]
+
+print(min_max_scale([10, 20, 30, 50]))
+#> [0.0, 0.25, 0.5, 1.0]
+```
+Notice the check for `hi == lo`. Without it, a list of equal numbers would cause division by zero. Thinking about such **edge cases** is part of writing good functions. The name `_` is a convention for "a loop variable I do not use".
+### Common mistakes
+- Calling a function before defining it. Python reads top to bottom, so the `def` must run first.
+- Forgetting the brackets: `greet` refers to the function; `greet("Asha")` calls it.
+- Printing inside the function when the caller needs the value. Return it instead.
+- Passing the wrong number of arguments: `area_of_rectangle(5)` raises `TypeError: missing 1 required positional argument`.
+- Code after `return` in the same block. It never runs.
+### Where this is used in AI work
+- Preprocessing steps such as `clean_text`, `tokenize`, `normalise` are functions applied to every example.
+- A **loss function** measures how wrong a model is. It is literally a function: predictions in, number out.
+- Metric functions like `accuracy(y_true, y_pred)`.
+- In PyTorch, a model's `forward` method is a function that turns input into output.
+### Practice
+1. Write `celsius_to_fahrenheit(c)` that returns `c * 9 / 5 + 32`. Check: `celsius_to_fahrenheit(100)` gives `212.0`.
+2. Write `is_even(n)` that returns `True` or `False`. Hint: `return n % 2 == 0` is enough, no `if` needed.
+3. Write `count_words(text)` that returns the number of words. Hint: `len(text.split())`.
+4. Write `mean(values)` and use it to compute the average of `[3, 5, 7, 9]`. Answer: 6.0.
+5. Write `accuracy(y_true, y_pred)` using `zip`, and test it with the lists from the enumerate and zip lesson. Answer: 0.75.
+Q In def add(a, b):, what are a and b? | Parameters | Arguments | Return values | Global variables | Names listed in the definition are parameters; the values passed in a call are arguments. | E
+Q What does a function return if it has no return statement? | None | 0 | An empty string | It raises an error | Python returns None by default. | E
+Q What is printed by: def f(): return 1; print(2) followed by print(f())? | 1 | 2 then 1 | 2 | None | return ends the function before print(2) can run, so only 1 is printed by the caller. | M
+Q What does return a, b actually return? | A tuple of two values | Two separate return statements | Only a | A list | Comma-separated values are packed into a tuple. | M
+Q What is the difference between f and f() when f is a function? | f is the function object; f() calls it | They are the same | f() is the function object; f calls it | f gives None | Without brackets you refer to the function; with brackets you run it. | M
+Q Why does min_max_scale check whether hi equals lo? | To avoid dividing by zero | To make the function faster | Because min and max can fail | To sort the values | If all values are equal, hi minus lo is zero and the formula would divide by zero. | H
+## Parameters in depth: defaults, keywords, *args and **kwargs
+Real functions often have many inputs. Look at a typical machine learning call: `train_test_split(X, y, test_size=0.2, random_state=42)`. Some arguments are given by position, some by name, and many have default values you never type. This lesson explains every way to pass arguments.
+### Positional arguments
+By default, arguments are matched to parameters by **position**: first to first, second to second.
+```
+def describe(name, age):
+    print(f"{name} is {age} years old")
+
+describe("Asha", 21)
+describe(21, "Asha")      # works, but the meaning is wrong
+#> Asha is 21 years old
+#> 21 is Asha years old
+```
+### Keyword arguments
+You can pass arguments by **name**. Then the order does not matter, and the call explains itself.
+```
+describe(age=21, name="Asha")
+#> Asha is 21 years old
+```
+You can mix both, but positional arguments must come first: `describe("Asha", age=21)` is fine, `describe(name="Asha", 21)` is a `SyntaxError`.
+### Default values
+A parameter can have a **default value**, used when the caller leaves it out.
+```
+def power(base, exponent=2):
+    return base ** exponent
+
+print(power(5))        # uses exponent=2
+print(power(2, 10))
+print(power(3, exponent=3))
+#> 25
+#> 1024
+#> 27
+```
+Parameters with defaults must come after those without. `def f(a=1, b):` is a `SyntaxError`.
+### The mutable default trap
+This is one of the most famous Python bugs. A default value is created **once**, when the `def` line runs, not on every call. If the default is a list or a dictionary, which can change, the same object is shared across calls.
+```
+def add_item(item, basket=[]):      # BAD
+    basket.append(item)
+    return basket
+
+print(add_item("pen"))
+print(add_item("book"))
+#> ['pen']
+#> ['pen', 'book']      <- surprise: the old item is still there
+```
+The fix is to use `None` as the default and create a new list inside:
+```
+def add_item(item, basket=None):    # GOOD
+    if basket is None:
+        basket = []
+    basket.append(item)
+    return basket
+
+print(add_item("pen"))
+print(add_item("book"))
+#> ['pen']
+#> ['book']
+```
+Rule: never use a list, dict or set as a default value. Use `None`.
+### *args: any number of positional arguments
+A parameter written with one star, like `*args`, collects any extra positional arguments into a **tuple**. The name `args` is only a convention; the star is what matters.
+```
+def total(*numbers):
+    print(numbers)
+    return sum(numbers)
+
+print(total(1, 2, 3))
+print(total())
+#> (1, 2, 3)
+#> 6
+#> ()
+#> 0
+```
+### **kwargs: any number of keyword arguments
+Two stars, like `**kwargs`, collect extra keyword arguments into a **dictionary**.
+```
+def make_profile(name, **details):
+    profile = {"name": name}
+    for key, value in details.items():
+        profile[key] = value
+    return profile
+
+print(make_profile("Ravi", city="Kota", course="AI"))
+#> {'name': 'Ravi', 'city': 'Kota', 'course': 'AI'}
+```
+Libraries use `**kwargs` to accept settings and pass them on to inner functions without listing every possible option.
+### Keyword-only and positional-only parameters
+Parameters after a bare `*` can only be passed by keyword. This forces callers to write clear calls for options that are easy to confuse.
+```
+def split_data(data, *, test_size=0.2, shuffle=True):
+    n_test = int(len(data) * test_size)
+    return data[n_test:], data[:n_test]
+
+train, test = split_data(list(range(10)), test_size=0.3)
+print(train, test)
+#> [3, 4, 5, 6, 7, 8, 9] [0, 1, 2]
+#> split_data(list(range(10)), 0.3) would raise TypeError
+```
+Parameters before a `/` can only be passed by position. You will see it in the help text of built-ins, for example `len(obj, /)`.
+### Unpacking arguments when calling
+The stars also work in the other direction. In a **call**, `*` spreads a list into positional arguments and `**` spreads a dictionary into keyword arguments.
+```
+def describe(name, age):
+    return f"{name} is {age} years old"
+
+pair = ["Meena", 19]
+info = {"name": "Kiran", "age": 23}
+print(describe(*pair))
+print(describe(**info))
+#> Meena is 19 years old
+#> Kiran is 23 years old
+```
+This is how training scripts often work: settings are loaded from a config file into a dictionary, then passed with `model = Model(**config)`.
+```diagram The full order of parameters
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 98 32 Part
+text 254 32 Example
+text 476 32 Passed how
+line 10 10 629 10
+text 98 66 positional-only
+text 254 66 a, /
+text 476 66 by position only
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 98 100 normal
+text 254 100 b
+text 476 100 by position or keyword
+line 10 78 629 78
+text 98 134 default
+text 254 134 c=1
+text 476 134 optional, position or keyword
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 98 168 *args
+text 254 168 *args
+text 476 168 extra positional, collected as a tuple
+line 10 146 629 146
+text 98 202 keyword-only
+text 254 202 *, d=2
+text 476 202 only as d=...
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 98 236 **kwargs
+text 254 236 **kwargs
+text 476 236 extra keyword, collected as a dict
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 185 10 185 248
+line 323 10 323 248
+line 629 10 629 248
+```
+### Common mistakes
+- Using a list or dict as a default value. Use `None`.
+- Putting a positional argument after a keyword argument in a call.
+- Giving the same argument twice: `power(2, base=3)` raises `TypeError: got multiple values for argument 'base'`.
+- Forgetting that `*args` is a tuple. You cannot `append` to it.
+### Where this is used in AI work
+- Almost every model class has many default hyperparameters, such as `LogisticRegression(C=1.0, max_iter=100)`. You only pass the ones you want to change.
+- `random_state=42` is a keyword argument that fixes randomness so results can be repeated.
+- `Model(**config)` builds a model from a settings dictionary.
+- Wrapper functions use `*args, **kwargs` to pass everything through to another function, for example when adding logging or timing.
+### Practice
+1. Write `greet(name, greeting="Hello")` that returns `"Hello, Asha!"`. Call it with and without the second argument.
+2. Write `average(*nums)` that returns 0 for no arguments and the mean otherwise. Check: `average(2, 4, 9)` gives 5.0.
+3. Find the bug: `def log(msg, history=[]): history.append(msg); return history`. Fix it with `None`.
+4. Write `build_url(base, **params)` that returns `base + "?" + "&".join(f"{k}={v}" for k, v in params.items())`. Test `build_url("site.com/search", q="ai", page=2)`. Answer: `site.com/search?q=ai&page=2`.
+5. Given `cfg = {"base": 2, "exponent": 5}`, call `power(**cfg)`. Answer: 32.
+Q What does *args collect inside a function? | A tuple of extra positional arguments | A list of keyword arguments | A dictionary of extra arguments | Only the first argument | One star gathers extra positional arguments into a tuple. | E
+Q What type is kwargs in def f(**kwargs):? | dict | tuple | list | set | Two stars gather extra keyword arguments into a dictionary. | E
+Q Why is def f(x, items=[]) risky? | The same list is shared by every call | Lists cannot be defaults at all | items will always be None | It makes x keyword-only | Defaults are created once when def runs, so a mutable default keeps changes across calls. | H
+Q In def f(a, *, b):, how must b be passed? | Only as a keyword, like b=3 | Only by position | Either way | It cannot be passed | Parameters after a bare star are keyword-only. | M
+Q If cfg = {"x": 1, "y": 2}, what does f(**cfg) do? | Calls f(x=1, y=2) | Calls f(cfg) | Calls f("x", "y") | Raises a SyntaxError | Double star in a call spreads a dictionary into keyword arguments. | M
+Q Which call is a SyntaxError for def describe(name, age)? | describe(name="Asha", 21) | describe("Asha", 21) | describe("Asha", age=21) | describe(age=21, name="Asha") | A positional argument cannot follow a keyword argument. | M
+## Scope: where names live (the LEGB rule)
+When you use a name like `total`, how does Python know which `total` you mean? There may be one inside a function and another outside. The region of code where a name can be seen is called its **scope**.
+### Local and global names
+A name created inside a function is **local**. It exists only while the function runs and cannot be seen outside. A name created at the top level of a file is **global** to that file.
+```
+rate = 0.18          # global
+
+def add_tax(price):
+    tax = price * rate      # tax is local; rate is read from global
+    return price + tax
+
+print(add_tax(100))
+#> 118.0
+#> print(tax) here would raise NameError: name 'tax' is not defined
+```
+Local names are a good thing. Two functions can both use a variable called `i` or `total` without disturbing each other.
+### The LEGB rule
+When Python meets a name, it searches four places in this order, and uses the first match:
+```diagram LEGB: where Python looks for a name
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 62 32 Letter
+text 175 32 Scope
+text 433 32 Meaning
+line 10 10 628 10
+text 62 66 L
+text 175 66 Local
+text 433 66 names made inside the current function
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 62 100 E
+text 175 100 Enclosing
+text 433 100 names in an outer function, if this function is nested
+line 10 78 628 78
+text 62 134 G
+text 175 134 Global
+text 433 134 names at the top level of the file (module)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 62 168 B
+text 175 168 Built-in
+text 433 168 names Python provides, like print, len, sum
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 113 10 113 180
+line 237 10 237 180
+line 628 10 628 180
+```
+```
+x = "global"
+
+def outer():
+    x = "enclosing"
+    def inner():
+        x = "local"
+        print(x)
+    inner()
+    print(x)
+
+outer()
+print(x)
+#> local
+#> enclosing
+#> global
+```
+Each `x` is a different variable in a different scope.
+### Assigning to a global: the UnboundLocalError surprise
+Reading a global inside a function is fine. But if a function **assigns** to a name anywhere in its body, Python treats that name as local in the whole function.
+```
+counter = 0
+
+def increase():
+    counter = counter + 1     # Python thinks counter is local here
+    return counter
+
+#> increase() raises UnboundLocalError: cannot access local variable 'counter'
+```
+You can tell Python you mean the global name with the `global` keyword:
+```
+counter = 0
+
+def increase():
+    global counter
+    counter = counter + 1
+
+increase()
+increase()
+print(counter)
+#> 2
+```
+It works, but use it rarely. Functions that change global variables are hard to test and reason about. The better design is to pass the value in and return the new value:
+```
+def increase(counter):
+    return counter + 1
+
+c = 0
+c = increase(c)
+c = increase(c)
+print(c)
+#> 2
+```
+### nonlocal for nested functions
+`nonlocal` lets an inner function assign to a variable of its enclosing function.
+```
+def make_counter():
+    count = 0
+    def step():
+        nonlocal count
+        count += 1
+        return count
+    return step
+
+tick = make_counter()
+print(tick(), tick(), tick())
+#> 1 2 3
+```
+The inner function `step` keeps access to `count` even after `make_counter` has finished. A function that remembers variables from the scope where it was created is called a **closure**. Closures are used to build functions with built-in settings, and they are the base of **decorators**, which you will meet in the advanced Python module.
+### Do not shadow built-in names
+If you create a variable named `list`, `sum`, `max` or `input`, it hides (shadows) the built-in one, because Global is searched before Built-in.
+```
+sum = 10
+#> sum([1, 2, 3]) here raises TypeError: 'int' object is not callable
+del sum                 # removes our name, so the built-in is visible again
+print(sum([1, 2, 3]))
+#> 6
+```
+In notebooks this bug is common: you write `max = 5` in one cell and `max(...)` breaks in a later cell. Use names like `max_value` instead.
+### Common mistakes
+- Expecting a local variable to exist after the function ends.
+- Getting `UnboundLocalError` because you assigned to a global name inside a function.
+- Overusing `global` instead of parameters and return values.
+- Shadowing built-ins like `list`, `dict`, `str`, `id`, `type`.
+### Where this is used in AI work
+- Keeping training functions free of hidden global state makes experiments repeatable.
+- Closures and nested functions appear in callbacks, such as a learning-rate schedule function that remembers its settings.
+- Jupyter notebooks keep all top-level names global across cells, which causes surprising bugs. Putting code inside functions avoids them.
+### Practice
+1. Predict the output: `x = 5`, then `def f(): x = 10; return x`, then `print(f(), x)`. Answer: `10 5`.
+2. Fix this function without using `global`: `total = 0` and `def add(n): total += n`. Hint: `def add(total, n): return total + n`.
+3. Write `make_multiplier(k)` that returns a function multiplying its input by `k`. Check: `triple = make_multiplier(3)` then `triple(7)` gives 21.
+4. Explain why `list = [1, 2]` followed by `list("abc")` fails.
+Q What does the E in LEGB stand for? | Enclosing | External | Exported | Every | It is the scope of an outer function around a nested function. | E
+Q In which order does Python search for a name? | Local, Enclosing, Global, Built-in | Built-in, Global, Enclosing, Local | Global, Local, Built-in, Enclosing | Local, Global only | Python uses the first match in LEGB order. | E
+Q Why does counter = counter + 1 inside a function fail when counter is only global? | Assignment makes counter local, and it has no value yet | Globals are read-only always | + cannot be used on globals | Functions cannot see globals | Any assignment in the body makes the name local to the whole function, causing UnboundLocalError. | H
+Q What is a closure? | An inner function that remembers names from its enclosing scope | A function that closes files | A function with no return | A loop that ends with break | A closure keeps access to variables of the scope where it was defined. | M
+Q After sum = 10 at the top of a file, what happens to sum([1, 2])? | TypeError because the global name hides the built-in | It returns 3 | It returns 10 | It returns 13 | Global names are searched before built-ins, so sum is now an integer. | M
+## lambda functions, sorting with key, map and filter
+Sometimes you need a tiny function for one moment only, for example to tell `sorted` how to compare items. Writing a full `def` for that feels heavy. Python has a short form called a **lambda**.
+### What a lambda is
+A **lambda** is a small function without a name, written in one expression:
+```
+square = lambda x: x * x
+print(square(6))
+#> 36
+
+add = lambda a, b: a + b
+print(add(2, 3))
+#> 5
+```
+`lambda x: x * x` means "a function that takes `x` and returns `x * x`". The value after the colon is returned automatically; you do not write `return`. A lambda can hold only **one expression**. It cannot contain statements such as `if` blocks, loops or assignments. It can use a conditional expression, though:
+```
+label = lambda p: "spam" if p >= 0.5 else "ham"
+print(label(0.91), label(0.2))
+#> spam ham
+```
+Giving a lambda a name, as above, is only for learning. Style guides say: if you need a name, use `def`. Lambdas shine when passed straight into another function.
+### Sorting with a key function
+`sorted` and `list.sort` accept a `key` argument: a function that turns each item into the value to compare.
+```
+words = ["banana", "Kiwi", "apple", "fig"]
+print(sorted(words))
+print(sorted(words, key=len))
+print(sorted(words, key=str.lower))
+#> ['Kiwi', 'apple', 'banana', 'fig']
+#> ['fig', 'Kiwi', 'apple', 'banana']
+#> ['apple', 'banana', 'fig', 'Kiwi']
+```
+Plain `sorted` puts `'Kiwi'` first because capital letters come before small letters in character order. `key=str.lower` compares lowercase versions while keeping the original words. With `key=len`, `'Kiwi'` and `'apple'` have lengths 4 and 5, and the sort is **stable**, which means items with equal keys keep their original order.
+
+Sorting records is where lambdas are used most:
+```
+students = [("Asha", 88), ("Ravi", 67), ("Meena", 92), ("Kiran", 67)]
+by_marks = sorted(students, key=lambda s: s[1], reverse=True)
+print(by_marks)
+#> [('Meena', 92), ('Asha', 88), ('Ravi', 67), ('Kiran', 67)]
+
+top = max(students, key=lambda s: s[1])
+print(top)
+#> ('Meena', 92)
+```
+`max` and `min` also accept `key`. To sort by marks high to low and then by name A to Z, return a tuple key: `key=lambda s: (-s[1], s[0])`. Tuples compare item by item.
+### Picking the best class from model scores
+A classifier often gives a score for every class. The predicted class is the one with the highest score. This is called **argmax**.
+```
+scores = {"cat": 0.12, "dog": 0.81, "bird": 0.07}
+best = max(scores, key=scores.get)
+print(best)
+#> dog
+```
+`max(scores)` alone would compare the keys as strings and give `'dog'` here only by luck of the alphabet. `key=scores.get` compares the values, which is what we want.
+### map and filter
+`map(func, items)` applies a function to every item. `filter(func, items)` keeps items for which the function returns a truthy value. Both return lazy objects, so wrap them in `list()` to see the results.
+```
+nums = [1, 2, 3, 4, 5, 6]
+print(list(map(lambda n: n * 10, nums)))
+print(list(filter(lambda n: n % 2 == 0, nums)))
+#> [10, 20, 30, 40, 50, 60]
+#> [2, 4, 6]
+```
+The same with comprehensions, which most Python programmers prefer because they read more naturally:
+```
+print([n * 10 for n in nums])
+print([n for n in nums if n % 2 == 0])
+```
+`map` is neat when you already have a named function: `list(map(str.strip, lines))` or `list(map(int, "3 8 1".split()))`, which gives `[3, 8, 1]`.
+```diagram def versus lambda
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 106 32 Feature
+text 303 32 def
+text 517 32 lambda
+line 10 10 628 10
+text 106 66 Has a name
+text 303 66 yes
+text 517 66 no, unless assigned
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 106 100 Body
+text 303 100 many statements
+text 517 100 one expression only
+line 10 78 628 78
+text 106 134 return keyword
+text 303 134 needed
+text 517 134 automatic
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 106 168 Docstring
+text 303 168 yes
+text 517 168 no
+line 10 146 628 146
+text 106 202 Best for
+text 303 202 reusable logic
+text 517 202 short key or callback
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 201 10 201 214
+line 405 10 405 214
+line 628 10 628 214
+```
+### Common mistakes
+- Writing `return` inside a lambda. It is a `SyntaxError`.
+- Writing long, clever lambdas. If it needs a comment, make it a `def`.
+- Forgetting `list()` around `map` or `filter`, and printing `<map object at ...>`.
+- Calling the key function yourself: `sorted(words, key=len())` is wrong. Pass `len`, not `len()`.
+### Where this is used in AI work
+- Sorting search results or retrieved documents by similarity score: `sorted(docs, key=lambda d: d["score"], reverse=True)[:5]` keeps the top five.
+- `df["col"].apply(lambda x: x.strip().lower())` in pandas, which you will meet later.
+- Choosing the predicted label with an argmax over scores.
+- Passing small functions as callbacks to training tools.
+### Practice
+1. Sort `["Delhi", "Goa", "Mumbai", "Pune"]` by length, longest first. Answer: `['Mumbai', 'Delhi', 'Pune', 'Goa']`.
+2. From `points = [(3, 4), (1, 1), (0, 5)]`, find the point closest to the origin using `min` with a key. Hint: `key=lambda p: p[0]**2 + p[1]**2`. Answer: `(1, 1)`.
+3. Convert `["4", "15", "8"]` to integers with `map`, then sum them. Answer: 27.
+4. Sort the `students` list by marks low to high, and by name for equal marks. Hint: `key=lambda s: (s[1], s[0])`.
+Q What does (lambda x: x + 1)(4) return? | 5 | 4 | A function | An error | The lambda is called right away with x equal to 4. | E
+Q What can a lambda body contain? | A single expression | Any number of statements | A loop and a return | Only a print call | A lambda is limited to one expression, whose value is returned. | M
+Q What does sorted(["bb", "a", "ccc"], key=len) return? | ["a", "bb", "ccc"] | ["ccc", "bb", "a"] | ["a", "ccc", "bb"] | [1, 2, 3] | Items are ordered by their lengths 1, 2, 3. | E
+Q For scores = {"x": 0.2, "y": 0.7}, what gives the key with the highest value? | max(scores, key=scores.get) | max(scores) | max(scores.values()) | sorted(scores)[0] | key=scores.get compares the values while returning the key. | M
+Q What does a stable sort guarantee? | Items with equal keys keep their original order | The list is never changed | Sorting takes constant time | Duplicates are removed | Python's sort is stable, so ties keep their input order. | H
+## Recursion: functions that call themselves
+A **recursive** function is a function that calls itself to solve a smaller version of the same problem. Some problems, like walking through folders inside folders or processing trees, are naturally recursive.
+### The two parts of every recursive function
+1. A **base case**: a simple input where the answer is known directly, so the function stops calling itself.
+2. A **recursive case**: the function calls itself on a smaller input and uses that result.
+
+Without a base case, the calls never stop.
+### Factorial
+The factorial of `n`, written `n!`, is `n * (n-1) * ... * 1`. So `5! = 120`. Notice that `n! = n * (n-1)!`. That sentence is already a recursive definition.
+```
+def factorial(n):
+    if n <= 1:              # base case
+        return 1
+    return n * factorial(n - 1)   # recursive case
+
+print(factorial(5))
+#> 120
+```
+```diagram How factorial(4) unfolds and then comes back
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 factorial(4)
+text 58 59 waits for
+text 58 80 factorial(3)
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 factorial(3)
+text 188 59 waits for
+text 188 80 factorial(2)
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 factorial(2)
+text 318 59 waits for
+text 318 80 factorial(1)
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 factorial(1)
+text 448 69 returns 1
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 Results
+text 578 59 multiply
+text 578 80 back: 2, 6, 24
+line 499 53.5 527 53.5 thick arrow
+```
+Each waiting call is kept on the **call stack**, a list of unfinished function calls in memory. When the base case returns, the calls finish one by one in reverse order.
+### Sum of a list, recursively
+```
+def list_sum(items):
+    if not items:            # base case: empty list
+        return 0
+    return items[0] + list_sum(items[1:])
+
+print(list_sum([4, 7, 1]))
+#> 12
+```
+This is for understanding only; in real code use `sum(items)`. Slicing `items[1:]` makes a new list every time, which is slow for long lists.
+### Recursion on nested data
+Recursion is truly useful when data has an unknown depth, such as lists inside lists, or JSON with dictionaries inside dictionaries.
+```
+def flatten(data):
+    result = []
+    for item in data:
+        if isinstance(item, list):
+            result.extend(flatten(item))   # go deeper
+        else:
+            result.append(item)
+    return result
+
+print(flatten([1, [2, [3, 4]], [5], 6]))
+#> [1, 2, 3, 4, 5, 6]
+```
+`isinstance(item, list)` checks whether `item` is a list. Writing this with plain loops is hard because you do not know how deep the nesting goes.
+### Fibonacci and the cost of repeated work
+The Fibonacci numbers go 0, 1, 1, 2, 3, 5, 8, 13, where each number is the sum of the two before it.
+```
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+print([fib(i) for i in range(10)])
+#> [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+```
+This version is correct but very slow for large `n`, because it computes the same values again and again. `fib(5)` calls `fib(3)` twice and `fib(2)` three times. The number of calls grows roughly exponentially. The fix is to remember answers already computed. This is called **memoization**, and Python has it built in:
+```
+from functools import lru_cache
+
+@lru_cache(maxsize=None)
+def fast_fib(n):
+    if n < 2:
+        return n
+    return fast_fib(n - 1) + fast_fib(n - 2)
+
+print(fast_fib(80))
+#> 23416728348467685
+```
+The line `@lru_cache(maxsize=None)` is a **decorator**: it wraps the function so results are stored and reused. Remembering results of smaller problems is the core idea of **dynamic programming**, a major topic in the DSA part of this course.
+### The recursion limit
+Python allows about 1000 nested calls by default. Deeper recursion raises `RecursionError: maximum recursion depth exceeded`. You can see the limit with `import sys; sys.getrecursionlimit()`. For very deep problems, a loop is usually better.
+```
+def countdown(n):
+    if n == 0:
+        return "Lift off"
+    return countdown(n - 1)
+
+print(countdown(500))
+#> Lift off
+```
+`countdown(5000)` would raise `RecursionError`, while a simple `while` loop handles any size.
+```diagram Recursion versus loops
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 98 32 Point
+text 325 32 Recursion
+text 547 32 Loop
+line 10 10 629 10
+text 98 66 Best for
+text 325 66 trees, nested data, divide and conquer
+text 547 66 simple repetition
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 98 100 Memory
+text 325 100 one stack frame per call
+text 547 100 constant
+line 10 78 629 78
+text 98 134 Depth limit in Python
+text 325 134 about 1000 by default
+text 547 134 none
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 98 168 Readability
+text 325 168 often shorter for tree problems
+text 547 168 clearer for counting
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 185 10 185 180
+line 464 10 464 180
+line 629 10 629 180
+```
+### Common mistakes
+- Missing or wrong base case, so the function never stops and hits `RecursionError`.
+- Not making the input smaller in the recursive call, for example `factorial(n)` instead of `factorial(n - 1)`.
+- Forgetting `return` before the recursive call, so the result is lost and `None` comes back.
+- Using naive recursion for Fibonacci-like problems with big inputs. Add memoization.
+### Where this is used in AI work
+- Walking folders of images or documents to build a dataset.
+- Processing nested JSON from APIs and configuration files.
+- Decision trees, a classic machine learning model, are built recursively: split the data, then build a tree on each part.
+- Parsing sentences into tree structures in classic NLP.
+### Practice
+1. Write `power(b, e)` recursively, using `b ** e = b * b ** (e - 1)` and `b ** 0 = 1`. Check: `power(2, 10)` gives 1024.
+2. Write `count_down(n)` that prints n, n-1, ..., 1 recursively.
+3. Write `reverse(s)` that reverses a string recursively. Hint: `reverse(s[1:]) + s[0]`, base case: empty string.
+4. Write `depth(data)` that returns how deeply a list is nested. `depth([1, [2, [3]]])` should give 3, and `depth([])` should give 1. Hint: `1 + max((depth(x) for x in data if isinstance(x, list)), default=0)`.
+5. Count digits of a positive integer recursively. Hint: base case `n < 10` returns 1.
+Q What stops a recursive function from calling itself forever? | The base case | The return type | A global variable | The call stack size alone | The base case returns an answer directly without another recursive call. | E
+Q What does Python raise when recursion goes too deep? | RecursionError | StackOverflow | MemoryError always | IndexError | Python stops at its recursion limit with RecursionError. | E
+Q Why is the plain recursive fib(n) slow for big n? | It recomputes the same values many times | Python cannot add big numbers | Recursion is always slow | It uses floats | Overlapping subproblems are solved again and again; memoization fixes it. | M
+Q What is memoization? | Storing results of earlier calls to reuse them | Writing notes in docstrings | Deleting the call stack | Turning recursion into a lambda | Caching answers avoids repeated work, as lru_cache does. | M
+Q What does a recursive function return if you forget the return before the recursive call? | None | The correct answer anyway | Zero | It raises SyntaxError | Without return, the result of the inner call is discarded and the function falls through to None. | H
+## Docstrings, type hints and writing small algorithms
+A function is only useful if people (including you, three months later) understand how to use it. This lesson covers how to document functions, and then uses everything from this module to write small **algorithms**. An algorithm is a clear, step-by-step method for solving a problem.
+### Docstrings
+A **docstring** is a string written as the first line of a function body. It explains what the function does, its parameters and what it returns. Python stores it, and `help()` shows it.
+```
+def bmi(weight_kg, height_m):
+    """Return the body mass index.
+
+    weight_kg: weight in kilograms.
+    height_m: height in metres, must be greater than 0.
+    """
+    return weight_kg / height_m ** 2
+
+print(round(bmi(68, 1.72), 1))
+print(bmi.__doc__.splitlines()[0])
+#> 23.0
+#> Return the body mass index.
+```
+Write docstrings with triple quotes. Start with one short sentence saying what the function returns or does. Many projects follow a fixed layout such as the Google or NumPy docstring style; NumPy, pandas and scikit-learn all use the NumPy style, which is why their help pages have "Parameters" and "Returns" sections.
+### Type hints
+**Type hints** say what types a function expects and returns. Python does not enforce them when the code runs, but editors and tools such as `mypy` use them to catch mistakes early.
+```
+def mean(values: list[float]) -> float:
+    """Return the arithmetic mean of a non-empty list."""
+    return sum(values) / len(values)
+
+def find_user(name: str, users: dict[str, int]) -> int | None:
+    """Return the user's id, or None if the name is unknown."""
+    return users.get(name)
+
+print(mean([2.0, 4.0, 9.0]))
+print(find_user("Asha", {"Asha": 7}), find_user("Om", {"Asha": 7}))
+#> 5.0
+#> 7 None
+```
+`list[float]` means "a list of floats". `int | None` means "an int or None". These forms work in Python 3.10 and later. Type hints are now standard in professional AI code and in library source code.
+### Raising errors for bad input
+A good function refuses bad input clearly instead of returning a wrong answer. Use `raise` with a fitting error type:
+```
+def mean(values: list[float]) -> float:
+    """Return the arithmetic mean of a non-empty list."""
+    if not values:
+        raise ValueError("mean() needs at least one value")
+    return sum(values) / len(values)
+
+try:
+    mean([])
+except ValueError as err:
+    print("Error:", err)
+#> Error: mean() needs at least one value
+```
+You will study `try` and `except` fully in the module on files and errors. For now, know that `raise` stops the function and reports the problem.
+### How to design an algorithm
+```diagram Steps to write any small algorithm
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 Understand
+text 58 59 input and
+text 58 80 output
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Solve two
+text 188 59 examples by
+text 188 80 hand
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 Write the
+text 318 59 steps in
+text 318 80 plain words
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 Turn the
+text 448 59 steps into
+text 448 80 code
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 Test normal
+text 578 59 and edge
+text 578 80 cases
+line 499 53.5 527 53.5 thick arrow
+```
+### Algorithm 1: linear search
+Find the position of a value in a list by checking items one by one.
+```
+def linear_search(items: list, target) -> int:
+    """Return the index of target in items, or -1 if absent."""
+    for i, value in enumerate(items):
+        if value == target:
+            return i
+    return -1
+
+print(linear_search([5, 3, 8, 1], 8))
+print(linear_search([5, 3, 8, 1], 7))
+#> 2
+#> -1
+```
+In the worst case it checks every item. For a list of `n` items, the work grows in step with `n`. We say it takes **linear time**, written `O(n)`. You will learn this "big O" notation properly in the DSA part.
+### Algorithm 2: binary search
+If the list is **sorted**, we can do much better. Look at the middle item. If the target is smaller, throw away the right half; if larger, throw away the left half. Repeat.
+```
+def binary_search(items: list[int], target: int) -> int:
+    """Return the index of target in a sorted list, or -1."""
+    low, high = 0, len(items) - 1
+    while low <= high:
+        mid = (low + high) // 2
+        if items[mid] == target:
+            return mid
+        elif items[mid] < target:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return -1
+
+data = [2, 5, 8, 12, 16, 23, 38, 56, 72, 91]
+print(binary_search(data, 23))
+print(binary_search(data, 7))
+#> 5
+#> -1
+```
+Each step halves the search area, so a list of one million items needs only about 20 steps, because 2 to the power 20 is just over a million. This is called **logarithmic time**, `O(log n)`.
+```diagram Searching a sorted list
+size 156
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 86 32 Items in list
+text 279 32 Linear search worst case
+text 512 32 Binary search worst case
+line 10 10 629 10
+text 86 66 10
+text 279 66 10 checks
+text 512 66 4 checks
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 86 100 1,000
+text 279 100 1,000 checks
+text 512 100 10 checks
+line 10 78 629 78
+text 86 134 1,000,000
+text 279 134 1,000,000 checks
+text 512 134 20 checks
+line 10 112 629 112
+line 10 146 629 146
+line 10 10 10 146
+line 162 10 162 146
+line 395 10 395 146
+line 629 10 629 146
+```
+### Algorithm 3: counting frequencies
+Counting how often each word appears is the first step of many text models, such as the bag-of-words model.
+```
+def word_counts(text: str) -> dict[str, int]:
+    """Return how many times each lowercase word appears."""
+    counts: dict[str, int] = {}
+    for word in text.lower().split():
+        word = word.strip(".,!?")
+        counts[word] = counts.get(word, 0) + 1
+    return counts
+
+c = word_counts("AI is fun. Python makes AI easy, and AI is useful!")
+print(c["ai"], c["is"], c["fun"])
+top = sorted(c.items(), key=lambda kv: kv[1], reverse=True)[:2]
+print(top)
+#> 3 2 1
+#> [('ai', 3), ('is', 2)]
+```
+`counts.get(word, 0)` returns 0 when the word is new, so we never get a `KeyError`. The standard library's `collections.Counter` does the same job; writing it yourself first shows you how it works.
+### Algorithm 4: bubble sort
+Bubble sort repeatedly swaps neighbours that are in the wrong order. It is slow, `O(n squared)`, and you would use `sorted` in practice, but it is the classic exercise for nested loops and flags.
+```
+def bubble_sort(items: list[int]) -> list[int]:
+    """Return a new sorted list using bubble sort."""
+    a = items[:]                     # copy, do not change the input
+    n = len(a)
+    for i in range(n - 1):
+        swapped = False
+        for j in range(n - 1 - i):
+            if a[j] > a[j + 1]:
+                a[j], a[j + 1] = a[j + 1], a[j]
+                swapped = True
+        if not swapped:              # already sorted, stop early
+            break
+    return a
+
+print(bubble_sort([5, 1, 4, 2, 8]))
+#> [1, 2, 4, 5, 8]
+```
+`a[j], a[j + 1] = a[j + 1], a[j]` swaps two items in one line, using tuple unpacking.
+### Algorithm 5: Euclid's greatest common divisor
+One of the oldest algorithms: the greatest common divisor (GCD) of `a` and `b` equals the GCD of `b` and `a % b`, until the remainder is 0.
+```
+def gcd(a: int, b: int) -> int:
+    """Return the greatest common divisor of two non-negative integers."""
+    while b != 0:
+        a, b = b, a % b
+    return a
+
+print(gcd(48, 18), gcd(17, 5))
+#> 6 1
+```
+### Testing with assert
+`assert condition` does nothing if the condition is true and raises `AssertionError` if it is false. It is the simplest way to test a function.
+```
+assert gcd(48, 18) == 6
+assert binary_search([], 3) == -1
+assert bubble_sort([]) == []
+assert word_counts("a A a")["a"] == 3
+print("All tests passed")
+#> All tests passed
+```
+Always test **edge cases**: empty input, one item, all items equal, the target at the first or last position.
+### Common mistakes
+- Writing the docstring after other code. It must be the first statement in the body.
+- Believing type hints are checked at runtime. `mean("abc")` still runs until it fails inside.
+- Using binary search on an unsorted list. It returns wrong answers without any error.
+- Off-by-one errors in loop bounds, such as `range(n)` instead of `range(n - 1)` in bubble sort, which reads past the end.
+- Changing the caller's list by mistake. Copy it first with `items[:]` if you must not modify it.
+### Where this is used in AI work
+- Library functions you will call (`fit`, `predict`, `train_test_split`) are documented with docstrings, and you read them with `help()` or `?` in Jupyter.
+- Type hints describe tensors and arrays in modern code, and tools generate documentation from them.
+- Binary search ideas appear in tuning, such as finding the largest batch size that fits in memory.
+- Word counting is the base of bag-of-words and TF-IDF text features.
+- AI agent frameworks often read a function's name, docstring and type hints to describe it as a **tool** the model can call, so clear docstrings directly help the model.
+### Practice
+1. Add a docstring and type hints to `celsius_to_fahrenheit` from the functions lesson.
+2. Write `second_largest(nums)` that returns the second largest distinct value, or `None` if there is none. Test with `[4, 9, 2, 9]`. Answer: 4.
+3. Trace `binary_search(data, 56)` on the list above. Write `low`, `high` and `mid` for each step. Answer: mid goes 4, 7, found at index 7.
+4. Write `is_palindrome(s)` ignoring case and spaces. Test: `"Nitin"` gives `True`, `"Never odd or even"` gives `True`.
+5. Write three `assert` tests for `linear_search`, including an empty list.
+Q Where must a docstring be placed? | As the first statement in the function body | Anywhere in the function | Above the def line | After the return | Python takes the first string literal in the body as the docstring. | E
+Q Does Python stop a call that breaks a function's type hints? | No, hints are not enforced at runtime | Yes, always with TypeError | Only for int hints | Only inside classes | Hints are used by editors and checkers like mypy, not by the interpreter while running. | M
+Q What must be true of a list before using binary search? | It must be sorted | It must have unique items | It must have an even length | It must hold only strings | Binary search relies on order to discard half the list. | E
+Q About how many checks does binary search need in the worst case for one million sorted items? | About 20 | About 1,000 | About 500,000 | About 1,000,000 | Each step halves the range, and 2 to the power 20 is just over one million. | M
+Q What does counts.get(word, 0) return for a word not yet in counts? | 0 | None | It raises KeyError | An empty string | The second argument of get is the default for missing keys. | E
+Q In bubble sort, why does the swapped flag allow an early break? | If no swaps happened in a pass, the list is already sorted | It halves the list | It makes the sort stable | It prevents an IndexError | A pass with no swaps proves every neighbour pair is in order. | H
+## Mini project: a nearest-neighbour fruit classifier from scratch
+Let us combine everything from this module (conditions, loops, `zip`, functions, default and keyword parameters, `lambda` keys, docstrings and tests) into one small but real machine learning program. We will build a **k-nearest neighbours** classifier, usually called **k-NN**, using only plain Python.
+### The problem
+We have measurements of fruits: weight in grams and a "smoothness" score from 1 to 10. Each fruit has a known label, "apple" or "orange". Given a new fruit's measurements, predict its label.
+
+The data we learn from is the **training data**. Each measurement is a **feature**, and the answer is the **label**.
+```diagram Training data
+size 326
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 115 32 weight (g)
+text 330 32 smoothness
+text 535 32 label
+line 10 10 629 10
+text 115 66 150
+text 330 66 8
+text 535 66 apple
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 115 100 170
+text 330 100 9
+text 535 100 apple
+line 10 78 629 78
+text 115 134 140
+text 330 134 7
+text 535 134 apple
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 115 168 130
+text 330 168 8
+text 535 168 apple
+line 10 146 629 146
+text 115 202 180
+text 330 202 3
+text 535 202 orange
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 115 236 200
+text 330 236 2
+text 535 236 orange
+line 10 214 629 214
+text 115 270 190
+text 330 270 4
+text 535 270 orange
+line 10 248 629 248
+curve cream fill M10,282 L629,282 L629,316 L10,316 Z
+text 115 304 210
+text 330 304 3
+text 535 304 orange
+line 10 282 629 282
+line 10 316 629 316
+line 10 10 10 316
+line 219 10 219 316
+line 440 10 440 316
+line 629 10 629 316
+```
+### The idea of k-NN
+To classify a new fruit, find the `k` training fruits closest to it, then take a vote among their labels. "Closest" is measured with **Euclidean distance**, the straight-line distance you know from geometry: for points `(x1, y1)` and `(x2, y2)` it is the square root of `(x1 - x2) squared + (y1 - y2) squared`.
+```diagram The k-NN prediction steps
+size 149
+curve pale fill M10,10 L106,10 L106,139 L10,139 Z
+curve M10,10 L106,10 L106,139 L10,139 Z
+text 58 38 Measure
+text 58 59 distance to
+text 58 80 every
+text 58 101 training
+text 58 122 point
+curve cream fill M140,10 L236,10 L236,139 L140,139 Z
+curve M140,10 L236,10 L236,139 L140,139 Z
+text 188 69 Sort by
+text 188 90 distance
+line 109 74.5 137 74.5 thick arrow
+curve mint fill M270,10 L366,10 L366,139 L270,139 Z
+curve M270,10 L366,10 L366,139 L270,139 Z
+text 318 69 Keep the k
+text 318 90 nearest
+line 239 74.5 267 74.5 thick arrow
+curve pink fill M400,10 L496,10 L496,139 L400,139 Z
+curve M400,10 L496,10 L496,139 L400,139 Z
+text 448 69 Count their
+text 448 90 labels
+line 369 74.5 397 74.5 thick arrow
+curve sky fill M530,10 L626,10 L626,139 L530,139 Z
+curve M530,10 L626,10 L626,139 L530,139 Z
+text 578 59 Most
+text 578 80 common
+text 578 101 label wins
+line 499 74.5 527 74.5 thick arrow
+```
+### Step 1: the distance function
+```
+import math
+
+def distance(a: tuple[float, ...], b: tuple[float, ...]) -> float:
+    """Return the Euclidean distance between two points of equal length."""
+    if len(a) != len(b):
+        raise ValueError("points must have the same number of features")
+    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+
+print(distance((0, 0), (3, 4)))
+#> 5.0
+```
+Because we used `zip`, this works for points with 2, 3 or 300 features.
+### Step 2: scaling the features
+Weight is in the hundreds, smoothness is under 10. Without scaling, weight would dominate the distance, and smoothness would hardly matter. We scale each feature to the 0 to 1 range with min-max scaling, as in the functions lesson. We must remember the min and max from the training data, so that new points are scaled the same way.
+```
+def fit_scaler(points: list[tuple[float, ...]]) -> list[tuple[float, float]]:
+    """Return (min, max) for each feature column."""
+    columns = list(zip(*points))         # turn rows into columns
+    return [(min(col), max(col)) for col in columns]
+
+def scale(point, ranges):
+    """Scale one point using ranges from fit_scaler."""
+    out = []
+    for value, (lo, hi) in zip(point, ranges):
+        out.append(0.0 if hi == lo else (value - lo) / (hi - lo))
+    return tuple(out)
+```
+`zip(*points)` is a neat trick: the star spreads the rows as separate arguments, and `zip` regroups them by position, which turns rows into columns.
+### Step 3: the vote
+```
+def majority_vote(labels: list[str]) -> str:
+    """Return the most common label; ties go to the label seen first."""
+    counts: dict[str, int] = {}
+    for label in labels:
+        counts[label] = counts.get(label, 0) + 1
+    return max(counts, key=counts.get)
+```
+Since the labels come in order of distance and dictionaries keep insertion order, `max` returns the first label with the top count, so a tie goes to the class of the nearest neighbour.
+### Step 4: the classifier
+```
+def knn_predict(train_X, train_y, query, *, k=3):
+    """Predict the label of query using k nearest neighbours."""
+    if not 1 <= k <= len(train_X):
+        raise ValueError("k must be between 1 and the number of training points")
+    ranges = fit_scaler(train_X)
+    scaled_train = [scale(p, ranges) for p in train_X]
+    q = scale(query, ranges)
+    pairs = [(distance(p, q), label) for p, label in zip(scaled_train, train_y)]
+    nearest = sorted(pairs, key=lambda pair: pair[0])[:k]
+    return majority_vote([label for _, label in nearest])
+```
+`k` is keyword-only, so every call says clearly how many neighbours it uses.
+### Step 5: run it
+```
+train_X = [(150, 8), (170, 9), (140, 7), (130, 8),
+           (180, 3), (200, 2), (190, 4), (210, 3)]
+train_y = ["apple"] * 4 + ["orange"] * 4
+
+for fruit in [(160, 7), (195, 3), (175, 6)]:
+    print(fruit, "->", knn_predict(train_X, train_y, fruit, k=3))
+#> (160, 7) -> apple
+#> (195, 3) -> orange
+#> (175, 6) -> orange
+```
+### Step 6: measure accuracy with leave-one-out
+How good is the model? A fair test uses points the model has not seen. With tiny data, a common trick is **leave-one-out**: remove one point, train on the rest, predict the removed point, and repeat for every point.
+```
+def leave_one_out_accuracy(X, y, k=3):
+    """Return the fraction of points predicted correctly when each is left out."""
+    correct = 0
+    for i in range(len(X)):
+        rest_X = X[:i] + X[i + 1:]
+        rest_y = y[:i] + y[i + 1:]
+        if knn_predict(rest_X, rest_y, X[i], k=k) == y[i]:
+            correct += 1
+    return correct / len(X)
+
+for k in (1, 3, 5):
+    print("k =", k, "accuracy =", leave_one_out_accuracy(train_X, train_y, k))
+#> k = 1 accuracy = 1.0
+#> k = 3 accuracy = 1.0
+#> k = 5 accuracy = 1.0
+```
+Our toy data is very clean, so every `k` scores perfectly. Real data is noisy, and choosing `k` by testing several values like this is called **hyperparameter tuning**. You will do it properly with scikit-learn's `KNeighborsClassifier` and cross-validation in the machine learning modules. The library does the same steps we wrote, only faster and with more options.
+### What you used from this module
+- `if` and conditional expressions in `scale` and the `k` check.
+- `for` loops, `zip`, `enumerate`-style indexing and comprehensions throughout.
+- Functions with docstrings, type hints, defaults and a keyword-only parameter.
+- A `lambda` key to sort by distance, and `max(..., key=counts.get)` for the vote.
+- `raise ValueError` for bad input.
+### Extend the project
+1. Add a third class, "banana" with weight about 120 and smoothness about 9, with four examples. Check that predictions still make sense.
+2. Write `predict_many(train_X, train_y, queries, k=3)` that returns a list of labels using a comprehension.
+3. Add a `distance_fn` parameter with default `distance`, and try **Manhattan distance**, `sum(abs(x - y) for x, y in zip(a, b))`.
+4. Write `assert` tests: a query equal to a training point with `k=1` must return that point's label, and `k=0` must raise `ValueError`.
+5. Return the vote counts as well as the label, so you can see how confident the vote was, for example 2 out of 3.
+### Practice
+1. Why must the new point be scaled with the min and max of the training data, not its own? Answer: one point has no range of its own, and the model must measure everything on the same scale it learned.
+2. What happens to `knn_predict` if `k` is larger than the number of training points? Answer: it raises `ValueError` from our check.
+3. Compute by hand the unscaled distance between `(150, 8)` and `(153, 4)`. Answer: 5.0.
+4. Why is an odd `k` common for two classes? Answer: it avoids tied votes.
+Q In k-NN, what does k stand for? | The number of nearest neighbours that vote | The number of features | The number of classes | The number of training rounds | k is how many closest training points decide the label. | E
+Q Why do we scale features before computing distances in k-NN? | So a feature with large numbers does not dominate the distance | To make the code shorter | Because distance only works on integers | To remove the labels | Unscaled weight in grams would swamp a 1 to 10 smoothness score. | M
+Q What does zip(*points) do to a list of rows? | Regroups the values into columns | Sorts the rows | Removes duplicate rows | Adds the rows together | The star spreads rows as arguments and zip groups items by position. | H
+Q What is leave-one-out evaluation? | Each point is predicted by a model trained on all other points | Training on one point only | Deleting the worst point | Testing on the training data directly | Every point takes a turn as the unseen test point. | M
+Q Why is k a keyword-only parameter in knn_predict? | So every call states the value clearly as k=... | Because defaults must be keyword-only | To make it faster | Because k is a global | The bare star forces callers to write k=3, which keeps calls readable. | M
+Q What is the Euclidean distance between (0, 0) and (6, 8)? | 10 | 14 | 48 | 100 | The square root of 36 plus 64 is 10. | E

@@ -1,0 +1,2431 @@
+# dsa19 | Tries, strings and advanced structures
+
+## Tries: storing words letter by letter
+
+Imagine you type "pla" into a search box and it instantly offers "plan", "planet" and "play". The program cannot afford to compare "pla" with every word in a dictionary of a million words on every key press. It needs a structure where all words that start with "pla" sit together, so it can walk straight to them. That structure is the **trie**.
+
+A **trie** (also called a **prefix tree**; the name comes from "retrieval" and is usually said like "try") is a tree in which each edge stands for one character. A path from the root down to some node spells a string. That string is a **prefix** (a starting piece) of every word stored below that node. A node also carries a flag that says "a whole word ends here".
+
+### Why not just use a set or a sorted list?
+
+A Python `set` answers "is this exact word present?" in O(L) average time, where L is the word length (hashing must read every character). But a set cannot answer "which words start with pla?" without looking at every word. A sorted list with binary search can find the range of words with a prefix in O(L log n), which is good, but inserting a new word costs O(n) because items must shift. A trie does insert, exact search and prefix search all in O(L), and the cost does not depend on how many words are stored. That is its main selling point.
+
+### A small picture
+
+Suppose we insert the words "car", "cat", "cart" and "dog". The trie looks like this. Nodes where a word ends are shaded green.
+
+```diagram Trie holding car, cat, cart and dog
+size 300
+line 320 30 220 90
+line 320 30 440 90
+line 220 90 220 150
+line 220 150 160 210
+line 220 150 280 210
+line 160 210 160 270
+line 440 90 440 150
+line 440 150 440 210
+circle 320 30 18 pale fill
+circle 320 30 18
+text 320 36 root
+circle 220 90 18 pale fill
+circle 220 90 18
+text 220 96 c
+circle 220 150 18 pale fill
+circle 220 150 18
+text 220 156 a
+circle 160 210 18 mint fill
+circle 160 210 18
+text 160 216 r
+circle 280 210 18 mint fill
+circle 280 210 18
+text 280 216 t
+circle 160 270 18 mint fill
+circle 160 270 18
+text 160 276 t
+circle 440 90 18 pale fill
+circle 440 90 18
+text 440 96 d
+circle 440 150 18 pale fill
+circle 440 150 18
+text 440 156 o
+circle 440 210 18 mint fill
+circle 440 210 18
+text 440 216 g
+text 40 96 start muted depth 1
+text 40 156 start muted depth 2
+text 40 216 start muted depth 3
+```
+
+Notice three things. First, "car", "cat" and "cart" share the nodes c and a, so the common prefix is stored only once. Second, the node r is green because "car" ends there, even though it also has a child t for "cart". This is why we need an end flag; "has no children" is not the same as "is a word". Third, the root stores no character. It stands for the empty prefix.
+
+### The node and the three basic operations
+
+Each node holds a dictionary from character to child node, and a boolean `end`. Using a dict means we support any alphabet (Hindi letters, digits, emojis) without changing the code.
+
+```
+class TrieNode:
+    __slots__ = ("children", "end")  # saves memory per node
+    def __init__(self):
+        self.children = {}  # char -> TrieNode
+        self.end = False    # True if a word finishes at this node
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = TrieNode()  # create the missing edge
+            node = node.children[ch]
+        node.end = True  # mark the last node
+
+    def _walk(self, s):
+        node = self.root
+        for ch in s:
+            node = node.children.get(ch)
+            if node is None:
+                return None  # path breaks, s is not a prefix of any word
+        return node
+
+    def search(self, word):
+        node = self._walk(word)
+        return node is not None and node.end
+
+    def starts_with(self, prefix):
+        return self._walk(prefix) is not None
+
+t = Trie()
+for w in ["car", "cat", "cart", "dog"]:
+    t.insert(w)
+print(t.search("car"), t.search("ca"), t.starts_with("ca"), t.search("cow"))
+#> True False True False
+```
+
+### Dry run: inserting "cart" after "car" and "cat"
+
+```diagram Insert cart, step by step
+size 224
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 45 32 Step
+text 137 32 Character
+text 253 32 Child exists?
+text 408 32 Action
+text 566 32 Current node
+line 10 10 627 10
+text 45 66 1
+text 137 66 c
+text 253 66 yes
+text 408 66 move down
+text 566 66 c
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 45 100 2
+text 137 100 a
+text 253 100 yes
+text 408 100 move down
+text 566 100 ca
+line 10 78 627 78
+text 45 134 3
+text 137 134 r
+text 253 134 yes
+text 408 134 move down
+text 566 134 car
+line 10 112 627 112
+curve cream fill M10,146 L627,146 L627,180 L10,180 Z
+text 45 168 4
+text 137 168 t
+text 253 168 no
+text 408 168 create node, move down
+text 566 168 cart
+line 10 146 627 146
+text 45 202 5
+text 137 202 end of word
+text 253 202 -
+text 408 202 set end = True
+text 566 202 cart
+line 10 180 627 180
+line 10 214 627 214
+line 10 10 10 214
+line 79 10 79 214
+line 194 10 194 214
+line 311 10 311 214
+line 504 10 504 214
+line 627 10 627 214
+```
+
+Only one new node was made. If the word had been brand new (say "egg"), three nodes would be made.
+
+### Complexity
+
+- **insert, search, starts_with**: O(L) time, where L is the length of the string. Each character costs one dict lookup, which is O(1) on average.
+- **Space**: in the worst case, O(total characters of all words), because each character may need its own node. Shared prefixes reduce this. In practice tries use a lot of memory, because each node is a Python object plus a dict. A trie for a big dictionary can use many times the memory of a plain set of the same words.
+
+### Array children versus dict children
+
+Many textbooks and C++ solutions use a fixed array of 26 children for lowercase English letters: `children[ord(ch) - ord('a')]`. Lookup is a direct index, which is very fast, but every node pays for 26 slots even if it uses one. A dict pays only for the children it has. In Python the dict is the usual choice. In C++ you will often see `struct Node { Node* next[26] = {}; bool end = false; };` or a big pre-allocated 2D array `int nxt[MAXN][26]` where nodes are numbers instead of pointers. The array-of-ints style is popular in competitive programming because it avoids many small memory allocations.
+
+### Common mistakes
+
+- Forgetting the end flag and treating "reached a node" as "found the word". Then `search("ca")` wrongly returns True.
+- Setting `end = True` on a leaf only. A word can end at an internal node ("car" inside "cart").
+- Using `node.children[ch]` (which raises KeyError) instead of `node.children.get(ch)` while searching.
+- Assuming a trie is always smaller than a set. It often is not, because of per-node overhead.
+
+### Where it is used
+
+Autocomplete in search boxes and code editors, spell checkers, phone contact search, IP routing tables (a binary trie on address bits finds the longest matching prefix), and tokenisers in AI. Byte-pair encoding and WordPiece tokenisers used by language models need to find the longest known token at each position of the text, and a trie over the vocabulary is a natural way to do that.
+
+### Practice
+
+1. Add a method `count_words()` that returns how many words are stored. Hint: keep a counter in `Trie` and increase it in `insert` only when `node.end` was False before.
+2. Write `longest_common_prefix(words)` using a trie. Hint: insert all words, then walk from the root while the node has exactly one child and is not an end node.
+3. Change the trie to store a count at each node of how many words pass through it. Then `count_prefix(p)` is just the count at the node for p.
+4. Insert the words "a", "an", "and", "ant". How many nodes (including the root) does the trie have? Answer: 5 (root, a, n, d, t).
+
+Q What does the end flag on a trie node mean? | A stored word finishes at this node | The node has no children | The node is the root | The node stores the last letter of the alphabet | A node can be the end of a word and still have children, as with car inside cart. | E
+Q What is the time to search a word of length L in a trie holding n words? | O(L) | O(n) | O(L log n) | O(n L) | Each character needs one child lookup, and the number of stored words does not matter. | E
+Q After inserting only "cart", what does search("car") return? | False | True | It raises an error | None | The path c-a-r exists but the end flag at r was never set. | M
+Q Why do Python tries usually use a dict for children? | It stores only the children that exist and works for any alphabet | It is faster than array indexing in every case | It keeps children sorted | It uses no memory | A fixed array of 26 wastes slots and only fits lowercase English. | M
+Q Which question can a trie answer quickly that a plain hash set cannot? | Which stored words start with a given prefix | Is a given word present | How many items are stored | Is the set empty | A set must scan all words for a prefix query, a trie walks the prefix path. | E
+
+## Trie applications: autocomplete, delete and word break
+
+The basic trie is only the start. In interviews it appears inside bigger problems: list all completions of a prefix, remove a word, split a sentence into dictionary words, or find the maximum XOR of two numbers. This lesson builds each one on top of the class from the previous lesson.
+
+### Autocomplete: collect all words under a prefix
+
+Walk to the node of the prefix, then do a depth-first search (DFS) below it, building the word as you go. Visiting children in sorted order gives results in alphabetical order.
+
+```
+class AutoTrie:
+    def __init__(self):
+        self.root = {}  # a node is a plain dict; key "$" marks end of word
+
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            node = node.setdefault(ch, {})
+        node["$"] = True
+
+    def complete(self, prefix, limit=10):
+        node = self.root
+        for ch in prefix:
+            if ch not in node:
+                return []
+            node = node[ch]
+        out = []
+        def dfs(n, path):
+            if len(out) >= limit:
+                return
+            if "$" in n:
+                out.append(prefix + "".join(path))
+            for ch in sorted(k for k in n if k != "$"):
+                path.append(ch)
+                dfs(n[ch], path)
+                path.pop()
+        dfs(node, [])
+        return out
+
+a = AutoTrie()
+for w in ["plan", "planet", "play", "plate", "pluto", "apple"]:
+    a.insert(w)
+print(a.complete("pla"))
+#> ['plan', 'planet', 'plate', 'play']
+print(a.complete("pl", limit=2))
+#> ['plan', 'planet']
+print(a.complete("x"))
+#> []
+```
+
+This version uses nested dicts and a special key "$" for the end flag. It is shorter and common in interviews. It works because "$" is never a real character of our words; if your words can contain "$", pick a different marker such as `None`.
+
+Time: O(P + K) where P is the prefix length and K is the number of nodes below the prefix node that we visit. Sorting children adds a small factor. Real search engines do not return words alphabetically; they rank by popularity. A common design stores at each node the top few most popular words below it, so a query only reads one node. That costs extra memory and work on insert but makes each key press O(P).
+
+### Deleting a word
+
+To delete, first unset the end flag. Then remove nodes that are no longer needed: a node can be removed if it is not an end of another word and has no children. Recursion makes this neat: delete in the child, and on the way back decide whether the child is now empty.
+
+```
+def delete(node, word, i=0):
+    """Return True if node should be removed by its parent."""
+    if i == len(word):
+        if "$" not in node:
+            return False  # word was not present
+        del node["$"]
+        return len(node) == 0
+    ch = word[i]
+    if ch not in node:
+        return False
+    if delete(node[ch], word, i + 1):
+        del node[ch]  # child became empty
+    return len(node) == 0 and i > 0  # never remove the root
+
+d = AutoTrie()
+for w in ["car", "cart"]:
+    d.insert(w)
+delete(d.root, "cart")
+print(d.complete("c"))
+#> ['car']
+delete(d.root, "car")
+print(d.root)
+#> {}
+```
+
+### Word break with a trie
+
+**Problem (a well-known interview problem).** You are given a string s and a list of dictionary words. Can s be split into a sequence of one or more dictionary words? For example "applepie" with words ["apple", "pie", "app"] can be split as "apple pie".
+
+**Approach.** Let `ok[i]` be True if the first i characters `s[:i]` can be split. `ok[0]` is True (the empty string). For each i where `ok[i]` is True, walk the trie starting from `s[i]`. Every time the walk reaches an end node at position j, set `ok[j+1] = True`. The trie lets us try all dictionary words starting at i in one walk, instead of testing each word separately.
+
+```
+def word_break(s, words):
+    root = {}
+    for w in words:
+        node = root
+        for ch in w:
+            node = node.setdefault(ch, {})
+        node["$"] = True
+    n = len(s)
+    ok = [False] * (n + 1)
+    ok[0] = True
+    for i in range(n):
+        if not ok[i]:
+            continue
+        node = root
+        for j in range(i, n):
+            node = node.get(s[j])
+            if node is None:
+                break
+            if "$" in node:
+                ok[j + 1] = True
+    return ok[n]
+
+print(word_break("applepie", ["apple", "pie", "app"]))
+#> True
+print(word_break("applepi", ["apple", "pie", "app"]))
+#> False
+```
+
+Dry run for "applepie": ok[0] is True. Walking from 0, we pass "app" (end, so ok[3] = True) and "apple" (ok[5] = True). From i = 3, "lepie" starts with "l", which is not a child of the root, so we stop. From i = 5, we walk "pie" and set ok[8] = True. Since n = 8, the answer is True.
+
+Complexity: O(n * m) time where m is the longest word length, because each walk stops after at most m steps. Space O(total dictionary characters + n).
+
+### Maximum XOR of two numbers (binary trie)
+
+**Problem.** Given a list of non-negative integers, find the largest value of a XOR b over all pairs. XOR (written ^) gives 1 in a bit position where the two bits differ.
+
+**Approach.** Store each number as a path of bits, from the highest bit down, in a trie with two children (0 and 1). For each number x, walk the trie and at every bit try to go to the opposite bit, because a differing bit at a high position gives a big XOR. If the opposite child does not exist, take the same bit.
+
+```
+def max_xor(nums, bits=31):
+    root = {}
+    for x in nums:
+        node = root
+        for b in range(bits, -1, -1):
+            node = node.setdefault((x >> b) & 1, {})
+    best = 0
+    for x in nums:
+        node, cur = root, 0
+        for b in range(bits, -1, -1):
+            bit = (x >> b) & 1
+            want = 1 - bit
+            if want in node:
+                cur |= (1 << b)
+                node = node[want]
+            else:
+                node = node[bit]
+        best = max(best, cur)
+    return best
+
+print(max_xor([3, 10, 5, 25, 2, 8]))
+#> 28
+```
+
+Here 5 XOR 25 = 00101 XOR 11001 = 11100 = 28. Time O(n * B) where B is the number of bits (32), so effectively linear. In C++ or Java use a fixed bit count that matches the input range, and note that Java `int` is signed; for non-negative inputs up to 2^31 - 1, bits 30 down to 0 are enough.
+
+### Practice
+
+1. Change `complete` to return the words in order of a stored popularity count. Hint: store `node["$"] = count` and collect (count, word) pairs, then sort.
+2. Write word break that returns one actual split, not just True or False. Hint: store `prev[j+1] = i` when you set `ok[j+1]`, then walk back.
+3. Given a list of words, find all words that are made by joining two other words from the list. Hint: for each word, run word break on it with the other words.
+4. In `max_xor`, what is the answer for [0]? Answer: 0, because the only pair is 0 with itself.
+
+Q In the nested-dict trie, why is "$" used as a key? | It marks that a word ends at this node | It is the root of the trie | It counts children | It stores the prefix | Any key that is never a real character works as an end marker. | E
+Q In word break, what does ok[i] mean? | The first i characters can be split into dictionary words | Character i is a vowel | Word i is in the dictionary | The trie has i nodes | The answer is ok[n], for the whole string. | M
+Q When deleting a word from a trie, when can a node be removed? | When it has no children and no word ends at it | Always after unsetting the flag | Only if it is the root | When it has exactly one child | Removing a node that another word still needs would delete that word. | M
+Q In the maximum XOR trie, why does the walk prefer the opposite bit? | A differing bit at a high position makes the XOR larger | It keeps the trie balanced | Same bits give larger XOR | It avoids recursion | XOR is 1 where bits differ and high bits are worth more than all lower bits together. | H
+Q What is the time of word break with a trie, for string length n and longest word m? | O(n m) | O(n) | O(2 to the power n) | O(m) | From each start position the trie walk stops after at most m characters. | M
+
+## KMP and the prefix function
+
+**Pattern matching** means finding every place where a short string p (the pattern, length m) appears inside a long string t (the text, length n). The naive method tries every start position and compares character by character. In the worst case, such as t = "aaaa...ab" and p = "aaab", it compares almost m characters at each of n positions, which is O(n m). For a text of a million characters and a pattern of a thousand, that is a billion steps.
+
+The **Knuth-Morris-Pratt (KMP)** algorithm finds all matches in O(n + m). Its key idea: when a mismatch happens after matching some characters, we already know what those characters were (they equal the start of the pattern), so we never need to move backwards in the text. We only need to know how far to slide the pattern. That information is stored in the **prefix function**.
+
+### The prefix function
+
+For a string s, `pi[i]` is the length of the longest proper prefix of `s[0..i]` that is also a suffix of `s[0..i]`. "Proper" means not the whole string itself. Such a piece is called a **border**.
+
+Example: for s = "ababa", the piece "aba" is both a prefix and a suffix, and it is the longest proper one, so pi[4] = 3.
+
+How to compute it fast: suppose we know `k = pi[i-1]`, the border of the previous piece. If `s[i] == s[k]`, the border just grows by one: `pi[i] = k + 1`. If not, we try the next shorter border, which is `pi[k-1]`, and repeat. If no border works, `pi[i]` is 0 or 1 depending on whether `s[i] == s[0]`.
+
+```
+def prefix_function(s):
+    n = len(s)
+    pi = [0] * n
+    for i in range(1, n):
+        k = pi[i - 1]  # current border length
+        while k > 0 and s[i] != s[k]:
+            k = pi[k - 1]  # fall back to a shorter border
+        if s[i] == s[k]:
+            k += 1
+        pi[i] = k
+    return pi
+
+print(prefix_function("ababaca"))
+#> [0, 0, 1, 2, 3, 0, 1]
+```
+
+### Dry run on "ababaca"
+
+```diagram Prefix function of ababaca
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 40 32 i
+text 104 32 s[i]
+text 204 32 k from pi[i-1]
+text 333 32 Fall backs
+text 475 32 Compare
+text 590 32 pi[i]
+line 10 10 628 10
+text 40 66 1
+text 104 66 b
+text 204 66 0
+text 333 66 none
+text 475 66 b vs a, differ
+text 590 66 0
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 40 100 2
+text 104 100 a
+text 204 100 0
+text 333 100 none
+text 475 100 a vs a, equal
+text 590 100 1
+line 10 78 628 78
+text 40 134 3
+text 104 134 b
+text 204 134 1
+text 333 134 none
+text 475 134 b vs s[1]=b, equal
+text 590 134 2
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 40 168 4
+text 104 168 a
+text 204 168 2
+text 333 168 none
+text 475 168 a vs s[2]=a, equal
+text 590 168 3
+line 10 146 628 146
+text 40 202 5
+text 104 202 c
+text 204 202 3
+text 333 202 k=1 then k=0
+text 475 202 c never matches
+text 590 202 0
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 40 236 6
+text 104 236 a
+text 204 236 0
+text 333 236 none
+text 475 236 a vs a, equal
+text 590 236 1
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 69 10 69 248
+line 139 10 139 248
+line 268 10 268 248
+line 397 10 397 248
+line 552 10 552 248
+line 628 10 628 248
+```
+
+**Why is it O(n)?** The value k goes up by at most 1 per step of i, so in total it rises at most n times. Each fall back makes k strictly smaller, and k can never go below 0. So the total number of fall backs is also at most n. This style of argument is called **amortised analysis**: one step may be slow, but the total over all steps is small.
+
+### KMP search
+
+We run the same logic on the text, using the prefix function of the pattern. The variable k says how many characters of the pattern currently match.
+
+```
+def kmp_search(text, pat):
+    if not pat:
+        return list(range(len(text) + 1))
+    pi = prefix_function(pat)
+    res, k = [], 0
+    for i, ch in enumerate(text):
+        while k > 0 and ch != pat[k]:
+            k = pi[k - 1]
+        if ch == pat[k]:
+            k += 1
+        if k == len(pat):
+            res.append(i - k + 1)  # match ends at i
+            k = pi[k - 1]          # keep going, allow overlaps
+    return res
+
+print(kmp_search("abababca", "abab"))
+#> [0, 2]
+print(kmp_search("aaaaa", "aa"))
+#> [0, 1, 2, 3]
+```
+
+Time O(n + m), space O(m) for the pi array. Edge cases: empty pattern (we return every position, which is the usual convention), pattern longer than text (the loop simply finds nothing), overlapping matches (handled by `k = pi[k-1]` after a match).
+
+A neat trick: compute `prefix_function(pat + "\0" + text)`. Wherever the value equals m, a match ends there. The separator must be a character that appears in neither string, so no border can cross it.
+
+### Interview problem 1: repeated substring pattern
+
+**Problem.** Can a string s be built by repeating one of its substrings two or more times? "abab" is "ab" twice; "aba" is not.
+
+**Approach.** Let p = pi[n-1], the longest border. If s is built from a block of length L repeated, then the longest border is n - L. So s is a repetition exactly when p > 0 and n is divisible by n - p.
+
+```
+def repeated_pattern(s):
+    n = len(s)
+    if n == 0:
+        return False
+    p = prefix_function(s)[-1]
+    return p > 0 and n % (n - p) == 0
+
+print(repeated_pattern("abab"), repeated_pattern("aba"), repeated_pattern("abcabcabc"))
+#> True False True
+```
+
+O(n) time and space.
+
+### Interview problem 2: shortest palindrome by adding in front
+
+**Problem.** Add the fewest characters to the front of s to make it a palindrome. For "aacecaaa" the answer is "aaacecaaa"; for "abcd" it is "dcbabcd".
+
+**Approach.** We need the longest prefix of s that is a palindrome. A prefix of s is a palindrome when it equals a suffix of reversed s. So build u = s + "#" + reversed(s) and take the last prefix-function value: that is the length L of the longest palindromic prefix. Then the answer is reversed(s[L:]) + s.
+
+```
+def shortest_palindrome(s):
+    r = s[::-1]
+    L = prefix_function(s + "#" + r)[-1] if s else 0
+    return r[: len(s) - L] + s
+
+print(shortest_palindrome("aacecaaa"))
+#> aaacecaaa
+print(shortest_palindrome("abcd"))
+#> dcbabcd
+```
+
+O(n) time and space. The "#" stops a border from being longer than s.
+
+### C++ and Java notes
+
+C++ has `std::string::find`, and Java has `String.indexOf`; both are fine for one-off searches in real code, but their worst-case behaviour is not guaranteed linear, so interviewers expect you to write KMP when asked. In C++ write `vector<int> pi(n);` and use `int`; no overflow risk here since values are at most n.
+
+### Where it is used
+
+Text editors' find feature, searching DNA sequences in bioinformatics, intrusion detection that scans network packets for known byte patterns, and log analysis tools. In AI data pipelines, exact substring search is used to remove duplicate or test-set text from training data.
+
+### Practice
+
+1. Compute the prefix function of "aabaaab" by hand. Answer: [0, 1, 0, 1, 2, 2, 3].
+2. Count how many times p occurs in t without overlaps. Hint: after a match set k = 0 instead of pi[k-1].
+3. For each prefix of s, find how many times it occurs in s. Hint: count values of pi, then push counts from longer borders to shorter ones (cnt[pi[i-1]] += cnt[i] going from long to short).
+4. Find the smallest period of s (smallest L such that s[i] == s[i+L] for all valid i). Answer: n - pi[n-1].
+
+Q What does pi[i] store in the prefix function? | Length of the longest proper prefix of s[0..i] that is also its suffix | The index of the next mismatch | The number of times s[i] appears | The length of the longest palindrome ending at i | This value is called the longest border. | M
+Q What is the time complexity of KMP search for text length n and pattern length m? | O(n + m) | O(n m) | O(n log m) | O(m squared) | The text pointer never moves back and fall backs are paid for by earlier increases. | E
+Q What is the prefix function of "aaaa"? | [0, 1, 2, 3] | [0, 0, 0, 0] | [1, 2, 3, 4] | [0, 1, 1, 1] | Every prefix of length i+1 has a border of length i. | E
+Q After finding a full match in KMP, why set k = pi[k-1]? | So that overlapping matches are also found | To restart from the beginning of the text | To skip the rest of the text | It is not needed | Matches can overlap, as in finding aa inside aaaa. | M
+Q A string of length 12 has last prefix-function value 8. Is it a repetition of a smaller block? | Yes, of a block of length 4 | No | Yes, of a block of length 8 | Only if it is a palindrome | n - p = 4 and 12 is divisible by 4. | H
+
+## The Z-algorithm
+
+The **Z-function** is another way to look at a string's self-similarity. For a string s of length n, `z[i]` is the length of the longest substring starting at position i that matches a prefix of s. By convention we set z[0] = n (some books use 0).
+
+Example: s = "aabxaab". At position 4 the substring "aab" matches the prefix "aab", so z[4] = 3.
+
+### Intuition: the Z-box
+
+Computing each z[i] naively costs O(n), giving O(n squared) overall. The trick is to remember the rightmost matching window found so far, called the **Z-box** [l, r): it means s[l:r] equals s[0:r-l]. When a new position i lies inside the box, the part s[i:r] is a copy of s[i-l : r-l], which we already processed. So z[i] is at least min(r - i, z[i - l]). We start from that value and only extend by direct comparison beyond r. Every successful extension moves r to the right, and r never moves left, so the total work is O(n).
+
+```
+def z_function(s):
+    n = len(s)
+    z = [0] * n
+    if n == 0:
+        return z
+    z[0] = n
+    l = r = 0  # current Z-box is s[l:r]
+    for i in range(1, n):
+        if i < r:
+            z[i] = min(r - i, z[i - l])  # reuse earlier work
+        while i + z[i] < n and s[z[i]] == s[i + z[i]]:
+            z[i] += 1  # extend by direct comparison
+        if i + z[i] > r:
+            l, r = i, i + z[i]  # new rightmost box
+    return z
+
+print(z_function("aabxaab"))
+#> [7, 1, 0, 0, 3, 1, 0]
+```
+
+### Dry run on "aabxaab"
+
+```diagram Z-function of aabxaab
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 29 32 i
+text 96 32 Inside box?
+text 211 32 Start value
+text 374 32 Extension
+text 494 32 z[i]
+text 573 32 New box [l, r)
+line 10 10 628 10
+text 29 66 1
+text 96 66 no
+text 211 66 0
+text 374 66 a=a, then b vs a stops
+text 494 66 1
+text 573 66 [1, 2)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 29 100 2
+text 96 100 no
+text 211 100 0
+text 374 100 b vs a stops
+text 494 100 0
+text 573 100 unchanged
+line 10 78 628 78
+text 29 134 3
+text 96 134 no
+text 211 134 0
+text 374 134 x vs a stops
+text 494 134 0
+text 573 134 unchanged
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 29 168 4
+text 96 168 no
+text 211 168 0
+text 374 168 a, a, b match, end of string
+text 494 168 3
+text 573 168 [4, 7)
+line 10 146 628 146
+text 29 202 5
+text 96 202 yes
+text 211 202 min(2, z[1]=1) = 1
+text 374 202 b vs a stops
+text 494 202 1
+text 573 202 unchanged
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 29 236 6
+text 96 236 yes
+text 211 236 min(1, z[2]=0) = 0
+text 374 236 b vs a stops
+text 494 236 0
+text 573 236 unchanged
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 47 10 47 248
+line 145 10 145 248
+line 277 10 277 248
+line 470 10 470 248
+line 518 10 518 248
+line 628 10 628 248
+```
+
+At i = 5 we did not re-compare the first "a"; the box told us it matches.
+
+### Pattern search with Z
+
+Build u = p + sep + t where sep appears in neither string. Any position i in u with z[i] == len(p) is a match, starting at i - len(p) - 1 in t.
+
+```
+def z_search(text, pat):
+    if not pat:
+        return list(range(len(text) + 1))
+    u = pat + "\0" + text
+    z = z_function(u)
+    m = len(pat)
+    return [i - m - 1 for i in range(m + 1, len(u)) if z[i] >= m]
+
+print(z_search("baabaa", "aab"))
+#> [1]
+print(z_search("abababca", "abab"))
+#> [0, 2]
+```
+
+Time and space O(n + m).
+
+### KMP or Z?
+
+Both are linear and both solve the same family of problems. Z is often easier to remember and to reason about ("how much of the prefix matches here?"). KMP's prefix function works in a streaming way: it can process the text one character at a time without storing it, which Z cannot do easily. Choose the one you can write without bugs under pressure.
+
+```diagram KMP prefix function versus Z-function
+size 190
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 84 32 Question
+text 271 32 Prefix function
+text 507 32 Z-function
+line 10 10 629 10
+text 84 66 What is stored at i
+text 271 66 border of the prefix ending at i
+text 507 66 match with the prefix starting at i
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 84 100 Time
+text 271 100 O(n)
+text 507 100 O(n)
+line 10 78 629 78
+text 84 134 Streaming text
+text 271 134 yes
+text 507 134 not directly
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 84 168 Easy period test
+text 271 168 n - pi[n-1]
+text 507 168 smallest i with i + z[i] = n
+line 10 146 629 146
+line 10 180 629 180
+line 10 10 10 180
+line 158 10 158 180
+line 384 10 384 180
+line 629 10 629 180
+```
+
+### Interview problem 1: smallest period that builds the string
+
+**Problem.** Find the shortest string w such that s equals w repeated some whole number of times.
+
+**Approach.** Try each length L from 1 upward that divides n. The string is made of blocks of length L exactly when the suffix starting at L matches the prefix all the way to the end, that is L + z[L] == n.
+
+```
+def smallest_block(s):
+    n = len(s)
+    z = z_function(s)
+    for L in range(1, n):
+        if n % L == 0 and L + z[L] == n:
+            return s[:L]
+    return s
+
+print(smallest_block("abcabcabc"), smallest_block("abcab"), smallest_block("zzzz"))
+#> abc abcab z
+```
+
+O(n) time.
+
+### Interview problem 2: count of distinct substrings (small n)
+
+**Problem.** Count how many different non-empty substrings a string has. For "aba" they are a, b, ab, ba, aba, so 5.
+
+**Approach.** Build the string one character at a time. When we add character c to get s', the new substrings are the suffixes of s' that did not appear before. Reverse s' and compute its Z-function. The longest earlier copy has length max(z[1:]), so the number of new substrings is len(s') - max(z[1:]). This is O(n squared) total, which is fine for n up to a few thousand and is a nice use of Z. (Suffix automata or suffix arrays do it faster, but they are beyond this course.)
+
+```
+def distinct_substrings(s):
+    total, cur = 0, ""
+    for ch in s:
+        cur += ch
+        z = z_function(cur[::-1])
+        best = max(z[1:], default=0)
+        total += len(cur) - best
+    return total
+
+print(distinct_substrings("aba"), distinct_substrings("aaa"))
+#> 5 3
+```
+
+### Practice
+
+1. Compute the Z-function of "aaaaa". Answer: [5, 4, 3, 2, 1].
+2. Use Z to check whether string b is a rotation of string a (same length). Hint: search b in a + a.
+3. For every suffix of s, find its longest common prefix with s. Answer: that is exactly z[i].
+4. Explain why r never moves left. Hint: we only update the box when i + z[i] > r.
+
+Q What does z[i] store? | Length of the longest substring starting at i that matches a prefix of s | The longest border of s[0..i] | The number of distinct characters up to i | The position of the next match | It compares the suffix from i with the start of the string. | E
+Q Why is the Z-algorithm linear? | Each successful extension moves the right end of the box, which never moves left | It uses a hash table | It only looks at half the string | It is not linear | Total extensions are bounded by n. | M
+Q In z_search, why is a separator placed between pattern and text? | So no match can run past the end of the pattern into the text | To make the string longer | To mark the end of the text for printing | It speeds up hashing | Without it z values could exceed the pattern length and mix the two parts. | M
+Q When i is inside the Z-box [l, r), what is the starting value for z[i]? | min(r - i, z[i - l]) | z[l] | r - l | 0 always | The piece s[i:r] copies s[i-l:r-l], whose answer we already know. | H
+Q How can you test if b is a rotation of a, both of length n? | Check if b occurs in a + a | Check if a equals b reversed | Sort both strings | Compare their first letters | Every rotation of a appears as a length-n window of a + a. | E
+
+## Rabin-Karp and rolling hashes
+
+KMP and Z compare characters cleverly. **Rabin-Karp** takes a different route: turn each window of the text into a number (a **hash**) and compare numbers. Two equal strings always have equal hashes. Two different strings usually have different hashes. If the hashes match, we confirm with a direct comparison, so the answer is always correct.
+
+### Polynomial hash
+
+Treat a string as a number written in base B. For s = c0 c1 ... c(m-1):
+
+h(s) = (c0 * B^(m-1) + c1 * B^(m-2) + ... + c(m-1)) mod M
+
+Here B is the **base** (a number larger than the alphabet size, for example 131 or 911382323) and M is a large prime **modulus** (for example 10^9 + 7) that keeps numbers small.
+
+### The rolling update
+
+Sliding the window one step right removes the first character and adds a new last one. We do not recompute from scratch:
+
+new = ((old - c_out * B^(m-1)) * B + c_in) mod M
+
+This is O(1) per step, so all windows of the text take O(n).
+
+To see it clearly, use base 10, digits as characters, and no modulus. Text "31415", window size 3:
+
+```diagram Rolling hash with base 10 on 31415
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 60 32 Window
+text 162 32 Old hash
+text 284 32 Remove
+text 437 32 Shift and add
+text 573 32 New hash
+line 10 10 628 10
+text 60 66 314
+text 162 66 -
+text 284 66 -
+text 437 66 computed directly
+text 573 66 314
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 60 100 141
+text 162 100 314
+text 284 100 314 - 3*100 = 14
+text 437 100 14*10 + 1
+text 573 100 141
+line 10 78 628 78
+text 60 134 415
+text 162 134 141
+text 284 134 141 - 1*100 = 41
+text 437 134 41*10 + 5
+text 573 134 415
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 110 10 110 146
+line 213 10 213 146
+line 355 10 355 146
+line 518 10 518 146
+line 628 10 628 146
+```
+
+With base 10 the hash is the number itself. With a big base and a modulus the idea is identical.
+
+```
+def rabin_karp(text, pat, B=131, M=1_000_000_007):
+    n, m = len(text), len(pat)
+    if m == 0:
+        return list(range(n + 1))
+    if m > n:
+        return []
+    power = pow(B, m - 1, M)  # B^(m-1) mod M
+    hp = ht = 0
+    for i in range(m):
+        hp = (hp * B + ord(pat[i])) % M
+        ht = (ht * B + ord(text[i])) % M
+    res = []
+    for i in range(n - m + 1):
+        if hp == ht and text[i:i + m] == pat:  # confirm, hashes can collide
+            res.append(i)
+        if i + m < n:
+            ht = ((ht - ord(text[i]) * power) * B + ord(text[i + m])) % M
+    return res
+
+print(rabin_karp("abababca", "abab"))
+#> [0, 2]
+print(rabin_karp("hello world", "o"))
+#> [4, 7]
+```
+
+### Collisions
+
+A **collision** is when two different strings get the same hash. With a prime modulus near 10^9, two random different strings collide with probability about 1 in 10^9. Over a million comparisons that is still unlikely, but not impossible, and some contest problems include tests built to break a fixed base. Defences:
+
+- Always confirm a hash match with a real comparison (as above). Then collisions only cost time, never correctness.
+- Pick the base at random when the program starts: `B = random.randrange(256, M - 1)`.
+- Use two different moduli and compare the pair of hashes (**double hashing**). This makes the chance of a collision tiny.
+
+Expected time is O(n + m). The worst case, if every window collides, is O(n m) because of the confirmations.
+
+### Prefix hashes: hash of any substring in O(1)
+
+Store h[i] = hash of s[:i] and pw[i] = B^i mod M. Then the hash of s[l:r] is (h[r] - h[l] * pw[r - l]) mod M. Python's `%` always returns a non-negative result for positive M, so the subtraction is safe. In C++ and Java, `%` can return a negative number; write `((a - b) % M + M) % M`.
+
+```
+class PrefixHash:
+    def __init__(self, s, B=911382323, M=(1 << 61) - 1):
+        self.M = M
+        n = len(s)
+        self.h = [0] * (n + 1)
+        self.pw = [1] * (n + 1)
+        for i, ch in enumerate(s):
+            self.h[i + 1] = (self.h[i] * B + ord(ch)) % M
+            self.pw[i + 1] = (self.pw[i] * B) % M
+    def get(self, l, r):  # hash of s[l:r]
+        return (self.h[r] - self.h[l] * self.pw[r - l]) % self.M
+
+ph = PrefixHash("abcabc")
+print(ph.get(0, 3) == ph.get(3, 6), ph.get(0, 2) == ph.get(1, 3))
+#> True False
+```
+
+The modulus 2^61 - 1 is a prime that is popular because it is large. In Python big integers make this easy. In C++ multiplying two 61-bit numbers overflows 64 bits, so you need `__int128` or a special multiply; with M = 10^9 + 7, a `long long` product is safe because both factors are below about 2^30.
+
+### Interview problem 1: longest repeated substring
+
+**Problem.** Find the longest substring that occurs at least twice in s (the copies may overlap). For "banana" the answer is "ana".
+
+**Approach.** If a repeated substring of length L exists, then one of length L - 1 also exists (drop the last character). So the property is monotonic and we can binary search on L. For a fixed L, put the hashes of all windows of length L in a dict and check for a repeat, confirming with real string comparison.
+
+```
+def longest_repeat(s):
+    ph = PrefixHash(s)
+    def find(L):
+        seen = {}
+        for i in range(len(s) - L + 1):
+            h = ph.get(i, i + L)
+            if h in seen and s[seen[h]:seen[h] + L] == s[i:i + L]:
+                return i
+            seen.setdefault(h, i)
+        return -1
+    lo, hi, best = 1, len(s) - 1, ""
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        i = find(mid)
+        if i != -1:
+            best, lo = s[i:i + mid], mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+print(longest_repeat("banana"), repr(longest_repeat("abcd")))
+#> ana ''
+```
+
+Time O(n log n) expected (each check is O(n) plus rare confirmations). Space O(n).
+
+### Interview problem 2: repeated fixed-length blocks in DNA
+
+**Problem.** A DNA string uses letters A, C, G, T. Return every substring of length 10 that appears more than once.
+
+**Approach.** Roll a hash over windows of length 10. With 4 letters we can map A, C, G, T to 0, 1, 2, 3 and use base 4; a window of 10 letters then fits in 20 bits exactly, so the hash is perfect (no collisions) and needs no modulus.
+
+```
+def repeated_dna(s, L=10):
+    code = {"A": 0, "C": 1, "G": 2, "T": 3}
+    if len(s) < L:
+        return []
+    mask = (1 << (2 * L)) - 1  # keep only the last 2L bits
+    h, seen, out = 0, set(), set()
+    for i, ch in enumerate(s):
+        h = ((h << 2) | code[ch]) & mask
+        if i >= L - 1:
+            if h in seen:
+                out.add(s[i - L + 1:i + 1])
+            seen.add(h)
+    return sorted(out)
+
+print(repeated_dna("AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT"))
+#> ['AAAAACCCCC', 'CCCCCAAAAA']
+```
+
+O(n) time. This is rolling hashing with bit shifts.
+
+### Where it is used
+
+Plagiarism detection and near-duplicate removal in large text datasets (hash many short windows, called shingles, and compare sets), the rsync tool's rolling checksum for finding changed blocks in files, and content-defined chunking in backup systems.
+
+### Practice
+
+1. Compute the base-10 rolling hashes of "27182" with window 2. Answer: 27, 71, 18, 82.
+2. Why must B be larger than the largest character code when there is no modulus? Hint: otherwise two strings like "1,12" and "11,2" in base 10 could produce the same number.
+3. Check whether a string is a palindrome using forward and reverse prefix hashes. Hint: compare get(0, n) of s with get(0, n) of reversed s.
+4. Write the C++ expression to remove the first character safely. Answer: `ht = ((ht - c * power % M + M) % M * B + cin) % M;` using `long long`.
+
+Q Why does Rabin-Karp compare the real strings when hashes are equal? | Different strings can have the same hash | Hashes are always wrong | To compute the next hash | Python requires it | A collision would otherwise produce a wrong match. | E
+Q What is the rolling update when the window moves right? | Subtract first char times B^(m-1), multiply by B, add the new char, all mod M | Add the new character only | Recompute the hash from scratch | Multiply the old hash by M | This is O(1) per step. | M
+Q With prefix hashes h and powers pw, what is the hash of s[l:r]? | (h[r] - h[l] * pw[r - l]) mod M | h[r] - h[l] | h[r] * h[l] | (h[l] - h[r]) mod M | Shift the prefix up to l by r - l places before subtracting. | H
+Q Why is binary search valid for the longest repeated substring? | If a length L repeat exists, a length L-1 repeat exists too | Strings are sorted | Hashes are increasing | It is not valid | This monotonic property is what binary search on the answer needs. | M
+Q In C++, why can (a - b) % M be a problem? | It can be negative | It always overflows | It is slower than division | It returns a double | Add M before the final mod to keep the value non-negative. | M
+
+## Segment trees: range queries with updates
+
+Many problems ask the same two things again and again on an array: "what is the sum (or minimum, or maximum) of elements from index l to r?" and "change element i to a new value". Look at the simple options:
+
+- Recompute by looping from l to r: query O(n), update O(1).
+- Prefix sums (from an earlier module): query O(1), but an update forces you to rebuild the prefix array in O(n).
+
+With q queries and updates mixed together, both are O(n q) in the worst case. For n = q = 10^5 that is 10^10 steps, far too slow. A **segment tree** does both operations in O(log n).
+
+### The idea
+
+A segment tree is a binary tree in which every node stores the answer for a **segment** (a range of indices) of the array. The root covers the whole array [0, n-1]. A node covering [lo, hi] has a left child covering [lo, mid] and a right child covering [mid+1, hi], where mid = (lo + hi) // 2. Leaves cover a single index. Each internal node's value is the combination (sum, min, ...) of its two children.
+
+For arr = [2, 1, 5, 3, 4] the sum tree looks like this:
+
+```diagram Sum segment tree for 2 1 5 3 4 (range above, sum inside)
+size 290
+line 320 40 180 120
+line 320 40 460 120
+line 180 120 100 200
+line 180 120 260 200
+line 100 200 60 270
+line 100 200 140 270
+line 460 120 400 200
+line 460 120 520 200
+circle 320 40 22 pale fill
+circle 320 40 22
+text 320 46 15
+text 320 12 muted [0,4]
+circle 180 120 22 pale fill
+circle 180 120 22
+text 180 126 8
+text 120 100 muted [0,2]
+circle 460 120 22 pale fill
+circle 460 120 22
+text 460 126 7
+text 520 100 muted [3,4]
+circle 100 200 22 pale fill
+circle 100 200 22
+text 100 206 3
+text 40 180 muted [0,1]
+circle 260 200 22 mint fill
+circle 260 200 22
+text 260 206 5
+text 300 180 muted [2]
+circle 60 270 18 mint fill
+circle 60 270 18
+text 60 276 2
+circle 140 270 18 mint fill
+circle 140 270 18
+text 140 276 1
+circle 400 200 22 mint fill
+circle 400 200 22
+text 400 206 3
+text 400 240 muted [3]
+circle 520 200 22 mint fill
+circle 520 200 22
+text 520 206 4
+text 520 240 muted [4]
+```
+
+### Storing it in an array
+
+Like a heap, we store the tree in a list. Node 1 is the root; node v has children 2v and 2v + 1. For n elements, a list of size 4n is always enough (the tree has fewer than 2 times the next power of two nodes). Index 0 is unused.
+
+```
+class SegTree:
+    """Point update, range sum query. Indices are 0-based and inclusive."""
+    def __init__(self, arr):
+        self.n = len(arr)
+        self.t = [0] * (4 * max(1, self.n))
+        if self.n:
+            self._build(arr, 1, 0, self.n - 1)
+
+    def _build(self, arr, v, lo, hi):
+        if lo == hi:
+            self.t[v] = arr[lo]  # leaf
+            return
+        mid = (lo + hi) // 2
+        self._build(arr, 2 * v, lo, mid)
+        self._build(arr, 2 * v + 1, mid + 1, hi)
+        self.t[v] = self.t[2 * v] + self.t[2 * v + 1]
+
+    def query(self, l, r, v=1, lo=0, hi=None):
+        if hi is None:
+            hi = self.n - 1
+        if r < lo or hi < l:
+            return 0                 # no overlap, neutral value for sum
+        if l <= lo and hi <= r:
+            return self.t[v]         # full overlap, use stored answer
+        mid = (lo + hi) // 2         # partial overlap, ask both children
+        return (self.query(l, r, 2 * v, lo, mid) +
+                self.query(l, r, 2 * v + 1, mid + 1, hi))
+
+    def update(self, i, val, v=1, lo=0, hi=None):
+        if hi is None:
+            hi = self.n - 1
+        if lo == hi:
+            self.t[v] = val
+            return
+        mid = (lo + hi) // 2
+        if i <= mid:
+            self.update(i, val, 2 * v, lo, mid)
+        else:
+            self.update(i, val, 2 * v + 1, mid + 1, hi)
+        self.t[v] = self.t[2 * v] + self.t[2 * v + 1]  # fix on the way up
+
+st = SegTree([2, 1, 5, 3, 4])
+print(st.query(1, 3))
+#> 9
+st.update(2, 0)
+print(st.query(1, 3), st.query(0, 4))
+#> 4 10
+```
+
+### Dry run: query(1, 3) on the tree above
+
+```diagram Query sum of indices 1 to 3
+size 360
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 81 32 Node range
+text 241 32 Overlap with [1,3]
+text 418 32 Action
+text 567 32 Returns
+line 10 10 628 10
+text 81 66 [0,4]
+text 241 66 partial
+text 418 66 ask both children
+text 567 66 4 + 5 = 9
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 81 100 [0,2]
+text 241 100 partial
+text 418 100 ask both children
+text 567 100 1 + 5 = 6
+line 10 78 628 78
+text 81 134 [0,1]
+text 241 134 partial
+text 418 134 ask both children
+text 567 134 0 + 1 = 1
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 81 168 [0]
+text 241 168 none
+text 418 168 neutral value
+text 567 168 0
+line 10 146 628 146
+text 81 202 [1]
+text 241 202 full
+text 418 202 stored value
+text 567 202 1
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 81 236 [2]
+text 241 236 full
+text 418 236 stored value
+text 567 236 5
+line 10 214 628 214
+text 81 270 [3,4]
+text 241 270 partial
+text 418 270 ask both children
+text 567 270 3 + 0 = 3
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 81 304 [3]
+text 241 304 full
+text 418 304 stored value
+text 567 304 3
+line 10 282 628 282
+text 81 338 [4]
+text 241 338 none
+text 418 338 neutral value
+text 567 338 0
+line 10 316 628 316
+line 10 350 628 350
+line 10 10 10 350
+line 152 10 152 350
+line 329 10 329 350
+line 506 10 506 350
+line 628 10 628 350
+```
+
+### Why O(log n)?
+
+The tree has height about log2(n). For a query, at each level at most two nodes are "partial" (only the nodes containing the two ends l and r can be cut), so at most about 4 nodes per level are visited. That gives O(log n) per query. An update walks one root-to-leaf path: O(log n). Building visits each of about 2n nodes once: O(n). Space: O(n), using a 4n list.
+
+### Changing the operation
+
+The same tree works for any **associative** operation (one where (a op b) op c = a op (b op c)) that has a **neutral element** (a value e with a op e = a). For minimum use `min` and neutral `float('inf')`. For maximum use `max` and `-inf`. For gcd use `math.gcd` and 0. Sum needs neutral 0, product needs 1. If you forget to change the neutral value, a min tree returning 0 for no-overlap gives wrong answers. This is the most common segment-tree bug.
+
+### Interview problem 1: range minimum with updates
+
+**Problem.** Support "set a[i] = x" and "minimum of a[l..r]" on an array, many times.
+
+**Approach.** A generic segment tree that takes the operation and neutral value as parameters. This is an iterative (bottom-up) version, which is shorter and faster in Python. Leaves sit at positions n..2n-1, and node i has children 2i and 2i+1.
+
+```
+class SegTreeIter:
+    def __init__(self, arr, op=min, neutral=float("inf")):
+        self.n, self.op, self.e = len(arr), op, neutral
+        self.t = [neutral] * self.n + list(arr)
+        for i in range(self.n - 1, 0, -1):
+            self.t[i] = op(self.t[2 * i], self.t[2 * i + 1])
+
+    def update(self, i, val):
+        i += self.n
+        self.t[i] = val
+        while i > 1:
+            i //= 2
+            self.t[i] = self.op(self.t[2 * i], self.t[2 * i + 1])
+
+    def query(self, l, r):  # inclusive l..r
+        res_l, res_r = self.e, self.e
+        l += self.n
+        r += self.n + 1  # half-open [l, r)
+        while l < r:
+            if l & 1:
+                res_l = self.op(res_l, self.t[l]); l += 1
+            if r & 1:
+                r -= 1; res_r = self.op(self.t[r], res_r)
+            l //= 2; r //= 2
+        return self.op(res_l, res_r)
+
+m = SegTreeIter([5, 2, 4, 7, 1, 3, 6])
+print(m.query(0, 3), m.query(4, 6))
+#> 2 1
+m.update(4, 9)
+print(m.query(2, 6))
+#> 3
+```
+
+O(log n) per operation, O(n) build. Keeping `res_l` and `res_r` separate keeps the order of combination correct, which matters for operations that are not commutative (where a op b may differ from b op a), such as matrix products.
+
+### Interview problem 2: first index with value at least x
+
+**Problem.** Given an array with point updates, find the smallest index i with a[i] >= x, or -1.
+
+**Approach.** Use a max segment tree. At a node, if its maximum is below x, no answer lies inside. Otherwise go left if the left child's maximum is at least x, else go right. This walks one path: O(log n).
+
+```
+def first_at_least(arr, x):
+    n = len(arr)
+    t = [float("-inf")] * (4 * n)
+    def build(v, lo, hi):
+        if lo == hi:
+            t[v] = arr[lo]; return
+        mid = (lo + hi) // 2
+        build(2 * v, lo, mid); build(2 * v + 1, mid + 1, hi)
+        t[v] = max(t[2 * v], t[2 * v + 1])
+    def descend(v, lo, hi):
+        if t[v] < x:
+            return -1
+        if lo == hi:
+            return lo
+        mid = (lo + hi) // 2
+        if t[2 * v] >= x:
+            return descend(2 * v, lo, mid)
+        return descend(2 * v + 1, mid + 1, hi)
+    if n == 0:
+        return -1
+    build(1, 0, n - 1)
+    return descend(1, 0, n - 1)
+
+print(first_at_least([3, 1, 4, 1, 5, 9, 2], 5), first_at_least([1, 2], 7))
+#> 4 -1
+```
+
+### C++ and Java notes
+
+Sums of many values can overflow a 32-bit `int`. Use `long long` in C++ and `long` in Java for sum trees. Recursion depth is only about log n, so stack overflow is not a concern here. Declare the array as `vector<long long> t(4 * n)`.
+
+### Where it is used
+
+Competitive programming problems with range queries, database engines and time-series systems that need fast range aggregates, computational geometry (sweep-line algorithms that count overlapping rectangles), and scheduling systems that track the busiest time slot.
+
+### Practice
+
+1. Build the min segment tree for [4, 8, 1, 6] by hand. Answer: root 1, children 4 (for [4, 8]) and 1 (for [1, 6]), leaves 4, 8, 1, 6.
+2. Write a segment tree that returns both the maximum and how many times it occurs in a range. Hint: store pairs and combine by comparing the maxima.
+3. Why is the list size 4n and not 2n for the recursive version? Hint: when n is not a power of two the tree is not perfect and indices can go beyond 2n.
+4. Answer "number of zeros in a[l..r]" with updates. Hint: store 1 at a leaf when the value is 0, then use a sum tree.
+
+Q What does each node of a segment tree store? | The combined answer for a range of the array | One element of the array only | A pointer to the next node | The sorted elements of the array | Leaves hold single elements and internal nodes combine their children. | E
+Q What are the costs of query and point update in a segment tree? | O(log n) each | O(1) each | O(n) each | O(n log n) each | Both walk a bounded number of nodes per level of a tree of height log n. | E
+Q For a range minimum segment tree, what should a no-overlap node return? | Positive infinity | 0 | Negative infinity | The node index | The neutral element of min is infinity, so it never changes the answer. | M
+Q Which property must an operation have for a segment tree to work? | It must be associative | It must be commutative | It must be invertible | It must return integers | Grouping the pieces differently must give the same result. | H
+Q In the array layout used here, what are the children of node v? | 2v and 2v + 1 | v + 1 and v + 2 | v and 2v | v/2 and v/2 + 1 | Node 1 is the root, like a binary heap stored from index 1. | E
+
+## Lazy propagation: updating whole ranges
+
+Now suppose updates change a whole range: "add 10 to every element from l to r". Doing r - l + 1 point updates costs O(n log n) for one range update, which defeats the purpose. **Lazy propagation** makes range updates O(log n) as well.
+
+### The idea: postpone work
+
+When an update covers a node's whole range, we update that node's value immediately and write a note ("lazy tag") on it that says "my children still owe +10 each". We do not touch the children. Later, if some query or update needs to go inside that node, we first **push** the tag down to the two children, and only then go deeper. Work is done only when it is needed. This is like a teacher telling the class monitor "add 5 marks to everyone in this section" and the monitor only writing it in each register when someone actually asks for their marks.
+
+For range add with range sum, when a node covering k elements gets +x, its sum grows by x * k.
+
+```
+class LazySegTree:
+    """Range add, range sum. 0-based inclusive indices."""
+    def __init__(self, arr):
+        self.n = len(arr)
+        self.t = [0] * (4 * self.n)
+        self.lz = [0] * (4 * self.n)  # pending add for children
+        self._build(arr, 1, 0, self.n - 1)
+
+    def _build(self, arr, v, lo, hi):
+        if lo == hi:
+            self.t[v] = arr[lo]; return
+        mid = (lo + hi) // 2
+        self._build(arr, 2 * v, lo, mid)
+        self._build(arr, 2 * v + 1, mid + 1, hi)
+        self.t[v] = self.t[2 * v] + self.t[2 * v + 1]
+
+    def _apply(self, v, lo, hi, x):
+        self.t[v] += x * (hi - lo + 1)  # every element in range grows by x
+        self.lz[v] += x                 # remember it for the children
+
+    def _push(self, v, lo, hi):
+        if self.lz[v]:
+            mid = (lo + hi) // 2
+            self._apply(2 * v, lo, mid, self.lz[v])
+            self._apply(2 * v + 1, mid + 1, hi, self.lz[v])
+            self.lz[v] = 0
+
+    def add(self, l, r, x, v=1, lo=0, hi=None):
+        if hi is None: hi = self.n - 1
+        if r < lo or hi < l:
+            return
+        if l <= lo and hi <= r:
+            self._apply(v, lo, hi, x); return
+        self._push(v, lo, hi)
+        mid = (lo + hi) // 2
+        self.add(l, r, x, 2 * v, lo, mid)
+        self.add(l, r, x, 2 * v + 1, mid + 1, hi)
+        self.t[v] = self.t[2 * v] + self.t[2 * v + 1]
+
+    def query(self, l, r, v=1, lo=0, hi=None):
+        if hi is None: hi = self.n - 1
+        if r < lo or hi < l:
+            return 0
+        if l <= lo and hi <= r:
+            return self.t[v]
+        self._push(v, lo, hi)
+        mid = (lo + hi) // 2
+        return (self.query(l, r, 2 * v, lo, mid) +
+                self.query(l, r, 2 * v + 1, mid + 1, hi))
+
+lt = LazySegTree([1, 2, 3, 4, 5])
+lt.add(1, 3, 10)
+print(lt.query(0, 4), lt.query(2, 2), lt.query(3, 4))
+#> 45 13 19
+```
+
+### Dry run of add(1, 3, 10) on [1, 2, 3, 4, 5]
+
+```diagram Range add 10 on indices 1 to 3
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 root [0,4] partial, push and recurse
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 [0,2] partial, recurse
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 [0,1] partial: [0] no overlap, [1] full, sum 2 to 12
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 [2] full, sum 3 to 13
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 [3,4] partial: [3] full, sum 4 to 14, [4] untouched
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 sums fixed on the way up: root 15 + 30 = 45
+```
+
+Here every fully covered node happened to be a leaf. With a bigger array, a fully covered internal node such as [4,7] would get its sum increased by 10 * 4 and a tag lz = 10, and its children would stay unchanged until a later operation pushes the tag.
+
+### Complexity and correctness
+
+Each operation visits O(log n) nodes for the same reason as a normal query, and each push is O(1). So range update and range query are both O(log n). Space is O(n) for the two lists.
+
+The correctness rule: **a node's stored value is always correct for its range, taking into account every tag on it and above that has been pushed down to it.** Tags above a node that have not been pushed are not yet included, which is why we always push before going into children.
+
+### Other lazy combinations
+
+- **Range assign, range sum**: the tag is "set everything to x". When pushing, the child's sum becomes x * length, and the child's tag is replaced, not added. Use `None` for "no tag", because 0 can be a real assigned value.
+- **Range add, range min**: the min of a node simply increases by x (not x times length).
+- **Assign and add together**: the tag holds both, and you must define the order carefully (an assign wipes out earlier adds). This is a classic source of bugs, so test with a brute-force checker.
+
+### Common mistakes
+
+- Forgetting to push before recursing in `query` as well as in `add`.
+- Using `x` instead of `x * length` when updating a sum.
+- Using 0 as "no tag" for an assign operation.
+- Not recomputing the parent after the recursive calls in `add`.
+
+A good habit: write a brute-force version with a plain list, run thousands of random operations on both, and compare. This finds lazy bugs quickly.
+
+```
+import random
+def check(trials=300):
+    for _ in range(trials):
+        n = random.randint(1, 8)
+        a = [random.randint(-5, 5) for _ in range(n)]
+        lt = LazySegTree(a)
+        for _ in range(20):
+            l = random.randrange(n); r = random.randrange(l, n)
+            if random.random() < 0.5:
+                x = random.randint(-3, 3)
+                lt.add(l, r, x)
+                for i in range(l, r + 1):
+                    a[i] += x
+            else:
+                assert lt.query(l, r) == sum(a[l:r + 1])
+    return "ok"
+print(check())
+#> ok
+```
+
+### Interview problem: booking a hall
+
+**Problem.** A hall can hold at most K overlapping events. Requests arrive as half-open time ranges [s, e) with times 0 to T - 1. Accept a request only if adding it keeps every time slot at K or fewer events.
+
+**Approach.** Keep a segment tree with range add and range maximum. For a request, query the maximum over [s, e - 1]. If it is below K, accept and add 1 to that range. Each request costs O(log T).
+
+```
+class AddMax:
+    def __init__(self, n):
+        self.n = n
+        self.t = [0] * (4 * n)
+        self.lz = [0] * (4 * n)
+    def _push(self, v):
+        for c in (2 * v, 2 * v + 1):
+            self.t[c] += self.lz[v]; self.lz[c] += self.lz[v]
+        self.lz[v] = 0
+    def add(self, l, r, x, v=1, lo=0, hi=None):
+        if hi is None: hi = self.n - 1
+        if r < lo or hi < l: return
+        if l <= lo and hi <= r:
+            self.t[v] += x; self.lz[v] += x; return
+        self._push(v)
+        mid = (lo + hi) // 2
+        self.add(l, r, x, 2 * v, lo, mid); self.add(l, r, x, 2 * v + 1, mid + 1, hi)
+        self.t[v] = max(self.t[2 * v], self.t[2 * v + 1])
+    def qmax(self, l, r, v=1, lo=0, hi=None):
+        if hi is None: hi = self.n - 1
+        if r < lo or hi < l: return float("-inf")
+        if l <= lo and hi <= r: return self.t[v]
+        self._push(v)
+        mid = (lo + hi) // 2
+        return max(self.qmax(l, r, 2 * v, lo, mid), self.qmax(l, r, 2 * v + 1, mid + 1, hi))
+
+def book(requests, K, T=100):
+    tree, out = AddMax(T), []
+    for s, e in requests:
+        if tree.qmax(s, e - 1) < K:
+            tree.add(s, e - 1, 1); out.append(True)
+        else:
+            out.append(False)
+    return out
+
+print(book([(10, 20), (15, 25), (18, 22), (30, 40)], K=2))
+#> [True, True, False, True]
+```
+
+The third request overlaps both earlier ones at times 18 and 19, where the count is already 2.
+
+### Practice
+
+1. Change `LazySegTree` to support range assign. Hint: tag None means empty; on push, set child sum to x * length and child tag to x.
+2. Count, after many range "flip bits" updates on a 0/1 array, how many ones lie in a range. Hint: on flip, sum becomes length - sum and the tag toggles.
+3. Why does the range-add-range-max tree not multiply x by the length? Answer: adding x to every element raises the maximum by exactly x.
+4. Run the random checker on your assign version.
+
+Q What does a lazy tag on a node mean? | An update that has been applied to this node but not yet to its children | The node is empty | The node must be deleted | The node holds a leaf | Children receive the update only when someone needs to go inside the node. | M
+Q For range add on a sum tree, how much does a node covering k elements change when x is added? | x times k | x | k | x plus k | Each of its k elements grows by x. | E
+Q When must push be called? | Before recursing into a node's children in both update and query | Only at the end of the program | Only during build | Never for queries | Children may otherwise read stale values. | M
+Q Why should a range-assign tree not use 0 to mean no tag? | Assigning 0 is a real update | Zero is not a number in Python | It causes overflow | It makes the tree unbalanced | Use None or a separate flag for an empty tag. | H
+Q What is a reliable way to find bugs in a lazy segment tree? | Compare with a brute-force list on many random operations | Print the tree once | Use larger arrays only | Avoid testing | Random testing against a simple correct version catches subtle push errors. | E
+
+## Fenwick tree (binary indexed tree)
+
+A **Fenwick tree**, also called a **binary indexed tree (BIT)**, solves a narrower problem than a segment tree: prefix sums with point updates. In return it is tiny: about ten lines of code, one list of size n + 1, and very fast in practice. Whenever a problem needs "add x at position i" and "sum of the first i elements", reach for a Fenwick tree first.
+
+### The lowbit trick
+
+Fenwick trees use 1-based indices. For an index i, let **lowbit(i)** be the value of its lowest set bit. In two's complement arithmetic (the way computers store negative integers), `i & -i` gives exactly that. Python integers behave the same way for this trick.
+
+```
+for i in [1, 2, 3, 4, 6, 8, 12]:
+    print(i, bin(i), i & -i)
+#> 1 0b1 1
+#> 2 0b10 2
+#> 3 0b11 1
+#> 4 0b100 4
+#> 6 0b110 2
+#> 8 0b1000 8
+#> 12 0b1100 4
+```
+
+Cell `t[i]` stores the sum of the lowbit(i) elements ending at position i, that is a[i - lowbit(i) + 1 .. i]. So t[4] holds a[1..4], t[6] holds a[5..6], t[7] holds just a[7].
+
+```diagram What each Fenwick cell covers for n = 8
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 81 32 Cell
+text 230 32 Binary
+text 388 32 lowbit
+text 548 32 Covers
+line 10 10 628 10
+text 81 66 t[1]
+text 230 66 0001
+text 388 66 1
+text 548 66 a[1]
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 81 100 t[2]
+text 230 100 0010
+text 388 100 2
+text 548 100 a[1..2]
+line 10 78 628 78
+text 81 134 t[3]
+text 230 134 0011
+text 388 134 1
+text 548 134 a[3]
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 81 168 t[4]
+text 230 168 0100
+text 388 168 4
+text 548 168 a[1..4]
+line 10 146 628 146
+text 81 202 t[5]
+text 230 202 0101
+text 388 202 1
+text 548 202 a[5]
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 81 236 t[6]
+text 230 236 0110
+text 388 236 2
+text 548 236 a[5..6]
+line 10 214 628 214
+text 81 270 t[7]
+text 230 270 0111
+text 388 270 1
+text 548 270 a[7]
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 81 304 t[8]
+text 230 304 1000
+text 388 304 8
+text 548 304 a[1..8]
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 151 10 151 316
+line 309 10 309 316
+line 467 10 467 316
+line 628 10 628 316
+```
+
+- **Prefix sum of a[1..i]**: add t[i], then jump to i - lowbit(i), and repeat until i is 0. Each jump removes one set bit, so there are at most log2(n) jumps.
+- **Add x to a[i]**: every cell whose range contains i must change. They are i, then i + lowbit(i), and so on while i <= n. Again at most log2(n) steps.
+
+```
+class Fenwick:
+    def __init__(self, n):
+        self.n = n
+        self.t = [0] * (n + 1)  # index 0 unused
+
+    def add(self, i, x):  # a[i] += x, i is 1-based
+        while i <= self.n:
+            self.t[i] += x
+            i += i & -i
+
+    def prefix(self, i):  # sum of a[1..i]
+        s = 0
+        while i > 0:
+            s += self.t[i]
+            i -= i & -i
+        return s
+
+    def range_sum(self, l, r):  # sum of a[l..r], 1-based inclusive
+        return self.prefix(r) - self.prefix(l - 1)
+
+fw = Fenwick(5)
+for i, v in enumerate([3, 2, -1, 6, 5], start=1):
+    fw.add(i, v)
+print(fw.t[1:])
+#> [3, 5, -1, 10, 5]
+print(fw.prefix(3), fw.range_sum(2, 4), fw.prefix(5))
+#> 4 7 15
+fw.add(3, 4)
+print(fw.range_sum(2, 4))
+#> 11
+```
+
+### Dry run: prefix(3) and add(3, 4)
+
+```diagram Fenwick walks on n = 5
+size 122
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 63 32 Operation
+text 283 32 Steps
+text 540 32 Result
+line 10 10 628 10
+text 63 66 prefix(3)
+text 283 66 t[3] = -1, then i = 3 - 1 = 2, t[2] = 5, then i = 0
+text 540 66 4
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 63 100 add(3, 4)
+text 283 100 t[3] += 4, i = 3 + 1 = 4, t[4] += 4, i = 4 + 4 = 8 stops
+text 540 100 t becomes 3, 5, 3, 14, 5
+line 10 78 628 78
+line 10 112 628 112
+line 10 10 10 112
+line 115 10 115 112
+line 451 10 451 112
+line 628 10 628 112
+```
+
+Complexity: add and prefix O(log n); building by n adds O(n log n); space O(n). A linear build also exists: copy the array into t, then for each i add t[i] into t[i + lowbit(i)] if that index is within n.
+
+### Fenwick or segment tree?
+
+```diagram Fenwick tree versus segment tree
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 151 32 Feature
+text 376 32 Fenwick tree
+text 544 32 Segment tree
+line 10 10 628 10
+text 151 66 Code size
+text 376 66 about 10 lines
+text 544 66 30 to 60 lines
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 151 100 Memory
+text 376 100 n + 1
+text 544 100 2n to 4n
+line 10 78 628 78
+text 151 134 Prefix sums, point update
+text 376 134 yes
+text 544 134 yes
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 151 168 Range min or max with updates
+text 376 168 not easily
+text 544 168 yes
+line 10 146 628 146
+text 151 202 Range update with lazy tags
+text 376 202 limited tricks
+text 544 202 yes, general
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 291 10 291 214
+line 460 10 460 214
+line 628 10 628 214
+```
+
+Range sums work in a Fenwick tree because sums can be subtracted: sum(l..r) = prefix(r) - prefix(l - 1). Minimum cannot be "subtracted", so a Fenwick tree cannot do general range minimum.
+
+### Interview problem 1: counting inversions
+
+**Problem.** An **inversion** is a pair of positions i < j with a[i] > a[j]. Count them. [3, 1, 2] has 2 inversions: (3,1) and (3,2).
+
+**Approach.** Go from left to right. For each element, the number of earlier elements that are larger equals (how many we have seen) minus (how many earlier are at most this value). A Fenwick tree over values counts "earlier values <= v" in O(log n). Values can be huge or negative, so first apply **coordinate compression**: replace each value by its rank among the sorted distinct values.
+
+```
+def count_inversions(a):
+    ranks = {v: i + 1 for i, v in enumerate(sorted(set(a)))}  # 1-based ranks
+    fw = Fenwick(len(ranks))
+    inv = 0
+    for seen, v in enumerate(a):
+        r = ranks[v]
+        inv += seen - fw.prefix(r)  # earlier elements strictly greater than v
+        fw.add(r, 1)
+    return inv
+
+print(count_inversions([3, 1, 2]), count_inversions([8, 4, 2, 1]), count_inversions([1, 2, 3]))
+#> 2 6 0
+```
+
+O(n log n) time, O(n) space. The merge sort method from the sorting module also works; the Fenwick method extends more easily to variations.
+
+### Interview problem 2: smaller elements to the right
+
+**Problem.** For each position i, count how many elements to its right are smaller than a[i]. For [5, 2, 6, 1] the answer is [2, 1, 1, 0].
+
+**Approach.** Walk from right to left. Before inserting a[i], ask the Fenwick tree how many inserted values have rank below rank(a[i]); that is prefix(rank - 1).
+
+```
+def smaller_to_right(a):
+    ranks = {v: i + 1 for i, v in enumerate(sorted(set(a)))}
+    fw = Fenwick(len(ranks))
+    out = [0] * len(a)
+    for i in range(len(a) - 1, -1, -1):
+        r = ranks[a[i]]
+        out[i] = fw.prefix(r - 1)
+        fw.add(r, 1)
+    return out
+
+print(smaller_to_right([5, 2, 6, 1]))
+#> [2, 1, 1, 0]
+```
+
+O(n log n).
+
+### Range update, point query
+
+A second common trick: to add x to every element of a[l..r] and read single elements, store a **difference array** d in the Fenwick tree. Add x at l and -x at r + 1. Then a[i] equals prefix(i). Combining two Fenwick trees even gives range update with range sum, but a lazy segment tree is often easier to get right.
+
+### C++ and Java notes
+
+In C++, `i & -i` works on signed `int` for positive i. Use `long long` for the sums. Java has the same expression; Java's `Integer.lowestOneBit(i)` gives the same value.
+
+### Where it is used
+
+Live leaderboards (count of players with score below yours), order books in trading systems (total quantity at prices up to p), and frequency tables that change over time. In data work, a Fenwick tree over sorted timestamps can answer "how many events happened before time t" while events keep arriving.
+
+### Practice
+
+1. Write the linear-time build described above and check it gives [3, 5, -1, 10, 5] for [3, 2, -1, 6, 5].
+2. Find the k-th smallest inserted value using a Fenwick tree of counts. Hint: binary lifting, start with the highest power of two not above n and move right while the count stays below k.
+3. Why are Fenwick indices 1-based? Hint: lowbit(0) is 0, so the loops would never move.
+4. Count pairs i < j with a[i] < a[j] (increasing pairs). Hint: same as inversions, but add prefix(r - 1) for each element.
+
+Q What does i & -i compute? | The value of the lowest set bit of i | The highest set bit of i | i minus one | The number of set bits | Two's complement makes this give lowbit(i). | E
+Q Which range does Fenwick cell t[6] cover? | a[5..6] | a[1..6] | a[6] only | a[4..6] | lowbit(6) is 2, so it covers the 2 elements ending at 6. | M
+Q Why can a Fenwick tree give range sums but not general range minimums? | Sums can be subtracted from prefix sums, minimums cannot | Minimums are slower to compute | The tree has no space for minimums | It can give both easily | sum(l..r) = prefix(r) - prefix(l-1), there is no such rule for min. | H
+Q What is coordinate compression? | Replacing values by their rank among the sorted distinct values | Removing duplicate elements | Compressing the tree with zip | Storing numbers in fewer bits | It lets a Fenwick tree index huge or negative values. | M
+Q What are the costs of add and prefix in a Fenwick tree? | O(log n) each | O(1) each | O(n) each | O(sqrt n) each | Each step adds or removes one low bit. | E
+
+## Sparse table: instant range minimum on a fixed array
+
+Sometimes the array never changes, but there are millions of range minimum queries. A **sparse table** answers each one in O(1) after an O(n log n) build. It cannot handle updates.
+
+### The idea
+
+Precompute the minimum of every block whose length is a power of two. Let `sp[k][i]` be the minimum of a[i .. i + 2^k - 1]. Then:
+
+- sp[0][i] = a[i].
+- sp[k][i] = min(sp[k-1][i], sp[k-1][i + 2^(k-1)]), because a block of length 2^k is two blocks of length 2^(k-1).
+
+To answer min(l..r), let len = r - l + 1 and k = the largest power with 2^k <= len. Two blocks of length 2^k, one starting at l and one ending at r, together cover [l, r]. They may overlap, but for minimum an overlap does not matter: min(x, x) = x. Operations with this property are called **idempotent**. Minimum, maximum and gcd are idempotent; sum is not (overlap would count elements twice), so sum queries with a sparse table need O(log n) by splitting into non-overlapping blocks.
+
+```
+class SparseTable:
+    def __init__(self, a):
+        n = len(a)
+        self.log = [0] * (n + 1)
+        for i in range(2, n + 1):
+            self.log[i] = self.log[i // 2] + 1  # floor of log2(i)
+        self.sp = [list(a)]
+        k = 1
+        while (1 << k) <= n:
+            prev = self.sp[-1]
+            half = 1 << (k - 1)
+            self.sp.append([min(prev[i], prev[i + half]) for i in range(n - (1 << k) + 1)])
+            k += 1
+
+    def query(self, l, r):  # min of a[l..r], inclusive
+        k = self.log[r - l + 1]
+        return min(self.sp[k][l], self.sp[k][r - (1 << k) + 1])
+
+st = SparseTable([5, 2, 4, 7, 1, 3, 6])
+print(st.query(1, 4), st.query(0, 2), st.query(5, 6), st.query(3, 3))
+#> 1 2 3 7
+```
+
+### Dry run: query(1, 4)
+
+len = 4, log[4] = 2, so k = 2 and blocks have length 4. The first block starts at 1 and covers a[1..4] = 2, 4, 7, 1. The second block ends at 4 and starts at 4 - 4 + 1 = 1, which is the same block. Answer: 1. For query(0, 2), len = 3, k = 1: blocks a[0..1] (min 2) and a[1..2] (min 2) overlap at index 1, and the answer is 2.
+
+```diagram Sparse table rows for 5 2 4 7 1 3 6
+size 156
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 91 32 k
+text 288 32 Block length
+text 516 32 Row values
+line 10 10 628 10
+text 91 66 0
+text 288 66 1
+text 516 66 5 2 4 7 1 3 6
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 91 100 1
+text 288 100 2
+text 516 100 2 2 4 1 1 3
+line 10 78 628 78
+text 91 134 2
+text 288 134 4
+text 516 134 2 1 1 1
+line 10 112 628 112
+line 10 146 628 146
+line 10 10 10 146
+line 172 10 172 146
+line 403 10 403 146
+line 628 10 628 146
+```
+
+Complexity: build O(n log n) time and space, query O(1). With n = 10^6 the table has about 20 rows, which is about 20 million numbers; in Python that is heavy, so for very large n consider using the segment tree or the `array` module.
+
+### Where it is used
+
+The lowest common ancestor of two tree nodes can be reduced to a range minimum over an Euler tour of the tree, and a sparse table then answers each LCA query in O(1). Suffix-array based string tools use it to find the longest common prefix of two suffixes quickly.
+
+### Practice
+
+1. Build the sparse table for range maximum instead. Hint: replace min with max everywhere.
+2. Use a sparse table of gcd values to answer gcd(a[l..r]). Why does overlap not matter? Answer: gcd(x, x) = x, so gcd is idempotent.
+3. Answer range sum with a sparse table in O(log n). Hint: from l, take the largest block that fits, jump past it, and repeat.
+
+Q What does sp[k][i] store in a sparse table for range minimum? | The minimum of the 2^k elements starting at i | The minimum of the first k elements | The k-th smallest element | The sum of 2^k elements | Blocks have power-of-two lengths. | E
+Q Why can a sparse table answer range minimum in O(1)? | Two overlapping power-of-two blocks cover the range and overlap does not change a minimum | It stores every possible range | It uses binary search | It sorts the array | Min is idempotent, so double counting is harmless. | M
+Q Why is a plain sparse table a poor fit for range sum in O(1)? | Overlapping blocks would count some elements twice | Sums are too large | Sums cannot be stored | It is a perfect fit | Sum is not idempotent. | M
+Q What is the main limitation of a sparse table? | It does not support updates | Queries are O(n) | It only works on sorted arrays | It needs a hash function | Changing one element would require rebuilding many entries. | E
+
+## Designing an LRU cache and an LFU cache
+
+A **cache** is a small, fast store that keeps copies of data that is slow to fetch, such as database rows, web pages or the results of a heavy computation. Because it is small, it must **evict** (throw out) something when it is full. The rule that picks what to evict is the **eviction policy**. Designing a cache with O(1) operations is one of the most common "design a data structure" interview questions, because it tests whether you can combine two simple structures so that each covers the other's weakness.
+
+### LRU: least recently used
+
+The **LRU** policy evicts the item that has not been used for the longest time. The bet is that recently used data will be used again soon. We need:
+
+- `get(key)`: return the value (or -1) and mark the key as most recently used.
+- `put(key, value)`: insert or update, mark as most recently used, and evict the least recently used key if the size goes over capacity.
+
+Both must be O(1). A dict alone gives O(1) lookup but knows nothing about order of use. A list keeps order but moving an item to the end is O(n). The classic answer is a **hash map plus a doubly linked list**: the list keeps keys in order of use (most recent at the front), and the map points from each key to its list node, so we can unlink any node in O(1).
+
+```diagram LRU cache: hash map pointing into a doubly linked list
+size 200
+curve sky fill M20,20 L150,20 L150,180 L20,180 Z
+curve M20,20 L150,20 L150,180 L20,180 Z
+text 85 42 hash map
+text 85 80 key 3
+text 85 120 key 1
+text 85 160 key 2
+curve pale fill M200,90 L270,90 L270,130 L200,130 Z
+curve M200,90 L270,90 L270,130 L200,130 Z
+text 235 116 head
+curve mint fill M310,90 L380,90 L380,130 L310,130 Z
+curve M310,90 L380,90 L380,130 L310,130 Z
+text 345 116 3
+curve cream fill M420,90 L490,90 L490,130 L420,130 Z
+curve M420,90 L490,90 L490,130 L420,130 Z
+text 455 116 1
+curve pink fill M530,90 L600,90 L600,130 L530,130 Z
+curve M530,90 L600,90 L600,130 L530,130 Z
+text 565 116 2
+line 270 110 310 110 arrow
+line 380 110 420 110 arrow
+line 490 110 530 110 arrow
+line 120 75 340 92 arrow
+line 120 116 450 132 arrow
+line 120 156 560 132 arrow
+text 345 70 muted most recent
+text 565 70 muted evict next
+```
+
+In Python, `collections.OrderedDict` is exactly this structure built in: a dict that remembers order, with `move_to_end(key)` and `popitem(last=False)` both O(1).
+
+```
+from collections import OrderedDict
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.cap = capacity
+        self.data = OrderedDict()  # oldest first, newest last
+    def get(self, key):
+        if key not in self.data:
+            return -1
+        self.data.move_to_end(key)  # mark as most recently used
+        return self.data[key]
+    def put(self, key, value):
+        if self.cap <= 0:
+            return
+        if key in self.data:
+            self.data.move_to_end(key)
+        self.data[key] = value
+        if len(self.data) > self.cap:
+            self.data.popitem(last=False)  # evict least recently used
+
+c = LRUCache(2)
+c.put(1, 1); c.put(2, 2)
+print(c.get(1))
+#> 1
+c.put(3, 3)  # evicts key 2
+print(c.get(2))
+#> -1
+c.put(4, 4)  # evicts key 1
+print(c.get(1), c.get(3), c.get(4))
+#> -1 3 4
+```
+
+### Dry run with capacity 2
+
+```diagram LRU cache trace, order shown oldest to newest
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 90 32 Operation
+text 252 32 Order after
+text 406 32 Evicted
+text 553 32 Returned
+line 10 10 629 10
+text 90 66 put(1,1)
+text 252 66 1
+text 406 66 -
+text 553 66 -
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 90 100 put(2,2)
+text 252 100 1, 2
+text 406 100 -
+text 553 100 -
+line 10 78 629 78
+text 90 134 get(1)
+text 252 134 2, 1
+text 406 134 -
+text 553 134 1
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 90 168 put(3,3)
+text 252 168 1, 3
+text 406 168 2
+text 553 168 -
+line 10 146 629 146
+text 90 202 get(2)
+text 252 202 1, 3
+text 406 202 -
+text 553 202 -1
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 90 236 put(4,4)
+text 252 236 3, 4
+text 406 236 1
+text 553 236 -
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 169 10 169 248
+line 335 10 335 248
+line 476 10 476 248
+line 629 10 629 248
+```
+
+### Writing the linked list yourself
+
+Interviewers often say "do not use OrderedDict". Then write the list. Two **sentinel** nodes (dummy head and tail that hold no data) remove all the special cases for empty lists and end nodes.
+
+```
+class Node:
+    __slots__ = ("key", "val", "prev", "next")
+    def __init__(self, key=0, val=0):
+        self.key, self.val = key, val
+        self.prev = self.next = None
+
+class LRUList:
+    def __init__(self, capacity):
+        self.cap = capacity
+        self.map = {}
+        self.head, self.tail = Node(), Node()  # sentinels
+        self.head.next, self.tail.prev = self.tail, self.head
+    def _remove(self, node):
+        node.prev.next, node.next.prev = node.next, node.prev
+    def _add_front(self, node):
+        node.prev, node.next = self.head, self.head.next
+        self.head.next.prev = node
+        self.head.next = node
+    def get(self, key):
+        node = self.map.get(key)
+        if node is None:
+            return -1
+        self._remove(node); self._add_front(node)
+        return node.val
+    def put(self, key, value):
+        if self.cap <= 0:
+            return
+        node = self.map.get(key)
+        if node:
+            node.val = value
+            self._remove(node); self._add_front(node)
+            return
+        if len(self.map) == self.cap:
+            lru = self.tail.prev  # last real node
+            self._remove(lru)
+            del self.map[lru.key]  # this is why nodes store their key
+        node = Node(key, value)
+        self.map[key] = node
+        self._add_front(node)
+
+c = LRUList(2)
+c.put(1, 1); c.put(2, 2); c.get(1); c.put(3, 3)
+print(c.get(2), c.get(1), c.get(3))
+#> -1 1 3
+```
+
+All operations are O(1), space O(capacity). A frequent bug is forgetting to store the key inside the node: when you evict the tail node you must also delete it from the map, and only the node can tell you its key.
+
+Java has `LinkedHashMap` with an access-order constructor and an overridable `removeEldestEntry` method, which gives an LRU cache in a few lines. In C++ the usual answer is `std::list<pair<int,int>>` plus `unordered_map<int, list<pair<int,int>>::iterator>`, using `splice` to move a node to the front in O(1).
+
+Python's own `functools.lru_cache` decorator applies this policy to function results; you used it for memoisation in dynamic programming.
+
+### LFU: least frequently used
+
+The **LFU** policy evicts the key with the smallest use count. If several keys share the smallest count, evict the least recently used among them. Now we need O(1) for "find a key with the minimum count".
+
+**Design.** Keep:
+
+- `kv`: key to (value, count).
+- `buckets`: count to an OrderedDict of keys with that count, in LRU order.
+- `minf`: the current smallest count.
+
+When a key is used, move it from bucket f to bucket f + 1. If bucket f becomes empty and f was `minf`, then `minf` becomes f + 1 (the key we just moved is there). A new key always has count 1, so after an insert `minf` = 1. Eviction pops the oldest key of bucket `minf`.
+
+```
+from collections import OrderedDict, defaultdict
+
+class LFUCache:
+    def __init__(self, capacity):
+        self.cap = capacity
+        self.kv = {}                            # key -> (value, freq)
+        self.buckets = defaultdict(OrderedDict) # freq -> keys in LRU order
+        self.minf = 0
+    def _touch(self, key):
+        val, f = self.kv[key]
+        del self.buckets[f][key]
+        if not self.buckets[f]:
+            del self.buckets[f]
+            if self.minf == f:
+                self.minf = f + 1
+        self.buckets[f + 1][key] = None
+        self.kv[key] = (val, f + 1)
+    def get(self, key):
+        if key not in self.kv:
+            return -1
+        self._touch(key)
+        return self.kv[key][0]
+    def put(self, key, value):
+        if self.cap <= 0:
+            return
+        if key in self.kv:
+            self.kv[key] = (value, self.kv[key][1])
+            self._touch(key)
+            return
+        if len(self.kv) == self.cap:
+            old, _ = self.buckets[self.minf].popitem(last=False)
+            if not self.buckets[self.minf]:
+                del self.buckets[self.minf]
+            del self.kv[old]
+        self.kv[key] = (value, 1)
+        self.buckets[1][key] = None
+        self.minf = 1
+
+f = LFUCache(2)
+f.put(1, 1); f.put(2, 2)
+print(f.get(1))
+#> 1
+f.put(3, 3)  # key 2 has the lowest count, evicted
+print(f.get(2), f.get(3))
+#> -1 3
+f.put(4, 4)  # keys 1 and 3 both have count 2, key 1 is older, evicted
+print(f.get(1), f.get(3), f.get(4))
+#> -1 3 4
+```
+
+All operations O(1) on average.
+
+### LRU or LFU?
+
+LRU adapts quickly when the pattern of use changes, and it is simple. LFU protects items that are popular over a long time, but an item that was popular yesterday can sit in the cache for a long time after nobody wants it. Real systems often use mixtures and approximations of these policies (for example, sampling a few keys and evicting the oldest of the sample instead of keeping an exact list), because exact bookkeeping costs memory per key.
+
+### Where it is used
+
+Database buffer pools, CPU caches (in hardware, with approximate LRU), CDN edge servers, and in AI serving: caching embeddings of frequent queries, caching model responses for repeated prompts, and the key-value cache that language model servers keep for recent conversations, where old entries must be evicted when GPU memory runs out.
+
+### Practice
+
+1. Add a `delete(key)` method to `LRUList`. Hint: remove the node from the list and the map.
+2. Make an LRU cache whose items expire after t seconds. Hint: store the insertion time with the value and treat an expired item as missing in `get`.
+3. Trace `LFUCache(1)`: put(1,1), put(2,2), get(1), get(2). Answer: -1 then 2, because the second put evicts key 1.
+4. Why does `put` on a new key set `minf = 1` without checking? Answer: the new key has count 1 and no count can be smaller.
+
+Q Which two structures give an O(1) LRU cache? | A hash map and a doubly linked list | A heap and a stack | A sorted list and binary search | Two queues | The map finds a node and the list keeps the order of use. | E
+Q Why does each linked list node store its key? | On eviction we must delete the key from the map | To keep nodes sorted | To compute the hash | It is not necessary | The tail node is found through the list, not the map. | M
+Q What do sentinel nodes in the list do? | They remove special cases at the ends of the list | They store the most used value | They count the items | They make the cache thread-safe | Dummy head and tail mean every real node has both neighbours. | M
+Q In an LFU cache, which key is evicted when several share the lowest count? | The least recently used of them | The newest of them | A random one | The one with the largest key | Ties are broken by recency. | M
+Q In the LFU design, when does minf change to f + 1 during a touch? | When bucket f becomes empty and f was the minimum | Every time a key is used | Only on eviction | Never | The touched key is now in bucket f + 1, so that is the new minimum. | H
+
+## Consistent hashing
+
+Suppose a website stores cached data on 3 cache servers. A simple way to choose a server for a key is `hash(key) % 3`. This works until you add a fourth server. Now the rule becomes `hash(key) % 4`, and most keys map to a different server. All those caches miss at once, and the database behind them gets flooded. **Consistent hashing** is a way to assign keys to servers so that adding or removing one server moves only a small fraction of keys.
+
+### The ring
+
+Imagine the hash values arranged on a circle (a **ring**), from 0 up to the largest value and wrapping back to 0. Hash each server's name to a point on the ring. Hash each key to a point too. A key belongs to the first server found by walking clockwise from the key's point.
+
+```diagram Hash ring with three servers; each key goes to the next server clockwise
+size 300
+circle 320 150 110
+circle 320 40 14 sky fill
+circle 320 40 14
+text 320 46 A
+circle 415 205 14 mint fill
+circle 415 205 14
+text 415 211 B
+circle 225 205 14 pink fill
+circle 225 205 14
+text 225 211 C
+circle 400 80 6 cream fill
+circle 400 80 6
+text 450 70 k1 to B
+circle 300 260 6 cream fill
+circle 300 260 6
+text 300 290 k2 to C
+circle 215 100 6 cream fill
+circle 215 100 6
+text 160 92 k3 to A
+text 520 150 muted clockwise
+```
+
+When a new server D is added, it takes over only the keys between its point and the previous server's point (counter-clockwise from D). Every other key stays where it was. When a server leaves, only its own keys move, to the next server clockwise. On average, with N servers, adding one moves about 1/(N+1) of the keys instead of nearly all of them.
+
+### Virtual nodes
+
+With only three points on the ring, the arcs can have very different lengths, so one server may get far more keys than another. The fix is **virtual nodes**: place each server at many points (for example "A#0", "A#1", ..., "A#99"). The arcs then even out, and when a server leaves, its keys spread over all the others instead of landing on one neighbour. A stronger server can be given more virtual nodes so it takes more load.
+
+### Implementation with a sorted list and binary search
+
+The ring is a sorted list of (position, server) pairs. Finding the next server clockwise is a binary search with `bisect`, then wrap to index 0 if we fall off the end.
+
+An important detail: Python's built-in `hash()` for strings is randomised each time the interpreter starts (a security feature), so two machines, or two runs, would disagree. We use `hashlib.md5`, which is stable everywhere. MD5 is not safe for security purposes, but here we only need an even spread.
+
+```
+import bisect, hashlib
+from collections import Counter
+
+def h(key):
+    return int.from_bytes(hashlib.md5(key.encode()).digest()[:8], "big")
+
+class HashRing:
+    def __init__(self, nodes=(), vnodes=100):
+        self.vnodes = vnodes
+        self.ring = []   # sorted list of (position, node)
+        for n in nodes:
+            self.add_node(n)
+
+    def add_node(self, node):
+        for i in range(self.vnodes):
+            bisect.insort(self.ring, (h(f"{node}#{i}"), node))
+
+    def remove_node(self, node):
+        self.ring = [p for p in self.ring if p[1] != node]
+
+    def get(self, key):
+        if not self.ring:
+            raise KeyError("ring is empty")
+        i = bisect.bisect(self.ring, (h(key), ""))
+        if i == len(self.ring):
+            i = 0  # wrap around the circle
+        return self.ring[i][1]
+
+keys = [f"user{i}" for i in range(10000)]
+ring = HashRing(["A", "B", "C"])
+before = {k: ring.get(k) for k in keys}
+print(sorted(Counter(before.values()).items()))
+#> [('A', 3194), ('B', 3375), ('C', 3431)]
+ring.add_node("D")
+after = {k: ring.get(k) for k in keys}
+moved = sum(before[k] != after[k] for k in keys)
+print(moved, sorted(Counter(after.values()).items()))
+#> 2392 [('A', 2517), ('B', 2513), ('C', 2578), ('D', 2392)]
+print(all(after[k] == "D" for k in keys if before[k] != after[k]))
+#> True
+naive_moved = sum(h(k) % 3 != h(k) % 4 for k in keys)
+print(naive_moved)
+#> 7530
+```
+
+Read the output carefully. With the ring, adding D moved 2,392 of 10,000 keys (about a quarter, which is 1/4 as theory says), and every moved key went to D. With plain modulo, 7,530 keys moved, about three quarters. The exact counts depend on the hash function, but the pattern is what matters.
+
+### Complexity
+
+- `get`: O(log(N V)) by binary search, where N is the number of servers and V the virtual nodes per server.
+- `add_node`: O(V) insertions into a list, each O(N V) because the list shifts, so O(N V squared) in this simple version. For a real system with a few hundred servers this is fine because servers change rarely; a balanced tree or a sorted container would make it O(V log(N V)).
+- Space: O(N V).
+
+### Where it is used
+
+Distributed caches and key-value stores spread data across machines this way, and so do load balancers that want the same user to reach the same server. Large AI systems use the same idea to shard embedding tables and vector indexes across machines, so that adding a machine does not force a full reshuffle of terabytes of data.
+
+### Practice
+
+1. Change `remove_node` to keep the list sorted without rebuilding it. Hint: bisect to each virtual position and delete it.
+2. Give server "A" twice as many virtual nodes and measure the share of keys it gets. Hint: add a weight parameter to `add_node`.
+3. Why must every client use the same hash function and the same virtual node names? Answer: otherwise different clients would send the same key to different servers.
+4. With 9 servers, about what fraction of keys moves when a tenth is added? Answer: about 1/10.
+
+Q What problem does consistent hashing solve? | Adding or removing a server should move only a small share of keys | Making hashes collision free | Sorting keys faster | Encrypting keys | Plain hash mod N reshuffles most keys when N changes. | E
+Q On the ring, which server owns a key? | The first server found clockwise from the key's position | The server with the smallest name | The server closest in either direction | A random server | Walking clockwise from the key's hash gives a deterministic owner. | E
+Q Why are virtual nodes used? | To even out the load and spread a leaving server's keys over many servers | To make lookups O(1) | To avoid hashing | To store backups only | Many points per server make the arcs more equal. | M
+Q Why is Python's built-in hash() a bad choice for the ring across machines? | String hashes are randomised per interpreter run | It is too slow | It returns strings | It only works on integers | Different processes would place keys at different points. | H
+Q With N servers on a ring, about what fraction of keys moves when one server is added? | About 1 over N + 1 | All of them | About half | None | Only keys on the new server's arc change owner. | M
+
+## Mini project: a ranked search box
+
+Let us combine the ideas of this module into one small program: a search box that suggests the most popular past queries for whatever the user has typed, caches its answers, and can also find queries that contain a word anywhere, not only at the start.
+
+### Requirements
+
+1. `record(query, times)`: remember that a query was searched `times` more times.
+2. `suggest(prefix)`: return the top k past queries that start with the prefix, most popular first, ties in alphabetical order.
+3. Repeated `suggest` calls for the same prefix should be served from an LRU cache.
+4. `contains(word)`: return all stored queries that contain the word anywhere, using KMP.
+
+```diagram Data flow of the search box
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 user types a prefix
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 look in the LRU cache
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 on a miss walk the trie to the prefix node
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 collect counts below it
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 pick top k with a heap
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 store answer in cache and return
+```
+
+### Design choices
+
+- **Trie of queries** with the count stored at the end node (key "$"). Prefix lookup is O(P).
+- **Top k** with `heapq.nsmallest` using the key (-count, query). This picks the k largest counts, and alphabetical order breaks ties, in O(M log k) where M is the number of queries under the prefix.
+- **LRU cache** from prefix to answer. Any `record` can change rankings, so we clear the cache on every record. This is simple and correct. A smarter version would only remove the prefixes of the recorded query, since only those answers can change.
+- **contains** reuses `kmp_search` from the KMP lesson. It scans every stored query, which is fine for a small log; for a big one you would build an inverted index (word to list of queries).
+
+### The code
+
+```
+import heapq
+from collections import OrderedDict
+
+class LRU:
+    def __init__(self, cap):
+        self.cap, self.d = cap, OrderedDict()
+    def get(self, k):
+        if k not in self.d:
+            return None
+        self.d.move_to_end(k)
+        return self.d[k]
+    def put(self, k, v):
+        self.d[k] = v
+        self.d.move_to_end(k)
+        if len(self.d) > self.cap:
+            self.d.popitem(last=False)
+    def clear(self):
+        self.d.clear()
+
+class SearchBox:
+    """Ranked autocomplete: trie of past queries plus an LRU cache of answers."""
+    def __init__(self, k=3, cache_size=100):
+        self.root = {}
+        self.k = k
+        self.cache = LRU(cache_size)
+        self.hits = self.misses = 0
+        self.all = set()
+
+    def record(self, query, times=1):
+        node = self.root
+        for ch in query:
+            node = node.setdefault(ch, {})
+        node["$"] = node.get("$", 0) + times
+        self.all.add(query)
+        self.cache.clear()  # counts changed, old answers may be stale
+
+    def _collect(self, node, path, out):
+        if "$" in node:
+            out.append((node["$"], "".join(path)))
+        for ch, child in node.items():
+            if ch != "$":
+                path.append(ch)
+                self._collect(child, path, out)
+                path.pop()
+
+    def suggest(self, prefix):
+        cached = self.cache.get(prefix)
+        if cached is not None:
+            self.hits += 1
+            return cached
+        self.misses += 1
+        node = self.root
+        for ch in prefix:
+            node = node.get(ch)
+            if node is None:
+                self.cache.put(prefix, [])
+                return []
+        found = []
+        self._collect(node, list(prefix), found)
+        best = heapq.nsmallest(self.k, found, key=lambda p: (-p[0], p[1]))
+        answer = [w for _, w in best]
+        self.cache.put(prefix, answer)
+        return answer
+
+    def contains(self, word):
+        return sorted(q for q in self.all if kmp_search(q, word))
+
+box = SearchBox(k=3)
+log = {"python": 50, "python list": 30, "python dict": 25, "pytorch": 40,
+       "pandas": 35, "pandas merge": 10, "java": 20}
+for q, n in log.items():
+    box.record(q, n)
+print(box.suggest("py"))
+#> ['python', 'pytorch', 'python list']
+print(box.suggest("python "))
+#> ['python list', 'python dict']
+print(box.suggest("pa"))
+#> ['pandas', 'pandas merge']
+print(box.suggest("py"), box.hits, box.misses)
+#> ['python', 'pytorch', 'python list'] 1 3
+box.record("pytorch", 20)  # pytorch now has 60
+print(box.suggest("py"))
+#> ['pytorch', 'python', 'python list']
+print(box.suggest("rust"))
+#> []
+print(box.contains("a"))
+#> ['java', 'pandas', 'pandas merge']
+print(box.contains("list"))
+#> ['python list']
+```
+
+### Walking through the output
+
+- `suggest("py")` collects python (50), python list (30), python dict (25) and pytorch (40). The top 3 by count are python, pytorch, python list.
+- The fourth call for "py" is a cache hit, so hits = 1 and misses = 3.
+- After recording pytorch 20 more times its count is 60, the cache is cleared, and pytorch moves to the top.
+- An unknown prefix returns an empty list and that empty answer is cached too, so repeated typos are cheap.
+
+### Complexity
+
+```diagram Cost of each operation in the search box
+size 232
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 74 32 Operation
+text 226 32 Time
+text 471 32 Why
+line 10 10 629 10
+text 74 66 record
+text 226 66 O(L)
+text 471 66 walk or create L trie nodes, clear cache
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 74 100 suggest, cache hit
+text 226 100 O(1) average
+text 471 100 one OrderedDict lookup
+line 10 78 629 78
+text 74 134 suggest, cache
+text 74 155 miss
+text 226 145 O(P + S + M log k)
+text 471 134 walk prefix, visit S nodes below it, heap over M
+text 471 155 queries
+line 10 112 629 112
+curve cream fill M10,167 L629,167 L629,222 L10,222 Z
+text 74 200 contains
+text 226 189 O(total length of all
+text 226 210 queries)
+text 471 200 one KMP scan per stored query
+line 10 167 629 167
+line 10 222 629 222
+line 10 10 10 222
+line 138 10 138 222
+line 313 10 313 222
+line 629 10 629 222
+```
+
+### Extensions to try
+
+1. Store the top k list at every trie node, updated on `record`, so a miss costs only O(P). This is how many real autocomplete services are built, because reads are far more common than writes.
+2. Only clear cache entries for prefixes of the recorded query. Hint: loop over `query[:i]` for i from 0 to len(query) and delete each from the cache.
+3. Track popularity over time with a Fenwick tree indexed by day, so you can ask "how many searches for this query in the last 7 days" with two prefix sums.
+4. Support simple typo tolerance: if the prefix gives no result, try removing its last character.
+5. Shard the trie across several servers by the first letter of the query, using the consistent hashing ring to choose a server.
+
+### Module summary
+
+```diagram Which structure for which job
+size 326
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 122 32 Need
+text 328 32 Structure
+text 525 32 Cost
+line 10 10 628 10
+text 122 66 prefix search, autocomplete
+text 328 66 trie
+text 525 66 O(L) per word
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 122 100 find a pattern in text
+text 328 100 KMP or Z
+text 525 100 O(n + m)
+line 10 78 628 78
+text 122 134 compare many substrings
+text 328 134 rolling or prefix hash
+text 525 134 O(1) per substring after O(n)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 122 168 range query plus point update
+text 328 168 segment tree or Fenwick
+text 525 168 O(log n)
+line 10 146 628 146
+text 122 202 range update plus range query
+text 328 202 lazy segment tree
+text 525 202 O(log n)
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 122 236 static range min or max
+text 328 236 sparse table
+text 525 236 O(1) query
+line 10 214 628 214
+text 122 270 bounded cache
+text 328 270 LRU or LFU design
+text 525 270 O(1)
+line 10 248 628 248
+curve cream fill M10,282 L628,282 L628,316 L10,316 Z
+text 122 304 spread keys over servers
+text 328 304 consistent hashing ring
+text 525 304 O(log of ring size)
+line 10 282 628 282
+line 10 316 628 316
+line 10 10 10 316
+line 234 10 234 316
+line 421 10 421 316
+line 628 10 628 316
+```
+
+### Practice
+
+1. Implement extension 1 and compare the speed of `suggest` on a log of 100,000 random queries.
+2. Add a `forget(query)` method that removes a query completely. Hint: reuse the trie delete function and clear the cache.
+3. Write tests that compare `suggest` with a brute-force version that filters and sorts all queries.
+4. Make `contains` faster for many calls by building a dict from each word to the set of queries containing it.
+
+Q Why does the search box clear its cache on every record? | A new count can change the ranking for many prefixes | The cache is full | Records are slow | Python requires it | Stale answers would show old rankings. | E
+Q What does heapq.nsmallest with key (-count, query) return here? | The k most popular queries with alphabetical tie breaking | The k least popular queries | All queries sorted by length | A random sample | Negating the count turns smallest into largest. | M
+Q Why is an empty answer for an unknown prefix also cached? | Repeated typos then cost only a cache lookup | Empty lists cannot be returned otherwise | To fill the cache faster | It is a bug | Caching misses avoids walking the trie again. | M
+Q Which structure would answer how many searches happened in the last 7 days, with new days added over time? | A Fenwick tree indexed by day | A trie | A sparse table | An LRU cache | Two prefix sums give the count for any range of days, and updates are O(log n). | H

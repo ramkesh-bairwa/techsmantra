@@ -20,12 +20,14 @@ Exam Strategy | file-check | sscplan bankplan railplan upscplan defplan policepl
 Web Development | globe | html css js jsadv react next node php wordpress | Pages, interfaces, APIs and websites.
 Programming | square-code | python java cpp oop git testing | Languages, clean code, version control and testing.
 Computer Science Core | brain-circuit | dsa1 dsa2 os network | Data structures, algorithms, operating systems and networks.
+DSA in Python | square-code | dsa01 dsa02 dsa03 dsa04 dsa05 dsa06 dsa07 dsa08 dsa09 dsa10 dsa11 dsa12 dsa13 dsa14 dsa15 dsa16 dsa17 dsa18 dsa19 dsa20 | Arrays to graphs and DP, every algorithm with dry runs and interview problems.
 Databases and SQL | database | sql sqladv | Queries, joins, indexes and transactions.
 App Development | smartphone | android flutter | Android and cross-platform apps.
 Cloud and Linux | cloud-cog | linux docker k8s cloud | Servers, containers and deployment.
 Security | shield-check | websec | Find and fix common web flaws.
 Data Analysis | chart-column | stats pandas bi | Statistics, Python and dashboards.
 AI and Machine Learning | bot | ml1 dl | Models, neural networks and generative AI.
+AI with Python | bot | aipy01 aipy02 aipy03 aipy04 aipy05 aipy06 aipy07 aipy08 aipy09 aipy10 aipy11 aipy12 aipy13 aipy14 aipy15 aipy16 aipy17 aipy18 aipy19 aipy20 aipy21 aipy22 aipy23 | Python, maths, machine learning, deep learning, LLMs and MLOps in one path.
 Design | pen-tool | design ux | Layout, type, colour and user experience.
 Photo and Video Skills | clapperboard | photo video | Shoot, edit and tell a story.
 Marketing | megaphone | seo social ads | Search, social media and paid campaigns.

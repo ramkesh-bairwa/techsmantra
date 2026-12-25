@@ -1,0 +1,2196 @@
+# aipy09 | NumPy for numerical computing
+## Why NumPy: the ndarray and speed
+Almost every AI library in Python stands on NumPy. pandas keeps its columns in NumPy arrays. scikit-learn takes NumPy arrays as input and gives NumPy arrays back. PyTorch tensors look and behave very much like NumPy arrays, and you can convert between them in one line. So if you learn NumPy well, the rest of the AI stack becomes much easier to read.
+
+NumPy stands for "Numerical Python". It gives you one main object, the **ndarray** (n-dimensional array). An ndarray is a grid of numbers. All the numbers in one array have the same type, and they sit next to each other in memory. That simple design is the reason NumPy is fast.
+
+### Installing and importing
+```
+pip install numpy
+```
+Everybody imports NumPy with the short name `np`. You will see this in every tutorial, notebook and library, so use it too.
+```
+import numpy as np
+print(np.__version__)   # for example 2.x.x
+```
+
+### Your first array
+```
+import numpy as np
+
+marks = np.array([72, 85, 64, 90, 58])
+print(marks)          # [72 85 64 90 58]
+print(type(marks))    # <class 'numpy.ndarray'>
+print(marks.mean())   # 73.8
+print(marks + 5)      # [77 90 69 95 63]
+```
+Look at the last line. With a Python list, `marks + 5` is an error, and `[1, 2] + [3]` joins lists. With an ndarray, `+ 5` adds 5 to every element. This "do the operation on every element at once" style is called **vectorisation**. It is the heart of NumPy.
+
+### List versus ndarray
+A Python list is a row of boxes. Each box holds a pointer to a separate Python object somewhere in memory. Each object carries its own type information and reference count. When you loop over a list, Python must look at each object, check its type, and call the right method. That is slow.
+
+An ndarray stores raw numbers in one continuous block of memory, all of the same type. When you write `a * 2`, NumPy runs a loop written in C over that block. There is no type check per element and no Python object per element.
+
+```diagram
+size 258
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 93 32 Feature
+text 296 32 Python list
+text 522 32 NumPy ndarray
+line 10 10 628 10
+text 93 66 Element types
+text 296 66 any mix of types
+text 522 66 one type (dtype) for all
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 93 100 Memory
+text 296 100 pointers to separate objects
+text 522 100 one continuous block
+line 10 78 628 78
+text 93 134 a + 5
+text 296 134 TypeError
+text 522 134 adds 5 to every element
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 93 168 a * 2
+text 296 168 repeats the list
+text 522 168 doubles every element
+line 10 146 628 146
+text 93 202 Speed for maths
+text 296 202 slow Python loop
+text 522 202 fast C loop
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 93 236 Size
+text 296 236 grows with append
+text 522 236 fixed size once made
+line 10 214 628 214
+line 10 248 628 248
+line 10 10 10 248
+line 176 10 176 248
+line 415 10 415 248
+line 628 10 628 248
+```
+
+### Measuring the speed difference
+```
+import numpy as np
+import time
+
+n = 1_000_000
+py_list = list(range(n))
+arr = np.arange(n)
+
+t0 = time.perf_counter()
+squares_list = [x * x for x in py_list]
+t1 = time.perf_counter()
+squares_arr = arr * arr
+t2 = time.perf_counter()
+
+print(f"list: {t1 - t0:.4f} s")
+print(f"numpy: {t2 - t1:.4f} s")
+#> list: 0.0400 s   (numbers vary by machine)
+#> numpy: 0.0015 s
+```
+On a normal laptop, the NumPy version is usually 10 to 50 times faster. The exact number depends on your machine, so measure it yourself. In notebooks you can also use `%timeit arr * arr`.
+
+### Why speed matters in AI
+A small image of 224 by 224 pixels with 3 colour channels has 150,528 numbers. A batch of 64 images has almost 10 million numbers. A model does many operations on each of them, in every training step, for thousands of steps. A Python loop over that data would take hours. Vectorised NumPy (and PyTorch, which follows the same idea) makes it practical.
+
+### Common mistakes
+- Writing `for` loops over NumPy arrays out of habit. If you write `for i in range(len(a)): a[i] = a[i] * 2`, you lose almost all the speed. Write `a = a * 2`.
+- Mixing types in `np.array([1, "two", 3.0])`. NumPy turns everything into strings, and maths stops working.
+- Thinking `append` is cheap. `np.append` makes a full new copy each time. Collect items in a Python list first, then call `np.array` once.
+
+### Practice
+1. Make an array of the numbers 10, 20, 30, 40 and print it multiplied by 3. Hint: `np.array([10, 20, 30, 40]) * 3` gives `[30 60 90 120]`.
+2. Make a list `[1, 2, 3]` and try `lst * 2`. Then try the same with an array. Explain the difference. Solution: the list repeats to `[1, 2, 3, 1, 2, 3]`; the array doubles each element to `[2 4 6]`.
+3. Time `sum(py_list)` against `arr.sum()` for one million numbers. Hint: use `time.perf_counter()` around each call.
+4. Why does `np.array([1, 2.5, 3])` print `[1.  2.5 3. ]`? Solution: all elements must share one type, so NumPy picks float for all of them.
+
+Q What does "vectorisation" mean in NumPy? | Applying an operation to a whole array at once, without a Python loop | Converting an array into a vector of strings | Drawing arrows on a graph | Splitting an array into many lists | NumPy runs the loop in fast C code over every element, so you write a + 5 instead of a loop. | E
+Q What is the main reason an ndarray is faster than a Python list for maths? | Its elements share one type and sit in one continuous memory block | It is stored on the hard disk | It uses more memory per element | It runs on the GPU by default | One dtype and continuous memory let NumPy loop in C with no per-element type checks. | M
+Q What is the result of np.array([1, 2, 3]) * 2? | [2 4 6] | [1 2 3 1 2 3] | An error | 12 | Arithmetic on an ndarray works element by element. | E
+Q Which is the standard way to import NumPy? | import numpy as np | import np | from numpy import all | import numpy as numpy_lib | The short name np is used by almost all code and documentation. | E
+Q Why is calling np.append inside a long loop a bad idea? | Each call creates a full new copy of the array | np.append deletes the old values | np.append only works on lists | np.append changes the dtype to string | Arrays have a fixed size, so append must allocate and copy every time. | M
+
+## Shapes, dimensions and dtypes
+Every ndarray carries a few pieces of information about itself. You will check these all the time while debugging AI code. Most bugs in model code are shape bugs, so get used to printing shapes.
+
+### The key attributes
+```
+import numpy as np
+
+a = np.array([[1, 2, 3],
+              [4, 5, 6]])
+print(a.ndim)    # 2        number of dimensions (axes)
+print(a.shape)   # (2, 3)   2 rows, 3 columns
+print(a.size)    # 6        total number of elements
+print(a.dtype)   # int64    type of every element (int32 on some Windows setups)
+print(a.itemsize)  # 8      bytes per element
+print(a.nbytes)  # 48       total bytes = size * itemsize
+```
+- **ndim** is the number of axes. A plain list of numbers has 1 axis. A table has 2. A colour image has 3 (height, width, channels).
+- **shape** is a tuple. Each entry tells how long the array is along that axis.
+- **size** is the product of the shape entries.
+- **dtype** is the data type.
+
+### Thinking in axes
+An **axis** is one direction you can move in the array. In a 2-D array, axis 0 goes down the rows and axis 1 goes across the columns.
+
+```diagram
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 142 32 Data
+text 340 32 Typical shape
+text 518 32 Meaning of each axis
+line 10 10 629 10
+text 142 66 Marks of 5 students
+text 340 66 (5,)
+text 518 66 student
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 142 100 Spreadsheet of 100 rows, 4 columns
+text 340 100 (100, 4)
+text 518 100 row, column
+line 10 78 629 78
+text 142 134 One grayscale image
+text 340 134 (28, 28)
+text 518 134 height, width
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 142 168 One colour image
+text 340 168 (224, 224, 3)
+text 518 168 height, width, channel
+line 10 146 629 146
+text 142 202 Batch of 32 colour images
+text 340 202 (32, 224, 224, 3)
+text 518 202 image, height, width, channel
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 142 236 Batch of sentences as token ids
+text 340 236 (16, 128)
+text 518 236 sentence, token position
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 274 10 274 248
+line 406 10 406 248
+line 629 10 629 248
+```
+Notice `(5,)` with a comma. That is a tuple with one entry, so the array is 1-D. It is not the same as `(5, 1)` (5 rows, 1 column) or `(1, 5)` (1 row, 5 columns). This difference causes many bugs, and we will come back to it in broadcasting.
+
+### Scalars, vectors, matrices, tensors
+- A **scalar** is a single number. In NumPy, `np.array(7)` has shape `()` and ndim 0.
+- A **vector** is a 1-D array, such as shape `(5,)`.
+- A **matrix** is a 2-D array, such as shape `(3, 4)`.
+- A **tensor** is the general name for an array with any number of dimensions. Deep learning people say "tensor" for 3-D and higher arrays.
+
+```
+s = np.array(7)
+print(s.ndim, s.shape)   # 0 ()
+v = np.array([1, 2, 3])
+print(v.ndim, v.shape)   # 1 (3,)
+m = np.array([[1, 2], [3, 4], [5, 6]])
+print(m.ndim, m.shape)   # 2 (3, 2)
+t = np.zeros((2, 3, 4))
+print(t.ndim, t.shape)   # 3 (2, 3, 4)
+```
+
+### dtypes: what kind of number
+A **dtype** tells NumPy how to read the bytes of each element. The common ones are:
+
+```diagram
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 53 32 dtype
+text 134 32 Bytes
+text 287 32 What it holds
+text 515 32 Where you meet it
+line 10 10 628 10
+text 53 66 int64
+text 134 66 8
+text 287 66 whole numbers
+text 515 66 counts, ids, labels
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 53 100 int32
+text 134 100 4
+text 287 100 whole numbers, smaller range
+text 515 100 labels, indices
+line 10 78 628 78
+text 53 134 uint8
+text 134 134 1
+text 287 134 0 to 255
+text 515 134 image pixels
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 53 168 float64
+text 134 168 8
+text 287 168 decimals, high precision
+text 515 168 NumPy default, sklearn
+line 10 146 628 146
+text 53 202 float32
+text 134 202 4
+text 287 202 decimals, normal precision
+text 515 202 deep learning, GPUs
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 53 236 float16
+text 134 236 2
+text 287 236 decimals, low precision
+text 515 236 large models, mixed precision
+line 10 214 628 214
+text 53 270 bool
+text 134 270 1
+text 287 270 True or False
+text 515 270 masks
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 96 10 96 282
+line 172 10 172 282
+line 402 10 402 282
+line 628 10 628 282
+```
+NumPy picks a dtype from your data. Integers become `int64` on most systems, decimals become `float64`. You can choose it yourself.
+
+```
+a = np.array([1, 2, 3])
+print(a.dtype)                      # int64
+b = np.array([1, 2, 3], dtype=np.float32)
+print(b, b.dtype)                   # [1. 2. 3.] float32
+c = np.array([1.7, 2.2, -3.9]).astype(np.int64)
+print(c)                            # [ 1  2 -3]   astype cuts the decimal part
+```
+`astype` always returns a new array. It does not change the old one.
+
+### Overflow: a silent danger
+Small integer types have limited ranges. NumPy does not raise an error when you go past the range during array maths. The value wraps around.
+```
+pixels = np.array([200, 250], dtype=np.uint8)
+print(pixels + 10)          # [210   4]   250 + 10 wrapped to 4
+safe = pixels.astype(np.int32) + 10
+print(safe)                 # [210 260]
+```
+This is a classic bug in image code. Before you do maths on `uint8` images, convert them to `float32`, usually also dividing by 255 so pixels lie between 0 and 1.
+
+### Why AI prefers float32
+`float64` is precise but uses twice the memory of `float32`. Neural networks do not need 15 digits of precision. GPUs are also much faster at float32 and float16. So PyTorch uses float32 by default while NumPy uses float64. When you move data from NumPy to PyTorch, you often write `x.astype(np.float32)` first.
+
+### Common mistakes
+- Confusing shape `(n,)` with `(n, 1)`. Print `.shape` whenever you are unsure.
+- Forgetting that `astype(int)` cuts decimals instead of rounding. Use `np.round(x).astype(int)` to round.
+- Doing maths on `uint8` images and getting wrapped values.
+
+### Practice
+1. Make a 3-D array of zeros with shape (4, 2, 5). Print `ndim`, `size` and `nbytes`. Solution: 3, 40, 320 (float64 uses 8 bytes).
+2. What shape would a batch of 10 grayscale 64 by 64 images have? Solution: `(10, 64, 64)`, or `(10, 1, 64, 64)` in PyTorch style with a channel axis.
+3. Convert `np.array([2.6, -1.4, 3.5])` to integers by rounding, not cutting. Solution: `np.round(x).astype(int)` gives `[ 3 -1  4]` (NumPy rounds halves to even, so 3.5 becomes 4 and 2.5 would become 2).
+4. Why might `np.array([100, 200], dtype=np.uint8) * 2` surprise you? Solution: 200 * 2 = 400 wraps to 144.
+
+Q What does a.shape return for a = np.array([[1, 2, 3], [4, 5, 6]])? | (2, 3) | (3, 2) | 6 | 2 | Two rows and three columns, so the shape tuple is (2, 3). | E
+Q What is the shape of a typical batch of 32 colour images of size 224 by 224 in NumPy channel-last layout? | (32, 224, 224, 3) | (224, 224, 32) | (3, 224, 224) | (32, 3) | Batch axis first, then height, width and the 3 colour channels. | M
+Q Which dtype is most often used for neural network weights on GPUs? | float32 | float64 | int64 | bool | float32 halves memory use compared with float64 and is fast on GPUs. | M
+Q What happens with np.array([250], dtype=np.uint8) + 10? | The value wraps around to 4 | It becomes 260 | NumPy raises OverflowError | It becomes 255 | uint8 holds 0 to 255; array maths wraps past the limit without an error. | H
+Q What is the difference between shapes (5,) and (5, 1)? | (5,) is a 1-D vector, (5, 1) is a 2-D column with 5 rows | They are exactly the same | (5,) has 5 columns and 1 row | (5, 1) has 1 element | (5,) has one axis; (5, 1) has two axes. | M
+Q What does astype return? | A new array with the new dtype | The same array changed in place | Only the dtype name | None | astype always makes a new array and leaves the original unchanged. | E
+
+## Creating arrays
+You will rarely type every number by hand. NumPy has functions to make arrays of zeros, ones, ranges, grids and random numbers. Knowing them saves time and makes code clearer.
+
+### From Python lists
+```
+import numpy as np
+
+a = np.array([3, 1, 4, 1, 5])
+m = np.array([[1, 2], [3, 4]])
+print(a.shape, m.shape)   # (5,) (2, 2)
+```
+Nested lists become rows. Every inner list must have the same length. If they do not, NumPy 2 raises a `ValueError` about an "inhomogeneous shape".
+
+### Filled arrays
+```
+z = np.zeros((2, 3))
+print(z)
+#> [[0. 0. 0.]
+#>  [0. 0. 0.]]
+
+o = np.ones(4, dtype=np.int64)
+print(o)          # [1 1 1 1]
+
+f = np.full((2, 2), 7.5)
+print(f)
+#> [[7.5 7.5]
+#>  [7.5 7.5]]
+
+e = np.empty(3)   # memory is NOT cleared, values are leftover garbage
+I = np.eye(3)
+print(I)
+#> [[1. 0. 0.]
+#>  [0. 1. 0.]
+#>  [0. 0. 1.]]
+```
+- `np.zeros` is the usual way to make a place to store results, such as a matrix of scores.
+- `np.eye(n)` makes the **identity matrix**: ones on the diagonal, zeros elsewhere. It plays the role of the number 1 in matrix multiplication.
+- `np.empty` is slightly faster but leaves random leftover values. Only use it when you will fill every element yourself.
+
+The `_like` versions copy the shape and dtype of another array:
+```
+x = np.array([[1, 2, 3], [4, 5, 6]])
+print(np.zeros_like(x))
+#> [[0 0 0]
+#>  [0 0 0]]
+print(np.ones_like(x, dtype=float).shape)   # (2, 3)
+```
+
+### Ranges: arange and linspace
+`np.arange(start, stop, step)` works like Python's `range`, but returns an array and allows decimal steps. The stop value is left out.
+```
+print(np.arange(5))            # [0 1 2 3 4]
+print(np.arange(2, 10, 3))     # [2 5 8]
+print(np.arange(0, 1, 0.25))   # [0.   0.25 0.5  0.75]
+```
+`np.linspace(start, stop, num)` gives exactly `num` evenly spaced points, and includes the stop value.
+```
+print(np.linspace(0, 1, 5))    # [0.   0.25 0.5  0.75 1.  ]
+print(np.linspace(-2, 2, 3))   # [-2.  0.  2.]
+```
+Rule of thumb: use `arange` when you know the step, and `linspace` when you know how many points you want. With decimal steps, `arange` can give one point more or less than you expect because of floating point rounding, so prefer `linspace` for decimals.
+
+```diagram Choosing between arange and linspace
+size 86
+curve pale fill M10,10 L194,10 L194,76 L10,76 Z
+curve M10,10 L194,10 L194,76 L10,76 Z
+text 102 48 Decide what you know
+curve cream fill M228,10 L412,10 L412,76 L228,76 Z
+curve M228,10 L412,10 L412,76 L228,76 Z
+text 320 38 Know the step? Use arange
+text 320 59 (stop excluded)
+line 197 43 225 43 thick arrow
+curve mint fill M446,10 L630,10 L630,76 L446,76 Z
+curve M446,10 L630,10 L630,76 L446,76 Z
+text 538 38 Know the count? Use
+text 538 59 linspace (stop included)
+line 415 43 443 43 thick arrow
+```
+
+### Where linspace is used in AI
+When you plot a model's prediction as a smooth curve, you make many x values with `linspace`, run the model on them, and plot the result.
+```
+x = np.linspace(-3, 3, 7)
+sigmoid = 1 / (1 + np.exp(-x))
+print(np.round(sigmoid, 3))
+#> [0.047 0.119 0.269 0.5   0.731 0.881 0.953]
+```
+This is the **sigmoid** function, which squeezes any number into the range 0 to 1. It is used in logistic regression and in neural networks.
+
+### Grids with meshgrid
+`np.meshgrid` takes two 1-D arrays and builds two 2-D grids covering every pair. It is used to draw decision boundaries of classifiers.
+```
+xs = np.array([0, 1, 2])
+ys = np.array([10, 20])
+X, Y = np.meshgrid(xs, ys)
+print(X)
+#> [[0 1 2]
+#>  [0 1 2]]
+print(Y)
+#> [[10 10 10]
+#>  [20 20 20]]
+```
+Each position `(i, j)` gives one point `(X[i, j], Y[i, j])`. So the grid holds all 6 combinations.
+
+### Copying arrays
+```
+a = np.array([1, 2, 3])
+b = a          # b is the SAME array, just another name
+c = a.copy()   # c is a new, independent array
+a[0] = 99
+print(b)       # [99  2  3]
+print(c)       # [1 2 3]
+```
+Plain `=` never copies. This is the same as with Python lists, but it bites more often with arrays because slicing also does not copy (next lesson).
+
+### Saving and loading arrays
+```
+data = np.arange(6).reshape(2, 3)
+np.save("data.npy", data)
+back = np.load("data.npy")
+print(back)
+#> [[0 1 2]
+#>  [3 4 5]]
+
+np.savetxt("data.csv", data, delimiter=",", fmt="%d")
+csv_back = np.loadtxt("data.csv", delimiter=",")
+print(csv_back.dtype)   # float64
+```
+`.npy` files keep the exact dtype and shape and load fast. Use them to cache features or embeddings. Text formats like CSV are readable by humans but slower and lose the dtype.
+
+### Common mistakes
+- Writing `np.zeros(2, 3)` instead of `np.zeros((2, 3))`. The shape must be one tuple. The second argument is the dtype, so `np.zeros(2, 3)` raises a TypeError.
+- Expecting `arange(0, 1, 0.1)` to include 1. It never includes the stop.
+- Using `np.empty` and reading values before filling them.
+
+### Practice
+1. Make a 4 by 4 identity matrix with integer dtype. Solution: `np.eye(4, dtype=int)`.
+2. Make 11 points from 0 to 100 including both ends. Solution: `np.linspace(0, 100, 11)` gives 0, 10, ..., 100.
+3. Make all even numbers from 2 to 20 inclusive. Solution: `np.arange(2, 21, 2)`.
+4. Save an array to `scores.npy`, load it back and check that `np.array_equal(a, back)` is True.
+5. Use `meshgrid` on `[1, 2]` and `[5, 6, 7]`. What shape are X and Y? Solution: `(3, 2)`; rows follow the second array.
+
+Q Which call makes a 2 by 3 array of zeros? | np.zeros((2, 3)) | np.zeros(2, 3) | np.zero[2, 3] | np.array(0, 2, 3) | The shape must be passed as one tuple. | E
+Q What does np.linspace(0, 1, 5) return? | [0. 0.25 0.5 0.75 1.] | [0 1 2 3 4] | [0. 0.2 0.4 0.6 0.8] | [0. 1. 5.] | linspace gives exactly 5 evenly spaced points and includes the stop. | E
+Q What does np.arange(2, 10, 3) return? | [2 5 8] | [2 5 8 11] | [3 6 9] | [2 3 4 5 6 7 8 9] | Start at 2, step 3, and stop before 10. | E
+Q After b = a and a[0] = 99, what is b[0]? | 99 | The old value of a[0] | 0 | An error | Assignment with = only makes a second name for the same array. | M
+Q Why are .npy files useful for AI work? | They store the exact dtype and shape and load quickly | They are human readable text | They compress images into JPEG | They only store strings | np.save and np.load keep arrays exactly and are fast for caching features. | M
+Q When should you prefer linspace over arange? | When you know how many points you want, especially with decimal steps | When you need integers only | When you want the stop value excluded | Never; they are identical | linspace fixes the count and avoids float rounding surprises of arange. | M
+
+## Indexing and slicing
+Indexing means picking out elements. Slicing means picking out a range. NumPy follows Python's rules for 1-D arrays and extends them to many dimensions with commas.
+
+### 1-D indexing
+```
+import numpy as np
+
+a = np.array([10, 20, 30, 40, 50])
+print(a[0])      # 10
+print(a[-1])     # 50     negative counts from the end
+print(a[1:4])    # [20 30 40]   end index left out
+print(a[:2])     # [10 20]
+print(a[::2])    # [10 30 50]   every second element
+print(a[::-1])   # [50 40 30 20 10]   reversed
+```
+The slice form is `start:stop:step`. Any part can be left out. The element at `stop` is never included.
+
+### 2-D indexing with commas
+For a 2-D array, write `a[row, column]`. Use a slice in either place.
+```
+m = np.array([[1, 2, 3, 4],
+              [5, 6, 7, 8],
+              [9, 10, 11, 12]])
+print(m[1, 2])      # 7          row 1, column 2
+print(m[0])         # [1 2 3 4]  whole first row
+print(m[:, 1])      # [ 2  6 10] whole second column
+print(m[0:2, 1:3])
+#> [[2 3]
+#>  [6 7]]
+print(m[-1, -1])    # 12
+print(m[:, -1])     # [ 4  8 12] last column
+```
+Read `m[:, 1]` as "every row, column 1". The colon alone means "all of this axis".
+
+### Diagram: rows and columns
+```diagram
+size 156
+curve sky fill M10,10 L627,10 L627,44 L10,44 Z
+text 202 32 col 0
+text 323 32 col 1
+text 444 32 col 2
+text 566 32 col 3
+line 10 10 627 10
+text 75 66 row 0
+text 202 66 1
+text 323 66 2
+text 444 66 3
+text 566 66 4
+line 10 44 627 44
+curve cream fill M10,78 L627,78 L627,112 L10,112 Z
+text 75 100 row 1
+text 202 100 5
+text 323 100 6
+text 444 100 7
+text 566 100 8
+line 10 78 627 78
+text 75 134 row 2
+text 202 134 9
+text 323 134 10
+text 444 134 11
+text 566 134 12
+line 10 112 627 112
+line 10 146 627 146
+line 10 10 10 146
+line 140 10 140 146
+line 263 10 263 146
+line 383 10 383 146
+line 505 10 505 146
+line 627 10 627 146
+```
+`m[1, 2]` is the cell in row 1 and column 2, which is 7. `m[:, 1]` is the column 2, 6, 10.
+
+### Features and labels: the most common slice in ML
+In many datasets the last column is the label (the answer) and the other columns are features (the inputs). You split them with slices.
+```
+data = np.array([[5.1, 3.5, 0],
+                 [6.2, 2.9, 1],
+                 [5.9, 3.0, 1],
+                 [4.8, 3.4, 0]])
+X = data[:, :-1]    # all rows, all columns except the last
+y = data[:, -1]     # all rows, last column only
+print(X.shape, y.shape)   # (4, 2) (4,)
+print(y)                  # [0. 1. 1. 0.]
+```
+And you split rows into training and test parts the same way:
+```
+X_train, X_test = X[:3], X[3:]
+print(X_train.shape, X_test.shape)   # (3, 2) (1, 2)
+```
+
+### Keeping dimensions
+`m[0]` gives shape `(4,)`, a 1-D row. `m[0:1]` gives shape `(1, 4)`, a 2-D array with one row. Integers remove an axis, slices keep it.
+```
+print(m[0].shape)     # (4,)
+print(m[0:1].shape)   # (1, 4)
+print(m[:, 1].shape)  # (3,)
+print(m[:, 1:2].shape)  # (3, 1)
+```
+Models in scikit-learn expect a 2-D `X`. If you pick a single feature with `m[:, 1]`, you get 1-D and sklearn complains. Use `m[:, 1:2]` or `m[:, [1]]` to keep it 2-D.
+
+### Higher dimensions and the ellipsis
+For a batch of colour images with shape `(N, H, W, 3)`:
+```
+imgs = np.zeros((8, 32, 32, 3))
+first = imgs[0]              # shape (32, 32, 3)
+reds = imgs[:, :, :, 0]      # shape (8, 32, 32)  red channel of all
+reds2 = imgs[..., 0]         # same thing, shorter
+crop = imgs[:, 8:24, 8:24]   # shape (8, 16, 16, 3) centre crop
+print(first.shape, reds.shape, reds2.shape, crop.shape)
+```
+`...` (the **ellipsis**) means "as many colons as needed". It is common in PyTorch code too.
+
+### Views versus copies: very important
+A basic slice does **not** copy data. It returns a **view**: a new array object that looks at the same memory. Changing the view changes the original.
+```
+a = np.array([1, 2, 3, 4, 5])
+part = a[1:4]
+part[0] = 100
+print(a)          # [  1 100   3   4   5]   the original changed!
+
+safe = a[1:4].copy()
+safe[0] = -1
+print(a)          # [  1 100   3   4   5]   unchanged this time
+print(np.shares_memory(a, part))   # True
+print(np.shares_memory(a, safe))   # False
+```
+Why does NumPy do this? Copying large arrays is slow and uses memory. Views let you take a slice of a 1 GB array instantly. The price is that you must remember to `.copy()` when you want an independent piece.
+
+### Assigning into slices
+You can write into a slice. This is a fast way to change many values.
+```
+m = np.zeros((3, 4), dtype=int)
+m[1, :] = 7         # fill row 1
+m[:, 0] = [1, 2, 3] # fill column 0 from a list
+print(m)
+#> [[1 0 0 0]
+#>  [2 7 7 7]
+#>  [3 0 0 0]]
+```
+
+### Common mistakes
+- Writing `m[1][2]` instead of `m[1, 2]`. It works, but it makes an extra temporary array and does not work the same with slices: `m[:][1]` is row 1, not column 1.
+- Forgetting that slices are views and changing original data by accident.
+- Getting 1-D results when a 2-D shape is needed for sklearn.
+
+### Practice
+1. From `m = np.arange(1, 13).reshape(3, 4)`, take the last two columns of the first two rows. Solution: `m[:2, -2:]` gives `[[3 4] [7 8]]`.
+2. Reverse the rows of `m` (last row first). Solution: `m[::-1]`.
+3. Take every second column of `m`. Solution: `m[:, ::2]`.
+4. Split a dataset of 100 rows into the first 80 rows for training and the rest for testing. Solution: `train, test = data[:80], data[80:]`.
+5. Show with `np.shares_memory` that `m[:, 1]` is a view.
+
+Q For a 2-D array m, what does m[:, 1] select? | All rows of column 1 | Row 1 only | The element at row 0, column 1 | Columns 0 and 1 | The colon means all rows, and 1 picks the second column. | E
+Q What is a[1:4] for a = np.array([10, 20, 30, 40, 50])? | [20 30 40] | [10 20 30 40] | [20 30 40 50] | [30 40] | Start at index 1 and stop before index 4. | E
+Q A basic slice of a NumPy array is usually what? | A view that shares memory with the original | A deep copy | A Python list | A new file on disk | Basic slicing returns a view, so changes affect the original. | M
+Q Which expression keeps column 1 of m as a 2-D array of shape (rows, 1)? | m[:, 1:2] | m[:, 1] | m[1] | m[1, :] | A slice keeps the axis, while an integer index drops it. | M
+Q What does imgs[..., 0] mean for an array of shape (8, 32, 32, 3)? | Take channel 0 of every image, giving shape (8, 32, 32) | Take the first image only | Take the first row of every image | Delete channel 0 | The ellipsis fills in all the leading axes with full slices. | H
+Q How do you get an independent piece of an array that will not change the original? | Use .copy() on the slice | Use = to assign it | Slice with a negative step | Call np.view() | copy() allocates new memory, so later edits do not touch the original. | E
+
+
+## Boolean masks and fancy indexing
+Slices pick regular ranges. Real data work often needs irregular picks: "all students who scored above 80", "rows 3, 7 and 15", "every negative value". NumPy has two tools for this: boolean masks and fancy indexing (also called integer array indexing).
+
+### Comparisons give boolean arrays
+A comparison on an array is also vectorised. It returns an array of True and False values with the same shape.
+```
+import numpy as np
+
+marks = np.array([72, 85, 64, 90, 58, 77])
+mask = marks > 70
+print(mask)          # [ True  True False  True False  True]
+print(mask.dtype)    # bool
+```
+Such an array of True/False is called a **boolean mask**. It works like a stencil: you lay it over the data and only the True positions show through.
+
+### Selecting with a mask
+```
+print(marks[mask])          # [72 85 90 77]
+print(marks[marks > 70])    # same thing in one line
+print(marks[marks < 60])    # [58]
+print((marks > 70).sum())   # 4     True counts as 1
+print((marks > 70).mean())  # 0.6666666666666666   share of students above 70
+```
+The trick `(condition).sum()` counts how many elements pass. `(condition).mean()` gives the fraction. You will use the second one to compute **accuracy**: `(y_pred == y_true).mean()`.
+
+### Combining conditions
+Use `&` for "and", `|` for "or", and `~` for "not". You must put each condition in brackets, because `&` binds more tightly than `>`.
+```
+between = marks[(marks >= 60) & (marks < 80)]
+print(between)              # [72 64 77]
+extremes = marks[(marks < 60) | (marks > 85)]
+print(extremes)             # [90 58]
+not_high = marks[~(marks > 80)]
+print(not_high)             # [72 64 58 77]
+```
+Do not use Python's `and` / `or` here. `marks > 60 and marks < 80` raises `ValueError: The truth value of an array with more than one element is ambiguous`. Python's `and` wants one True or False, but an array holds many.
+
+### Changing values with a mask
+Masks also work on the left side of `=`. This is how you clean data.
+```
+readings = np.array([12.5, -1.0, 13.1, -1.0, 12.9])
+readings[readings < 0] = np.nan   # -1 meant "sensor failed"
+print(readings)                   # [12.5  nan 13.1  nan 12.9]
+print(np.nanmean(readings))       # 12.833333333333334
+
+scores = np.array([3, -2, 5, -7, 0])
+scores[scores < 0] = 0            # this is exactly the ReLU idea
+print(scores)                     # [3 0 5 0 0]
+```
+`np.nan` means "not a number", a special float used for missing values. Any maths with nan gives nan, so use the `nan` versions such as `np.nanmean`, `np.nansum`, `np.nanmax`. Check for nan with `np.isnan(x)`, never with `x == np.nan` (that is always False).
+
+### np.where: choose between two values
+`np.where(condition, a, b)` builds a new array: where the condition is True take `a`, otherwise take `b`.
+```
+marks = np.array([72, 85, 64, 90, 58, 77])
+result = np.where(marks >= 60, "pass", "fail")
+print(result)       # ['pass' 'pass' 'pass' 'pass' 'fail' 'pass']
+
+probs = np.array([0.91, 0.12, 0.55, 0.49])
+labels = np.where(probs >= 0.5, 1, 0)
+print(labels)       # [1 0 1 0]
+```
+The second example turns predicted probabilities into class labels with a 0.5 threshold. Every binary classifier does this step.
+
+With only a condition, `np.where(cond)` returns the indices where it is True:
+```
+print(np.where(marks > 80))     # (array([1, 3]),)
+print(np.flatnonzero(marks > 80))  # [1 3]   simpler 1-D form
+```
+
+### Fancy indexing with integer arrays
+Pass a list or array of positions to pick those elements, in that order, even with repeats.
+```
+a = np.array([10, 20, 30, 40, 50])
+print(a[[0, 3, 4]])      # [10 40 50]
+print(a[[4, 0, 0]])      # [50 10 10]
+idx = np.array([1, 2])
+print(a[idx])            # [20 30]
+```
+On 2-D arrays, a list in the row place picks whole rows:
+```
+m = np.arange(12).reshape(4, 3)
+print(m[[0, 2]])
+#> [[0 1 2]
+#>  [6 7 8]]
+print(m[:, [2, 0]])      # columns 2 and 0, in that order
+#> [[ 2  0]
+#>  [ 5  3]
+#>  [ 8  6]
+#>  [11  9]]
+print(m[[0, 1, 3], [2, 0, 1]])  # pairs: (0,2), (1,0), (3,1)
+#> [ 2  3 10]
+```
+The last line pairs the two lists element by element. It does not make a grid. This form is used to pick the predicted probability of the correct class for every sample, which you need when computing cross-entropy loss:
+```
+probs = np.array([[0.7, 0.2, 0.1],
+                  [0.1, 0.8, 0.1],
+                  [0.3, 0.3, 0.4]])
+y = np.array([0, 1, 2])                # true class of each row
+p_correct = probs[np.arange(3), y]
+print(p_correct)                       # [0.7 0.8 0.4]
+loss = -np.log(p_correct).mean()
+print(round(loss, 4))                  # 0.4987
+```
+
+### Sorting and shuffling with index arrays
+`np.argsort` returns the indices that would sort an array. You then use fancy indexing to reorder other arrays in the same way.
+```
+names = np.array(["Asha", "Ravi", "Meena", "Kiran"])
+scores = np.array([78, 92, 85, 60])
+order = np.argsort(scores)[::-1]       # highest first
+print(order)                           # [1 2 0 3]
+print(names[order])                    # ['Ravi' 'Meena' 'Asha' 'Kiran']
+print(scores[order][:2])               # [92 85]   top 2
+```
+The same idea shuffles features and labels together, so they stay matched:
+```
+rng = np.random.default_rng(0)
+X = np.arange(10).reshape(5, 2)
+y = np.array([0, 1, 0, 1, 1])
+perm = rng.permutation(len(X))
+X_shuffled, y_shuffled = X[perm], y[perm]
+print(X_shuffled.shape, y_shuffled.shape)   # (5, 2) (5,)
+```
+
+### Masks and fancy indexing make copies
+Unlike slices, both boolean masks and fancy indexing return **copies**. Changing the result does not change the original. But assigning through them, as in `a[mask] = 0`, does change the original, because that is a direct write.
+```
+a = np.array([1, 2, 3, 4])
+b = a[a > 2]
+b[0] = 100
+print(a)       # [1 2 3 4]   unchanged
+a[a > 2] = 0
+print(a)       # [1 2 0 0]   changed
+```
+
+```diagram Selection tools compared
+size 190
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 80 32 Tool
+text 225 32 Example
+text 358 32 Returns
+text 522 32 Typical use
+line 10 10 628 10
+text 80 66 Basic slice
+text 225 66 a[1:4]
+text 358 66 view
+text 522 66 train/test split, crops
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 80 100 Boolean mask
+text 225 100 a[a > 0]
+text 358 100 copy (1-D)
+text 522 100 filtering, cleaning
+line 10 78 628 78
+text 80 134 Fancy index
+text 225 134 a[[2, 0, 5]]
+text 358 134 copy
+text 522 134 sorting, shuffling, batches
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 80 168 np.where
+text 225 168 np.where(c, x, y)
+text 358 168 new array
+text 522 168 thresholds, labels
+line 10 146 628 146
+line 10 180 628 180
+line 10 10 10 180
+line 149 10 149 180
+line 300 10 300 180
+line 415 10 415 180
+line 628 10 628 180
+```
+
+### Common mistakes
+- Using `and`/`or` instead of `&`/`|`, or forgetting brackets around each condition.
+- Testing for missing values with `== np.nan`. Use `np.isnan`.
+- Shuffling `X` and `y` with two separate random calls. Their rows no longer match. Use one permutation for both.
+- Expecting `m[[0, 1], [0, 1]]` to give a 2 by 2 block. It gives two elements. Use `m[np.ix_([0, 1], [0, 1])]` or `m[:2, :2]` for a block.
+
+### Practice
+1. From `t = np.array([31, 35, 29, 40, 38, 27])` (daily temperatures), select days hotter than 32 and count them. Solution: `t[t > 32]` is `[35 40 38]`, count 3.
+2. Replace all values above 100 in an array with 100. Solution: `a[a > 100] = 100`, or `np.minimum(a, 100)`, or `np.clip(a, None, 100)`.
+3. Given true labels `y = np.array([1, 0, 1, 1])` and predictions `p = np.array([1, 0, 0, 1])`, compute accuracy. Solution: `(y == p).mean()` gives 0.75.
+4. Find the names of the two lowest scorers using `argsort`. Solution: `names[np.argsort(scores)[:2]]`.
+5. Turn `probs = np.array([0.2, 0.7, 0.5])` into labels with threshold 0.5. Solution: `np.where(probs >= 0.5, 1, 0)` gives `[0 1 1]`.
+
+Q What does marks[marks > 70] return? | Only the elements greater than 70 | A boolean array | The indices of elements above 70 | An error | A boolean mask keeps only the True positions. | E
+Q How do you combine two conditions with "and" on NumPy arrays? | (a > 1) & (a < 5) | a > 1 and a < 5 | a > 1 && a < 5 | (a > 1) + (a < 5) | Use the element-wise & operator with brackets around each condition. | M
+Q What does (y_pred == y_true).mean() compute? | The accuracy, the fraction of matching predictions | The average predicted value | The number of wrong predictions | The mean squared error | True counts as 1 and False as 0, so the mean is the fraction correct. | M
+Q Which is the correct way to find missing values in an array x? | np.isnan(x) | x == np.nan | x is None | x.missing() | nan is never equal to anything, even itself, so use np.isnan. | M
+Q What does probs[np.arange(3), y] select for a (3, 3) probs array? | One element per row, from the column given by y | A 3 by 3 block | The whole column y | The first three rows | Two index arrays are paired element by element. | H
+Q Why should X and y be shuffled with one permutation? | So rows of features and labels stay matched | It is faster than two calls | Two calls raise an error | A permutation sorts the data | The same index order keeps each sample with its own label. | E
+
+## Broadcasting rules
+So far we combined an array with a single number, like `a + 5`. What happens when you combine two arrays of different shapes, like a table of shape (100, 3) and a row of shape (3,)? NumPy uses a set of rules called **broadcasting**. Broadcasting lets a smaller array be "stretched" to match a bigger one, without actually copying data.
+
+### A first example
+```
+import numpy as np
+
+scores = np.array([[60, 70, 80],
+                   [65, 75, 85],
+                   [50, 55, 90]])
+bonus = np.array([5, 0, -10])        # one value per column
+print(scores + bonus)
+#> [[65 70 70]
+#>  [70 75 75]
+#>  [55 55 80]]
+```
+NumPy added `bonus` to every row. It behaved as if `bonus` was copied three times into a 3 by 3 array. That stretching is broadcasting.
+
+### The two rules
+Compare the shapes from the **right end**, axis by axis.
+1. If one array has fewer dimensions, put 1s on its left until both have the same number of dimensions.
+2. For each axis, the sizes are compatible if they are **equal**, or if one of them is **1**. An axis of size 1 is stretched to match the other.
+
+If any axis fails rule 2, NumPy raises `ValueError: operands could not be broadcast together`.
+
+```diagram Working through shapes from the right
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 89 32 Shape A
+text 240 32 Shape B
+text 387 32 Padded B
+text 546 32 Result
+line 10 10 629 10
+text 89 66 (3, 3)
+text 240 66 (3,)
+text 387 66 (1, 3)
+text 546 66 (3, 3)
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 89 100 (100, 3)
+text 240 100 (3,)
+text 387 100 (1, 3)
+text 546 100 (100, 3)
+line 10 78 629 78
+text 89 134 (4, 1)
+text 240 134 (1, 5)
+text 387 134 (1, 5)
+text 546 134 (4, 5)
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 89 168 (32, 28, 28)
+text 240 168 (28, 28)
+text 387 168 (1, 28, 28)
+text 546 168 (32, 28, 28)
+line 10 146 629 146
+text 89 202 (3, 4)
+text 240 202 (3,)
+text 387 202 (1, 3)
+text 546 202 error: 4 vs 3
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 89 236 (8, 1, 6)
+text 240 236 (7, 1)
+text 387 236 (1, 7, 1)
+text 546 236 (8, 7, 6)
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 168 10 168 248
+line 311 10 311 248
+line 462 10 462 248
+line 629 10 629 248
+```
+
+### Column versus row
+To add one value per **row**, the second array must be a column of shape `(3, 1)`, not `(3,)`.
+```
+row_bonus = np.array([1, 2, 3])
+print(scores + row_bonus[:, np.newaxis])
+#> [[61 71 81]
+#>  [67 77 87]
+#>  [53 58 93]]
+print(row_bonus[:, np.newaxis].shape)   # (3, 1)
+```
+`np.newaxis` (which is just `None`) adds an axis of size 1 at that spot. `a[:, None]` turns shape `(n,)` into `(n, 1)`. `a[None, :]` turns it into `(1, n)`. `a.reshape(-1, 1)` also gives a column.
+
+### Outer operations
+When a column `(n, 1)` meets a row `(1, m)`, both stretch, and you get an `(n, m)` grid. This is a neat way to build tables.
+```
+a = np.arange(1, 4)[:, None]   # shape (3, 1)
+b = np.arange(1, 5)            # shape (4,)
+print(a * b)
+#> [[ 1  2  3  4]
+#>  [ 2  4  6  8]
+#>  [ 3  6  9 12]]
+```
+That is a multiplication table, made without any loop.
+
+### Broadcasting in real AI code: standardising features
+Features measured in different units (age in years, income in rupees) should be put on the same scale before many models are trained. **Standardisation** subtracts the column mean and divides by the column standard deviation.
+```
+rng = np.random.default_rng(42)
+X = rng.normal(loc=[30, 50000], scale=[5, 12000], size=(200, 2))
+mu = X.mean(axis=0)            # shape (2,)
+sigma = X.std(axis=0)          # shape (2,)
+X_std = (X - mu) / sigma       # (200, 2) with (2,) broadcasts
+print(X_std.mean(axis=0).round(6))   # [ 0. -0.]   (tiny rounding, may show 0. or -0.)
+print(X_std.std(axis=0).round(6))    # [1. 1.]
+```
+This is exactly what scikit-learn's `StandardScaler` does inside.
+
+### Broadcasting in real AI code: pairwise distances
+To find the distance from every point to every centre (the main step of k-means clustering), broadcast a `(n, 1, d)` array against a `(1, k, d)` array.
+```
+points = np.array([[0.0, 0.0],
+                   [1.0, 1.0],
+                   [5.0, 5.0]])           # (3, 2)
+centres = np.array([[0.0, 0.0],
+                    [5.0, 4.0]])          # (2, 2)
+diff = points[:, None, :] - centres[None, :, :]   # (3, 2, 2)
+dist = np.sqrt((diff ** 2).sum(axis=2))           # (3, 2)
+print(dist.round(3))
+#> [[0.    6.403]
+#>  [1.414 5.   ]
+#>  [7.071 1.   ]]
+print(dist.argmin(axis=1))    # [0 0 1]   nearest centre for each point
+```
+Read the shapes step by step. `points[:, None, :]` is `(3, 1, 2)`. `centres[None, :, :]` is `(1, 2, 2)`. Rule 2 stretches both to `(3, 2, 2)`. Summing over the last axis gives a `(3, 2)` table of distances.
+
+### Diagram: how stretching works
+```diagram Broadcasting a (3,) row against a (3, 3) table
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 48 Shapes (3, 3)
+text 58 69 and (3,)
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Pad left: (3,)
+text 188 59 becomes (1,
+text 188 80 3)
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 48 Axis 0: 3 vs 1,
+text 318 69 stretch the 1
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 48 Axis 1: 3 vs 3,
+text 448 69 equal
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 48 Result shape
+text 578 69 (3, 3)
+line 499 53.5 527 53.5 thick arrow
+```
+
+### Common mistakes
+- Subtracting a per-row value of shape `(n,)` from an `(n, m)` array. NumPy compares `m` with `n`. If they differ you get an error. If they happen to be equal (a square array), you get a silent wrong answer. Always use `(n, 1)` for per-row values.
+- Accidental huge arrays: `y_pred` of shape `(100,)` minus `y_true` of shape `(100, 1)` broadcasts to `(100, 100)`. The loss is then wrong but no error appears. Keep both 1-D, or both `(n, 1)`.
+- Using `keepdims=True` helps: `X.mean(axis=1, keepdims=True)` returns `(n, 1)`, ready to broadcast per row.
+
+### Practice
+1. Predict the shape of `np.ones((5, 1)) + np.ones((1, 4))`. Solution: `(5, 4)`.
+2. Will `np.ones((2, 3)) + np.ones((2,))` work? Solution: no; compare 3 with 2 from the right, neither is 1.
+3. Subtract each row's mean from a `(4, 6)` array. Solution: `X - X.mean(axis=1, keepdims=True)`.
+4. Show the `(100,)` versus `(100, 1)` bug: make `a = np.zeros(100)` and `b = np.zeros((100, 1))`, then print `(a - b).shape`. Solution: `(100, 100)`.
+5. Scale every column of `X` to the range 0 to 1. Solution: `(X - X.min(axis=0)) / (X.max(axis=0) - X.min(axis=0))`.
+
+Q In broadcasting, from which side are shapes compared? | From the right end (last axis first) | From the left end | From the middle | Only the first axis is compared | NumPy aligns the trailing axes and pads missing axes on the left with 1. | M
+Q What is the result shape of an (4, 1) array combined with a (1, 5) array? | (4, 5) | (4, 1) | (5, 4) | An error | Each size-1 axis stretches to match the other array. | M
+Q Why does (3, 4) + (3,) fail? | The last axes are 4 and 3, which differ and neither is 1 | Arrays must have the same number of dimensions | Addition does not broadcast | (3,) is a scalar | Padded, (3,) is (1, 3); comparing 4 with 3 breaks the rule. | H
+Q What does a[:, None] do to an array of shape (n,)? | Turns it into a column of shape (n, 1) | Deletes the array | Turns it into shape (1, n) | Fills it with None | None (np.newaxis) inserts a new axis of size 1. | E
+Q y_pred has shape (100,) and y_true has shape (100, 1). What is the shape of y_pred - y_true? | (100, 100) | (100,) | (100, 1) | An error | Both stretch: (1, 100) against (100, 1) gives a 100 by 100 grid, a silent bug. | H
+Q What does keepdims=True do in X.mean(axis=1, keepdims=True)? | Keeps the reduced axis with size 1, giving shape (n, 1) | Keeps the original values unchanged | Returns a Python list | Sorts the result | Keeping the axis makes the result broadcast correctly against X. | M
+
+## Vectorised maths and universal functions
+A **universal function**, or **ufunc**, is a NumPy function that works element by element on whole arrays. `np.sqrt`, `np.exp`, `np.log`, `np.abs`, `np.maximum` and the operators `+ - * / **` are all ufuncs. They are written in C and support broadcasting. Writing your maths with ufuncs instead of loops is what "vectorised code" means.
+
+### Arithmetic operators
+```
+import numpy as np
+
+a = np.array([1.0, 2.0, 3.0, 4.0])
+b = np.array([10.0, 20.0, 30.0, 40.0])
+print(a + b)     # [11. 22. 33. 44.]
+print(b - a)     # [ 9. 18. 27. 36.]
+print(a * b)     # [ 10.  40.  90. 160.]   element by element, NOT matrix product
+print(b / a)     # [10. 10. 10. 10.]
+print(a ** 2)    # [ 1.  4.  9. 16.]
+print(b // 3)    # [ 3.  6. 10. 13.]
+print(b % 3)     # [1. 2. 0. 1.]
+```
+`*` multiplies matching elements. For matrix multiplication you need `@`, which we cover in the linear algebra lesson.
+
+### Common math ufuncs
+```
+x = np.array([0.0, 1.0, 4.0, 9.0])
+print(np.sqrt(x))        # [0. 1. 2. 3.]
+print(np.exp([0, 1, 2]).round(3))   # [1.    2.718 7.389]
+print(np.log([1, np.e, 100]).round(3))   # [0.    1.    4.605]   natural log
+print(np.log10([1, 10, 1000]))      # [0. 1. 3.]
+print(np.abs([-3, 2, -1]))          # [3 2 1]
+print(np.round([1.234, 5.678], 1))  # [1.2 5.7]
+print(np.floor([1.7, -1.2]), np.ceil([1.2, -1.7]))   # [ 1. -2.] [ 2. -1.]
+print(np.clip([-5, 3, 12], 0, 10))  # [ 0  3 10]
+```
+`np.clip(x, low, high)` limits values into a range. It is used to keep probabilities away from exactly 0 before taking a log, to avoid `log(0) = -inf`.
+
+### Element-wise max and min
+`np.maximum(a, b)` compares two arrays element by element and keeps the larger value. Do not confuse it with `np.max(a)`, which returns the single largest value in one array.
+```
+z = np.array([-2.0, -0.5, 0.0, 1.5, 3.0])
+relu = np.maximum(z, 0)
+print(relu)               # [0.  0.  0.  1.5 3. ]
+print(np.max(z))          # 3.0
+```
+ReLU, `max(0, z)`, is the most common activation function in neural networks. You just wrote it in one line.
+
+### Writing activation functions with ufuncs
+Most functions used inside neural networks are a few ufuncs put together.
+```
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def tanh(z):
+    return np.tanh(z)
+
+def softmax(z):
+    z = z - z.max()               # for numerical stability
+    e = np.exp(z)
+    return e / e.sum()
+
+z = np.array([2.0, 1.0, 0.1])
+print(sigmoid(z).round(3))   # [0.881 0.731 0.525]
+print(tanh(z).round(3))      # [0.964 0.762 0.1  ]
+p = softmax(z)
+print(p.round(3))            # [0.659 0.242 0.099]
+print(p.sum())               # 1.0 (may print 0.9999999999999999)
+```
+**Softmax** turns any list of scores into probabilities that add up to 1. It is the last step of most classifiers and of every language model when it picks the next word.
+
+Why `z - z.max()`? `np.exp(1000)` overflows to `inf`, and `inf / inf` is `nan`. Subtracting the maximum does not change the softmax result (the common factor cancels) but keeps the numbers small. This trick is called **numerical stability**, and real libraries do it too.
+
+### Replacing loops: an example
+Suppose you want the mean squared error (MSE) between predictions and true values. Loop version:
+```
+y_true = [3.0, 5.0, 2.5, 7.0]
+y_pred = [2.5, 5.0, 3.0, 8.0]
+total = 0.0
+for t, p in zip(y_true, y_pred):
+    total += (t - p) ** 2
+print(total / len(y_true))   # 0.375
+```
+Vectorised version:
+```
+yt = np.array(y_true)
+yp = np.array(y_pred)
+mse = np.mean((yt - yp) ** 2)
+mae = np.mean(np.abs(yt - yp))
+rmse = np.sqrt(mse)
+print(mse, mae, round(rmse, 4))   # 0.375 0.5 0.6124
+```
+The vectorised code is shorter, easier to read (it looks like the formula), and much faster for big arrays.
+
+### In-place operations and out
+`a += 1` changes `a` in place without making a new array. This saves memory with large data.
+```
+a = np.zeros(3)
+a += 5
+a *= 2
+print(a)     # [10. 10. 10.]
+```
+Careful: in-place operations keep the dtype. `i = np.array([1, 2]); i += 0.5` raises a casting error because floats cannot be stored into an int array in place. Write `i = i + 0.5` to get a new float array.
+
+### Special values: inf and nan
+```
+with np.errstate(divide="ignore", invalid="ignore"):
+    print(np.array([1.0, 0.0, -1.0]) / 0)   # [ inf  nan -inf]
+print(np.log(0.0 + 1e-12).round(2))          # -27.63
+print(np.isfinite([1.0, np.inf, np.nan]))    # [ True False False]
+```
+Dividing by zero in NumPy gives `inf` or `nan` with a warning, not an exception. A model whose loss becomes `nan` has usually hit one of these. Check with `np.isfinite`.
+
+```diagram Useful ufuncs at a glance
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 102 32 Function
+text 299 32 Does
+text 516 32 AI use
+line 10 10 628 10
+text 102 66 np.exp, np.log
+text 299 66 exponential, natural log
+text 516 66 softmax, log-loss
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 102 100 np.maximum(x, 0)
+text 299 100 element-wise max
+text 516 100 ReLU
+line 10 78 628 78
+text 102 134 np.tanh
+text 299 134 hyperbolic tangent
+text 516 134 activations
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 102 168 np.clip(x, a, b)
+text 299 168 limit to range
+text 516 168 safe log, gradient clipping
+line 10 146 628 146
+text 102 202 np.abs, np.square
+text 299 202 size, square
+text 516 202 MAE, MSE
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 102 236 np.sqrt
+text 299 236 square root
+text 516 236 RMSE, distances
+line 10 214 628 214
+text 102 270 np.isnan, np.isfinite
+text 299 270 test special values
+text 516 270 debugging nan loss
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 193 10 193 282
+line 404 10 404 282
+line 628 10 628 282
+```
+
+### Common mistakes
+- Using Python's `math.exp` on an array. It works on one number only and raises a TypeError for arrays. Use `np.exp`.
+- Confusing `np.maximum` (two arrays, element-wise) with `np.max` (one array, reduce).
+- Using `*` when you meant matrix multiplication `@`.
+- Softmax without subtracting the max, which overflows for large scores.
+
+### Practice
+1. Write `leaky_relu(z, alpha=0.01)` that returns `z` where `z > 0` and `alpha * z` otherwise. Solution: `np.where(z > 0, z, alpha * z)`.
+2. Compute binary cross-entropy for `y = np.array([1, 0, 1])` and `p = np.array([0.9, 0.2, 0.6])`. Solution: `-np.mean(y*np.log(p) + (1-y)*np.log(1-p))` is about 0.2798.
+3. Show that `softmax(z)` and `softmax(z + 100)` give the same result.
+4. Use `np.clip` to keep probabilities between `1e-7` and `1 - 1e-7` before a log.
+5. Compute the RMSE of `[10, 12, 9]` against predictions `[11, 11, 9]`. Solution: sqrt(2/3), about 0.8165.
+
+Q What does a * b do for two NumPy arrays of the same shape? | Multiplies matching elements | Computes the matrix product | Computes the dot product as one number | Repeats the array | The * operator is element-wise; use @ for matrix multiplication. | E
+Q Which one-line expression computes ReLU of an array z? | np.maximum(z, 0) | np.max(z, 0) | np.abs(z) | np.clip(z, 0, 0) | np.maximum compares element by element with 0 and keeps the larger value. | M
+Q Why do softmax implementations subtract z.max() first? | To avoid overflow in exp without changing the result | To make all outputs negative | To sort the scores | Because softmax needs integers | The shared factor cancels out, and smaller numbers keep exp finite. | H
+Q What is a ufunc in NumPy? | A function that works element by element on whole arrays in fast compiled code | A function only for strings | A user-defined Python loop | A function that returns a Python list | Universal functions like np.exp and np.sqrt run vectorised in C. | E
+Q What do you get from np.array([1.0]) / 0 in NumPy? | inf with a warning | ZeroDivisionError exception | 0 | nan always | Float division by zero in NumPy gives inf (or nan for 0/0) and a RuntimeWarning. | M
+Q Which expression gives the mean squared error between arrays yt and yp? | np.mean((yt - yp) ** 2) | np.mean(yt - yp) ** 2 | np.sum(yt - yp) | np.sqrt(yt - yp) | Square each error first, then average. | M
+
+## Aggregation along axes
+An **aggregation** (also called a **reduction**) turns many numbers into fewer numbers: a sum, a mean, a maximum. On a 2-D or higher array, you choose *which axis to collapse* with the `axis` argument. Getting the axis right is one of the most important NumPy skills.
+
+### Whole-array aggregations
+```
+import numpy as np
+
+a = np.array([[4, 9, 2],
+              [3, 5, 7]])
+print(a.sum())      # 30
+print(a.mean())     # 5.0
+print(a.min(), a.max())   # 2 9
+print(a.std().round(4))   # 2.3805
+print(a.argmax())   # 1   position in the flattened array
+```
+Both styles work: `a.sum()` and `np.sum(a)` mean the same thing.
+
+### The axis argument
+`axis=0` collapses the rows: you move *down* the rows and get one result per column. `axis=1` collapses the columns: you move *across* and get one result per row.
+```
+print(a.sum(axis=0))    # [ 7 14  9]   one per column
+print(a.sum(axis=1))    # [15 15]      one per row
+print(a.mean(axis=0))   # [3.5 7.  4.5]
+print(a.max(axis=1))    # [9 7]
+print(a.argmax(axis=1)) # [1 2]   column of the max in each row
+```
+A simple memory aid: **the axis you name is the axis that disappears.** Shape `(2, 3)` with `axis=0` gives shape `(3,)`. With `axis=1` it gives `(2,)`.
+
+```diagram What disappears
+size 224
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 81 32 Input shape
+text 203 32 axis
+text 331 32 Output shape
+text 519 32 Meaning
+line 10 10 629 10
+text 81 66 (2, 3)
+text 203 66 0
+text 331 66 (3,)
+text 519 66 one value per column
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 81 100 (2, 3)
+text 203 100 1
+text 331 100 (2,)
+text 519 100 one value per row
+line 10 78 629 78
+text 81 134 (2, 3)
+text 203 134 None
+text 331 134 ()
+text 519 134 one value for everything
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 81 168 (32, 10)
+text 203 168 1
+text 331 168 (32,)
+text 519 168 one value per sample
+line 10 146 629 146
+text 81 202 (8, 28, 28)
+text 203 202 (1, 2)
+text 331 202 (8,)
+text 519 202 one value per image
+line 10 180 629 180
+line 10 214 629 214
+line 10 10 10 214
+line 152 10 152 214
+line 254 10 254 214
+line 408 10 408 214
+line 629 10 629 214
+```
+
+### Per-feature statistics
+Datasets usually have samples as rows and features as columns. So statistics of each feature use `axis=0`.
+```
+from sklearn.datasets import load_iris
+X = load_iris().data            # shape (150, 4)
+print(X.shape)                  # (150, 4)
+print(X.mean(axis=0).round(2))  # [5.84 3.06 3.76 1.2 ]
+print(X.min(axis=0))            # [4.3 2.  1.  0.1]
+print(X.max(axis=0))            # [7.9 4.4 6.9 2.5]
+```
+These are the means of sepal length, sepal width, petal length and petal width over the 150 flowers.
+
+### Per-sample results: predicted class
+A classifier often outputs a score for every class for every sample, shape `(n_samples, n_classes)`. The predicted class is the column with the highest score in each row.
+```
+scores = np.array([[0.1, 2.3, 0.4],
+                   [1.9, 0.2, 0.3],
+                   [0.0, 0.1, 3.2],
+                   [0.7, 0.6, 0.5]])
+pred = scores.argmax(axis=1)
+print(pred)                       # [1 0 2 0]
+y_true = np.array([1, 0, 2, 1])
+print((pred == y_true).mean())    # 0.75
+```
+
+### keepdims and row-wise softmax
+In the last lesson we wrote softmax for one vector. For a batch, each row needs its own softmax. Use `axis=1` with `keepdims=True` so the shapes broadcast correctly.
+```
+def softmax_rows(Z):
+    Z = Z - Z.max(axis=1, keepdims=True)    # (n, 1)
+    E = np.exp(Z)
+    return E / E.sum(axis=1, keepdims=True)
+
+P = softmax_rows(scores)
+print(P.shape)                    # (4, 3)
+print(P.sum(axis=1).round(6))     # [1. 1. 1. 1.]
+```
+Without `keepdims`, `Z.max(axis=1)` has shape `(4,)`, and `Z - that` would try to broadcast `(4, 3)` against `(1, 4)`, which fails. With `keepdims` it has shape `(4, 1)` and works.
+
+### Cumulative and counting functions
+```
+sales = np.array([5, 3, 8, 2])
+print(np.cumsum(sales))      # [ 5  8 16 18]   running total
+print(np.cumprod([1, 2, 3, 4]))   # [ 1  2  6 24]
+print(np.diff(sales))        # [-2  5 -6]      change from one to the next
+
+labels = np.array([0, 2, 1, 2, 2, 0])
+print(np.bincount(labels))   # [2 1 3]   how many of each class
+vals, counts = np.unique(labels, return_counts=True)
+print(vals, counts)          # [0 1 2] [2 1 3]
+```
+`np.bincount` and `np.unique(..., return_counts=True)` show the **class balance** of a dataset. If one class has 95% of the samples, accuracy alone is misleading, and you need to check this early.
+
+### Percentiles and median
+```
+times = np.array([120, 135, 128, 900, 131, 125])   # one outlier
+print(np.mean(times).round(2))       # 256.5
+print(np.median(times))              # 129.5
+print(np.percentile(times, [25, 75]))   # [125.75 134.  ]
+```
+One outlier pulls the mean far up, while the median stays near the typical value. The 25th and 75th percentiles give the **interquartile range**, a common basis for outlier detection.
+
+### any and all
+```
+print(np.any(times > 500))   # True
+print(np.all(times > 100))   # True
+m = np.array([[1, 0], [1, 1]])
+print(m.all(axis=1))         # [False  True]
+```
+
+### Common mistakes
+- Using `axis=1` when you wanted per-column statistics. Remember: name the axis that disappears.
+- Forgetting `keepdims=True` before broadcasting back.
+- Using `np.mean` on data with `nan` and getting `nan`. Use `np.nanmean`.
+- Using `std` and expecting the sample standard deviation. NumPy's default is `ddof=0` (divide by n). pandas uses `ddof=1` (divide by n - 1). Pass `ddof=1` for the sample version.
+
+### Practice
+1. For a `(5, 3)` array of marks (5 students, 3 subjects), find each student's total and each subject's average. Solution: `m.sum(axis=1)` and `m.mean(axis=0)`.
+2. Which student has the highest total? Solution: `m.sum(axis=1).argmax()`.
+3. Normalise each row of a matrix so its values add up to 1. Solution: `M / M.sum(axis=1, keepdims=True)`.
+4. Count how many samples in `y = np.array([1,1,0,1,0,1,1])` belong to class 1, and the share. Solution: `np.bincount(y)` gives `[2 5]`; share is `y.mean()`, about 0.714.
+5. For images of shape `(10, 28, 28)`, compute the mean brightness of each image. Solution: `imgs.mean(axis=(1, 2))` gives shape `(10,)`.
+
+Q For an array of shape (2, 3), what is the shape of a.sum(axis=0)? | (3,) | (2,) | (2, 3) | () | The named axis 0 disappears, leaving one value per column. | E
+Q Which call gives the predicted class for each row of a scores array of shape (n, classes)? | scores.argmax(axis=1) | scores.max(axis=0) | scores.argmax(axis=0) | scores.sum(axis=1) | argmax across the class axis gives the column index of the top score per row. | M
+Q Why use keepdims=True in a row-wise softmax? | So the reduced result has shape (n, 1) and broadcasts against (n, k) | To keep the dtype as int | To avoid computing exp | It makes the function slower but safer | Without the kept axis, the shapes would not line up for subtraction and division. | H
+Q With samples as rows, how do you get the mean of every feature? | X.mean(axis=0) | X.mean(axis=1) | X.mean() | X.mean(axis=2) | Collapsing the sample axis 0 leaves one mean per feature column. | E
+Q What does np.bincount(np.array([0, 2, 1, 2, 2, 0])) return? | [2 1 3] | [0 1 2] | [3 1 2] | 6 | It counts how many times 0, 1 and 2 appear. | M
+Q Why can the median be better than the mean for typical values? | It is not pulled far by outliers | It is always larger | It uses fewer numbers | It only works on integers | A single extreme value moves the mean a lot but the median very little. | M
+
+## Reshaping and stacking
+Data rarely arrives in the shape a model wants. An image comes as `(28, 28)` but a simple model wants a flat row of 784 numbers. A batch of rows must be glued together. A single sample must get a batch axis. Reshaping and stacking are the tools for this.
+
+### reshape
+`reshape` gives the same data a new shape. The total number of elements must stay the same.
+```
+import numpy as np
+
+a = np.arange(12)
+print(a.reshape(3, 4))
+#> [[ 0  1  2  3]
+#>  [ 4  5  6  7]
+#>  [ 8  9 10 11]]
+print(a.reshape(2, 2, 3).shape)   # (2, 2, 3)
+print(a.reshape(4, -1).shape)     # (4, 3)   -1 means "work it out"
+print(a.reshape(-1, 1).shape)     # (12, 1)  a column
+```
+`-1` can appear once. NumPy computes it from the total size. `a.reshape(5, -1)` fails because 12 is not divisible by 5.
+
+### How reshape orders elements
+NumPy fills the new shape in **row-major order** (also called C order): the last axis changes fastest. Think of reading a book: left to right along a row, then the next row.
+```diagram Reshaping 0..5 into shape (2, 3)
+size 86
+curve pale fill M10,10 L139,10 L139,76 L10,76 Z
+curve M10,10 L139,10 L139,76 L10,76 Z
+text 75 48 Flat: 0 1 2 3 4 5
+curve cream fill M173,10 L302,10 L302,76 L173,76 Z
+curve M173,10 L302,10 L302,76 L173,76 Z
+text 238 38 Fill row 0 first: 0 1
+text 238 59 2
+line 142 43 170 43 thick arrow
+curve mint fill M336,10 L465,10 L465,76 L336,76 Z
+curve M336,10 L465,10 L465,76 L336,76 Z
+text 401 48 Then row 1: 3 4 5
+line 305 43 333 43 thick arrow
+curve pink fill M499,10 L628,10 L628,76 L499,76 Z
+curve M499,10 L628,10 L628,76 L499,76 Z
+text 564 38 Result [[0 1 2] [3 4
+text 564 59 5]]
+line 468 43 496 43 thick arrow
+```
+Reshape never moves data around in a different pattern. That is why `reshape` is not the same as transpose.
+
+### Flattening images for a model
+```
+from sklearn.datasets import load_digits
+digits = load_digits()
+images = digits.images          # (1797, 8, 8)  small 8x8 handwritten digits
+print(images.shape)
+X = images.reshape(len(images), -1)
+print(X.shape)                  # (1797, 64)
+print(np.array_equal(X, digits.data))   # True
+```
+scikit-learn already gives you the flattened version as `digits.data`, and our reshape matches it exactly. Classic models such as logistic regression need this flat form. Convolutional neural networks keep the 2-D form because they use the position of pixels.
+
+### ravel, flatten and transpose
+```
+m = np.array([[1, 2, 3], [4, 5, 6]])
+print(m.ravel())     # [1 2 3 4 5 6]   view when possible
+print(m.flatten())   # [1 2 3 4 5 6]   always a copy
+print(m.T)
+#> [[1 4]
+#>  [2 5]
+#>  [3 6]]
+print(m.T.shape)     # (3, 2)
+```
+Transpose `.T` swaps rows and columns. For higher dimensions, `np.transpose(x, axes)` reorders axes. A common case is converting images from channel-last `(N, H, W, C)`, used by most image files and NumPy code, to channel-first `(N, C, H, W)`, used by PyTorch:
+```
+batch = np.zeros((16, 32, 32, 3))
+chw = np.transpose(batch, (0, 3, 1, 2))
+print(chw.shape)     # (16, 3, 32, 32)
+```
+
+### Adding and removing size-1 axes
+```
+x = np.array([1.0, 2.0, 3.0])
+print(np.expand_dims(x, axis=0).shape)   # (1, 3)   a batch of one sample
+print(x[None, :].shape)                  # (1, 3)   same thing
+y = np.zeros((1, 3, 1))
+print(np.squeeze(y).shape)               # (3,)     drop all size-1 axes
+```
+Models predict on batches. When you have one sample of shape `(n_features,)`, you must give it a batch axis: `model.predict(x.reshape(1, -1))`. scikit-learn even tells you this in its error message.
+
+### Joining arrays: concatenate
+`np.concatenate` joins arrays along an existing axis. All other axes must match.
+```
+a = np.array([[1, 2], [3, 4]])
+b = np.array([[5, 6]])
+print(np.concatenate([a, b], axis=0))
+#> [[1 2]
+#>  [3 4]
+#>  [5 6]]
+c = np.array([[7], [8]])
+print(np.concatenate([a, c], axis=1))
+#> [[1 2 7]
+#>  [3 4 8]]
+```
+`np.vstack` (vertical, rows) and `np.hstack` (horizontal, columns) are friendly shortcuts for 2-D data.
+
+### Making a new axis: stack
+`np.stack` puts arrays of the *same* shape on top of each other along a *new* axis.
+```
+img1 = np.zeros((4, 4))
+img2 = np.ones((4, 4))
+batch = np.stack([img1, img2])          # new axis 0
+print(batch.shape)                      # (2, 4, 4)
+pairs = np.stack([[1, 2, 3], [10, 20, 30]], axis=1)
+print(pairs)
+#> [[ 1 10]
+#>  [ 2 20]
+#>  [ 3 30]]
+```
+```diagram concatenate versus stack
+size 224
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 121 32 Function
+text 295 32 Axis
+text 431 32 Shapes in
+text 567 32 Shape out
+line 10 10 628 10
+text 121 66 concatenate([A, B], axis=0)
+text 295 66 existing
+text 431 66 (2, 3) and (4, 3)
+text 567 66 (6, 3)
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 121 100 concatenate([A, B], axis=1)
+text 295 100 existing
+text 431 100 (2, 3) and (2, 5)
+text 567 100 (2, 8)
+line 10 78 628 78
+text 121 134 stack([A, B])
+text 295 134 new axis 0
+text 431 134 (2, 3) and (2, 3)
+text 567 134 (2, 2, 3)
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 121 168 vstack([A, B])
+text 295 168 rows
+text 431 168 (2, 3) and (1, 3)
+text 567 168 (3, 3)
+line 10 146 628 146
+text 121 202 hstack([A, B])
+text 295 202 columns
+text 431 202 (2, 3) and (2, 1)
+text 567 202 (2, 4)
+line 10 180 628 180
+line 10 214 628 214
+line 10 10 10 214
+line 232 10 232 214
+line 357 10 357 214
+line 505 10 505 214
+line 628 10 628 214
+```
+
+### Adding a bias column
+Linear models can treat the intercept as one more weight if you add a column of ones to `X`. We will use this in the mini project.
+```
+X = np.array([[2.0, 3.0],
+              [1.0, 5.0],
+              [4.0, 0.5]])
+Xb = np.hstack([np.ones((X.shape[0], 1)), X])
+print(Xb)
+#> [[1.  2.  3. ]
+#>  [1.  1.  5. ]
+#>  [1.  4.  0.5]]
+```
+Also useful: `np.column_stack([x1, x2])` makes a 2-D table from several 1-D feature arrays.
+
+### Splitting arrays
+```
+data = np.arange(10)
+print(np.split(data, 2))            # [array([0, 1, 2, 3, 4]), array([5, 6, 7, 8, 9])]
+print(np.array_split(data, 3))      # sizes 4, 3, 3 (array_split allows unequal parts)
+batches = np.array_split(np.arange(100), 4)
+print([len(b) for b in batches])    # [25, 25, 25, 25]
+```
+Splitting data into mini-batches is how training loops feed data to a model a piece at a time.
+
+### Common mistakes
+- Using `reshape` when you need a transpose. `m.reshape(3, 2)` for `m` of shape `(2, 3)` gives `[[1 2] [3 4] [5 6]]`, not the transpose `[[1 4] [2 5] [3 6]]`.
+- Calling `concatenate` on arrays whose other axes do not match.
+- Using `stack` when you mean `concatenate`, which adds an unexpected extra axis.
+- Passing a 1-D sample to `model.predict`. Reshape to `(1, -1)` first.
+
+### Practice
+1. Turn `np.arange(24)` into shape `(2, 3, 4)`, then back to 1-D. Solution: `a.reshape(2, 3, 4).ravel()`.
+2. Convert one RGB image of shape `(64, 64, 3)` into channel-first `(3, 64, 64)`. Solution: `img.transpose(2, 0, 1)`.
+3. Join a `(100, 4)` training set and a `(20, 4)` extra set into one array. Solution: `np.concatenate([A, B], axis=0)`, shape `(120, 4)`.
+4. Make a `(5, 2)` table from `heights` and `weights`, two 1-D arrays of length 5. Solution: `np.column_stack([heights, weights])`.
+5. Show that `m.reshape(3, 2)` and `m.T` differ for `m = np.arange(6).reshape(2, 3)`.
+
+Q What does a.reshape(4, -1) do for an array of 12 elements? | Gives shape (4, 3); NumPy computes the -1 | Gives shape (4, 12) | Raises an error because of -1 | Reverses the array | -1 asks NumPy to work out the remaining size from the total. | E
+Q How do you flatten a batch of images of shape (N, 8, 8) into rows of features? | images.reshape(N, -1) | images.T | np.stack(images) | images.reshape(-1, N) | Each image becomes a row of 64 values, giving shape (N, 64). | M
+Q What is the difference between np.stack and np.concatenate? | stack adds a new axis; concatenate joins along an existing axis | They are identical | concatenate adds a new axis | stack only works on 1-D arrays | Stacking two (2, 3) arrays gives (2, 2, 3); concatenating gives (4, 3) or (2, 6). | M
+Q How do you change a PyTorch-style shape (N, H, W, C) to (N, C, H, W)? | np.transpose(x, (0, 3, 1, 2)) | x.reshape(N, C, H, W) | x.T | np.squeeze(x) | transpose moves axes; reshape would scramble the pixel order. | H
+Q Why does model.predict often need x.reshape(1, -1) for a single sample? | Models expect a 2-D batch of shape (n_samples, n_features) | It makes the model faster | It converts x to integers | It removes missing values | One sample must still be a batch of one row. | E
+Q Is m.reshape(3, 2) the same as m.T for m of shape (2, 3)? | No, reshape keeps row-major order while T swaps rows and columns | Yes, always | Only for integer arrays | Only for square arrays | Reshape refills in reading order; transpose turns columns into rows. | M
+
+## Linear algebra with np.linalg
+Machine learning is built on linear algebra. A dataset is a matrix. A linear model is a matrix-vector product. A neural network layer is a matrix multiplication followed by a ufunc. This lesson gives you the NumPy tools and the key ideas, without heavy theory.
+
+### Vectors: dot product and length
+The **dot product** of two vectors multiplies matching elements and adds them up. It measures how much two vectors point in the same direction.
+```
+import numpy as np
+
+a = np.array([1.0, 2.0, 3.0])
+b = np.array([4.0, 5.0, 6.0])
+print(np.dot(a, b))          # 32.0   = 1*4 + 2*5 + 3*6
+print(a @ b)                 # 32.0   same thing
+print(np.linalg.norm(a).round(4))   # 3.7417   length = sqrt(1 + 4 + 9)
+```
+The **norm** (length) of a vector is the square root of the sum of squares. It is also the distance from the origin.
+
+### Cosine similarity
+Divide the dot product by both lengths, and you get the **cosine similarity**, between -1 and 1. A value near 1 means "very similar direction". Search engines and chatbots compare text **embeddings** (vectors that represent meaning) this way.
+```
+def cosine(u, v):
+    return (u @ v) / (np.linalg.norm(u) * np.linalg.norm(v))
+
+cat = np.array([0.9, 0.8, 0.1])
+kitten = np.array([0.85, 0.75, 0.2])
+car = np.array([0.1, 0.2, 0.95])
+print(round(cosine(cat, kitten), 3))   # 0.996
+print(round(cosine(cat, car), 3))      # 0.293
+```
+These vectors are made up for the example, but real embedding search does exactly this, only with hundreds of dimensions.
+
+### Matrix multiplication
+For matrices, `A @ B` is valid when the number of columns of `A` equals the number of rows of `B`. Shapes `(m, k) @ (k, n)` give `(m, n)`. Each output cell is the dot product of a row of `A` with a column of `B`.
+```
+A = np.array([[1, 2],
+              [3, 4],
+              [5, 6]])        # (3, 2)
+B = np.array([[1, 0, 2],
+              [0, 1, 3]])     # (2, 3)
+print(A @ B)
+#> [[ 1  2  8]
+#>  [ 3  4 18]
+#>  [ 5  6 28]]
+print((A @ B).shape)          # (3, 3)
+print((B @ A).shape)          # (2, 2)   order matters!
+```
+```diagram Shape rule for A @ B
+size 86
+curve pale fill M10,10 L194,10 L194,76 L10,76 Z
+curve M10,10 L194,10 L194,76 L10,76 Z
+text 102 48 A is (m, k)
+curve cream fill M228,10 L412,10 L412,76 L228,76 Z
+curve M228,10 L412,10 L412,76 L228,76 Z
+text 320 38 B is (k, n), inner sizes must
+text 320 59 match
+line 197 43 225 43 thick arrow
+curve mint fill M446,10 L630,10 L630,76 L446,76 Z
+curve M446,10 L630,10 L630,76 L446,76 Z
+text 538 48 Result is (m, n)
+line 415 43 443 43 thick arrow
+```
+
+### A neural network layer is one line
+A dense (fully connected) layer takes a batch `X` of shape `(batch, inputs)`, multiplies by weights `W` of shape `(inputs, outputs)`, adds a bias `b` of shape `(outputs,)` with broadcasting, and applies an activation.
+```
+rng = np.random.default_rng(0)
+X = rng.normal(size=(4, 3))        # 4 samples, 3 features
+W = rng.normal(size=(3, 5)) * 0.1  # 3 inputs -> 5 outputs
+b = np.zeros(5)
+H = np.maximum(X @ W + b, 0)       # ReLU layer
+print(H.shape)                     # (4, 5)
+```
+Stack a few of these and you have a neural network. PyTorch's `nn.Linear` does the same calculation.
+
+### Identity, inverse and determinant
+The identity matrix `I` leaves vectors unchanged: `I @ v = v`. The **inverse** `A^-1` undoes `A`: `A^-1 @ A = I`. Only square matrices with a non-zero **determinant** have an inverse.
+```
+A = np.array([[4.0, 7.0],
+              [2.0, 6.0]])
+print(np.linalg.det(A).round(4))     # 10.0
+A_inv = np.linalg.inv(A)
+print(A_inv.round(2))
+#> [[ 0.6  -0.7 ]
+#>  [-0.2   0.4 ]]
+print(np.allclose(A_inv @ A, np.eye(2)))   # True
+```
+Use `np.allclose` to compare float results. Exact `==` often fails because of tiny rounding errors.
+
+### Solving linear systems
+Suppose `2x + y = 5` and `x + 3y = 10`. Write it as `A @ v = c` and use `np.linalg.solve`.
+```
+A = np.array([[2.0, 1.0],
+              [1.0, 3.0]])
+c = np.array([5.0, 10.0])
+v = np.linalg.solve(A, c)
+print(v)                     # [1. 3.]   x = 1, y = 3
+print(np.allclose(A @ v, c)) # True
+```
+`solve` is faster and more accurate than `inv(A) @ c`. Prefer it whenever you can.
+
+### Least squares: the best line through noisy data
+When there are more equations than unknowns, there is usually no exact solution. **Least squares** finds the answer that makes the sum of squared errors as small as possible. This is exactly linear regression.
+```
+x = np.array([1.0, 2.0, 3.0, 4.0])
+y = np.array([3.1, 4.9, 7.2, 8.8])
+A = np.column_stack([np.ones_like(x), x])     # columns: 1, x
+coef, residuals, rank, sv = np.linalg.lstsq(A, y, rcond=None)
+print(coef.round(3))          # [1.15 1.94]   y is about 1.15 + 1.94 x
+```
+
+### Eigenvalues and PCA in a few lines
+An **eigenvector** of a square matrix is a direction that the matrix only stretches, not turns. The stretch factor is the **eigenvalue**. For the **covariance matrix** of data, the eigenvectors are the directions of greatest spread. Keeping only the top ones is **principal component analysis (PCA)**, a standard way to reduce the number of features.
+```
+rng = np.random.default_rng(1)
+t = rng.normal(size=500)
+data = np.column_stack([t, 2 * t + rng.normal(scale=0.3, size=500)])
+centred = data - data.mean(axis=0)
+cov = np.cov(centred, rowvar=False)          # (2, 2)
+vals, vecs = np.linalg.eigh(cov)             # eigh: for symmetric matrices, ascending order
+order = np.argsort(vals)[::-1]
+vals, vecs = vals[order], vecs[:, order]
+explained = vals / vals.sum()
+print(explained.round(3))       # first component explains about 0.99 of the spread
+reduced = centred @ vecs[:, :1]
+print(reduced.shape)            # (500, 1)
+```
+The exact numbers depend on the random data, but the first component will explain almost all the variance, because the two columns are nearly a straight line. scikit-learn's `PCA` gives the same components (it uses a related method, SVD, available as `np.linalg.svd`).
+
+```diagram np.linalg toolbox
+size 292
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 139 32 Function
+text 448 32 Purpose
+line 10 10 629 10
+text 139 66 a @ b, np.dot
+text 448 66 dot product, matrix multiplication
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 139 100 np.linalg.norm
+text 448 100 length of a vector, distance
+line 10 78 629 78
+text 139 134 np.linalg.inv, det
+text 448 134 inverse, determinant
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 139 168 np.linalg.solve
+text 448 168 solve A x = b exactly
+line 10 146 629 146
+text 139 202 np.linalg.lstsq
+text 448 202 least squares fit
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 139 236 np.linalg.eigh, eig
+text 448 236 eigenvalues and eigenvectors
+line 10 214 629 214
+text 139 270 np.linalg.svd
+text 448 270 singular value decomposition, PCA
+line 10 248 629 248
+line 10 282 629 282
+line 10 10 10 282
+line 267 10 267 282
+line 629 10 629 282
+```
+
+### Common mistakes
+- Using `*` instead of `@` and getting element-wise results or a broadcasting error.
+- Getting the shape order wrong. Write down the shapes before multiplying.
+- Using `inv(A) @ b` instead of `solve(A, b)`.
+- Comparing floats with `==`. Use `np.allclose`.
+- Using `eig` for a symmetric matrix. `eigh` is faster, more stable and returns real, sorted values.
+
+### Practice
+1. Compute the Euclidean distance between `p = [1, 2]` and `q = [4, 6]`. Solution: `np.linalg.norm(q - p)` gives 5.0.
+2. What is the shape of `(10, 4) @ (4, 2)`? And can you do `(4, 2) @ (10, 4)`? Solution: `(10, 2)`; no, inner sizes 2 and 10 differ.
+3. Solve `x + y + z = 6`, `2y + 5z = -4`, `2x + 5y - z = 27`. Solution: `np.linalg.solve` gives `[5. 3. -2.]`.
+4. Find which of three sentence vectors is most similar to a query vector using cosine similarity and `argmax`.
+5. Build a two-layer network forward pass: `(8, 4)` input, hidden size 6 with ReLU, output size 3 with softmax per row. Check that each output row sums to 1.
+
+Q What is np.array([1, 2, 3]) @ np.array([4, 5, 6])? | 32 | [4 10 18] | 15 | An error | The dot product is 1*4 + 2*5 + 3*6 = 32. | E
+Q What is the result shape of a (5, 3) matrix @ a (3, 2) matrix? | (5, 2) | (3, 3) | (5, 3) | An error | The inner sizes 3 match, leaving the outer sizes 5 and 2. | E
+Q Which function should you prefer for solving A x = b? | np.linalg.solve | np.linalg.inv then multiply | np.dot | np.linalg.det | solve is faster and numerically more accurate than forming the inverse. | M
+Q Cosine similarity is often used to compare what in AI applications? | Text or image embeddings | Learning rates | File sizes | Random seeds | Embeddings that point in similar directions have meanings that are close. | M
+Q Why compare float matrix results with np.allclose instead of ==? | Tiny rounding errors make exact equality fail | allclose is required for integers | == does not work on arrays | allclose sorts values first | Floating point maths is not exact, so a small tolerance is needed. | M
+Q What do the top eigenvectors of a data covariance matrix give you? | The directions of greatest spread, used in PCA | The mean of each feature | The class labels | The inverse of the data | PCA keeps the eigenvectors with the largest eigenvalues. | H
+
+## Random numbers with seeded generators
+Randomness is everywhere in machine learning. We shuffle data, split it into train and test sets, start neural network weights at random values, drop random neurons (dropout), and sample the next word in a chatbot. But experiments must also be **reproducible**: if you run the code again, you should get the same result. Seeded random generators give you both.
+
+### The modern API: default_rng
+NumPy recommends creating a **Generator** object with `np.random.default_rng(seed)` and calling methods on it. The older style, `np.random.seed(0)` followed by `np.random.rand()`, still works, and you will see it in old tutorials, but new code should use generators.
+```
+import numpy as np
+
+rng = np.random.default_rng(42)
+print(rng.random(3).round(4))          #> [0.774  0.4389 0.8586]   uniform in [0, 1)
+print(rng.integers(1, 7, size=5))      #> [1 5 2 1 4]   dice rolls, 7 is excluded
+print(rng.normal(0, 1, 3).round(4))    #> [ 0.1278 -0.3162 -0.0168]
+```
+A **seed** is a starting number for the generator. The numbers look random, but they come from a fixed formula, so they are called **pseudo-random**. The same seed always gives the same sequence:
+```
+rng = np.random.default_rng(42)
+print(rng.random(3).round(4))          #> [0.774  0.4389 0.8586]   same as before
+```
+The outputs above are what NumPy 2 prints today. The algorithm behind `default_rng` (called PCG64) is stable, but if you ever see different digits, the idea stays the same: same seed, same numbers on your machine.
+
+### Common distributions
+```diagram Generator methods you will use
+size 292
+curve sky fill M10,10 L628,10 L628,44 L10,44 Z
+text 108 32 Method
+text 315 32 Gives
+text 526 32 Used for
+line 10 10 628 10
+text 108 66 rng.random(size)
+text 315 66 uniform floats in [0, 1)
+text 526 66 probabilities, dropout masks
+line 10 44 628 44
+curve cream fill M10,78 L628,78 L628,112 L10,112 Z
+text 108 100 rng.uniform(low, high, size)
+text 315 100 uniform floats in [low, high)
+text 526 100 synthetic features
+line 10 78 628 78
+text 108 134 rng.integers(low, high, size)
+text 315 134 whole numbers, high excluded
+text 526 134 random indices, labels
+line 10 112 628 112
+curve cream fill M10,146 L628,146 L628,180 L10,180 Z
+text 108 168 rng.normal(mean, std, size)
+text 315 168 bell-curve values
+text 526 168 weight init, noise
+line 10 146 628 146
+text 108 202 rng.choice(items, size, p=...)
+text 315 202 picks from a list
+text 526 202 sampling words, classes
+line 10 180 628 180
+curve cream fill M10,214 L628,214 L628,248 L10,248 Z
+text 108 236 rng.permutation(n)
+text 315 236 shuffled 0..n-1
+text 526 236 shuffling data
+line 10 214 628 214
+text 108 270 rng.shuffle(a)
+text 315 270 shuffles a in place
+text 526 270 shuffling rows
+line 10 248 628 248
+line 10 282 628 282
+line 10 10 10 282
+line 206 10 206 282
+line 423 10 423 282
+line 628 10 628 282
+```
+
+### The normal distribution
+The **normal** (Gaussian) distribution is the bell curve. Most values lie near the mean. About 68% of values fall within one standard deviation of the mean.
+```
+rng = np.random.default_rng(0)
+heights = rng.normal(170, 8, size=10_000)     # mean 170 cm, std 8 cm
+print(heights.mean().round(2), heights.std().round(2))   #> 170.05 7.98
+inside = (heights > 162) & (heights < 178)
+print(inside.mean().round(3))                 #> 0.682   close to 68%
+```
+With 10,000 samples, the sample mean and standard deviation come very close to the true values 170 and 8. With 10 samples they would be much rougher.
+
+### Sampling with probabilities
+```
+rng = np.random.default_rng(7)
+colours = rng.choice(["red", "green", "blue"], size=5, p=[0.5, 0.3, 0.2])
+print(colours)        #> ['green' 'blue' 'green' 'red' 'red']
+```
+Language models pick the next token in a similar way: they compute a probability for every word in their vocabulary with softmax, then sample one with `choice`-like logic. A **temperature** setting divides the scores before softmax to make the choice more or less adventurous.
+```
+def sample_next(scores, temperature, rng):
+    z = np.asarray(scores) / temperature
+    p = np.exp(z - z.max())
+    p = p / p.sum()
+    return rng.choice(len(p), p=p)
+
+rng = np.random.default_rng(1)
+scores = [2.0, 1.0, 0.2]
+low_t = [sample_next(scores, 0.2, rng) for _ in range(1000)]
+print(np.bincount(low_t, minlength=3) / 1000)   #> mostly index 0 (about 0.99)
+```
+With low temperature the top choice wins almost every time. Try `temperature=2.0` and the counts spread out.
+
+### Train-test split by hand
+```
+rng = np.random.default_rng(0)
+print(rng.permutation(6))    #> [3 2 5 4 0 1]
+
+X = np.arange(20).reshape(10, 2)
+y = np.arange(10)
+rng = np.random.default_rng(0)
+idx = rng.permutation(len(X))
+cut = int(0.8 * len(X))
+train_idx, test_idx = idx[:cut], idx[cut:]
+X_train, y_train = X[train_idx], y[train_idx]
+X_test, y_test = X[test_idx], y[test_idx]
+print(X_train.shape, X_test.shape)    #> (8, 2) (2, 2)
+```
+This is what scikit-learn's `train_test_split(X, y, test_size=0.2, random_state=0)` does for you (with its own random method, so the chosen rows differ).
+
+### Simulation: a quick experiment
+Random numbers also let you test ideas by simulation. What is the average number of heads in 10 coin flips? Simulate 1,000 people flipping 10 coins each:
+```
+rng = np.random.default_rng(123)
+flips = rng.integers(0, 2, size=(1000, 10))   #> 1 = heads
+heads = flips.sum(axis=1)
+print(heads.mean())                           #> 4.934   close to the true 5
+```
+One line of NumPy replaced two nested loops.
+
+### Weight initialisation
+Neural networks start with small random weights. If all weights were equal, every neuron would learn the same thing. A common choice scales the normal distribution by the number of inputs (this is the idea behind "He" and "Xavier" initialisation).
+```
+rng = np.random.default_rng(0)
+n_in, n_out = 784, 128
+W = rng.normal(0, np.sqrt(2 / n_in), size=(n_in, n_out))
+print(W.shape, W.std().round(3))    #> (784, 128) 0.051
+```
+
+### Passing generators around
+Make one generator at the start of your program and pass it to functions that need randomness. Do not create a new generator with the same seed inside a loop, or every iteration will get identical numbers.
+```
+def noisy(x, rng):
+    return x + rng.normal(0, 0.1, size=x.shape)
+
+rng = np.random.default_rng(2024)
+a = noisy(np.zeros(3), rng)
+b = noisy(np.zeros(3), rng)
+print(np.allclose(a, b))   #> False   different noise each call, but reproducible overall
+```
+
+### Common mistakes
+- Creating `default_rng(0)` inside a loop and getting the same "random" numbers each time.
+- Forgetting a seed and then being unable to reproduce a good result.
+- Mixing old `np.random.seed` code with new generators and assuming one seed controls both. They are separate.
+- Thinking `integers(1, 6)` includes 6. The high value is excluded, so a die needs `integers(1, 7)`.
+
+### Practice
+1. Simulate 10,000 rolls of a fair die and print the share of each face. Solution: `np.bincount(rng.integers(1, 7, 10_000))[1:] / 10_000`, each near 0.167.
+2. Generate a fake dataset: 100 points with `x` uniform in [0, 5) and `y = 2x + 1 + noise` with noise std 0.5.
+3. Shuffle `X` and `y` together with one permutation, then split 70/30.
+4. Use `rng.random((3, 4)) < 0.5` to make a dropout-style mask. What fraction is True on average? Solution: about 0.5.
+5. Show that two generators with seed 5 produce the same first 5 integers.
+
+Q Why do we seed random number generators in ML experiments? | To make results reproducible | To make the numbers truly random | To speed up training | To avoid using floats | The same seed produces the same sequence, so runs can be repeated. | E
+Q Which is the recommended modern way to get random numbers in NumPy? | rng = np.random.default_rng(seed) then rng methods | import random only | np.random.seed then np.random.rand in all new code | np.randint() | Generator objects are the current recommended API. | M
+Q What range does rng.integers(1, 7) draw from? | 1 to 6 | 1 to 7 | 0 to 7 | 0 to 6 | The upper bound is excluded. | E
+Q About what share of normally distributed values lie within one standard deviation of the mean? | About 68% | About 50% | About 95% | 100% | The one-sigma range holds about 68% of a normal distribution. | M
+Q What does a low temperature do when sampling the next token? | Makes the most likely choice win almost every time | Makes all choices equally likely | Removes the softmax | Changes the vocabulary size | Dividing by a small temperature sharpens the probability distribution. | H
+Q What goes wrong if you call default_rng(0) inside a loop? | Each iteration gets the same numbers | The loop becomes infinite | NumPy raises an error | Numbers become integers | A fresh generator with the same seed restarts the same sequence. | M
+
+## Performance habits: vectorise, avoid copies, measure
+You have seen that NumPy is fast because it runs loops in C. This lesson collects the habits that keep it fast in real projects, and shows how to turn a slow Python loop into vectorised code step by step.
+
+### Step 1: measure before optimising
+Do not guess. Time the slow part. In a notebook use `%timeit`. In a script use `time.perf_counter`.
+```
+import time
+import numpy as np
+
+def timed(fn, *args, repeat=5):
+    best = float("inf")
+    for _ in range(repeat):
+        t0 = time.perf_counter()
+        fn(*args)
+        best = min(best, time.perf_counter() - t0)
+    return best
+```
+Taking the best of a few runs removes noise from other programs on your computer.
+
+### Step 2: rewrite the loop as array maths
+Example: distance of every point from the origin.
+```
+rng = np.random.default_rng(0)
+pts = rng.normal(size=(200_000, 2))
+
+def loop_version(p):
+    out = []
+    for x, y in p:
+        out.append((x * x + y * y) ** 0.5)
+    return np.array(out)
+
+def numpy_version(p):
+    return np.sqrt((p ** 2).sum(axis=1))
+
+print(np.allclose(loop_version(pts), numpy_version(pts)))   #> True
+print(f"loop  {timed(loop_version, pts):.3f} s")
+print(f"numpy {timed(numpy_version, pts):.4f} s")
+#> loop  0.150 s   (your numbers will differ)
+#> numpy 0.0020 s
+```
+Always check that the fast version gives the same answer (`np.allclose`) before you trust it.
+
+### The recipe for vectorising
+```diagram Turning a loop into NumPy
+size 107
+curve pale fill M10,10 L106,10 L106,97 L10,97 Z
+curve M10,10 L106,10 L106,97 L10,97 Z
+text 58 38 Write the
+text 58 59 loop that
+text 58 80 works
+curve cream fill M140,10 L236,10 L236,97 L140,97 Z
+curve M140,10 L236,10 L236,97 L140,97 Z
+text 188 38 Find the
+text 188 59 per-element
+text 188 80 formula
+line 109 53.5 137 53.5 thick arrow
+curve mint fill M270,10 L366,10 L366,97 L270,97 Z
+curve M270,10 L366,10 L366,97 L270,97 Z
+text 318 38 Replace
+text 318 59 scalars with
+text 318 80 whole arrays
+line 239 53.5 267 53.5 thick arrow
+curve pink fill M400,10 L496,10 L496,97 L400,97 Z
+curve M400,10 L496,10 L496,97 L400,97 Z
+text 448 38 Use axis for
+text 448 59 sums and
+text 448 80 means
+line 369 53.5 397 53.5 thick arrow
+curve sky fill M530,10 L626,10 L626,97 L530,97 Z
+curve M530,10 L626,10 L626,97 L530,97 Z
+text 578 38 Check with
+text 578 59 np.allclose
+text 578 80 and time it
+line 499 53.5 527 53.5 thick arrow
+```
+
+### Habit: prefer built-in reductions
+`sum(arr)` (Python's built-in) loops in Python over every element. `arr.sum()` or `np.sum(arr)` loops in C. The same goes for `max`, `min` and `any`. Use the NumPy versions on arrays.
+
+### Habit: avoid growing arrays
+```
+#- slow: copies the whole array each time
+result = np.array([])
+for i in range(1000):
+    result = np.append(result, i * i)
+
+#- fast: collect in a list, convert once
+items = [i * i for i in range(1000)]
+result2 = np.array(items)
+
+#- fastest: pure vectorised
+result3 = np.arange(1000) ** 2
+print(np.array_equal(result, result2), np.array_equal(result2, result3))   #> True True
+```
+If you know the final size, you can also make `np.zeros(n)` first and fill it in, which avoids copies.
+
+### Habit: watch memory and dtypes
+- Use `float32` for large deep learning arrays. It halves memory.
+- Use in-place operators (`a *= 2`) on very large arrays to avoid a temporary copy.
+- Use views (slices, `reshape`, `.T`) instead of copies where safe.
+- Check memory with `a.nbytes`. One million float64 values use 8 MB.
+```
+big = np.ones((1000, 1000))
+print(big.nbytes / 1e6, "MB")                     #> 8.0 MB
+print(big.astype(np.float32).nbytes / 1e6, "MB")  #> 4.0 MB
+```
+
+### Habit: watch for hidden broadcasting
+A broadcasting mistake (lesson 6) can silently create a huge array. If a step is suddenly slow and uses lots of memory, print the shapes of the inputs and the output.
+
+### When NumPy is not enough
+- Some algorithms are naturally step-by-step (each value depends on the previous one) and cannot be fully vectorised. Libraries such as Numba can compile such loops; this is outside this module.
+- For very large models and GPUs, PyTorch takes over. Its tensors use the same ideas you learned here: shapes, dtypes, broadcasting, axis reductions and `@`.
+```
+#- the same code idea in PyTorch (shown for comparison, needs torch installed)
+#- import torch
+#- t = torch.from_numpy(np.arange(6, dtype=np.float32).reshape(2, 3))
+#- print(t.sum(dim=0))      #> tensor([3., 5., 7.])
+```
+PyTorch calls the axis argument `dim`, but the meaning is the same.
+
+### Common mistakes
+- Optimising code that was never slow. Measure first.
+- Making the code fast but wrong. Always compare with the slow version.
+- Using Python's `sum`, `max` on big NumPy arrays.
+- Calling `np.append` or `np.concatenate` inside a loop.
+
+### Practice
+1. Vectorise this loop: `out = [x**2 + 3*x + 1 for x in xs]`. Solution: `xs**2 + 3*xs + 1` with `xs` as an array.
+2. Time Python's `sum(a)` against `a.sum()` for `a = np.arange(1_000_000)`.
+3. Vectorise counting how many values in each row of a `(1000, 50)` matrix are negative. Solution: `(M < 0).sum(axis=1)`.
+4. Compute the memory of a `(10_000, 512)` float32 embedding matrix. Solution: 10,000 x 512 x 4 bytes, about 20.5 MB.
+5. Rewrite a loop that computes pairwise distances between 500 points with broadcasting, and check it with `np.allclose`.
+
+Q What should you do before optimising slow code? | Measure it to find where the time goes | Rewrite everything in C | Convert all arrays to lists | Add more loops | Timing shows which part is actually slow. | E
+Q Why is arr.sum() faster than Python's sum(arr) for a big array? | arr.sum() loops in compiled C code | Python's sum skips elements | arr.sum() uses the GPU | They are equally fast | The built-in sum walks Python objects one by one. | M
+Q What is the best way to build an array of 1000 computed values? | Vectorised maths, or a list converted once with np.array | np.append inside a loop | np.concatenate inside a loop | Reading values one by one from a file | Growing an array copies it every time. | M
+Q How much memory do one million float64 values use? | About 8 MB | About 1 MB | About 64 MB | About 8 KB | Each float64 takes 8 bytes. | M
+Q After vectorising a loop, how should you check the new code? | Compare its output with the old version using np.allclose | Trust it if it runs faster | Check that it prints something | Count the lines of code | Fast but wrong code is worse than slow code. | E
+Q In PyTorch, what is the name of the argument that plays the role of NumPy's axis? | dim | axis_id | dimension_index | ax | torch reductions such as sum use dim with the same meaning as axis. | H
+
+## Mini project: linear regression with NumPy only
+Now you will use almost everything from this module to build a real machine learning model from scratch: **linear regression**. Linear regression predicts a number (like a house price) as a weighted sum of input features plus a constant. We will train it two ways: with the exact formula (linear algebra) and with **gradient descent** (the method that trains neural networks). Then we compare with scikit-learn.
+
+### The model
+For a sample with features `x1, x2`, the model predicts `y_hat = w1 * x1 + w2 * x2 + b`. For a whole dataset in matrix form: `y_hat = X @ w + b`, where `X` has shape `(n, 2)`, `w` has shape `(2,)` and `b` is a single number. Training means finding `w` and `b` that make the **mean squared error** (MSE) between `y_hat` and the true `y` as small as possible.
+
+```diagram The project pipeline
+size 362
+curve pale fill M105,10 L535,10 L535,47 L105,47 Z
+curve M105,10 L535,10 L535,47 L105,47 Z
+text 320 34 Make data with a seed
+line 320 48 320 70 thick arrow
+curve cream fill M105,71 L535,71 L535,108 L105,108 Z
+curve M105,71 L535,71 L535,108 L105,108 Z
+text 320 95 Shuffle and split
+line 320 109 320 131 thick arrow
+curve mint fill M105,132 L535,132 L535,169 L105,169 Z
+curve M105,132 L535,132 L535,169 L105,169 Z
+text 320 156 Fit with the normal equation
+line 320 170 320 192 thick arrow
+curve pink fill M105,193 L535,193 L535,230 L105,230 Z
+curve M105,193 L535,193 L535,230 L105,230 Z
+text 320 217 Fit with gradient descent
+line 320 231 320 253 thick arrow
+curve sky fill M105,254 L535,254 L535,291 L105,291 Z
+curve M105,254 L535,254 L535,291 L105,291 Z
+text 320 278 Evaluate MSE and R squared
+line 320 292 320 314 thick arrow
+curve pale fill M105,315 L535,315 L535,352 L105,352 Z
+curve M105,315 L535,315 L535,352 L105,352 Z
+text 320 339 Compare with scikit-learn
+```
+
+### Step 1: make a dataset we understand
+We create data where we know the true answer, so we can check whether our model finds it.
+```
+import numpy as np
+
+rng = np.random.default_rng(0)
+n = 200
+X = rng.uniform(0, 10, size=(n, 2))           #> 200 samples, 2 features
+true_w = np.array([3.0, -1.5])
+true_b = 4.0
+y = X @ true_w + true_b + rng.normal(0, 1.0, size=n)   #> add noise
+print(X.shape, y.shape)                       #> (200, 2) (200,)
+```
+The noise makes it realistic: real data never fits a formula exactly.
+
+### Step 2: shuffle and split
+```
+idx = rng.permutation(n)
+tr, te = idx[:160], idx[160:]                 #> 80% train, 20% test
+X_train, X_test = X[tr], X[te]
+y_train, y_test = y[tr], y[te]
+print(X_train.shape, X_test.shape)            #> (160, 2) (40, 2)
+```
+We judge the model on the test set, which it never sees during training. This tells us how well it works on new data.
+
+### Step 3: the normal equation
+Add a column of ones so the bias becomes one more weight. Then the best weights `theta` satisfy the **normal equation** `(Xb.T @ Xb) @ theta = Xb.T @ y`. We solve it with `np.linalg.solve` (not with `inv`, as we learned).
+```
+def add_bias(X):
+    return np.hstack([np.ones((len(X), 1)), X])
+
+Xb = add_bias(X_train)                         #> shape (160, 3)
+theta = np.linalg.solve(Xb.T @ Xb, Xb.T @ y_train)
+print(theta.round(3))                          #> [ 3.372  3.039 -1.419]
+```
+So the model learned `b = 3.372`, `w1 = 3.039`, `w2 = -1.419`. The true values were 4.0, 3.0 and -1.5. The weights are very close. The bias is a little off because of the noise and the small dataset, which is normal.
+
+### Step 4: evaluate on the test set
+Two standard regression metrics:
+- **MSE**: the average squared error. Lower is better.
+- **R squared** (R2): 1 minus (squared error of the model) divided by (squared error of always predicting the mean). 1.0 is perfect; 0 means no better than guessing the mean.
+```
+def mse(y_true, y_pred):
+    return np.mean((y_true - y_pred) ** 2)
+
+def r2(y_true, y_pred):
+    ss_res = ((y_true - y_pred) ** 2).sum()
+    ss_tot = ((y_true - y_true.mean()) ** 2).sum()
+    return 1 - ss_res / ss_tot
+
+pred = add_bias(X_test) @ theta
+print(round(mse(y_test, pred), 3), round(r2(y_test, pred), 4))   #> 0.54 0.9952
+```
+An R2 of about 0.995 means the model explains nearly all the variation in the test targets. The MSE is in squared units of `y`.
+
+### Step 5: gradient descent
+The normal equation works well for a few features, but it becomes expensive with very many features, and it does not exist for neural networks. **Gradient descent** is the general method. Start with zero weights, then repeat:
+1. Predict with the current weights.
+2. Compute the error `err = y_hat - y`.
+3. Compute the **gradient**: the direction in which the loss grows fastest. For MSE it is `grad_w = (2 / n) * X.T @ err` and `grad_b = 2 * mean(err)`.
+4. Step a little in the opposite direction: `w = w - lr * grad_w`. The step size `lr` is the **learning rate**.
+
+Gradient descent works much better when features are on the same scale, so we standardise first (lesson 6).
+```
+mu, sd = X_train.mean(axis=0), X_train.std(axis=0)
+Z = (X_train - mu) / sd
+
+w = np.zeros(2)
+b = 0.0
+lr = 0.1
+for epoch in range(500):
+    pred_tr = Z @ w + b
+    err = pred_tr - y_train
+    grad_w = (2 / len(Z)) * (Z.T @ err)
+    grad_b = 2 * err.mean()
+    w -= lr * grad_w
+    b -= lr * grad_b
+    if epoch in (0, 99, 499):
+        print(epoch, round(np.mean(err ** 2), 4))
+#> 0 262.1843
+#> 99 1.0456
+#> 499 1.0456
+```
+The loss falls from 262 to about 1.05 and then stays flat. That flat value is the training MSE, close to the noise variance of 1.0 we added. The model cannot do better than the noise. Each line inside the loop is vectorised: no loop over samples, only over training steps.
+
+### Step 6: convert back and compare
+The weights `w` belong to the standardised features. Convert them back to the original units:
+```
+w_orig = w / sd
+b_orig = b - (mu / sd) @ w
+print(w_orig.round(3), round(b_orig, 3))      #> [ 3.039 -1.419] 3.372
+```
+Exactly the same as the normal equation. Two very different methods reached the same answer, which is a strong check that both are right.
+
+Finally, compare with scikit-learn:
+```
+from sklearn.linear_model import LinearRegression
+model = LinearRegression().fit(X_train, y_train)
+print(model.coef_.round(3), round(model.intercept_, 3))   #> [ 3.039 -1.419] 3.372
+```
+scikit-learn agrees. You now understand what happens inside `LinearRegression().fit`.
+
+```diagram What each step used from this module
+size 258
+curve sky fill M10,10 L629,10 L629,44 L10,44 Z
+text 120 32 Step
+text 429 32 NumPy tools
+line 10 10 629 10
+text 120 66 Make data
+text 429 66 default_rng, uniform, normal, @, broadcasting
+line 10 44 629 44
+curve cream fill M10,78 L629,78 L629,112 L10,112 Z
+text 120 100 Split
+text 429 100 permutation, fancy indexing
+line 10 78 629 78
+text 120 134 Normal equation
+text 429 134 hstack, transpose, @, linalg.solve
+line 10 112 629 112
+curve cream fill M10,146 L629,146 L629,180 L10,180 Z
+text 120 168 Evaluate
+text 429 168 vectorised maths, mean, sum
+line 10 146 629 146
+text 120 202 Gradient descent
+text 429 202 standardising with axis=0, @, in-place updates
+line 10 180 629 180
+curve cream fill M10,214 L629,214 L629,248 L10,248 Z
+text 120 236 Compare
+text 429 236 allclose-style checks against sklearn
+line 10 214 629 214
+line 10 248 629 248
+line 10 10 10 248
+line 229 10 229 248
+line 629 10 629 248
+```
+
+### Things to try (extensions)
+- Change the learning rate to 0.001 and to 1.5. With 0.001 the loss falls very slowly. With a rate that is too large it can grow and become `inf` or `nan`. This is the most common training failure.
+- Add a third useless feature made of pure noise. Its learned weight should be near 0.
+- Record the loss of every epoch in a list and plot it with matplotlib (the next modules cover plotting).
+- Turn the code into a small class with `fit` and `predict` methods, like scikit-learn.
+
+### Common mistakes in this project
+- Forgetting the bias column, which forces the line through zero.
+- Using a 1-D `y` of shape `(n,)` together with predictions of shape `(n, 1)`. The error broadcasts to `(n, n)` and the loss is wrong. Keep both 1-D.
+- Standardising the test set with its own mean and std. Always use the training `mu` and `sd` for both sets, otherwise information from the test set leaks into training.
+- Too large a learning rate. If the loss grows, lower `lr`.
+
+### Practice
+1. Write `predict(X, w, b)` and use it for the test set after gradient descent (remember to standardise `X_test` with the training `mu` and `sd`). Check that its MSE matches the normal equation result.
+2. Run gradient descent for only 20 epochs. How far is the loss from its final value? Hint: print the loss at epoch 19.
+3. Change `true_w` to `[0.5, 2.0, -3.0]` with three features and rerun the whole project. Solution: change `size=(n, 3)` and everything else works unchanged because the code is shape-agnostic.
+4. Implement **mini-batch** gradient descent: in each epoch, shuffle the training indices and update on batches of 32 rows using `np.array_split`.
+5. Add L2 regularisation (ridge regression): add `2 * alpha * w` to `grad_w`. What happens to the weights as `alpha` grows? Solution: they shrink towards zero.
+
+Q In the normal equation approach, why do we add a column of ones to X? | So the bias b is learned as one more weight | To make X square | To avoid dividing by zero | To normalise the features | The weight on the ones column acts as the intercept. | M
+Q What is the gradient of the MSE with respect to w for predictions X @ w + b? | (2 / n) * X.T @ (X @ w + b - y) | X @ y | np.mean(w) | (y - X) ** 2 | Differentiating the mean squared error gives X transposed times the error, scaled by 2/n. | H
+Q Why do we standardise features before gradient descent? | Features on similar scales let one learning rate work well for all weights | It makes the normal equation unnecessary | It removes noise from y | sklearn requires it | Very different scales make the loss surface stretched and training slow or unstable. | M
+Q What does an R squared of 1.0 mean? | Perfect predictions on that data | The model always predicts the mean | The model is useless | The loss is 1.0 | R2 compares model error with the error of predicting the mean; 1 means zero error. | E
+Q Which mean and standard deviation should be used to standardise the test set? | The ones computed on the training set | The ones computed on the test set | Mean 0 and std 1 always | No standardisation for the test set | Using training statistics avoids leaking test information. | H
+Q What usually happens if the learning rate is far too large? | The loss grows and can become inf or nan | Training becomes perfect in one step | The weights stay at zero | Nothing changes | Steps overshoot the minimum and grow each iteration. | M
