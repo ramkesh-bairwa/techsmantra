@@ -93,7 +93,7 @@ Class 12 Economics | full-course | Intermediate | 499 | 0 | eco12 economy stats 
 + Engineering Entrance | cog | JEE and GATE.
 *JEE Main Foundation | full-course | Advanced | 1299 | 0.25 | entrance mech phys12 chem12 calc math10a | Core physics, chemistry and maths with a three-round study plan.
 JEE Physics Intensive | crash-course | Advanced | 699 | 0.25 | entrance mech phys12 | Mechanics and electricity for high-weight questions.
-IIT JEE Physics: Basic to Advanced (Hindi Medium) | full-course | Beginner | 1299 | 0.25 | jp1a jp1b jp1c jp1d jp1e jp1f jp2a jp2b jp2c jp2d jp2e jp2f jp2g | IIT JEE भौतिकी शून्य से JEE Advanced तक: पूरी थ्योरी, ट्रिक और हल प्रश्न। अभी इकाई 1 (गणित, सदिश, मात्रक) और इकाई 2 (शुद्धगतिकी) उपलब्ध हैं।
+IIT JEE Physics: Basic to Advanced (Hindi Medium) | full-course | Beginner | 1299 | 0.25 | jp1a jp1b jp1c jp1d jp1e jp1f jp2a jp2b jp2c jp2d jp2e jp2f jp2g jp3a jp3b jp3c jp3d jp3e jp3f jp3g jp3h jp4a jp4b jp4c jp4d jp4e jp4f jp4g jp4h | IIT JEE भौतिकी शून्य से JEE Advanced तक: पूरी थ्योरी, ट्रिक और हल प्रश्न। अभी इकाई 1-4 (गणित, शुद्धगतिकी, गति के नियम, कार्य-ऊर्जा) उपलब्ध हैं।
 GATE Computer Science | full-course | Advanced | 1299 | 0.33 | dsa1 dsa2 os network sql cpp quant3 | Algorithms, operating systems, networks and databases.
 + Medical Entrance | stethoscope | NEET UG.
 *NEET Biology and Chemistry | full-course | Advanced | 1199 | 0.25 | entrance bio12 chem12 | The two subjects that carry three-quarters of NEET.
